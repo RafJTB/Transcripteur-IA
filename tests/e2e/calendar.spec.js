@@ -7,10 +7,19 @@ test.use({
   permissions: ['microphone'],
 });
 
+// Heure de référence fixe (un mercredi à 10 h, heure de Paris) : les réunions « dans 1 h » ou « dans 2 h »
+// restent dans la semaine affichée, quelle que soit l'heure à laquelle les tests tournent (dimanche soir…).
+const BASE = new Date('2026-11-25T10:00:00+01:00').getTime();
+test.beforeEach(async ({ page }, info) => {
+  if (info.title.startsWith('rappel')) return; // ce test pilote lui-même l'horloge
+  await page.clock.install({ time: BASE });
+  await page.clock.resume();
+});
+
 const pad = (n) => String(n).padStart(2, '0');
 const icsDate = (t) => { const d = new Date(t); return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`; };
 /** Calendrier .ics avec une réunion Teams qui commence dans `inMin` minutes. */
-function ics(inMin = 60, base = Date.now()) {
+function ics(inMin = 60, base = BASE) {
   const s = Math.floor((base + inMin * 60000) / 60000) * 60000;
   return Buffer.from([
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:Microsoft Exchange Server 2010',
@@ -84,11 +93,8 @@ test('sans réunion choisie : l’enregistrement se relie à la réunion en cour
 });
 
 test('« Ne pas relier » annule la réunion choisie', async ({ page }) => {
-  // Heure figée (un mercredi à 10 h) : « dans 2 h » reste dans la semaine affichée, quelle que soit l'heure du test
-  const base = new Date('2026-11-25T10:00:00+01:00').getTime();
-  await page.clock.setFixedTime(base);
   await boot(page);
-  await importIcs(page, 120, base);
+  await importIcs(page, 120);
   await page.locator('.cal-ev [data-rec-ev]').first().click();
   await page.locator('#rec-event [data-cancel-event]').click();
   await expect(page.locator('#rec-event')).toBeHidden();
@@ -96,7 +102,7 @@ test('« Ne pas relier » annule la réunion choisie', async ({ page }) => {
 });
 
 test('rappel 2 minutes avant une réunion', async ({ page }) => {
-  await page.clock.install();
+  await page.clock.install({ time: BASE });
   await boot(page);
   await importIcs(page, 2.5);
   await page.clock.runFor(70_000);
@@ -121,7 +127,7 @@ async function fakeMicrosoft(page, { error = null } = {}) {
     const u = new URL(route.request().url());
     seen.graph.push({ path: u.pathname, auth: route.request().headers().authorization, prefer: route.request().headers().prefer });
     if (u.pathname.endsWith('/me')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ displayName: 'Rafael Jeantin', mail: 'Rafael@exemple.fr' }) });
-    const s = new Date(Date.now() + 3600000);
+    const s = new Date(BASE + 3600000);
     const iso = (d) => d.toISOString().replace('Z', '0000');
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ value: [
       { id: 'g1', subject: 'Revue de synthèse BIM', start: { dateTime: iso(s), timeZone: 'UTC' }, end: { dateTime: iso(new Date(+s + 5400000)), timeZone: 'UTC' }, isOnlineMeeting: true, onlineMeeting: { joinUrl: 'https://teams.microsoft.com/l/meetup-join/g1' }, attendees: [{ emailAddress: { name: 'Julie Martin', address: 'julie@exemple.fr' }, status: { response: 'accepted' } }], organizer: { emailAddress: { name: 'Rafael Jeantin', address: 'rafael@exemple.fr' } }, location: { displayName: 'Microsoft Teams Meeting' } },

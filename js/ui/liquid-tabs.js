@@ -146,7 +146,9 @@ function enableDrag(host, st) {
   };
   host.addEventListener('pointerup', (e) => finish(e, true));
   host.addEventListener('pointercancel', (e) => finish(e, false));
-  host.addEventListener('lostpointercapture', (e) => finish(e, true));
+  // Au doigt, l'onglet touché garde d'abord le geste puis le cède au groupe : ce « lost » remonte de
+  // l'onglet et ne veut pas dire que le glisser est fini. Seule la perte par le groupe lui-même compte.
+  host.addEventListener('lostpointercapture', (e) => { if (e.target === host) finish(e, true); });
   host.addEventListener('click', (e) => { if (st.swallow && e.isTrusted) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 

@@ -3069,3 +3069,59 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 }
 :root[data-theme='light'] .lg-pill.neutral { --lg-shadow: rgb(15 23 42 / 0.3); }
 :root[data-theme='light'] .lg-host > [data-lg-on] { color: var(--text) !important; }
+
+/* =====================================================================
+   Tablette (iPad…) : barre d'icônes avec libellés, contenu plus large
+   761 à 1279 px. Au-delà de 1024 px, le panneau reste à droite ; en dessous, il passe sous la page.
+   ===================================================================== */
+@media (min-width: 761px) and (max-width: 1279px) {
+  .app { grid-template-columns: 84px minmax(0, 1fr); }
+  .sidebar { position: sticky; top: 0; height: 100vh; height: 100dvh; flex-direction: column; align-items: stretch; gap: 6px; padding: 16px 8px 10px; overflow: visible; border-bottom: 0; border-right: 1px solid var(--glass-line); }
+  .side-brand { justify-content: center; padding: 0 0 14px; }
+  .side-name, .nav-head, .nav-sep { display: none; }
+  .nav { flex-direction: column; gap: 3px; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav button { flex: none; flex-direction: column; justify-content: center; gap: 4px; height: 54px; padding: 0 2px; font-size: 10.5px; font-weight: 600; text-align: center; border-radius: 14px; }
+  .nav button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav button[data-short] span { display: none; }
+  .nav button[data-short]::after { content: attr(data-short); }
+  .nav button svg { width: 22px; height: 22px; }
+  .side-fill { display: none; }
+  .user-wrap { display: block; margin-top: 6px; padding-top: 8px; }
+  .user { display: flex; justify-content: center; margin: 0; padding: 6px; border: 0; background: none; }
+  .user > :not(.avatar):not(img) { display: none; }
+  .user-menu { left: 4px; right: auto; width: 280px; }
+  .main { height: 100vh; height: 100dvh; }
+  .topbar { padding: 16px 18px 12px; gap: 12px; }
+  .search-kbd { display: none; }
+  .content { grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; padding: 0 18px 18px; }
+  /* Accueil : la page défile (rien n'est coupé) */
+  .view-dash.active { overflow-y: auto; padding-bottom: 8px; }
+  .view-dash > .dash-recent-card { flex: none; min-height: 0; overflow: visible; }
+  .dash-recent-card .recent-list { overflow: visible; max-height: none; margin-right: 0; padding-right: 0; }
+  /* En-tête : le logo ne passe plus sur le texte ni sur les boutons */
+  .hero { min-height: 0; padding: 24px 26px; }
+  .hero-txt { max-width: calc(100% - 110px); }
+  .hero h2 { font-size: 30px; }
+  .hero-tile { width: 76px; height: 76px; border-radius: 22px; right: 24px; top: 24px; transform: rotate(-8deg); }
+  .hero-tile svg { width: 42px; height: 42px; }
+  /* Panneau de droite étroit : titre et menu sur deux lignes si besoin */
+  .panel-dash { flex-direction: column; flex-wrap: nowrap; }
+  .panel-dash > .pcard { flex: none; }
+  .panel-dash > .pcard.assistant { flex: 1 0 auto; min-height: 340px; }
+  .pcard .dash-head { flex-wrap: wrap; row-gap: 8px; }
+  .pcard .dash-head h3 { white-space: nowrap; }
+  /* Tactile : cibles d'au moins 44 px */
+  .icon-btn, .top-actions .icon-btn { min-width: 44px; min-height: 44px; }
+}
+/* Tablette en portrait (ou fenêtre partagée) : le panneau passe sous la page, en deux cartes côte à côte */
+@media (min-width: 761px) and (max-width: 1023px) {
+  .main { overflow-y: auto; }
+  .content { display: block; padding-bottom: 24px; }
+  .views { overflow: visible; }
+  .view-dash.active, .view-page.active { overflow: visible; }
+  .panel { margin-top: 16px; overflow: visible; max-height: none; }
+  .panel-dash { flex-direction: row; min-height: 0; align-items: stretch; }
+  .panel-dash > .pcard, .panel-dash > .pcard.assistant { flex: 1 1 0; min-width: 0; }
+  .insights { grid-template-columns: 1fr 1fr; }
+}

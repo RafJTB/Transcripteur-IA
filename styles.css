@@ -3125,3 +3125,6 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .panel-dash > .pcard, .panel-dash > .pcard.assistant { flex: 1 1 0; min-width: 0; }
   .insights { grid-template-columns: 1fr 1fr; }
 }
+/* Tablette : glisser la pastille au doigt dans la barre d'icônes (sinon le navigateur y voit un défilement et l'annule).
+   Seulement quand toute la barre tient en hauteur : sinon on garde le défilement. */
+@media (min-width: 761px) and (max-width: 1279px) and (min-height: 680px) { #nav.lg-host { touch-action: none; } }

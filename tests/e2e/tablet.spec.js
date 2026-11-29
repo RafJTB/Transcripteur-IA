@@ -46,3 +46,51 @@ test('ordinateur (1440 px) : la barre latérale complète est conservée', async
   expect(Math.round((await box(page, '.sidebar')).w)).toBeGreaterThan(200);
   await expect(page.locator('.nav-head').first()).toBeVisible();
 });
+
+test('iPad : glisser la pastille au doigt dans la barre d’icônes, puis lâcher ouvre la page', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('transcripteur.theme', 'dark'));
+  const page = await ctx.newPage();
+  await boot(page);
+  const cdp = await ctx.newCDPSession(page);
+  const from = await page.locator('#nav [data-nav="home"]').boundingBox();
+  const to = await page.locator('#nav [data-nav="calendar"]').boundingBox();
+  const x = from.x + from.width / 2;
+  let y = from.y + from.height / 2;
+  const endY = to.y + to.height / 2;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  while (y < endY) {
+    y = Math.min(endY, y + 12);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+    await page.waitForTimeout(16);
+  }
+  // Pendant le glisser : la pastille suit le doigt
+  await expect(page.locator('#nav')).toHaveClass(/lg-dragging/);
+  const pill = await page.locator('#nav > .lg-pill').boundingBox();
+  expect(Math.abs(pill.y + pill.height / 2 - endY)).toBeLessThan(20);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.locator('body')).toHaveAttribute('data-page', 'calendar');
+  await ctx.close();
+});
+
+test('téléphone : glisser la pastille au doigt dans la barre du bas, puis lâcher ouvre la page', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await ctx.addInitScript(() => localStorage.setItem('transcripteur.theme', 'dark'));
+  const page = await ctx.newPage();
+  await boot(page);
+  const cdp = await ctx.newCDPSession(page);
+  const from = await page.locator('#nav [data-nav="home"]').boundingBox();
+  const to = await page.locator('#nav [data-nav="history"]').boundingBox();
+  let x = from.x + from.width / 2;
+  const y = from.y + from.height / 2, endX = to.x + to.width / 2;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  while (x < endX) {
+    x = Math.min(endX, x + 10);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+    await page.waitForTimeout(16);
+  }
+  await expect(page.locator('#nav')).toHaveClass(/lg-dragging/);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.locator('body')).toHaveAttribute('data-page', 'history');
+  await ctx.close();
+});

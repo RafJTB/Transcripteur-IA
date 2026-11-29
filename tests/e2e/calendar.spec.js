@@ -10,8 +10,8 @@ test.use({
 const pad = (n) => String(n).padStart(2, '0');
 const icsDate = (t) => { const d = new Date(t); return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`; };
 /** Calendrier .ics avec une réunion Teams qui commence dans `inMin` minutes. */
-function ics(inMin = 60) {
-  const s = Math.floor((Date.now() + inMin * 60000) / 60000) * 60000;
+function ics(inMin = 60, base = Date.now()) {
+  const s = Math.floor((base + inMin * 60000) / 60000) * 60000;
   return Buffer.from([
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:Microsoft Exchange Server 2010',
     'BEGIN:VEVENT', 'UID:ledona-1', 'SUMMARY:Point équipe projet Ledona', `DTSTART:${icsDate(s)}`, `DTEND:${icsDate(s + 3600000)}`,
@@ -24,9 +24,9 @@ function ics(inMin = 60) {
   ].join('\r\n'));
 }
 
-async function importIcs(page, inMin) {
+async function importIcs(page, inMin, base) {
   await nav(page, 'calendar');
-  await page.setInputFiles('#cal-ics', { name: 'outlook.ics', mimeType: 'text/calendar', buffer: ics(inMin) });
+  await page.setInputFiles('#cal-ics', { name: 'outlook.ics', mimeType: 'text/calendar', buffer: ics(inMin, base) });
   await expect(page.locator('.cal-ev')).not.toHaveCount(0);
 }
 
@@ -84,8 +84,11 @@ test('sans réunion choisie : l’enregistrement se relie à la réunion en cour
 });
 
 test('« Ne pas relier » annule la réunion choisie', async ({ page }) => {
+  // Heure figée (un mercredi à 10 h) : « dans 2 h » reste dans la semaine affichée, quelle que soit l'heure du test
+  const base = new Date('2026-11-25T10:00:00+01:00').getTime();
+  await page.clock.setFixedTime(base);
   await boot(page);
-  await importIcs(page, 120);
+  await importIcs(page, 120, base);
   await page.locator('.cal-ev [data-rec-ev]').first().click();
   await page.locator('#rec-event [data-cancel-event]').click();
   await expect(page.locator('#rec-event')).toBeHidden();

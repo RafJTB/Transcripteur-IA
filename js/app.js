@@ -104,9 +104,28 @@ function bind() {
     sideToggle.title = sideToggle.getAttribute('aria-label');
   };
   sideToggle.onclick = () => {
+    // Animation fluide (technique « FLIP ») : la largeur change d'un coup (une seule mise en page),
+    // puis on anime seulement des transformations, que la carte graphique fait seule :
+    // le contenu glisse depuis son ancienne place, le panneau s'étire, son contenu apparaît en fondu.
+    const side = $('.sidebar'), main = $('.main'), hero = $('.hero');
+    const before = { x: main.getBoundingClientRect().left, w: side.getBoundingClientRect().width };
+    // Les animations de l'en-tête seraient recalculées à chaque image pendant le changement de largeur : pause le temps du changement
+    hero?.classList.add('hs-busy');
+    clearTimeout(sideToggle._t);
+    sideToggle._t = setTimeout(() => hero?.classList.remove('hs-busy'), 380);
     const mini = document.documentElement.classList.toggle('side-mini');
     store.set('side.mini', mini ? '1' : '0');
     syncSide();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !side.animate) return;
+    const after = { x: main.getBoundingClientRect().left, w: side.getBoundingClientRect().width };
+    const opts = { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
+    if (before.x !== after.x) main.animate([{ transform: `translateX(${before.x - after.x}px)` }, { transform: 'none' }], opts);
+    if (before.w && after.w && before.w !== after.w) {
+      side.style.transformOrigin = 'left center';
+      side.animate([{ transform: `scaleX(${before.w / after.w})` }, { transform: 'none' }], opts);
+      // le contenu du panneau ne doit pas être étiré : il apparaît en fondu une fois le panneau en place
+      for (const el of side.children) el.animate([{ opacity: 0 }, { opacity: 0, offset: 0.65 }, { opacity: 1 }], opts);
+    }
   };
   syncSide();
   $$('.seg [data-tab]').forEach((b) => (b.onclick = () => selectTab(b.dataset.tab)));

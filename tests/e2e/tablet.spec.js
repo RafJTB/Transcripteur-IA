@@ -190,6 +190,12 @@ test('Accueil : logo 3D en orbite ; les ondes partent de la forme d’onde et fr
     const delays = await page.locator('.hero-eq i').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).animationDelay.split(',')[1])));
     if (reducedMotion !== 'reduce') { expect(delays[0]).toBe(0); expect(delays.every((d, i) => !i || d > delays[i - 1])).toBe(true); }
     expect(await page.locator('.hero-waves').isVisible()).toBe(false); // traits de fond retirés sur ordinateur
+    // Logo 3D aux dimensions demandées : face 112 px (écran large), coins 30 px, T 68 px, flottement de 6 s
+    if (w === 1650) {
+      expect(await page.locator('.hs-tile').evaluate((e) => [e.offsetWidth, e.offsetHeight, getComputedStyle(e).borderRadius])).toEqual([112, 112, '30px']);
+      expect(await page.locator('.hs-tile svg').evaluate((e) => e.width.baseVal.value || parseFloat(getComputedStyle(e).width))).toBe(68);
+      expect(await page.locator('.hs-tile').evaluate((e) => [getComputedStyle(e).animationName, getComputedStyle(e).animationDuration])).toEqual(reducedMotion === 'reduce' ? ['none', '0s'] : ['tile-float', '6s']);
+    }
     // Logo net : ni zoom d'image sur la scène, ni filtre sur le logo et son T
     expect(await page.evaluate(() => [getComputedStyle(document.querySelector('.hero-scene')).transform, getComputedStyle(document.querySelector('.hs-tile')).filter, getComputedStyle(document.querySelector('.hs-tile svg')).filter])).toEqual(['none', 'none', 'none']);
     // Les ondes commencent au bout de la forme d'onde, à sa hauteur, et finissent sur l'anneau extérieur

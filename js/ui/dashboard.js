@@ -199,6 +199,25 @@ export async function renderQuick(docs = null) {
 }
 
 export function bindDashboard() {
+  // Orbites du logo (animations SVG) : immobiles si l'utilisateur limite les animations
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const syncMotion = () => document.querySelectorAll('.hero-scene svg').forEach((s) => (still?.matches ? s.pauseAnimations?.() : s.unpauseAnimations?.()));
+  syncMotion();
+  still?.addEventListener?.('change', syncMotion);
+  // Les ondes partent du bout de la forme d'onde (qui descend si la phrase passe sur deux lignes)
+  const hero = $('.hero'), eq = $('.hero-eq');
+  if (hero && eq && window.ResizeObserver) {
+    const place = () => {
+      const h = hero.getBoundingClientRect();
+      const bars = [...eq.children].filter((b) => b.offsetWidth);
+      if (!bars.length || !h.width) return;
+      const e = eq.getBoundingClientRect(), last = bars.at(-1).getBoundingClientRect();
+      hero.style.setProperty('--eq-y', `${Math.round(e.top - h.top + e.height / 2)}px`);
+      hero.style.setProperty('--eq-x', `${Math.round(last.right - h.left + 3)}px`);
+    };
+    new ResizeObserver(place).observe(hero);
+    place();
+  }
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-em]')?.dataset.em;
     if (a === 'record') { setView('record'); selectTab('mic'); }

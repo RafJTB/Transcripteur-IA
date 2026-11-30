@@ -206,3 +206,16 @@ test('Accueil : logo 3D en orbite ; les ondes partent de la forme d’onde et fr
     await ctx.close();
   }
 });
+
+test('Accueil : logo et orbite décalés vers la gauche, orbite entière dans le bloc', async ({ page }) => {
+  await page.setViewportSize({ width: 1650, height: 900 });
+  await boot(page);
+  const hero = await box(page, '.hero');
+  const orbit = await page.locator('.hs-front .r0').evaluate((e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right }; });
+  const tile = await box(page, '.hs-tile');
+  expect(hero.r - orbit.r).toBeGreaterThan(40); // marge à droite, comme sur l'autre site
+  expect(hero.r - orbit.r).toBeLessThan(80);
+  const ratio = (tile.x + tile.w / 2 - hero.x) / hero.w;
+  expect(ratio).toBeGreaterThan(0.75);
+  expect(ratio).toBeLessThan(0.82);
+});

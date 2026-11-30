@@ -141,7 +141,7 @@ test('Accueil : forme d’onde animée en continu à la place des boutons, « Tr
   await expect(bars).toHaveCount(56);
   // Animation en boucle, barres décalées (pas toutes au même rythme)
   const anim = await bars.evaluateAll((els) => els.map((e) => { const s = getComputedStyle(e); return [s.animationName, s.animationIterationCount, s.animationDuration]; }));
-  expect(anim.every(([n, c]) => n === 'hero-eq' && c === 'infinite')).toBe(true);
+  expect(anim.every(([n, c]) => n === 'hero-eq, eq-lit' && c === 'infinite, infinite')).toBe(true);
   expect(new Set(anim.map((a) => a[2])).size).toBeGreaterThan(5);
   // Le bouton du menu ouvre la page d'enregistrement, menu ouvert comme réduit
   await expect(page.locator('#nav-rec')).toContainText('Transcrire');
@@ -184,6 +184,8 @@ test('Accueil : logo 3D en orbite ; les ondes partent de la forme d’onde et fr
     // Logo : le T est centré sur sa face
     const t = await box(page, '.hs-tile'), g = await box(page, '.hs-tile svg');
     expect(Math.abs(t.x + t.w / 2 - (g.x + g.w / 2))).toBeLessThan(3);
+    // Logo net : ni zoom d'image sur la scène, ni filtre sur le logo et son T
+    expect(await page.evaluate(() => [getComputedStyle(document.querySelector('.hero-scene')).transform, getComputedStyle(document.querySelector('.hs-tile')).filter, getComputedStyle(document.querySelector('.hs-tile svg')).filter])).toEqual(['none', 'none', 'none']);
     // Les ondes commencent au bout de la forme d'onde, à sa hauteur, et finissent sur l'anneau extérieur
     const eq = await box(page, '.hero-eq'), flow = await box(page, '.hero-flow');
     const lastBar = await page.locator('.hero-eq i').last().evaluate((e) => e.getBoundingClientRect().right);
@@ -191,10 +193,10 @@ test('Accueil : logo 3D en orbite ; les ondes partent de la forme d’onde et fr
     expect(Math.abs(flow.y + flow.h / 2 - (eq.y + eq.h / 2))).toBeLessThan(3);
     const ringLeft = await page.locator('.hs-front .r0').evaluate((e) => e.getBoundingClientRect().left);
     expect(Math.abs(flow.r - ringLeft)).toBeLessThan(12);
-    const anim = await page.evaluate(() => ['.hf-pulse', '.hs-ring', '.hs-ripple', '.hs-tile'].map((s) => getComputedStyle(document.querySelector(s)).animationName));
+    const anim = await page.evaluate(() => [...['.eq-head', '.hf-pulse', '.hs-ring', '.hs-ripple'].map((s) => getComputedStyle(document.querySelector(s)).animationName), getComputedStyle(document.querySelector('.hs-tile'), '::after').animationName]);
     const smilPaused = await page.evaluate(() => document.querySelector('.hs-back').animationsPaused());
-    if (reducedMotion === 'reduce') { expect(anim).toEqual(['none', 'none', 'none', 'none']); expect(smilPaused).toBe(true); }
-    else { expect(anim).toEqual(['hf-pulse', 'hs-hit', 'hs-ripple', 'hs-tile']); expect(smilPaused).toBe(false); }
+    if (reducedMotion === 'reduce') { expect(anim).toEqual(['none', 'none', 'none', 'none', 'none']); expect(smilPaused).toBe(true); }
+    else { expect(anim).toEqual(['eq-head', 'hf-pulse', 'hs-hit', 'hs-ripple', 'hs-flash']); expect(smilPaused).toBe(false); }
     await ctx.close();
   }
 });

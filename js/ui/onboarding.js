@@ -102,7 +102,8 @@ function render() {
         <button type="button" data-ob="demo" style="--c:139 92 246"><span>${I.spark}</span><b>Découvrir avec un exemple</b><small>Une réunion de chantier déjà transcrite, à explorer</small></button>
       </div>`;
   }
-  requestAnimationFrame(() => (step === 2 ? $('[data-ob="record"]', el) : $('[data-ob="next"]', el))?.focus());
+  // (la fenêtre a pu être fermée entre-temps : clic rapide sur un choix)
+  requestAnimationFrame(() => el && (step === 2 ? $('[data-ob="record"]', el) : $('[data-ob="next"]', el))?.focus());
 }
 
 async function onClick(e) {

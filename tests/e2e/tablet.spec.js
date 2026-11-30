@@ -143,7 +143,8 @@ test('Accueil : forme d’onde animée en continu à la place des boutons, « Tr
   await expect(bars).toHaveCount(56);
   // Animation en boucle, barres décalées (pas toutes au même rythme)
   const anim = await bars.evaluateAll((els) => els.map((e) => { const s = getComputedStyle(e); return [s.animationName, s.animationIterationCount, s.animationDuration]; }));
-  expect(anim.every(([n, c]) => n === 'hero-eq, eq-lit' && c === 'infinite, infinite')).toBe(true);
+  expect(anim.every(([n, c]) => n === 'hero-eq' && c === 'infinite')).toBe(true);
+  expect(await bars.first().evaluate((e) => getComputedStyle(e, '::after').animationName)).toBe('eq-lit');
   expect(new Set(anim.map((a) => a[2])).size).toBeGreaterThan(5);
   // Le bouton du menu ouvre la page d'enregistrement, menu ouvert comme réduit
   await expect(page.locator('#nav-rec')).toContainText('Transcrire');
@@ -187,7 +188,7 @@ test('Accueil : logo 3D en orbite ; les ondes partent de la forme d’onde et fr
     const t = await box(page, '.hs-tile'), g = await box(page, '.hs-tile svg');
     expect(Math.abs(t.x + t.w / 2 - (g.x + g.w / 2))).toBeLessThan(3);
     // Tête de lecture : ce sont les barres du vocal qui s'éclairent tour à tour (de gauche à droite), donc à leur propre hauteur
-    const delays = await page.locator('.hero-eq i').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).animationDelay.split(',')[1])));
+    const delays = await page.locator('.hero-eq i').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e, '::after').animationDelay)));
     if (reducedMotion !== 'reduce') { expect(delays[0]).toBe(0); expect(delays.every((d, i) => !i || d > delays[i - 1])).toBe(true); }
     expect(await page.locator('.hero-waves').isVisible()).toBe(false); // traits de fond retirés sur ordinateur
     // Logo 3D aux dimensions demandées : face 112 px (écran large), coins 30 px, T 68 px, flottement de 6 s
@@ -205,10 +206,9 @@ test('Accueil : logo 3D en orbite ; les ondes partent de la forme d’onde et fr
     expect(Math.abs(flow.y + flow.h / 2 - (eq.y + eq.h / 2))).toBeLessThan(3);
     const ringLeft = await page.locator('.hs-front .r0').evaluate((e) => e.getBoundingClientRect().left);
     expect(Math.abs(flow.r - ringLeft)).toBeLessThan(12);
-    const anim = await page.evaluate(() => [...['.hf-pulse', '.hs-ring', '.hs-ripple'].map((s) => getComputedStyle(document.querySelector(s)).animationName), getComputedStyle(document.querySelector('.hs-tile'), '::after').animationName]);
-    const smilPaused = await page.evaluate(() => document.querySelector('.hs-back').animationsPaused());
-    if (reducedMotion === 'reduce') { expect(anim).toEqual(['none', 'none', 'none', 'none']); expect(smilPaused).toBe(true); }
-    else { expect(anim).toEqual(['hf-pulse', 'hs-hit', 'hs-ripple', 'hs-flash']); expect(smilPaused).toBe(false); }
+    const anim = await page.evaluate(() => [...['.hf-run', '.hs-hitl', '.hs-ripple', '.hs-ox'].map((s) => getComputedStyle(document.querySelector(s)).animationName), getComputedStyle(document.querySelector('.hs-tile'), '::after').animationName]);
+    if (reducedMotion === 'reduce') expect(anim).toEqual(['none', 'none', 'none', 'none', 'none']);
+    else expect(anim).toEqual(['hf-run-1', 'hs-hitl', 'hs-ripple', 'hs-ox', 'hs-flash']);
     await ctx.close();
   }
 });
@@ -241,4 +241,27 @@ test('Accueil : la phrase de l’en-tête donne l’information du moment (sloga
   const to = await first.getAttribute('data-nav');
   await first.click();
   await expect(page.locator('body')).toHaveAttribute('data-page', to === 'projects' ? 'history' : to);
+});
+
+test('Accueil : les animations de l’en-tête ne sollicitent pas le processeur (tout sur la carte graphique)', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1650, height: 900 });
+  await boot(page);
+  await page.mouse.move(800, 895);
+  await page.waitForTimeout(1500);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Performance.enable');
+  const get = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
+  const a = await get();
+  await page.waitForTimeout(4000);
+  const b = await get();
+  // Aucune animation calculée par le processeur : pas de recalcul de styles ni de mise en page à chaque image
+  expect((b.RecalcStyleCount - a.RecalcStyleCount) / 4).toBeLessThan(5);
+  expect(b.LayoutCount - a.LayoutCount).toBeLessThan(5);
+  // Animations de l'en-tête en pause quand il n'est plus visible (autre page), relancées au retour
+  await expect(page.locator('.hero')).not.toHaveClass(/hs-off/);
+  await nav(page, 'projects');
+  await expect(page.locator('.hero')).toHaveClass(/hs-off/);
+  expect(await page.locator('.hs-ox').first().evaluate((e) => getComputedStyle(e).animationPlayState)).toBe('paused');
+  await nav(page, 'home');
+  await expect(page.locator('.hero')).not.toHaveClass(/hs-off/);
 });

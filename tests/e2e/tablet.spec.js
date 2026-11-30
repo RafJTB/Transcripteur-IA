@@ -175,3 +175,14 @@ test('téléphone : « Transcrire » en bouton flottant au-dessus de la barre du
   await expect(page.locator('#nav-rec')).toBeHidden();
   await ctx.close();
 });
+
+test('Accueil : l’anneau du logo tourne (reflet et comète), immobile si les animations sont limitées', async ({ browser }) => {
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const ctx = await browser.newContext({ reducedMotion, viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    await boot(page);
+    const anim = await page.locator('.hero-orbit').evaluate((e) => ['::before', '::after'].map((p) => getComputedStyle(e, p).animationName));
+    expect(anim).toEqual(reducedMotion === 'reduce' ? ['none', 'none'] : ['orbit-sweep', 'orbit-comet']);
+    await ctx.close();
+  }
+});

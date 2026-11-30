@@ -3281,3 +3281,28 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .ai-key { min-width: 0; margin-left: 8px; margin-right: 4px; }
 .ai-key-row { min-width: 0; }
 .ai-key-row .btn { flex: none; }
+
+/* =====================================================================
+   Anneau du logo : un reflet de lumière parcourt l'anneau, et une comète en fait le tour
+   ===================================================================== */
+@property --orbit-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@media (min-width: 1280px) {
+  .hero-orbit::before {
+    content: ''; position: absolute; inset: -1.5px; border-radius: 50%; padding: 2px;
+    background: conic-gradient(from var(--orbit-a), transparent 0deg, transparent 200deg, rgb(255 255 255 / 0.15) 250deg, rgb(255 255 255 / 0.95) 330deg, transparent 360deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    filter: drop-shadow(0 0 4px rgb(var(--sel-a) / 0.9));
+    animation: orbit-sweep 4.5s linear infinite;
+  }
+  @keyframes orbit-sweep { to { --orbit-a: 360deg; } }
+  @supports (offset-path: ellipse(50% 50% at 50% 50%)) {
+    .hero-orbit::after {
+      content: ''; position: absolute; left: 0; top: 0; width: 7px; height: 7px; border-radius: 50%; background: #fff;
+      box-shadow: 0 0 10px 3px rgb(var(--sel-a) / 0.9), 0 0 22px 6px rgb(var(--sel-a) / 0.45);
+      offset-path: ellipse(50% 50% at 50% 50%); offset-rotate: 0deg; offset-anchor: 50% 50%;
+      animation: orbit-comet 6s linear infinite;
+    }
+    @keyframes orbit-comet { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+  }
+}
+@media (min-width: 1280px) and (prefers-reduced-motion: reduce) { .hero-orbit::before, .hero-orbit::after { animation: none; } }

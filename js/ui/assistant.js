@@ -1,7 +1,8 @@
-// Assistant IA : conversation, périmètre, moteurs local et Claude.
+// Assistant IA : conversation, périmètre, moteurs (local, Claude, ChatGPT, Gemini) et « Brancher une IA ».
 
 import { Folders } from '../cloud.js';
 import { LLM_MODELS } from '../config.js';
+import { CLOUD, PROVIDERS, listModels, pickDefault, streamChat } from '../ai-providers.js';
 import { buildContext, buildMessages, citedRefs, isFollowUp, renderAnswer, taskOf } from '../assistant.js';
 import { fmtClock, toTxt } from '../exporters.js';
 import { searchMeetings } from '../insights.js';
@@ -139,6 +140,22 @@ const CLAUDE_MODELS = [
 ];
 const asstEngine = () => lsGet('assistant.engine', 'auto');
 const claudeKey = () => lsGet('assistant.key', '');
+/** Clé et modèle de chaque IA en ligne. Modèle vide = automatique (le plus récent disponible avec la clé). */
+const keyOf = (p) => lsGet(PROVIDERS[p].key, '');
+const autoModel = (p) => lsGet(`${PROVIDERS[p].model}.auto`, '') || PROVIDERS[p].fallback?.[0] || '';
+const modelOf = (p) => (p === 'claude' ? lsGet('assistant.model', CLAUDE_MODELS[0].id) : lsGet(PROVIDERS[p].model, '') || autoModel(p));
+const savedModels = (p) => { try { return JSON.parse(lsGet(`assistant.models.${p}`, '[]')) || []; } catch { return []; } };
+const engineName = (e) => (CLOUD.includes(e) ? PROVIDERS[e].label : e === 'search' ? 'Recherche' : 'Local');
+/** Lit les modèles disponibles avec la clé, et retient le plus récent comme modèle automatique. */
+async function refreshModels(p) {
+  if (p === 'claude' || !keyOf(p)) return [];
+  const ids = await listModels(p, keyOf(p));
+  if (ids.length) {
+    lsSet(`assistant.models.${p}`, JSON.stringify(ids.slice(0, 40)));
+    lsSet(`${PROVIDERS[p].model}.auto`, pickDefault(p, ids));
+  }
+  return ids;
+}
 /**
  * Modèles locaux à essayer, dans l'ordre. Sur carte graphique : format q4f16 si elle gère la
  * demi-précision (shader-f16), sinon q4. Les échecs mémorisés sont sautés.
@@ -313,6 +330,22 @@ async function answerClaude(messages, { onToken, onStatus }) {
   return text;
 }
 
+/** ChatGPT ou Gemini, avec la clé de l'utilisateur. */
+async function answerCloud(p, messages, { onToken, onStatus }) {
+  const { label } = PROVIDERS[p];
+  const key = keyOf(p);
+  if (!key) throw new Error(`Aucune clé API ${label} : branche-la avec « Brancher une IA », sous la conversation.`);
+  onStatus(`${label} réfléchit…`);
+  const ctl = new AbortController();
+  asstAbort = () => ctl.abort();
+  try {
+    return await streamChat(p, { key, model: modelOf(p), messages, signal: ctl.signal, onToken: (t) => { onStatus(''); onToken(t); } });
+  } catch (e) {
+    if (e instanceof TypeError) throw new Error(`Impossible de joindre ${label} (connexion internet ?).`);
+    throw e;
+  }
+}
+
 /** Ancienne réponse par mots-clés (moteur « Recherche simple », ou si le modèle n'est pas disponible). */
 function keywordAnswer(q, sources, note = '') {
   const openOnly = /reste|à faire|a faire|en cours/i.test(q);
@@ -352,7 +385,8 @@ export async function askAssistant(q) {
   if (engine === 'search') return chatAdd('bot', keywordAnswer(q, sources));
   if (engine === 'auto' && (!caps().webgpu || !localCandidates().length))
     return chatAdd('bot', keywordAnswer(q, sources, '<p class="chat-note">Sans carte graphique compatible, je fais une recherche dans tes réunions. Pour des réponses rédigées : Claude (clé API) ou le modèle léger, dans Paramètres → Assistant IA.</p>'));
-  const claude = engine === 'claude';
+  // IA en ligne (Claude, ChatGPT, Gemini) : extraits plus longs, historique complet
+  const claude = CLOUD.includes(engine);
   const local = !claude && localLlm();
   const scopeKey = JSON.stringify(asstScope);
   const scoped = asstScope.type !== 'all';
@@ -394,15 +428,20 @@ export async function askAssistant(q) {
   setChatBusy(true);
   try {
     const max = task === 'summary' || task === 'draft' ? 800 : 500;
-    const out = claude ? await answerClaude(messages, { onToken, onStatus }) : await answerLocal(messages, { onToken, onStatus, onNote, max });
+    const out = engine === 'claude' ? await answerClaude(messages, { onToken, onStatus })
+      : claude ? await answerCloud(engine, messages, { onToken, onStatus })
+      : await answerLocal(messages, { onToken, onStatus, onNote, max });
     if (out == null) { bubble.innerHTML = keywordAnswer(q, sources, '<p class="chat-note">Assistant IA non activé : voici une recherche par mots-clés.</p>'); return; }
     text = out || text;
+    // Un affichage « au fil de l'eau » encore en attente effacerait les sources ajoutées ci-dessous
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
     if (!claude && localLlm().light && task !== 'qa' && task !== 'list' && !note) note = `Le modèle léger (0,6B) n’est pas assez puissant pour ${task === 'quiz' ? 'un quiz' : task === 'draft' ? 'rédiger un texte' : 'une synthèse'} : le résultat est souvent confus. Choisis Claude (le plus fiable) ou un modèle local plus gros dans Paramètres → Assistant IA.`;
     if (!text.trim()) text = 'Je n’ai pas pu formuler de réponse. Reformule ta question, ou demande à Claude.';
     status.textContent = '';
     // Quiz : pas de sources « par défaut » sous une question, elles donneraient la réponse
     const src = citedRefs(text, refs, 4, task === 'qa' || task === 'list' || task === 'summary');
-    const engineLabel = claude ? (CLAUDE_MODELS.find((x) => x.id === lsGet('assistant.model', CLAUDE_MODELS[0].id)) || CLAUDE_MODELS[0]).label.replace(/ \(.*/, '') : `${localLlm().label}, sur ton appareil`;
+    const engineLabel = engine === 'claude' ? (CLAUDE_MODELS.find((x) => x.id === lsGet('assistant.model', CLAUDE_MODELS[0].id)) || CLAUDE_MODELS[0]).label.replace(/ \(.*/, '')
+      : claude ? `${PROVIDERS[engine].label} · ${modelOf(engine)}` : `${localLlm().label}, sur ton appareil`;
     bubble.innerHTML = renderAnswer(text, refs)
       + (src.length ? `<ul class="chat-src">${src.map((r) => `<li><button type="button" data-open="${esc(r.doc.id)}" data-i="${r.i}"><b>${r.n}</b><span>« ${esc(r.text.length > 110 ? r.text.slice(0, 109) + '…' : r.text)} »<small>${esc(r.doc.title)} · ${relDay(r.doc.createdAt)} · ${fmtClock(r.start)}</small></span></button></li>`).join('')}</ul>` : '')
       + (note ? `<p class="chat-note warn">${esc(note)}</p>` : '')
@@ -412,6 +451,7 @@ export async function askAssistant(q) {
     chatLog[chatLog.length - 1].html = bubble.innerHTML;
   } catch (e) {
     console.warn(e);
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
     bubble.innerHTML = `<p class="chat-err">${esc(e.message || String(e))}</p>${e.detail ? `<details class="chat-detail"><summary>Détail technique</summary><code>${esc(e.detail)}</code></details>` : ''}` + keywordAnswer(q, sources, '');
     chatLog[chatLog.length - 1].html = bubble.innerHTML;
   } finally {
@@ -466,10 +506,25 @@ function renderAssistantSettings() {
   const sel = $('#asst-engine');
   if (!sel) return;
   sel.value = asstEngine();
-  const isClaude = sel.value === 'claude';
-  $('#asst-claude').hidden = !isClaude;
-  $('#asst-model').value = lsGet('assistant.model', CLAUDE_MODELS[0].id);
-  $('#asst-key').value = claudeKey() ? '••••••••••••' : '';
+  const p = sel.value;
+  const isCloud = CLOUD.includes(p);
+  const isClaude = p === 'claude';
+  $('#asst-claude').hidden = !isCloud;
+  if (isCloud) {
+    const P = PROVIDERS[p];
+    $('#asst-model-label').textContent = `Modèle ${P.label}`;
+    $('#asst-model').setAttribute('aria-label', `Modèle ${P.label}`);
+    $('#asst-key-label').textContent = `Clé API ${P.company}`;
+    $('#asst-key-small').textContent = `Gardée dans ce navigateur, jamais synchronisée, envoyée seulement à ${P.company}`;
+    $('#asst-key').placeholder = P.hint;
+    $('#asst-key').setAttribute('aria-label', `Clé API ${P.company}`);
+    $('#asst-key-note').textContent = `Clé à créer sur ${P.console} (compte API, distinct de l’abonnement ${P.label}). Payant à l’usage.`;
+    $('#asst-model').innerHTML = isClaude
+      ? CLAUDE_MODELS.map((m) => `<option value="${m.id}">${esc(m.label)}</option>`).join('')
+      : `<option value="">Automatique : le plus récent (${esc(autoModel(p))})</option>${(savedModels(p).length ? savedModels(p) : P.fallback).map((id) => `<option value="${esc(id)}">${esc(id)}</option>`).join('')}`;
+    $('#asst-model').value = isClaude ? lsGet('assistant.model', CLAUDE_MODELS[0].id) : lsGet(P.model, '');
+    $('#asst-key').value = keyOf(p) ? '••••••••••••' : '';
+  }
   const m = localLlm();
   const fails = Object.keys(localStorage).filter((k) => k.startsWith('assistant.failed.')).map((k) => `${k.slice(17)} : ${localStorage.getItem(k)}`);
   const failed = fails.join(' | ');
@@ -477,15 +532,26 @@ function renderAssistantSettings() {
   $('#asst-retry').hidden = !failed;
   $('#asst-fail').hidden = !failed;
   $('#asst-fail').textContent = failed ? `Échecs mémorisés : ${failed}` : '';
-  $('#asst-info').textContent = sel.value === 'search' ? 'Recherche par mots-clés dans tes réunions, sans modèle de langage.'
-    : sel.value === 'auto' && caps().webgpu && !localCandidates().length ? 'Aucun modèle local n’a pu démarrer sur cette carte graphique : recherche dans tes réunions, sans réponse rédigée. Lance le test pour voir pourquoi, ou choisis Claude.'
-    : sel.value === 'auto' && failed && m.light ? `${m.label} sur la carte graphique (le modèle plus précis n’a pas pu démarrer). Réponses plus approximatives ; réessaie ou choisis Claude.`
-    : sel.value === 'auto' && noGpu ? 'Pas de carte graphique compatible détectée : recherche dans tes réunions, sans réponse rédigée. Pour des réponses rédigées, choisis Claude (le plus fiable) ou le modèle local léger (expérimental, réponses approximatives).'
-    : sel.value === 'local-xl' && !(caps().webgpu && caps().f16) ? 'Qwen3 4B demande une carte graphique récente (WebGPU avec demi-précision) : elle n’est pas disponible ici, le modèle 1,7B sera utilisé à la place.'
-    : sel.value === 'local-xl' ? `${m.label} (${fmtMB(m.sizeMB)}), sur la carte graphique. Le plus intelligent des modèles locaux (raisonne mieux, suit mieux les consignes), mais il demande environ 4 Go de mémoire graphique et met plus de temps à répondre. Rien ne quitte ton appareil.`
-    : sel.value === 'local-small' ? `${m.label} (${fmtMB(m.sizeMB)}), sur ${m.device === 'webgpu' ? 'la carte graphique' : 'le processeur'}. Expérimental : petit modèle, réponses parfois approximatives ; vérifie dans les sources.${m.device === 'wasm' ? ' 20 s à 2 min par réponse.' : ''}`
+  $('#asst-info').textContent = p === 'search' ? 'Recherche par mots-clés dans tes réunions, sans modèle de langage.'
+    : p === 'auto' && caps().webgpu && !localCandidates().length ? 'Aucun modèle local n’a pu démarrer sur cette carte graphique : recherche dans tes réunions, sans réponse rédigée. Lance le test pour voir pourquoi, ou branche une IA en ligne (Claude, ChatGPT, Gemini).'
+    : p === 'auto' && failed && m.light ? `${m.label} sur la carte graphique (le modèle plus précis n’a pas pu démarrer). Réponses plus approximatives ; réessaie ou branche une IA en ligne.`
+    : p === 'auto' && noGpu ? 'Pas de carte graphique compatible détectée : recherche dans tes réunions, sans réponse rédigée. Pour des réponses rédigées, branche une IA en ligne (Claude, ChatGPT ou Gemini) ou choisis le modèle local léger (expérimental).'
+    : p === 'local-xl' && !(caps().webgpu && caps().f16) ? 'Qwen3 4B demande une carte graphique récente (WebGPU avec demi-précision) : elle n’est pas disponible ici, le modèle 1,7B sera utilisé à la place.'
+    : p === 'local-xl' ? `${m.label} (${fmtMB(m.sizeMB)}), sur la carte graphique. Le plus intelligent des modèles locaux (raisonne mieux, suit mieux les consignes), mais il demande environ 4 Go de mémoire graphique et met plus de temps à répondre. Rien ne quitte ton appareil.`
+    : p === 'local-small' ? `${m.label} (${fmtMB(m.sizeMB)}), sur ${m.device === 'webgpu' ? 'la carte graphique' : 'le processeur'}. Expérimental : petit modèle, réponses parfois approximatives ; vérifie dans les sources.${m.device === 'wasm' ? ' 20 s à 2 min par réponse.' : ''}`
     : isClaude ? 'Le plus intelligent : comprend les demandes complexes, relie plusieurs réunions, te fait réviser un dossier… Les extraits utiles de tes réunions (jusqu’à environ 60 000 caractères) et ta question sont envoyés à Claude (Anthropic) via ta clé API. Facturé à l’usage : de l’ordre de quelques centimes par question avec Opus, moins pour les questions suivantes d’une même conversation.'
+    : isCloud ? `Les extraits utiles de tes réunions (jusqu’à environ 60 000 caractères) et ta question sont envoyés à ${PROVIDERS[p].label} (${PROVIDERS[p].company}) via ta clé API. Facturé à l’usage par ${PROVIDERS[p].company}.`
     : `${m.label} (${fmtMB(m.sizeMB)}), sur ${m.device === 'webgpu' ? 'la carte graphique' : 'le processeur'}. Rien ne quitte ton appareil.${m.device === 'wasm' ? ' Sans carte graphique, une réponse prend de 20 s à 1 min.' : ''}`;
+  renderAiBadge();
+}
+
+/** Enregistre une clé API (et, pour ChatGPT / Gemini, lit les modèles disponibles). */
+function saveKey(p, v) {
+  lsSet(PROVIDERS[p].key, v);
+  renderAssistantSettings();
+  if (v && p !== 'claude') {
+    refreshModels(p).then(() => renderAssistantSettings()).catch((e) => toast(`${e.message}`, 'warn', 6000));
+  }
 }
 
 export function bindAssistantSettings() {
@@ -493,15 +559,13 @@ export function bindAssistantSettings() {
   if (!sel) return;
   // Anciens échecs (avant la chaîne de repli) : on retente avec la nouvelle logique
   localStorage.removeItem('assistant.largeFailed');
-  $('#asst-model').innerHTML = CLAUDE_MODELS.map((m) => `<option value="${m.id}">${esc(m.label)}</option>`).join('');
   sel.onchange = () => { lsSet('assistant.engine', sel.value); renderAssistantSettings(); };
-  $('#asst-model').onchange = (e) => lsSet('assistant.model', e.target.value);
+  $('#asst-model').onchange = (e) => { const p = asstEngine(); lsSet(p === 'claude' ? 'assistant.model' : PROVIDERS[p].model, e.target.value); };
   $('#asst-key').onfocus = (e) => { if (e.target.value.startsWith('•')) e.target.value = ''; };
   $('#asst-key').onchange = (e) => {
     const v = e.target.value.trim();
     if (v.startsWith('•')) return;
-    lsSet('assistant.key', v);
-    renderAssistantSettings();
+    saveKey(asstEngine(), v);
     toast(v ? 'Clé API enregistrée dans ce navigateur.' : 'Clé API effacée.', 'ok', 3000);
   };
   $('#asst-retry').onclick = () => {
@@ -511,8 +575,96 @@ export function bindAssistantSettings() {
   };
   $('#asst-test').onclick = runAssistantTest;
   $('#asst-report-copy').onclick = async () => { await writeClipboard($('#asst-report pre').textContent); toast('Rapport copié : colle-le dans la conversation.', 'ok', 3000); };
-  $('#asst-key-clear').onclick = () => { lsSet('assistant.key', ''); renderAssistantSettings(); toast('Clé API effacée.', 'ok', 2500); };
+  $('#asst-key-clear').onclick = () => { const p = asstEngine(); if (CLOUD.includes(p)) lsSet(PROVIDERS[p].key, ''); renderAssistantSettings(); toast('Clé API effacée.', 'ok', 2500); };
+  bindAiPicker();
   renderAssistantSettings();
+}
+
+// ---------- « Brancher une IA » : choisir l'IA de l'assistant depuis la conversation ----------
+const AI_LOGO = {
+  claude: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg>',
+  openai: '<svg viewBox="0 0 24 24"><path d="M12 3.5 19.4 7.75v8.5L12 20.5l-7.4-4.25v-8.5z"/><circle cx="12" cy="12" r="3"/></svg>',
+  gemini: '<svg viewBox="0 0 24 24"><path d="M12 2.5c.6 5 4.5 8.9 9.5 9.5-5 .6-8.9 4.5-9.5 9.5-.6-5-4.5-8.9-9.5-9.5 5-.6 8.9-4.5 9.5-9.5z"/></svg>',
+  local: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+};
+const AI_OPTS = [['claude', 'Claude', 'Anthropic'], ['openai', 'ChatGPT', 'OpenAI'], ['gemini', 'Gemini', 'Google'], ['local', 'Local', '']];
+const currentAi = () => (CLOUD.includes(asstEngine()) ? asstEngine() : 'local');
+
+function renderAiBadge() {
+  const b = $('#ai-badge');
+  if (!b) return;
+  const e = asstEngine();
+  b.textContent = engineName(e);
+  b.dataset.ai = currentAi();
+  b.setAttribute('aria-label', `IA de l’assistant : ${engineName(e)}. Changer`);
+}
+
+function renderAiPop(expand = null) {
+  const pop = $('#ai-pop');
+  const cur = currentAi();
+  const check = '<svg class="ai-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  pop.innerHTML = '<p class="ai-pop-title">Brancher une IA</p>' + AI_OPTS.map(([id, label, company]) => {
+    const color = id === 'local' ? '139 92 246' : PROVIDERS[id].color;
+    const sub = id === 'local' ? 'Sur ton appareil · rien n’est envoyé'
+      : keyOf(id) ? `Clé ajoutée · ${modelOf(id)}` : `Clé API ${company} requise`;
+    const opt = `<button type="button" class="ai-opt${cur === id ? ' on' : ''}" data-ai="${id}" style="--c:${color}" aria-pressed="${cur === id}"><span class="ai-logo">${AI_LOGO[id]}</span><span class="ai-txt"><b>${label}</b><small>${esc(sub)}</small></span>${cur === id ? check : ''}</button>`;
+    if (expand !== id) return opt;
+    const P = PROVIDERS[id];
+    return `${opt}<form class="ai-key" data-p="${id}"><span class="ai-key-row"><input type="password" autocomplete="off" spellcheck="false" placeholder="${esc(P.hint)}" aria-label="Clé API ${esc(P.company)}" required /><button class="btn sm primary" type="submit">Brancher</button></span><small>Clé à créer sur <b>${esc(P.console)}</b>. Gardée dans ce navigateur, envoyée seulement à ${esc(P.company)}. Payant à l’usage.</small></form>`;
+  }).join('') + '<button type="button" class="ai-more" data-ai-settings>Plus de réglages</button>';
+  pop.querySelector('.ai-key input')?.focus();
+}
+
+function openAiPop(expand = null) {
+  const pop = $('#ai-pop');
+  renderAiPop(expand);
+  pop.hidden = false;
+  $('#ai-connect').setAttribute('aria-expanded', 'true');
+  if (!expand) (pop.querySelector('.ai-opt.on') || pop.querySelector('.ai-opt'))?.focus();
+}
+function closeAiPop() {
+  const pop = $('#ai-pop');
+  if (!pop || pop.hidden) return;
+  pop.hidden = true;
+  $('#ai-connect').setAttribute('aria-expanded', 'false');
+}
+function useAi(id) {
+  if (id === 'local') { if (!/^(auto|local-)/.test(asstEngine())) lsSet('assistant.engine', 'auto'); }
+  else lsSet('assistant.engine', id);
+  conv = null;
+  closeAiPop();
+  renderAssistantSettings();
+  toast(id === 'local' ? 'Assistant en local : rien ne quitte ton appareil.' : `Assistant branché sur ${PROVIDERS[id].label}.`, 'ok', 3000);
+}
+
+function bindAiPicker() {
+  const pop = $('#ai-pop');
+  if (!pop) return;
+  $('#ai-connect').onclick = (e) => { e.stopPropagation(); pop.hidden ? openAiPop() : closeAiPop(); };
+  $('#ai-badge').onclick = (e) => { e.stopPropagation(); pop.hidden ? openAiPop() : closeAiPop(); };
+  pop.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (e.target.closest('[data-ai-settings]')) {
+      closeAiPop();
+      document.querySelector('#nav [data-nav="settings"]')?.click();
+      document.querySelector('[data-set="ia"]')?.click();
+      return;
+    }
+    const id = e.target.closest('[data-ai]')?.dataset.ai;
+    if (!id) return;
+    if (id === 'local' || keyOf(id)) return useAi(id);
+    renderAiPop(id); // pas encore de clé : on la demande ici
+  });
+  pop.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.target.closest('.ai-key');
+    const v = f.querySelector('input').value.trim();
+    if (!v) return;
+    saveKey(f.dataset.p, v);
+    useAi(f.dataset.p);
+  });
+  pop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeAiPop(); $('#ai-connect').focus(); } });
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#ai-pop, #ai-connect, #ai-badge')) closeAiPop(); });
 }
 
 /** Claude : la question + les transcriptions les plus utiles (dans la limite d'une consigne raisonnable). */

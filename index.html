@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <!-- Sécurité : ressources autorisées (aucun script intégré, envois seulement vers les services utilisés), pas de référent -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://www.googleapis.com https://oauth2.googleapis.com https://*.supabase.co wss://*.supabase.co https://*.supabase.in wss://*.supabase.in https://api.anthropic.com https://login.microsoftonline.com https://graph.microsoft.com; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://www.googleapis.com https://oauth2.googleapis.com https://*.supabase.co wss://*.supabase.co https://*.supabase.in wss://*.supabase.in https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://login.microsoftonline.com https://graph.microsoft.com; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Transcripteur IA by RJB</title>
@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-11-22-57" />
-  <link rel="stylesheet" href="styles.css?v=2026-11-22-57" />
-  <script src="js/boot.js?v=2026-11-22-57"></script>
+  <meta name="app-version" content="2026-11-22-58" />
+  <link rel="stylesheet" href="styles.css?v=2026-11-22-58" />
+  <script src="js/boot.js?v=2026-11-22-58"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -662,13 +662,15 @@
                   <div class="set-group">
                     <div class="set-row">
                       <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></span>
-                      <span class="set-txt"><b>Moteur de l’assistant</b><small>Local : rien n’est envoyé. Claude : réponses plus fines, avec ta clé API.</small></span>
+                      <span class="set-txt"><b>Moteur de l’assistant</b><small>Local : rien n’est envoyé. Claude, ChatGPT, Gemini : réponses plus fines, avec ta clé API.</small></span>
                       <select id="asst-engine" class="select" aria-label="Moteur de l’assistant">
                         <option value="auto">Local, automatique (recommandé)</option>
                         <option value="local-small">Local léger · Qwen3 0,6B (≈ 620 Mo, expérimental)</option>
                         <option value="local-large">Local précis · Qwen3 1,7B (≈ 1,4 Go, carte graphique)</option>
                         <option value="local-xl">Local avancé · Qwen3 4B (≈ 2,8 Go, carte graphique récente)</option>
                         <option value="claude">Claude · clé API (payant à l’usage)</option>
+                        <option value="openai">ChatGPT · clé API OpenAI (payant à l’usage)</option>
+                        <option value="gemini">Gemini · clé API Google (payant à l’usage)</option>
                         <option value="search">Recherche simple, sans IA</option>
                       </select>
                     </div>
@@ -677,15 +679,15 @@
                     <div class="asst-claude" id="asst-claude" hidden>
                       <div class="set-row">
                         <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></span>
-                        <span class="set-txt"><b>Modèle Claude</b></span>
+                        <span class="set-txt"><b id="asst-model-label">Modèle Claude</b></span>
                         <select id="asst-model" class="select" aria-label="Modèle Claude"></select>
                       </div>
                       <div class="set-row">
                         <span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2"/></svg></span>
-                        <span class="set-txt"><b>Clé API Anthropic</b><small>Gardée dans ce navigateur, jamais synchronisée, envoyée seulement à Anthropic</small></span>
+                        <span class="set-txt"><b id="asst-key-label">Clé API Anthropic</b><small id="asst-key-small">Gardée dans ce navigateur, jamais synchronisée, envoyée seulement à Anthropic</small></span>
                         <span class="acc-redirect"><input id="asst-key" class="text-input" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" aria-label="Clé API Anthropic" /><button class="btn xs" id="asst-key-clear" type="button">Effacer</button></span>
                       </div>
-                      <p class="set-note acc-note">Clé à créer sur console.anthropic.com (compte API, distinct de l’abonnement claude.ai).</p>
+                      <p class="set-note acc-note" id="asst-key-note">Clé à créer sur console.anthropic.com (compte API, distinct de l’abonnement claude.ai).</p>
                     </div>
                     <div class="set-row">
                       <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
@@ -808,7 +810,7 @@
               </div>
             </section>
             <section class="glass pcard assistant">
-              <header class="dash-head"><h3><span class="h-ico spark"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>Assistant</h3><span class="new-badge">Nouveau</span></header>
+              <header class="dash-head"><h3><span class="h-ico spark"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>Assistant</h3><button type="button" class="ai-badge" id="ai-badge" title="Choisir l’IA de l’assistant">Local</button></header>
               <div class="chat" id="chat" aria-live="polite"></div>
               <div class="scope-row">
                 <button type="button" class="scope-chip" id="asst-scope" title="Choisir le projet ou la réunion à questionner (ou tape @)"></button>
@@ -817,6 +819,8 @@
                   <label class="sp-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sp-search" placeholder="Chercher un projet, une réunion…" autocomplete="off" /></label>
                   <div class="sp-list" id="sp-list"></div>
                 </div>
+                <button type="button" class="ai-connect" id="ai-connect" aria-haspopup="dialog" aria-expanded="false" aria-controls="ai-pop">Brancher une IA</button>
+                <div class="ai-pop" id="ai-pop" role="dialog" aria-label="Brancher une IA" hidden></div>
               </div>
               <form class="chat-form" id="chat-form" autocomplete="off">
                 <input id="chat-input" placeholder="Pose ta question… (@ : choisir un projet)" aria-label="Question sur tes réunions" maxlength="300" />
@@ -994,6 +998,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-11-22-57"></script>
+  <script type="module" src="js/app.js?v=2026-11-22-58"></script>
 </body>
 </html>

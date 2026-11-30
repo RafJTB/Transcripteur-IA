@@ -102,3 +102,99 @@ test('périmètre : choisir une réunion limite les extraits à celle-ci', async
   expect(bodies[0].system).toContain('dalle du R+2');
   expect(bodies[0].system).not.toContain('scan 3D');
 });
+
+/** Faux OpenAI : liste des modèles et réponses en flux (SSE), requêtes gardées. */
+async function fakeOpenAI(page, reply) {
+  const seen = { chat: [], models: 0 };
+  await page.route('https://api.openai.com/v1/models', (route) => {
+    seen.models++;
+    seen.modelsAuth = route.request().headers().authorization;
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: ['gpt-5.6-sol', 'gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.2-mini', 'gpt-image-2', 'whisper-2'].map((id) => ({ id })) }) });
+  });
+  await page.route('https://api.openai.com/v1/chat/completions', (route) => {
+    seen.chat.push({ body: JSON.parse(route.request().postData()), auth: route.request().headers().authorization });
+    const half = Math.ceil(reply.length / 2);
+    const d = (t) => `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: t } }] })}\n\n`;
+    route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body: d(reply.slice(0, half)) + d(reply.slice(half)) + 'data: [DONE]\n\n' });
+  });
+  return seen;
+}
+
+/** Faux Gemini : liste des modèles et réponses en flux (SSE). */
+async function fakeGemini(page, reply) {
+  const seen = { chat: [] };
+  await page.route('https://generativelanguage.googleapis.com/v1beta/models?**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ models: [
+    { name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-4-argon', supportedGenerationMethods: ['generateContent', 'countTokens'] },
+    { name: 'models/text-embedding-005', supportedGenerationMethods: ['embedContent'] },
+  ] }) }));
+  await page.route('https://generativelanguage.googleapis.com/v1beta/models/*:streamGenerateContent**', (route) => {
+    seen.chat.push({ url: route.request().url(), body: JSON.parse(route.request().postData()), key: route.request().headers()['x-goog-api-key'] });
+    const d = (t) => `data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: t }] } }] })}\r\n\r\n`;
+    route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body: d(reply.slice(0, 10)) + d(reply.slice(10)) });
+  });
+  return seen;
+}
+
+test('Brancher une IA : ChatGPT avec une clé saisie dans la conversation, modèle le plus récent choisi', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('assistant.engine')) localStorage.setItem('assistant.engine', 'search'); });
+  const seen = await fakeOpenAI(page, 'C’est Julie qui intègre le scan dans Revit, avant vendredi [R1].');
+  await boot(page);
+  await seedMeetings(page);
+  await expect(page.locator('#ai-badge')).toHaveText('Recherche');
+  await page.locator('#ai-connect').click();
+  const pop = page.locator('#ai-pop');
+  await expect(pop).toBeVisible();
+  await expect(pop.locator('.ai-opt')).toHaveText([/Claude/, /ChatGPT/, /Gemini/, /Local/]);
+  await pop.locator('[data-ai="openai"]').click();
+  // Pas encore de clé : elle est demandée sur place
+  await pop.locator('.ai-key input').fill('sk-test-openai');
+  await pop.locator('.ai-key button[type="submit"]').click();
+  await expect(pop).toBeHidden();
+  await expect(page.locator('#ai-badge')).toHaveText('ChatGPT');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('assistant.model.openai.auto'))).toBe('gpt-6.2-astra');
+  expect(seen.modelsAuth).toBe('Bearer sk-test-openai');
+
+  const b = await ask(page, 'Qui doit intégrer le scan dans Revit ?');
+  await expect(b).toContainText('C’est Julie qui intègre le scan');
+  await expect(b.locator('.src')).toHaveCount(1);
+  await expect(b).toContainText('ChatGPT · gpt-6.2-astra');
+  const { body, auth } = seen.chat[0];
+  expect(auth).toBe('Bearer sk-test-openai');
+  expect(body.model).toBe('gpt-6.2-astra');
+  expect(body.stream).toBe(true);
+  expect(body.messages[0].role).toBe('system');
+  expect(body.messages[0].content).toContain('<extraits>');
+  expect(body.messages.at(-1)).toMatchObject({ role: 'user' });
+  // La clé ne sort pas du navigateur vers un autre service
+  expect(await page.evaluate(() => localStorage.getItem('assistant.key.openai'))).toBe('sk-test-openai');
+});
+
+test('Gemini : réponse en flux, consigne système et clé dans l’en-tête', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('assistant.engine', 'gemini'); localStorage.setItem('assistant.key.gemini', 'AIza-test'); localStorage.setItem('assistant.model.gemini.auto', 'gemini-4-argon'); });
+  const seen = await fakeGemini(page, 'La dalle du R+2 est coulée [R1].');
+  await boot(page);
+  await seedMeetings(page);
+  await expect(page.locator('#ai-badge')).toHaveText('Gemini');
+  const b = await ask(page, 'Où en est la dalle ?');
+  await expect(b).toContainText('La dalle du R+2 est coulée');
+  const { url, body, key } = seen.chat[0];
+  expect(url).toContain('/models/gemini-4-argon:streamGenerateContent?alt=sse');
+  expect(url).not.toContain('AIza'); // la clé passe dans l'en-tête, pas dans l'adresse
+  expect(key).toBe('AIza-test');
+  expect(body.systemInstruction.parts[0].text).toContain('<extraits>');
+  expect(body.contents.at(-1).role).toBe('user');
+});
+
+test('ChatGPT : clé refusée → message clair ; « Local » ramène l’assistant sur l’appareil', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('assistant.engine', 'openai'); localStorage.setItem('assistant.key.openai', 'sk-mauvaise'); });
+  await page.route('https://api.openai.com/v1/chat/completions', (r) => r.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: { message: 'Incorrect API key provided' } }) }));
+  await boot(page);
+  await seedMeetings(page);
+  const b = await ask(page, 'Qui gère Revit ?');
+  await expect(b.locator('.chat-err')).toContainText('Clé API ChatGPT refusée');
+  await page.locator('#ai-badge').click();
+  await page.locator('#ai-pop [data-ai="local"]').click();
+  await expect(page.locator('#ai-badge')).toHaveText('Local');
+  expect(await page.evaluate(() => localStorage.getItem('assistant.engine'))).toBe('auto');
+});

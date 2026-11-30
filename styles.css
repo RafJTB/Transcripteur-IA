@@ -3245,3 +3245,39 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .side-rec { height: 44px; margin-bottom: 8px; }
   .nav button { height: 50px; gap: 3px; }
 }
+
+/* =====================================================================
+   Assistant : « Brancher une IA » (Claude, ChatGPT, Gemini ou Local)
+   ===================================================================== */
+.ai-badge { flex: none; height: 24px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--line-2); background: rgb(var(--ov) / 0.07); color: var(--text-2); font: 600 11.5px var(--font); cursor: pointer; transition: background 0.15s, color 0.15s; }
+.ai-badge:hover { background: rgb(var(--ov) / 0.12); color: var(--text); }
+.ai-badge[data-ai='claude'] { color: #fff; border-color: transparent; background: linear-gradient(100deg, #d97757, #c2410c); }
+.ai-badge[data-ai='openai'] { color: #fff; border-color: transparent; background: linear-gradient(100deg, #10a37f, #0e8a6c); }
+.ai-badge[data-ai='gemini'] { color: #fff; border-color: transparent; background: linear-gradient(100deg, #4285f4, #9b72cb); }
+.ai-connect { margin-left: auto; flex: none; height: 30px; padding: 0 4px; border: 0; background: none; color: var(--accent-text); font: 600 12.5px var(--font); cursor: pointer; white-space: nowrap; }
+.ai-connect:hover { text-decoration: underline; }
+.ai-pop { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 30; width: min(320px, 100%); padding: 8px; border-radius: 16px;
+  background: rgb(var(--card-solid-rgb) / 0.94); border: 1px solid var(--glass-line); box-shadow: 0 24px 50px -18px rgb(0 0 0 / 0.6); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); animation: rise 0.18s var(--ease); }
+.ai-pop-title { margin: 4px 8px 8px; font: 700 11px var(--font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+.ai-opt { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--text); text-align: left; cursor: pointer; }
+.ai-opt:hover, .ai-opt:focus-visible { background: rgb(var(--ov) / 0.06); }
+.ai-opt.on { background: rgb(var(--c) / 0.12); border-color: rgb(var(--c) / 0.35); }
+.ai-logo { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; color: #fff; background: linear-gradient(140deg, rgb(var(--c)), rgb(var(--c) / 0.7)); box-shadow: 0 6px 14px -8px rgb(var(--c)); }
+.ai-logo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ai-opt[data-ai='gemini'] .ai-logo svg { fill: currentColor; stroke: none; }
+.ai-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ai-txt b { font-size: 14px; font-weight: 600; }
+.ai-txt small { font-size: 12px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-check { flex: none; width: 18px; height: 18px; fill: none; stroke: rgb(var(--c)); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ai-key { display: grid; gap: 6px; margin: 2px 4px 8px 53px; }
+.ai-key-row { display: flex; gap: 6px; }
+.ai-key input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line-2); background: rgb(var(--ov) / 0.06); color: var(--text); font: 13px var(--mono); }
+.ai-key small { font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
+.ai-more { display: block; width: 100%; margin-top: 4px; padding: 9px 8px 5px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--accent-text); font: 600 12.5px var(--font); text-align: left; cursor: pointer; }
+/* Réponses de l'assistant : le texte reste dans la phrase (gras, numéros de source) ; seule la ligne avec l'icône « ok » est en ligne flexible */
+.bubble p { display: block; }
+.bubble p:has(> .ok-ico) { display: flex; }
+/* « Brancher une IA » : le champ de clé tient dans la fenêtre */
+.ai-key { min-width: 0; margin-left: 8px; margin-right: 4px; }
+.ai-key-row { min-width: 0; }
+.ai-key-row .btn { flex: none; }

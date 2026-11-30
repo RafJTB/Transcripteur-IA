@@ -94,3 +94,29 @@ test('téléphone : glisser la pastille au doigt dans la barre du bas, puis lâc
   await expect(page.locator('body')).toHaveAttribute('data-page', 'history');
   await ctx.close();
 });
+
+test('ordinateur : menu flottant réductible en icônes, choix mémorisé', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await boot(page);
+  const toggle = page.locator('#side-toggle');
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  // Panneau décollé des bords
+  const side = await box(page, '.sidebar');
+  expect(side.x).toBeGreaterThan(8);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toHaveAttribute('aria-label', 'Ouvrir le menu');
+  await expect.poll(async () => Math.round((await box(page, '.sidebar')).w)).toBe(84);
+  // Libellés courts sous les icônes, rubriques masquées
+  expect(await page.locator('#nav [data-nav="projects"]').evaluate((b) => getComputedStyle(b, '::after').content)).toBe('"Projets"');
+  await expect(page.locator('.nav-head').first()).toBeHidden();
+  // Toujours réduit après rechargement (sans saut à l'affichage)
+  await page.reload();
+  await page.waitForFunction(() => window.__appBoot && window.__app);
+  expect(await page.evaluate(() => document.documentElement.classList.contains('side-mini'))).toBe(true);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await expect.poll(async () => Math.round((await box(page, '.sidebar')).w)).toBeGreaterThan(200);
+  expect(await page.evaluate(() => localStorage.getItem('transcripteur.side.mini'))).toBe('0');
+});

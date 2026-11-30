@@ -95,6 +95,20 @@ async function recover() {
 // Événements
 // ======================================================================
 function bind() {
+  // Menu : ouvert, ou réduit en icônes (choix mémorisé)
+  const sideToggle = $('#side-toggle');
+  const syncSide = () => {
+    const mini = document.documentElement.classList.contains('side-mini');
+    sideToggle.setAttribute('aria-expanded', String(!mini));
+    sideToggle.setAttribute('aria-label', mini ? 'Ouvrir le menu' : 'Réduire le menu');
+    sideToggle.title = sideToggle.getAttribute('aria-label');
+  };
+  sideToggle.onclick = () => {
+    const mini = document.documentElement.classList.toggle('side-mini');
+    store.set('side.mini', mini ? '1' : '0');
+    syncSide();
+  };
+  syncSide();
   $$('.seg [data-tab]').forEach((b) => (b.onclick = () => selectTab(b.dataset.tab)));
   $$('#capture-seg button').forEach((b) => (b.onclick = () => {
     state.capture = b.dataset.capture;

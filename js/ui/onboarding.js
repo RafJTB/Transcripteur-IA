@@ -22,6 +22,8 @@ const I = {
 };
 
 let el = null, step = 0, stream = null, raf = 0, ctx = null;
+// Échap ferme, même si le curseur n'est pas encore dans la fenêtre (juste après l'ouverture)
+const onKey = (e) => { if (e.key === 'Escape' && el) { e.stopPropagation(); close(true); } };
 
 /** Au démarrage : présentation si c'est la première fois (et qu'aucune réunion n'existe). */
 const seenKey = () => `onboarded.${Auth.user()?.email || 'local'}`;
@@ -59,7 +61,7 @@ export function openOnboarding() {
   el.innerHTML = '<div class="ob-card"><div class="ob-body" id="ob-body"></div><footer class="ob-foot"><span class="ob-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="grow"></span><button type="button" class="link-btn" data-ob="skip">Passer</button><button type="button" class="btn primary" data-ob="next"></button></footer></div>';
   document.body.appendChild(el);
   el.addEventListener('click', onClick);
-  el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(true); } });
+  document.addEventListener('keydown', onKey, true);
   render();
 }
 
@@ -168,6 +170,7 @@ function stopMic() {
 function close(done) {
   stopMic();
   if (done) store.set(seenKey(), '1');
+  document.removeEventListener('keydown', onKey, true);
   el?.remove();
   el = null;
 }

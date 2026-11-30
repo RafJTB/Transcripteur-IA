@@ -3181,3 +3181,67 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
     border-color: rgb(255 255 255 / 0.6);
   }
 }
+
+/* =====================================================================
+   En-tête de l'Accueil : forme d'onde animée en continu (à la place des boutons)
+   ===================================================================== */
+.hero-eq { --n: 56; --step: 6px; position: relative; display: flex; align-items: center; gap: 3px; width: max-content; max-width: 100%; height: 46px; margin-top: 18px; overflow: visible; }
+.hero-eq i {
+  flex: none; width: 3px; height: calc(var(--h) * 46px); border-radius: 3px;
+  background: linear-gradient(90deg, rgb(var(--sel-a)), #a855f7 55%, #60a5fa);
+  background-size: calc(var(--n) * var(--step)) 100%; background-position: calc(var(--i) * var(--step) * -1) 0;
+  box-shadow: 0 0 10px rgb(var(--sel-a) / 0.45);
+  transform-origin: center; animation: hero-eq var(--d) ease-in-out var(--dl) infinite alternate;
+}
+@keyframes hero-eq { from { transform: scaleY(0.28); } to { transform: scaleY(1); } }
+/* la trace continue après la parole, jusqu'à un point lumineux */
+.hero-eq::after { content: ''; flex: none; width: 150px; height: 2px; margin-left: 6px; border-radius: 2px; background: linear-gradient(90deg, #60a5fa, rgb(96 165 250 / 0)); }
+.hero-eq::before { content: ''; position: absolute; right: 42px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #dbeafe; box-shadow: 0 0 10px 3px rgb(96 165 250 / 0.8); animation: hero-dot 2.4s ease-in-out infinite; }
+@keyframes hero-dot { 50% { opacity: 0.35; transform: scale(0.7); } }
+:root[data-theme='light'] .hero-eq i { box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .hero-eq i { animation: none; transform: scaleY(0.75); } .hero-eq::before { animation: none; } }
+@media (max-width: 760px) { .hero-eq { height: 38px; margin-top: 14px; --step: 5px; gap: 2px; } .hero-eq i { height: calc(var(--h) * 38px); } .hero-eq::after { width: 60px; } .hero-eq::before { display: none; } }
+
+/* Logo de l'en-tête : un anneau lumineux en orbite et quelques étincelles */
+.hero-orbit, .hero-spark { display: none; }
+@media (min-width: 1280px) {
+  .hero-orbit { display: block; position: absolute; right: calc(9% - 52px); top: calc(50% + 6px); width: 210px; height: 62px; border-radius: 50%;
+    border: 1.5px solid rgb(255 255 255 / 0.4); transform: rotate(-6deg);
+    box-shadow: 0 0 22px rgb(var(--sel-a) / 0.55), inset 0 0 14px rgb(var(--sel-a) / 0.35); }
+  .hero-spark { display: block; position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 3px rgb(var(--sel-a) / 0.85); animation: hero-dot 3s ease-in-out infinite; }
+  .hero-spark.s1 { right: calc(9% + 150px); top: 34%; }
+  .hero-spark.s2 { right: calc(9% - 70px); top: 22%; animation-delay: -1s; background: #bfdbfe; box-shadow: 0 0 10px 3px rgb(96 165 250 / 0.85); }
+  .hero-spark.s3 { right: calc(9% + 70px); bottom: 12%; animation-delay: -2s; }
+  :root[data-theme='light'] .hero-orbit { border-color: rgb(var(--sel-b) / 0.35); }
+}
+@media (min-width: 1280px) and (prefers-reduced-motion: reduce) { .hero-spark { animation: none; } }
+
+/* =====================================================================
+   Bouton « Transcrire » du menu
+   ===================================================================== */
+.side-rec {
+  display: flex; align-items: center; justify-content: center; gap: 9px; flex: none; height: 46px; margin: 0 0 12px; padding: 0 14px;
+  border: 1px solid rgb(255 255 255 / 0.2); border-radius: 15px; cursor: pointer; color: #fff; font: 600 15px var(--font);
+  background: linear-gradient(135deg, rgb(var(--sel-a)), rgb(var(--sel-b)));
+  box-shadow: 0 12px 26px -12px rgb(var(--sel-b) / 0.95), inset 0 1px 0 rgb(255 255 255 / 0.32);
+  transition: transform 0.15s var(--ease), box-shadow 0.2s, filter 0.2s;
+}
+.side-rec:hover { filter: brightness(1.08); box-shadow: 0 16px 30px -12px rgb(var(--sel-b) / 1), inset 0 1px 0 rgb(255 255 255 / 0.4); }
+.side-rec:active { transform: scale(0.97); }
+.side-rec svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2.4; fill: none; stroke-linecap: round; }
+/* Menu réduit (ordinateur) et tablette : un carré « + », comme sur la maquette */
+@media (min-width: 1280px) { .side-mini .side-rec { width: 54px; height: 48px; margin: 0 auto 12px; padding: 0; } .side-mini .side-rec span { display: none; } }
+@media (min-width: 761px) and (max-width: 1279px) { .side-rec { width: 54px; height: 48px; margin: 0 auto 10px; padding: 0; } .side-rec span { display: none; } }
+/* Téléphone : bouton flottant au-dessus de la barre du bas */
+@media (max-width: 760px) {
+  .side-rec { position: fixed; z-index: 41; right: 16px; bottom: calc(var(--nav-h) + var(--safe-b) + 14px); width: 56px; height: 56px; margin: 0; padding: 0; border-radius: 18px; }
+  .side-rec span { display: none; }
+  .side-rec svg { width: 24px; height: 24px; }
+  body[data-page='record'] .side-rec, body[data-page='doc'] .side-rec, body.sheet-open .side-rec { display: none; }
+}
+/* Tablette : barre d'icônes un peu plus compacte pour faire tenir le bouton « Transcrire » et toutes les pages */
+@media (min-width: 761px) and (max-width: 1279px) {
+  .side-brand { padding-bottom: 10px; }
+  .side-rec { height: 44px; margin-bottom: 8px; }
+  .nav button { height: 50px; gap: 3px; }
+}

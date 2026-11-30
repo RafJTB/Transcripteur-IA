@@ -22,7 +22,7 @@ for (const [name, w, h, panelRight] of [['paysage', 1180, 820, true], ['portrait
     expect(user.b).toBeLessThanOrEqual(h);
     // En-tête : le logo ne chevauche ni le texte ni les boutons
     const tile = await box(page, '.hero-tile');
-    for (const sel of ['.hero p', '.hero-btns']) { const t = await box(page, sel); expect(t.r <= tile.x || t.y >= tile.b).toBe(true); }
+    for (const sel of ['.hero p', '.hero-eq']) { const t = await box(page, sel); expect(t.r <= tile.x || t.y >= tile.b).toBe(true); }
     // Panneau : à droite en paysage, sous la page en portrait
     const views = await box(page, '.views'), panel = await box(page, '.panel');
     if (panelRight) expect(panel.x).toBeGreaterThanOrEqual(views.r);
@@ -131,4 +131,47 @@ test('ordinateur : le menu est en verre transparent et suit le réglage de trans
   const before = await alpha();
   await page.evaluate(() => document.documentElement.style.setProperty('--panel-k', '0.4'));
   expect(await alpha()).toBeLessThan(before);
+});
+
+test('Accueil : forme d’onde animée en continu à la place des boutons, « Transcrire » dans le menu', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await boot(page);
+  await expect(page.locator('.hero-btns')).toHaveCount(0);
+  const bars = page.locator('.hero-eq i');
+  await expect(bars).toHaveCount(56);
+  // Animation en boucle, barres décalées (pas toutes au même rythme)
+  const anim = await bars.evaluateAll((els) => els.map((e) => { const s = getComputedStyle(e); return [s.animationName, s.animationIterationCount, s.animationDuration]; }));
+  expect(anim.every(([n, c]) => n === 'hero-eq' && c === 'infinite')).toBe(true);
+  expect(new Set(anim.map((a) => a[2])).size).toBeGreaterThan(5);
+  // Le bouton du menu ouvre la page d'enregistrement, menu ouvert comme réduit
+  await expect(page.locator('#nav-rec')).toContainText('Transcrire');
+  await page.locator('#nav-rec').click();
+  await expect(page.locator('body')).toHaveAttribute('data-page', 'record');
+  await page.locator('#side-toggle').click();
+  await nav(page, 'home');
+  await expect(page.locator('#nav-rec span')).toBeHidden();
+  expect(Math.round((await page.locator('#nav-rec').boundingBox()).width)).toBe(54);
+  await page.locator('#nav-rec').click();
+  await expect(page.locator('body')).toHaveAttribute('data-page', 'record');
+});
+
+test('Accueil : forme d’onde immobile si l’utilisateur limite les animations', async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  await boot(page);
+  expect(await page.locator('.hero-eq i').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
+  await ctx.close();
+});
+
+test('téléphone : « Transcrire » en bouton flottant au-dessus de la barre du bas', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  await boot(page);
+  const fab = await page.locator('#nav-rec').boundingBox(), bar = await page.locator('.sidebar').boundingBox();
+  expect(fab.y + fab.height).toBeLessThan(bar.y);
+  expect(fab.x + fab.width).toBeLessThanOrEqual(390);
+  await page.locator('#nav-rec').tap();
+  await expect(page.locator('body')).toHaveAttribute('data-page', 'record');
+  await expect(page.locator('#nav-rec')).toBeHidden();
+  await ctx.close();
 });

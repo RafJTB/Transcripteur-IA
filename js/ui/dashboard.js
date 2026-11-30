@@ -199,13 +199,11 @@ export async function renderQuick(docs = null) {
 }
 
 export function bindDashboard() {
-  $('#dash-new').onclick = () => { setView('record'); selectTab('mic'); };
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-em]')?.dataset.em;
     if (a === 'record') { setView('record'); selectTab('mic'); }
     if (a === 'import') { setView('record'); selectTab('file'); $('#file-input').click(); }
   });
-  $('#dash-import').onclick = () => { setView('record'); selectTab('file'); $('#file-input').click(); };
   $('#dash-recent').addEventListener('click', async (e) => {
     const row = e.target.closest('.recent-row');
     if (!row) return;

@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-11-22-56" />
-  <link rel="stylesheet" href="styles.css?v=2026-11-22-56" />
-  <script src="js/boot.js?v=2026-11-22-56"></script>
+  <meta name="app-version" content="2026-11-22-57" />
+  <link rel="stylesheet" href="styles.css?v=2026-11-22-57" />
+  <script src="js/boot.js?v=2026-11-22-57"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -30,6 +30,7 @@
         <div class="side-name"><h1>Transcripteur IA</h1><span class="ver">v2.0</span></div>
         <button type="button" class="side-toggle" id="side-toggle" aria-label="Réduire le menu" aria-expanded="true" title="Réduire le menu"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15.5 10l-2 2 2 2"/></svg></button>
       </div>
+      <button type="button" class="side-rec" id="nav-rec" data-em="record" aria-label="Transcrire" title="Nouvelle transcription"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Transcrire</span></button>
       <nav class="nav" id="nav">
         <button type="button" data-nav="home" class="active"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
         <span class="nav-head d-only" aria-hidden="true">Gestion</span>
@@ -103,14 +104,11 @@
               <div class="hero-txt">
                 <h2 id="hero-hello">Bonjour ! 👋</h2>
                 <p>Transforme tes réunions en informations exploitables, 100 % sur ton appareil.</p>
-                <div class="hero-btns">
-                  <button class="btn primary lg" id="dash-new" type="button"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Nouvelle transcription<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-                  <button class="btn glass-btn lg" id="dash-import" type="button"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5"/><path d="M12 12v9m0-9-3 3m3-3 3 3"/></svg>Importer un fichier</button>
-                </div>
+                <div class="hero-eq" aria-hidden="true"><i style="--i:0;--h:0.35;--d:0.84s;--dl:-0.98s"></i><i style="--i:1;--h:0.48;--d:1.18s;--dl:-0.55s"></i><i style="--i:2;--h:0.6;--d:1.16s;--dl:-0.06s"></i><i style="--i:3;--h:0.77;--d:0.76s;--dl:-0.14s"></i><i style="--i:4;--h:0.83;--d:1.44s;--dl:-0.19s"></i><i style="--i:5;--h:0.8;--d:1.26s;--dl:-1.42s"></i><i style="--i:6;--h:0.85;--d:1.06s;--dl:-1.46s"></i><i style="--i:7;--h:0.65;--d:1.47s;--dl:-0.43s"></i><i style="--i:8;--h:0.56;--d:0.81s;--dl:-0.46s"></i><i style="--i:9;--h:0.45;--d:0.86s;--dl:-0.87s"></i><i style="--i:10;--h:0.44;--d:1.04s;--dl:-0.82s"></i><i style="--i:11;--h:0.54;--d:0.75s;--dl:-0.31s"></i><i style="--i:12;--h:0.76;--d:1.08s;--dl:-0.47s"></i><i style="--i:13;--h:0.84;--d:1.11s;--dl:-0.45s"></i><i style="--i:14;--h:0.94;--d:1.33s;--dl:-0.37s"></i><i style="--i:15;--h:0.87;--d:1.17s;--dl:-1.31s"></i><i style="--i:16;--h:0.84;--d:0.96s;--dl:-1.47s"></i><i style="--i:17;--h:0.61;--d:1.08s;--dl:-1.14s"></i><i style="--i:18;--h:0.49;--d:1.14s;--dl:-0.06s"></i><i style="--i:19;--h:0.36;--d:1.39s;--dl:-0.86s"></i><i style="--i:20;--h:0.54;--d:0.98s;--dl:-1.04s"></i><i style="--i:21;--h:0.68;--d:1.22s;--dl:-0.68s"></i><i style="--i:22;--h:0.85;--d:1.55s;--dl:-0.71s"></i><i style="--i:23;--h:0.89;--d:0.75s;--dl:-1.05s"></i><i style="--i:24;--h:0.91;--d:1.59s;--dl:-1.23s"></i><i style="--i:25;--h:0.78;--d:1.05s;--dl:-1.0s"></i><i style="--i:26;--h:0.65;--d:1.12s;--dl:-0.25s"></i><i style="--i:27;--h:0.56;--d:0.75s;--dl:-1.15s"></i><i style="--i:28;--h:0.43;--d:0.92s;--dl:-0.59s"></i><i style="--i:29;--h:0.44;--d:0.77s;--dl:-0.67s"></i><i style="--i:30;--h:0.59;--d:1.5s;--dl:-1.23s"></i><i style="--i:31;--h:0.79;--d:0.95s;--dl:-0.62s"></i><i style="--i:32;--h:0.79;--d:1.5s;--dl:-1.44s"></i><i style="--i:33;--h:0.78;--d:0.86s;--dl:-0.35s"></i><i style="--i:34;--h:0.79;--d:1.14s;--dl:-0.88s"></i><i style="--i:35;--h:0.74;--d:0.7s;--dl:-0.63s"></i><i style="--i:36;--h:0.66;--d:1.21s;--dl:-1.43s"></i><i style="--i:37;--h:0.55;--d:1.16s;--dl:-0.93s"></i><i style="--i:38;--h:0.36;--d:0.75s;--dl:-1.35s"></i><i style="--i:39;--h:0.53;--d:1.49s;--dl:-1.2s"></i><i style="--i:40;--h:0.64;--d:1.06s;--dl:-0.16s"></i><i style="--i:41;--h:0.81;--d:0.76s;--dl:-0.1s"></i><i style="--i:42;--h:0.78;--d:0.85s;--dl:-0.51s"></i><i style="--i:43;--h:0.75;--d:0.7s;--dl:-0.23s"></i><i style="--i:44;--h:0.74;--d:1.03s;--dl:-0.04s"></i><i style="--i:45;--h:0.82;--d:1.25s;--dl:-0.22s"></i><i style="--i:46;--h:0.58;--d:1.01s;--dl:-0.55s"></i><i style="--i:47;--h:0.45;--d:1.46s;--dl:-1.49s"></i><i style="--i:48;--h:0.4;--d:1.14s;--dl:-0.13s"></i><i style="--i:49;--h:0.46;--d:1.01s;--dl:-0.4s"></i><i style="--i:50;--h:0.59;--d:0.85s;--dl:-0.03s"></i><i style="--i:51;--h:0.6;--d:1.18s;--dl:-0.22s"></i><i style="--i:52;--h:0.48;--d:0.72s;--dl:-0.79s"></i><i style="--i:53;--h:0.44;--d:1.48s;--dl:-1.04s"></i><i style="--i:54;--h:0.26;--d:1.03s;--dl:-0.25s"></i><i style="--i:55;--h:0.18;--d:1.18s;--dl:-1.17s"></i></div>
               </div>
               <div class="hero-art" aria-hidden="true">
                 <svg class="hero-waves" viewBox="0 0 520 220" preserveAspectRatio="none"><defs><linearGradient id="hw" x1="0" x2="1"><stop offset="0" stop-color="#8b7cff" stop-opacity="0"/><stop offset=".5" stop-color="#8b7cff" stop-opacity=".55"/><stop offset="1" stop-color="#c4b5fd" stop-opacity=".1"/></linearGradient></defs><g fill="none" stroke="url(#hw)" stroke-width="1.2"><path d="M0 120C80 60 140 180 230 110S380 40 520 120"/><path d="M0 130C90 70 150 170 240 120S390 60 520 130"/><path d="M0 140C100 90 160 160 250 130S400 80 520 140"/><path d="M0 110C70 50 130 190 220 100S370 30 520 110"/><path d="M0 150C110 110 170 150 260 140S410 100 520 150"/><path d="M0 100C60 40 120 200 210 90S360 20 520 100"/></g></svg>
-                <span class="hero-tile"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#fff" d="M5.5 6h30.5l-1.6 7.6H23.3l-4.6 21.3c-.5 2.3-2.7 3.8-5 3.3-2.3-.5-3.8-2.7-3.3-5l4.2-19.6H3.9z"/></svg></span>
+                <span class="hero-orbit"></span><span class="hero-spark s1"></span><span class="hero-spark s2"></span><span class="hero-spark s3"></span><span class="hero-tile"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#fff" d="M5.5 6h30.5l-1.6 7.6H23.3l-4.6 21.3c-.5 2.3-2.7 3.8-5 3.3-2.3-.5-3.8-2.7-3.3-5l4.2-19.6H3.9z"/></svg></span>
               </div>
             </section>
             <section class="glass dash-next" id="dash-next" hidden></section>
@@ -996,6 +994,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-11-22-56"></script>
+  <script type="module" src="js/app.js?v=2026-11-22-57"></script>
 </body>
 </html>

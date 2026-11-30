@@ -151,6 +151,7 @@ test('Accueil : forme d’onde animée en continu à la place des boutons, « Tr
   await page.locator('#nav-rec').click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'record');
   await page.locator('#side-toggle').click();
+  await page.waitForTimeout(400); // fin de l'animation du menu
   await nav(page, 'home');
   await expect(page.locator('#nav-rec span')).toBeHidden();
   expect(Math.round((await page.locator('#nav-rec').boundingBox()).width)).toBe(54);
@@ -264,4 +265,17 @@ test('Accueil : les animations de l’en-tête ne sollicitent pas le processeur 
   expect(await page.locator('.hs-ox').first().evaluate((e) => getComputedStyle(e).animationPlayState)).toBe('paused');
   await nav(page, 'home');
   await expect(page.locator('.hero')).not.toHaveClass(/hs-off/);
+});
+
+test('ordinateur : réduire / ouvrir le menu sans recalculer la page à chaque image', async ({ page }) => {
+  await page.setViewportSize({ width: 1650, height: 900 });
+  await boot(page);
+  // La largeur n'est plus animée (elle forçait une mise en page à chaque image)
+  expect(await page.locator('.app').evaluate((e) => getComputedStyle(e).transitionProperty)).not.toContain('grid-template-columns');
+  await page.locator('#side-toggle').click();
+  // À la place : le contenu glisse et le panneau s'étire (transformations), l'en-tête est en pause le temps du changement
+  expect(await page.locator('.main').evaluate((e) => e.getAnimations().length)).toBe(1);
+  await expect(page.locator('.hero')).toHaveClass(/hs-busy/);
+  await page.waitForTimeout(600);
+  await expect(page.locator('.hero')).not.toHaveClass(/hs-busy/);
 });

@@ -3134,7 +3134,7 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
    ===================================================================== */
 .side-toggle { display: none; }
 @media (min-width: 1280px) {
-  .app { grid-template-columns: 272px minmax(0, 1fr); transition: grid-template-columns 0.32s var(--ease); }
+  .app { grid-template-columns: 272px minmax(0, 1fr); }
   .sidebar { position: sticky; top: 14px; height: calc(100vh - 28px); margin: 14px 0 14px 14px; padding: 18px 14px 14px; border-radius: 24px;
     background: rgb(13 15 34 / 0.78); border: 1px solid rgb(255 255 255 / 0.09); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 24px 60px -24px rgb(0 0 0 / 0.7); }
   :root[data-theme='light'] .sidebar { background: rgb(255 255 255 / 0.72); border-color: rgb(30 34 72 / 0.08); box-shadow: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 20px 50px -24px rgb(30 34 72 / 0.35); }
@@ -3448,4 +3448,5 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .hero-link:hover { color: var(--accent-text); text-decoration-color: rgb(var(--sel-a)); }
 
 /* Économie : animations de l'en-tête en pause quand il n'est pas à l'écran (page défilée, fenêtre réduite…) */
-.hero.hs-off, .hero.hs-off *, .hero.hs-off *::before, .hero.hs-off *::after { animation-play-state: paused !important; }
+.hero.hs-off, .hero.hs-off *, .hero.hs-off *::before, .hero.hs-off *::after,
+.hero.hs-busy, .hero.hs-busy *, .hero.hs-busy *::before, .hero.hs-busy *::after { animation-play-state: paused !important; }

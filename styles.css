@@ -3389,3 +3389,8 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   /* scène : face 112 px centrée au même endroit qu'avant (centre 205, 86) */
   .hs-tile { --k: var(--hs); left: calc(149px * var(--hs)); top: calc(30px * var(--hs)); width: calc(112px * var(--hs)); height: calc(112px * var(--hs)); }
 }
+
+/* Phrase de l'en-tête : chiffres et noms en gras, cliquables quand ils mènent quelque part */
+.hero-sub b { color: var(--text); font-weight: 700; }
+.hero-link { display: inline; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--text); cursor: pointer; text-decoration: underline; text-decoration-color: rgb(var(--sel-a) / 0.6); text-decoration-thickness: 2px; text-underline-offset: 3px; transition: color 0.15s, text-decoration-color 0.15s; }
+.hero-link:hover { color: var(--accent-text); text-decoration-color: rgb(var(--sel-a)); }

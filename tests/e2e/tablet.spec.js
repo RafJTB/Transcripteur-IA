@@ -225,3 +225,20 @@ test('Accueil : logo et orbite décalés vers la gauche, orbite entière dans le
   expect(ratio).toBeGreaterThan(0.75);
   expect(ratio).toBeLessThan(0.82);
 });
+
+test('Accueil : la phrase de l’en-tête donne l’information du moment (slogan si aucune réunion)', async ({ page }) => {
+  await page.setViewportSize({ width: 1650, height: 900 });
+  await boot(page);
+  await expect(page.locator('#hero-sub')).toHaveText('Transforme tes réunions en informations exploitables, 100 % sur ton appareil.');
+  await seedMeetings(page);
+  await page.reload();
+  await page.waitForFunction(() => window.__appBoot && window.__app);
+  const sub = page.locator('#hero-sub');
+  await expect(sub).toHaveAttribute('data-kind', /week|overdue/);
+  await expect(sub.locator('.hero-link').first()).toBeVisible();
+  // Le lien mène à la bonne page
+  const first = sub.locator('.hero-link').first();
+  const to = await first.getAttribute('data-nav');
+  await first.click();
+  await expect(page.locator('body')).toHaveAttribute('data-page', to === 'projects' ? 'history' : to);
+});

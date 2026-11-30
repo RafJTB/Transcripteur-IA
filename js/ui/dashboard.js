@@ -4,6 +4,9 @@ import { emptyState } from './empty.js';
 import { Auth, Folders } from '../cloud.js';
 import { dailyMinutes, dashStats, periodStart, speakerTotals, topicShares, weeklyMinutes } from '../insights.js';
 import { extractActions } from '../actions.js';
+import { collectActions } from '../actionboard.js';
+import { heroLine } from '../hero-line.js';
+import { calendarEvents } from './calendar-ui.js';
 import { speakerColor } from '../speakers.js';
 import { askAssistant, askClaudeAbout, asstAbort, asstBusy, bindAssistantSettings, bindScope, lastQuestion, renderChat, setScope } from './assistant.js';
 import { $, $$, CLAUDE_ICON, DAY_MS, esc, fmtHours, fmtShortDur, modelById, relDay, state, store, toast } from './core.js';
@@ -167,12 +170,30 @@ export function helloText() {
   return `${h >= 18 || h < 5 ? 'Bonsoir' : 'Bonjour'}${name ? ` ${name}` : ''} ! 👋`;
 }
 
+/** Phrase de l'en-tête : réunion imminente, actions en retard, bilan de la semaine… (chiffres en gras, cliquables). */
+let heroDocs = [];
+export function renderHeroLine(docs = heroDocs) {
+  heroDocs = docs;
+  const el = $('#hero-sub');
+  if (!el) return;
+  let events = [];
+  try { events = calendarEvents(); } catch { /* agenda indisponible */ }
+  const { kind, parts } = heroLine({ docs, actions: collectActions(docs), events });
+  el.dataset.kind = kind;
+  el.innerHTML = parts.map((p) => {
+    if (typeof p === 'string') return esc(p);
+    const attr = p.nav ? ` data-nav="${esc(p.nav)}"` : p.doc ? ` data-hero-doc="${esc(p.doc)}"` : p.rec ? ` data-rec-ev="${esc(p.rec)}"` : '';
+    return attr ? `<button type="button" class="hero-link"${attr}>${esc(p.b)}</button>` : `<b>${esc(p.b)}</b>`;
+  }).join('');
+}
+
 let dashToken = 0;
 export async function renderDashboard() {
   const t = ++dashToken;
   const docs = await myDocs();
   if (t !== dashToken) return;
   $('#hero-hello').textContent = helloText();
+  renderHeroLine(docs);
   $('#dash-stats').innerHTML = statTiles(docs, dashStats(docs));
   $('#dash-recent').innerHTML = recentRows(docs);
   $('#dash-recent').removeAttribute('aria-busy');
@@ -199,6 +220,16 @@ export async function renderQuick(docs = null) {
 }
 
 export function bindDashboard() {
+  // Phrase de l'en-tête : lien vers une réunion, et mise à jour chaque minute (réunion qui approche…)
+  document.addEventListener('click', async (e) => {
+    const n = e.target.closest('.hero-link[data-nav]');
+    if (n) { setView(n.dataset.nav); return; }
+    const b = e.target.closest('[data-hero-doc]');
+    if (!b) return;
+    const d = (await myDocs()).find((x) => x.id === b.dataset.heroDoc);
+    if (d) openDoc(d);
+  });
+  setInterval(() => { if (state.page === 'home' && document.visibilityState === 'visible') renderHeroLine(); }, 60000);
   // Orbites du logo (animations SVG) : immobiles si l'utilisateur limite les animations
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const syncMotion = () => document.querySelectorAll('.hero-scene svg').forEach((s) => (still?.matches ? s.pauseAnimations?.() : s.unpauseAnimations?.()));

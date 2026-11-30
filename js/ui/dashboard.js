@@ -230,11 +230,9 @@ export function bindDashboard() {
     if (d) openDoc(d);
   });
   setInterval(() => { if (state.page === 'home' && document.visibilityState === 'visible') renderHeroLine(); }, 60000);
-  // Orbites du logo (animations SVG) : immobiles si l'utilisateur limite les animations
-  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-  const syncMotion = () => document.querySelectorAll('.hero-scene svg').forEach((s) => (still?.matches ? s.pauseAnimations?.() : s.unpauseAnimations?.()));
-  syncMotion();
-  still?.addEventListener?.('change', syncMotion);
+  // Économie : animations de l'en-tête en pause dès qu'il n'est plus visible (page défilée, autre vue)
+  const heroEl = $('.hero');
+  if (heroEl && window.IntersectionObserver) new IntersectionObserver(([e]) => heroEl.classList.toggle('hs-off', !e.isIntersecting)).observe(heroEl);
   // Les ondes partent du bout de la forme d'onde (qui descend si la phrase passe sur deux lignes)
   const hero = $('.hero'), eq = $('.hero-eq');
   if (hero && eq && window.ResizeObserver) {

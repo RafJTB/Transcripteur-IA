@@ -3349,3 +3349,43 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 /* Ordinateur : les traits décoratifs de fond sont retirés (ils se confondaient avec les ondes qui portent l'impulsion) ;
    on les garde sur tablette et téléphone, où il n'y a ni ondes ni anneaux */
 @media (min-width: 1280px) { .hero-waves { display: none; } }
+
+/* =====================================================================
+   Logo 3D aux dimensions de l'autre site (face 112 px, tranche 9 × 11 px, T 68 px en relief de 4 px)
+   Tout est net : tranche en couches pleines (sans flou), T en vecteur, flottement par simple déplacement.
+   --k : échelle du logo (1 = 112 px)
+   ===================================================================== */
+.hero-tile { --k: 0.93; border-radius: calc(30px * var(--k));
+  background:
+    radial-gradient(120% 90% at 24% 12%, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 46%),
+    linear-gradient(150deg, color-mix(in srgb, rgb(var(--sel-a)) 70%, #fff), rgb(var(--sel-a)) 42%, rgb(var(--sel-b)));
+  box-shadow:
+    /* relief de 6 px en dégradé sur le bord */
+    inset calc(6px * var(--k)) calc(6px * var(--k)) calc(6px * var(--k)) calc(-3px * var(--k)) rgb(255 255 255 / 0.4),
+    inset calc(-6px * var(--k)) calc(-6px * var(--k)) calc(8px * var(--k)) calc(-3px * var(--k)) rgb(20 0 50 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    /* tranche : 9 couches pleines, jusqu'à 9 px à droite et 11 px vers le bas */
+    calc(1px * var(--k)) calc(1.22px * var(--k)) 0 color-mix(in srgb, rgb(var(--sel-b)) 89%, #000),
+    calc(2px * var(--k)) calc(2.44px * var(--k)) 0 color-mix(in srgb, rgb(var(--sel-b)) 84%, #000),
+    calc(3px * var(--k)) calc(3.67px * var(--k)) 0 color-mix(in srgb, rgb(var(--sel-b)) 79%, #000),
+    calc(4px * var(--k)) calc(4.89px * var(--k)) 0 color-mix(in srgb, rgb(var(--sel-b)) 74%, #000),
+    calc(5px * var(--k)) calc(6.11px * var(--k)) 0 color-mix(in srgb, rgb(var(--sel-b)) 69%, #000),
+    calc(6px * var(--k)) calc(7.33px * var(--k)) 0 color-mix(in srgb, rgb(var(--sel-b)) 64%, #000),
+    calc(7px * var(--k)) calc(8.56px * var(--k)) 0 color-mix(in srgb, rgb(var(--sel-b)) 59%, #000),
+    calc(8px * var(--k)) calc(9.78px * var(--k)) 0 color-mix(in srgb, rgb(var(--sel-b)) 54%, #000),
+    calc(9px * var(--k)) calc(11.00px * var(--k)) 0 color-mix(in srgb, rgb(var(--sel-b)) 49%, #000),
+    /* ombre portée et halo */
+    calc(10px * var(--k)) calc(26px * var(--k)) calc(34px * var(--k)) calc(-8px * var(--k)) rgb(var(--sel-b) / 0.75),
+    0 0 calc(60px * var(--k)) rgb(var(--sel-a) / 0.4);
+  transform: rotate(-8deg) skew(-3deg, -2deg);
+  will-change: transform;
+  animation: tile-float 6s ease-in-out infinite;
+}
+.hero-tile svg { width: calc(68px * var(--k)); height: calc(68px * var(--k)); }
+@keyframes tile-float { 0%, 100% { transform: translateY(0) rotate(-8deg) skew(-3deg, -2deg); } 50% { transform: translateY(calc(-5px * var(--k))) rotate(-8deg) skew(-3deg, -2deg); } }
+@media (prefers-reduced-motion: reduce) { .hero-tile { animation: none; } }
+@media (min-width: 761px) and (max-width: 1279px) { .hero-tile { --k: 0.68; width: 76px; height: 76px; } }
+@media (min-width: 1280px) {
+  /* scène : face 112 px centrée au même endroit qu'avant (centre 205, 86) */
+  .hs-tile { --k: var(--hs); left: calc(149px * var(--hs)); top: calc(30px * var(--hs)); width: calc(112px * var(--hs)); height: calc(112px * var(--hs)); }
+}

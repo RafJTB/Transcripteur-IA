@@ -17,6 +17,8 @@ for (const [name, w, h, panelRight] of [['paysage', 1180, 820, true], ['portrait
     await expect(page.locator('#nav [data-nav="actions"]')).toBeVisible();
     expect(await page.locator('#nav [data-nav="actions"]').evaluate((b) => getComputedStyle(b, '::after').content)).toBe('"Actions"');
     for (const n of ['home', 'projects', 'actions', 'spaces', 'calendar', 'history', 'analytics', 'models', 'custom', 'settings', 'help']) await expect(page.locator(`#nav [data-nav="${n}"]`)).toBeVisible();
+    // Décor de l'en-tête conservé sur tablette (pas d'ondes ni d'anneaux ici)
+    await expect(page.locator('.hero-waves')).toBeVisible();
     // Le compte reste accessible en bas
     const user = await box(page, '#user-card');
     expect(user.b).toBeLessThanOrEqual(h);
@@ -184,6 +186,10 @@ test('Accueil : logo 3D en orbite ; les ondes partent de la forme d’onde et fr
     // Logo : le T est centré sur sa face
     const t = await box(page, '.hs-tile'), g = await box(page, '.hs-tile svg');
     expect(Math.abs(t.x + t.w / 2 - (g.x + g.w / 2))).toBeLessThan(3);
+    // Tête de lecture : ce sont les barres du vocal qui s'éclairent tour à tour (de gauche à droite), donc à leur propre hauteur
+    const delays = await page.locator('.hero-eq i').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).animationDelay.split(',')[1])));
+    if (reducedMotion !== 'reduce') { expect(delays[0]).toBe(0); expect(delays.every((d, i) => !i || d > delays[i - 1])).toBe(true); }
+    expect(await page.locator('.hero-waves').isVisible()).toBe(false); // traits de fond retirés sur ordinateur
     // Logo net : ni zoom d'image sur la scène, ni filtre sur le logo et son T
     expect(await page.evaluate(() => [getComputedStyle(document.querySelector('.hero-scene')).transform, getComputedStyle(document.querySelector('.hs-tile')).filter, getComputedStyle(document.querySelector('.hs-tile svg')).filter])).toEqual(['none', 'none', 'none']);
     // Les ondes commencent au bout de la forme d'onde, à sa hauteur, et finissent sur l'anneau extérieur
@@ -193,10 +199,10 @@ test('Accueil : logo 3D en orbite ; les ondes partent de la forme d’onde et fr
     expect(Math.abs(flow.y + flow.h / 2 - (eq.y + eq.h / 2))).toBeLessThan(3);
     const ringLeft = await page.locator('.hs-front .r0').evaluate((e) => e.getBoundingClientRect().left);
     expect(Math.abs(flow.r - ringLeft)).toBeLessThan(12);
-    const anim = await page.evaluate(() => [...['.eq-head', '.hf-pulse', '.hs-ring', '.hs-ripple'].map((s) => getComputedStyle(document.querySelector(s)).animationName), getComputedStyle(document.querySelector('.hs-tile'), '::after').animationName]);
+    const anim = await page.evaluate(() => [...['.hf-pulse', '.hs-ring', '.hs-ripple'].map((s) => getComputedStyle(document.querySelector(s)).animationName), getComputedStyle(document.querySelector('.hs-tile'), '::after').animationName]);
     const smilPaused = await page.evaluate(() => document.querySelector('.hs-back').animationsPaused());
-    if (reducedMotion === 'reduce') { expect(anim).toEqual(['none', 'none', 'none', 'none', 'none']); expect(smilPaused).toBe(true); }
-    else { expect(anim).toEqual(['eq-head', 'hf-pulse', 'hs-hit', 'hs-ripple', 'hs-flash']); expect(smilPaused).toBe(false); }
+    if (reducedMotion === 'reduce') { expect(anim).toEqual(['none', 'none', 'none', 'none']); expect(smilPaused).toBe(true); }
+    else { expect(anim).toEqual(['hf-pulse', 'hs-hit', 'hs-ripple', 'hs-flash']); expect(smilPaused).toBe(false); }
     await ctx.close();
   }
 });

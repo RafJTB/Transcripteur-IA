@@ -3328,17 +3328,23 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 @keyframes hs-hit { 0%, 63% { stroke-opacity: 0.5; stroke-width: 1.3; } 68% { stroke-opacity: 1; stroke-width: 2.8; } 92%, 100% { stroke-opacity: 0.5; stroke-width: 1.3; } }
 @keyframes hs-ripple { 0%, 63% { opacity: 0; transform: scale(1); } 66% { opacity: 0.9; } 98%, 100% { opacity: 0; transform: scale(1.28); } }
 @keyframes hs-flash { 0%, 64% { opacity: 0; } 69% { opacity: 1; } 90%, 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .hs-tile::after, .hs-ring, .hs-ripple, .hf-pulse, .hs-star, .eq-head, .hero-eq i { animation: none !important; } .hf-pulse, .eq-head { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hs-tile::after, .hs-ring, .hs-ripple, .hf-pulse, .hs-star, .hero-eq i { animation: none !important; } .hf-pulse { opacity: 0; } }
 /* la fin de la forme d'onde rejoint les ondes : plus de trait ni de point séparés */
 @media (min-width: 1400px) { .hero-eq::after, .hero-eq::before { display: none; } }
 
-/* Tête de lecture : une barre blanche parcourt la forme d'onde, les barres s'allument à son passage,
+/* Tête de lecture : la barre du vocal sous la tête devient blanche (donc toujours à sa hauteur), de gauche à droite,
    puis l'impulsion prend le relais le long des ondes jusqu'aux anneaux (même rythme : --cycle) */
 .hero { --cycle: 3.2s; }
-.eq-head { position: absolute; z-index: 2; left: 0; top: 50%; width: 3px; height: 62px; margin: -31px 0 0 -1.5px; border-radius: 3px; background: #fff; pointer-events: none;
-  box-shadow: 0 0 8px 2px rgb(255 255 255 / 0.8), 0 0 18px 6px rgb(var(--sel-a) / 0.6); opacity: 0; animation: eq-head var(--cycle) linear infinite; }
-@keyframes eq-head { 0% { left: 0; opacity: 0; } 3% { opacity: 1; } 35% { opacity: 1; } 38% { left: 100%; opacity: 0; } 100% { left: 100%; opacity: 0; } }
-/* chaque barre s'éclaire quand la tête passe (décalage selon sa position) */
 .hero-eq i { animation: hero-eq var(--d) ease-in-out var(--dl) infinite alternate, eq-lit var(--cycle) linear calc(var(--i) * var(--cycle) * 0.38 / 56) infinite; }
-@keyframes eq-lit { 0% { filter: brightness(2.1) saturate(0.7); } 10% { filter: brightness(1); } 100% { filter: brightness(1); } }
-@media (max-width: 760px) { .eq-head { height: 50px; margin-top: -25px; } }
+@keyframes eq-lit {
+  /* une barre pleinement blanche à la fois (une barre = 0,68 % du cycle), puis une courte traînée */
+  0%, 0.7% { filter: saturate(0) brightness(4); box-shadow: 0 0 8px 1px rgb(255 255 255 / 0.9), 0 0 16px 3px rgb(var(--sel-a) / 0.55); }
+  1.4% { filter: saturate(0.4) brightness(1.7); box-shadow: 0 0 10px rgb(var(--sel-a) / 0.5); }
+  3%, 100% { filter: none; box-shadow: 0 0 10px rgb(var(--sel-a) / 0.45); }
+}
+:root[data-theme='light'] .hero-eq i { animation-name: hero-eq, eq-lit-light; }
+@keyframes eq-lit-light { 0%, 0.7% { filter: saturate(0) brightness(0.15); } 3% { filter: none; } 100% { filter: none; } }
+
+/* Ordinateur : les traits décoratifs de fond sont retirés (ils se confondaient avec les ondes qui portent l'impulsion) ;
+   on les garde sur tablette et téléphone, où il n'y a ni ondes ni anneaux */
+@media (min-width: 1280px) { .hero-waves { display: none; } }

@@ -120,3 +120,15 @@ test('ordinateur : menu flottant réductible en icônes, choix mémorisé', asyn
   await expect.poll(async () => Math.round((await box(page, '.sidebar')).w)).toBeGreaterThan(200);
   expect(await page.evaluate(() => localStorage.getItem('transcripteur.side.mini'))).toBe('0');
 });
+
+test('ordinateur : le menu est en verre transparent et suit le réglage de transparence des panneaux', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await boot(page);
+  // Opacité la plus forte parmi les couches du fond du menu
+  const alpha = () => page.locator('.sidebar').evaluate((e) => Math.max(...[...getComputedStyle(e).backgroundImage.matchAll(/rgba\(\d+, \d+, \d+, ([\d.]+)\)/g)].map((x) => +x[1])));
+  expect(await alpha()).toBeLessThan(0.5);
+  // Panneaux plus transparents dans la Personnalisation → menu plus transparent aussi
+  const before = await alpha();
+  await page.evaluate(() => document.documentElement.style.setProperty('--panel-k', '0.4'));
+  expect(await alpha()).toBeLessThan(before);
+});

@@ -16,7 +16,7 @@ async function record(page) {
   await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
   await page.addInitScript(() => { localStorage.setItem('transcripteur.auto', '0'); localStorage.setItem('transcripteur.capture', 'mic'); });
   await boot(page);
-  await page.locator('#dash-new').click();
+  await page.locator('#nav-rec').click();
   await page.locator('#rec-main').click();
   await expect.poll(() => page.evaluate(() => window.__app.recorderState())).toBe('recording');
   await page.waitForTimeout(1500);
@@ -64,7 +64,7 @@ test('choix par défaut « ne jamais garder » : pas de question, audio effacé 
 test('fichier importé : question avant la transcription, Échap = sur ce PC', async ({ page }) => {
   await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
   await boot(page);
-  await page.locator('#dash-new').click();
+  await page.locator('#nav-rec').click();
   await page.locator('[data-tab="file"]').click();
   const sr = 16000, n = sr * 2, ab = Buffer.alloc(44 + n * 2);
   ab.write('RIFF', 0); ab.writeUInt32LE(36 + n * 2, 4); ab.write('WAVEfmt ', 8); ab.writeUInt32LE(16, 16); ab.writeUInt16LE(1, 20); ab.writeUInt16LE(1, 22); ab.writeUInt32LE(sr, 24); ab.writeUInt32LE(sr * 2, 28); ab.writeUInt16LE(2, 32); ab.writeUInt16LE(16, 34); ab.write('data', 36); ab.writeUInt32LE(n * 2, 40);

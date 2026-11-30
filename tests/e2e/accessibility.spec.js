@@ -19,7 +19,7 @@ for (const theme of ['dark', 'light']) {
     await seedMeetings(page);
     const found = [];
     for (const p of PAGES) {
-      if (p === 'record') { await nav(page, 'home'); await page.locator('#dash-new').click(); }
+      if (p === 'record') { await nav(page, 'home'); await page.locator('#nav-rec').click(); }
       else if (p === 'doc') { await nav(page, 'projects'); await page.locator('.proj-row').first().click(); }
       else await nav(page, p);
       await page.waitForTimeout(400);

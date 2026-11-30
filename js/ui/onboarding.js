@@ -21,7 +21,7 @@ const I = {
   arrow: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
 };
 
-let el = null, step = 0, stream = null, raf = 0, ctx = null;
+let el = null, step = 0, stream = null, raf = 0, ctx = null, micRun = 0;
 // Échap ferme, même si le curseur n'est pas encore dans la fenêtre (juste après l'ouverture)
 const onKey = (e) => { if (e.key === 'Escape' && el) { e.stopPropagation(); close(true); } };
 
@@ -118,15 +118,23 @@ async function onClick(e) {
 
 async function startMic(deviceId = sound.deviceId || '') {
   stopMic();
+  // Si on change d'étape ou ferme pendant l'ouverture du micro, cette tentative s'arrête là
+  const run = ++micRun;
+  const stale = () => run !== micRun || !el || step !== 1;
+  let s;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { deviceId: { exact: deviceId } } : true });
+    s = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { deviceId: { exact: deviceId } } : true });
   } catch {
+    if (stale()) return;
     $('#ob-hint', el).textContent = 'Micro refusé ou introuvable. Tu pourras l’autoriser plus tard depuis l’icône du cadenas, à gauche de l’adresse du site.';
     return;
   }
+  if (stale()) { s.getTracks().forEach((t) => t.stop()); return; }
+  stream = s;
   $('[data-ob="allow"]', el).hidden = true;
   // Liste des micros (les noms ne sont connus qu'après l'autorisation)
   const mics = (await listMicrophones().catch(() => [])).filter((d) => d.deviceId && d.deviceId !== 'default');
+  if (stale()) return; // le micro a déjà été coupé par stopMic()
   const sel = $('#ob-device', el);
   sel.innerHTML = `<option value="">Micro par défaut</option>${mics.map((d, i) => `<option value="${esc(d.deviceId)}"${d.deviceId === (sound.deviceId || '') ? ' selected' : ''}>${esc(d.label || `Micro ${i + 1}`)}</option>`).join('')}`;
   sel.closest('.ob-select').hidden = !mics.length;
@@ -146,6 +154,7 @@ async function startMic(deviceId = sound.deviceId || '') {
   const buf = new Float32Array(an.fftSize);
   let peak = 0;
   const tick = () => {
+    if (stale()) return;
     an.getFloatTimeDomainData(buf);
     let s = 0;
     for (const v of buf) s += v * v;
@@ -160,6 +169,7 @@ async function startMic(deviceId = sound.deviceId || '') {
 }
 
 function stopMic() {
+  micRun++;
   cancelAnimationFrame(raf);
   stream?.getTracks().forEach((t) => t.stop());
   stream = null;

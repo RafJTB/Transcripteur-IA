@@ -23,7 +23,7 @@ test('micro : enregistrer puis arrêter garde l’audio dans un projet', async (
   await page.addInitScript(() => { localStorage.setItem('transcripteur.auto', '0'); localStorage.setItem('transcripteur.capture', 'mic'); localStorage.setItem('transcripteur.live', '0'); });
   await blockModels(page);
   await boot(page);
-  await page.locator('#dash-new').click();
+  await page.locator('#nav-rec').click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'record');
   // Au repos : seul l'orbe est proposé, pas de Pause / Arrêter grisés
   await expect(page.locator('#rec-actions')).toBeHidden();
@@ -50,7 +50,7 @@ test('micro : enregistrer puis arrêter garde l’audio dans un projet', async (
 test('fichier : un audio importé est décodé et rangé dans un projet', async ({ page }) => {
   await blockModels(page);
   await boot(page);
-  await page.locator('#dash-new').click();
+  await page.locator('#nav-rec').click();
   await page.locator('[data-tab="file"]').click();
   await page.setInputFiles('#file-input', { name: 'reunion-test.wav', mimeType: 'audio/wav', buffer: makeWav() });
   await expect.poll(async () => page.evaluate(() => window.__app.state.audio?.duration ?? window.__app.state.audio?.durationS ?? (window.__app.state.audio ? 1 : 0)), { timeout: 20_000 }).toBeGreaterThan(0);
@@ -59,7 +59,7 @@ test('fichier : un audio importé est décodé et rangé dans un projet', async 
 test('page « Nouvelle transcription » : fond d’écran visible, et pas l’audio d’une réunion déjà transcrite', async ({ page }) => {
   await blockModels(page);
   await boot(page);
-  await page.locator('#dash-new').click();
+  await page.locator('#nav-rec').click();
   // Fond d'écran : le <body> (qui porte aussi data-page="record") ne doit pas devenir un « conteneur »,
   // sinon le fond n'est plus dessiné derrière la page
   expect(await page.evaluate(() => getComputedStyle(document.body).containerType)).toBe('normal');
@@ -71,13 +71,13 @@ test('page « Nouvelle transcription » : fond d’écran visible, et pas l’au
   await expect(page.locator('#audio-card')).toBeVisible();
   await page.locator('[data-tab="mic"]').click();
   await page.locator('section[data-page="record"] .back').click();
-  await page.locator('#dash-new').click();
+  await page.locator('#nav-rec').click();
   await expect(page.locator('#audio-card')).toBeVisible();
 
   // Audio d'une réunion déjà transcrite (ouverte depuis les projets) : page vide
   await page.evaluate(() => { window.__app.state.audio.docId = 'd-deja-transcrite'; });
   await page.locator('section[data-page="record"] .back').click();
-  await page.locator('#dash-new').click();
+  await page.locator('#nav-rec').click();
   await expect(page.locator('#audio-card')).toBeHidden();
   expect(await page.evaluate(() => window.__app.state.audio)).toBeNull();
 });
@@ -85,7 +85,7 @@ test('page « Nouvelle transcription » : fond d’écran visible, et pas l’au
 test('une seule action à la fois : bouton rouge pour enregistrer, « Transcrire » seulement pour un fichier chargé', async ({ page }) => {
   await blockModels(page);
   await boot(page);
-  await page.locator('#dash-new').click();
+  await page.locator('#nav-rec').click();
   // Rien à transcrire : pas de bouton « Transcrire », une indication à la place
   await expect(page.locator('#btn-transcribe')).toBeHidden();
   await expect(page.locator('#go-idle')).toContainText('bouton rouge');

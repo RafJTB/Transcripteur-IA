@@ -21,7 +21,7 @@ for (const [name, w, h, panelRight] of [['paysage', 1180, 820, true], ['portrait
     const user = await box(page, '#user-card');
     expect(user.b).toBeLessThanOrEqual(h);
     // En-tête : le logo ne chevauche ni le texte ni les boutons
-    const tile = await box(page, '.hero-tile');
+    const tile = await box(page, '.hero-art > .hero-tile');
     for (const sel of ['.hero p', '.hero-eq']) { const t = await box(page, sel); expect(t.r <= tile.x || t.y >= tile.b).toBe(true); }
     // Panneau : à droite en paysage, sous la page en portrait
     const views = await box(page, '.views'), panel = await box(page, '.panel');
@@ -176,13 +176,25 @@ test('téléphone : « Transcrire » en bouton flottant au-dessus de la barre du
   await ctx.close();
 });
 
-test('Accueil : l’anneau du logo tourne (reflet et comète), immobile si les animations sont limitées', async ({ browser }) => {
-  for (const reducedMotion of ['no-preference', 'reduce']) {
-    const ctx = await browser.newContext({ reducedMotion, viewport: { width: 1440, height: 900 } });
+test('Accueil : logo 3D en orbite ; les ondes partent de la forme d’onde et frappent les anneaux', async ({ browser }) => {
+  for (const [w, reducedMotion] of [[1650, 'no-preference'], [1440, 'no-preference'], [1650, 'reduce']]) {
+    const ctx = await browser.newContext({ reducedMotion, viewport: { width: w, height: 900 } });
     const page = await ctx.newPage();
     await boot(page);
-    const anim = await page.locator('.hero-orbit').evaluate((e) => ['::before', '::after'].map((p) => getComputedStyle(e, p).animationName));
-    expect(anim).toEqual(reducedMotion === 'reduce' ? ['none', 'none'] : ['orbit-sweep', 'orbit-comet']);
+    // Logo : le T est centré sur sa face
+    const t = await box(page, '.hs-tile'), g = await box(page, '.hs-tile svg');
+    expect(Math.abs(t.x + t.w / 2 - (g.x + g.w / 2))).toBeLessThan(3);
+    // Les ondes commencent au bout de la forme d'onde, à sa hauteur, et finissent sur l'anneau extérieur
+    const eq = await box(page, '.hero-eq'), flow = await box(page, '.hero-flow');
+    const lastBar = await page.locator('.hero-eq i').last().evaluate((e) => e.getBoundingClientRect().right);
+    expect(Math.abs(flow.x - lastBar)).toBeLessThan(8);
+    expect(Math.abs(flow.y + flow.h / 2 - (eq.y + eq.h / 2))).toBeLessThan(3);
+    const ringLeft = await page.locator('.hs-front .r0').evaluate((e) => e.getBoundingClientRect().left);
+    expect(Math.abs(flow.r - ringLeft)).toBeLessThan(12);
+    const anim = await page.evaluate(() => ['.hf-pulse', '.hs-ring', '.hs-ripple', '.hs-tile'].map((s) => getComputedStyle(document.querySelector(s)).animationName));
+    const smilPaused = await page.evaluate(() => document.querySelector('.hs-back').animationsPaused());
+    if (reducedMotion === 'reduce') { expect(anim).toEqual(['none', 'none', 'none', 'none']); expect(smilPaused).toBe(true); }
+    else { expect(anim).toEqual(['hf-pulse', 'hs-hit', 'hs-ripple', 'hs-tile']); expect(smilPaused).toBe(false); }
     await ctx.close();
   }
 });

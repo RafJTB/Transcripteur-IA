@@ -3290,9 +3290,10 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 @media (min-width: 1280px) {
   .hero { --hs: 0.75; }
   .hero-art > .hero-tile { display: none; }
-  .hero-txt { max-width: calc(100% - 195px * var(--hs)); }
+  .hero-txt { max-width: calc(100% - 244px * var(--hs)); }
   /* La scène rétrécit vers le point où les ondes arrivent (bord gauche de l'anneau extérieur), qui reste en face de la forme d'onde */
-  .hero-scene { display: block; position: absolute; z-index: 1; top: calc(var(--eq-y, 141px) - 135.5px * var(--hs)); right: 24px; width: calc(340px * var(--hs)); height: calc(190px * var(--hs)); pointer-events: none; }
+  /* placement : l'orbite reste entière dans le bloc, à ~58 px du bord droit (logo vers 80 % de la largeur) */
+  .hero-scene { display: block; position: absolute; z-index: 1; top: calc(var(--eq-y, 141px) - 135.5px * var(--hs)); right: calc(24px + 49px * var(--hs)); width: calc(340px * var(--hs)); height: calc(190px * var(--hs)); pointer-events: none; }
   .hero-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .hs-back { filter: drop-shadow(0 0 4px rgb(var(--sel-a) / 0.6)); }
   .hs-front { filter: drop-shadow(0 0 4px rgb(var(--sel-a) / 0.6)); }
@@ -3308,12 +3309,12 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .hs-ripple { fill: none; stroke: rgb(255 255 255 / 0.9); stroke-width: 1.2; opacity: 0; transform-box: fill-box; transform-origin: center; animation: hs-ripple var(--cycle) ease-out infinite; }
   .hs-ball { filter: drop-shadow(0 0 5px rgb(var(--sel-a) / 0.9)); }
   .hs-star { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 2px rgb(var(--sel-a) / 0.85); animation: hero-dot 3s ease-in-out infinite; }
-  .hs-star.s1 { left: calc(118px * var(--hs)); top: calc(22px * var(--hs)); }
+  .hs-star.s1 { left: calc(252px * var(--hs)); top: calc(4px * var(--hs)); }
   .hs-star.s2 { left: calc(300px * var(--hs)); top: calc(12px * var(--hs)); animation-delay: -1s; background: #bfdbfe; box-shadow: 0 0 8px 2px rgb(96 165 250 / 0.85); }
   .hs-star.s3 { left: calc(286px * var(--hs)); top: calc(120px * var(--hs)); animation-delay: -2s; }
   .hs-star.s4 { left: calc(70px * var(--hs)); top: calc(70px * var(--hs)); animation-delay: -1.6s; width: 3px; height: 3px; }
   /* Ondes : de la fin de la forme d'onde jusqu'à l'anneau ; une impulsion lumineuse les parcourt et frappe l'anneau */
-  .hero-flow { display: block; position: absolute; z-index: 1; left: var(--eq-x, 368px); width: calc(100% - var(--eq-x, 368px) - 24px - 282px * var(--hs)); top: calc(var(--eq-y, 141px) - 30px); height: 60px; overflow: visible; pointer-events: none; }
+  .hero-flow { display: block; position: absolute; z-index: 1; left: var(--eq-x, 368px); width: calc(100% - var(--eq-x, 368px) - 24px - 331px * var(--hs)); top: calc(var(--eq-y, 141px) - 30px); height: 60px; overflow: visible; pointer-events: none; }
   .hf-line { fill: none; stroke: url(#hf); stroke-width: 1.4; opacity: 0.75; }
   .hf-line.l2 { opacity: 0.45; }
   .hf-line.l3 { opacity: 0.3; }

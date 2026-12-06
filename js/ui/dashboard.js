@@ -216,6 +216,14 @@ export async function renderDashboard() {
   $('#dash-stats').removeAttribute('aria-busy');
   $('#dash-insights').innerHTML = insightsHtml(docs);
   renderQuick(docs);
+  syncAura();
+}
+
+/** Les lueurs de l'aura (toujours animées) se recalent sur le rythme de l'en-tête, qui repart de zéro à chaque affichage de l'Accueil. */
+export function syncAura() {
+  const ref = $('.al-run')?.getAnimations()[0];
+  if (!ref) return;
+  ref.ready.then(() => { for (const a of $('.side-aura')?.getAnimations({ subtree: true }) || []) a.currentTime = ref.currentTime; }).catch(() => {});
 }
 
 /** Panneau « Analyse rapide » : temps de parole par personne sur la période. */
@@ -265,6 +273,9 @@ export function bindDashboard() {
         const m = main.getBoundingClientRect(), first = bars[0].getBoundingClientRect();
         link.style.setProperty('--al-w', `${Math.max(0, Math.round(first.left - m.left - 3))}px`);
         link.style.setProperty('--al-top', `${Math.round(e.top - m.top + main.scrollTop + e.height / 2 - 12)}px`);
+        // Hauteur du point de départ dans la barre : les deux lueurs de l'aura s'y rejoignent
+        const sb = $('.sidebar').getBoundingClientRect();
+        if (sb.height) $('.sidebar').style.setProperty('--ym', `${(((e.top + e.height / 2 - sb.top) / sb.height) * 100).toFixed(2)}%`);
       }
     };
     const ro = new ResizeObserver(() => { fitHeroLine(); place(); });

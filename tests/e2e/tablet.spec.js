@@ -399,3 +399,26 @@ for (const [w, h, mini] of [[1180, 788, 0], [1650, 900, 0], [1650, 900, 1]]) {
     await expect(page.locator('.side-aura')).toBeVisible();
   });
 }
+
+for (const [w, h] of [[1180, 788], [1650, 900]]) {
+  test(`aura ${w}×${h} : deux lueurs partent du côté opposé et se rejoignent en même temps sur le point du filament`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await boot(page);
+    await seedMeetings(page);
+    await page.reload();
+    await page.waitForFunction(() => window.__appBoot && window.__app);
+    await page.waitForTimeout(800);
+    const at = (f) => page.evaluate((f) => {
+      for (const a of document.getAnimations()) if (/^(sa-|al-)/.test(a.animationName)) { a.pause(); a.currentTime = f * 3200; }
+      const c = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+      return { lueurs: [...document.querySelectorAll('.sa-run i')].map(c), point: c(document.querySelector('.al-src')) };
+    }, f);
+    // En route : l'une par le haut, l'autre par le bas
+    const mid = await at(0.7);
+    expect(mid.lueurs[0][1]).toBeLessThan(mid.point[1]);
+    expect(mid.lueurs[1][1]).toBeGreaterThan(mid.point[1]);
+    // Arrivée : toutes les deux sur le point, au même instant (quand l'impulsion part)
+    const end = await at(0.88);
+    for (const g of end.lueurs) expect(Math.hypot(g[0] - end.point[0], g[1] - end.point[1])).toBeLessThan(4);
+  });
+}

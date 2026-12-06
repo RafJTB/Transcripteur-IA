@@ -38,43 +38,35 @@ function place(host, st, animate) {
   st.anim?.cancel();
   st.anim = null;
   const moved = from && (Math.abs(from.x - to.x) > 0.5 || Math.abs(from.y - to.y) > 0.5 || Math.abs(from.w - to.w) > 0.5 || Math.abs(from.h - to.h) > 0.5);
-  const final = `translate(${to.x}px, ${to.y}px)`;
+  // Déplacement et étirement : deux propriétés séparées (translate / scale), interpolées chacune de leur côté,
+  // avec un point d'ancrage fixe (en haut à gauche, jamais modifié). Aucun navigateur n'a donc à recomposer
+  // une transformation : la montée s'étire exactement comme la descente, Safari compris.
+  const at = (r) => ({ translate: `${r.x}px ${r.y}px`, scale: `${r.w / to.w} ${r.h / to.h}` });
+  const final = at(to);
   // Taille finale posée d'un coup ; le mouvement ne passe que par des transformations (carte graphique, sans recalcul de la page)
   s.width = `${to.w}px`;
   s.height = `${to.h}px`;
+  s.transform = '';
   pill.classList.add('still');
   if (animate && moved && !reduce() && pill.animate) {
-    // L'étirement s'ancre sur le bord d'où part la pastille (en haut pour une descente, en bas pour une montée ;
-    // à gauche / à droite à l'horizontale) : la montée est l'exact miroir de la descente, quel que soit le navigateur.
-    const ox = to.x < from.x - 0.5 ? 1 : 0, oy = to.y < from.y - 0.5 ? 1 : 0;
-    s.transformOrigin = `${ox * 100}% ${oy * 100}%`;
-    // Rectangle r affiché → transformation (avec cette origine) de la boîte à la taille finale
-    const tf = (r) => {
-      const sx = r.w / to.w, sy = r.h / to.h;
-      return `translate(${r.x - ox * to.w * (1 - sx)}px, ${r.y - oy * to.h * (1 - sy)}px) scale(${sx}, ${sy})`;
-    };
-    // La goutte s'étire jusqu'au nouvel onglet, puis s'y rassemble avec un léger rebond
+    // La goutte s'étire jusqu'au nouvel onglet (le bord de départ reste en place), puis s'y rassemble avec un léger rebond
     const x = Math.min(from.x, to.x), y = Math.min(from.y, to.y);
     const span = { x, y, w: Math.max(from.x + from.w, to.x + to.w) - x, h: Math.max(from.y + from.h, to.y + to.h) - y };
     // Tant que l'animation n'a pas démarré, la pastille reste à son point de départ (pas d'éclair à l'arrivée)
-    s.transform = tf(from);
+    Object.assign(s, at(from));
     const anim = pill.animate([
-      { transform: tf(from), easing: 'cubic-bezier(0.3, 0, 0.4, 1)' },
-      { transform: tf(span), offset: 0.3, easing: 'cubic-bezier(0.3, 1.35, 0.45, 1)' },
-      { transform: tf(to) },
+      { ...at(from), easing: 'cubic-bezier(0.3, 0, 0.4, 1)' },
+      { ...at(span), offset: 0.3, easing: 'cubic-bezier(0.3, 1.35, 0.45, 1)' },
+      { ...final },
     ], { duration: 520, fill: 'both' });
     st.anim = anim;
     anim.finished.then(() => {
       if (st.anim !== anim) return;
-      s.transform = final;
-      s.transformOrigin = '';
+      Object.assign(s, final);
       anim.cancel();
       st.anim = null;
     }).catch(() => {});
-  } else {
-    s.transform = final;
-    s.transformOrigin = '';
-  }
+  } else Object.assign(s, final);
   st.pill.classList.add('on');
   st.last = to;
 }
@@ -107,7 +99,11 @@ function enableDrag(host, st) {
   let d = null;
   const pillRect = (r, s = 1) => {
     const p = st.pill.style;
-    p.transform = `translate(${r.x}px, ${r.y}px) scale(${d?.vertical ? 1 : s}, ${d?.vertical ? s : 1})`;
+    // Étirement autour du centre, avec le même point d'ancrage fixe (en haut à gauche) : on décale d'autant
+    const sx = d?.vertical ? 1 : s, sy = d?.vertical ? s : 1;
+    p.transform = '';
+    p.translate = `${r.x - ((sx - 1) * r.w) / 2}px ${r.y - ((sy - 1) * r.h) / 2}px`;
+    p.scale = `${sx} ${sy}`;
     p.width = `${r.w}px`;
     p.height = `${r.h}px`;
   };
@@ -157,7 +153,6 @@ function enableDrag(host, st) {
       st.dragging = true;
       st.anim?.cancel();
       st.anim = null;
-      st.pill.style.transformOrigin = ''; // le glisser s'étire depuis le centre (classe .drag)
       try { host.setPointerCapture(e.pointerId); } catch { /* ignore */ }
       host.classList.add('lg-dragging');
       st.pill.classList.remove('still');

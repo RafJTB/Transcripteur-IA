@@ -332,7 +332,7 @@ test('verre liquide : la pastille se déplace par transformations (sa taille n�
   await nav(page, 'settings');
   const anims = await page.locator('#nav > .lg-pill').evaluate((p) => p.getAnimations().filter((a) => !(a instanceof CSSTransition)).map((a) => Object.keys(a.effect.getKeyframes()[0]).filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k))));
   expect(anims.length).toBe(1);
-  expect(anims[0]).toEqual(['transform']);
+  expect(anims[0].sort()).toEqual(['scale', 'translate']);
   expect(await page.locator('#nav > .lg-pill').evaluate((p) => getComputedStyle(p).transitionProperty)).toBe('opacity');
   await page.waitForTimeout(700);
   // Arrivée : posée exactement sur l'onglet choisi
@@ -454,7 +454,7 @@ test('aura : continue sans repartir de zéro quand on change de page ; l’en-t�
   })).toBeLessThan(20);
 });
 
-test('verre liquide : la montée est le miroir exact de la descente (ancrage sur le bord de départ)', async ({ page }) => {
+test('verre liquide : la goutte s’étire en montée exactement comme en descente (déplacement et étirement séparés)', async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 788 });
   await boot(page);
   await nav(page, 'projects');
@@ -464,27 +464,30 @@ test('verre liquide : la montée est le miroir exact de la descente (ancrage sur
     document.querySelector(`#nav [data-nav="${to}"]`).click();
     return new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => {
       const a = pill.getAnimations().find((x) => !(x instanceof CSSTransition));
-      const kf = a.effect.getKeyframes().map((k) => k.transform.match(/translate\(([-\d.]+)px, ([-\d.]+)px\) scale\(([-\d.]+), ([-\d.]+)\)/).slice(1).map(Number));
-      const origin = pill.style.transformOrigin;
+      const props = Object.keys(a.effect.getKeyframes()[0]).filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)).sort();
       const edges = [0, 0.3, 1].map((f) => { a.pause(); a.currentTime = f * 520; const b = pill.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; });
       a.finish();
-      res({ kf, origin, edges });
+      res({ props, origin: getComputedStyle(pill).transformOrigin, edges });
     })));
   }, to);
   const down = await run('analytics');
   await page.waitForTimeout(700);
   const up = await run('projects');
-  // Première phase : la pastille ne se déplace pas, elle s'étire seulement depuis son bord de départ
-  expect(down.origin).toBe('0% 0%');
-  expect(up.origin).toBe('0% 100%');
-  for (const r of [down, up]) expect(Math.abs(r.kf[0][1] - r.kf[1][1])).toBeLessThan(0.5);
-  // Même géométrie, en miroir : le bord de départ reste fixe pendant l'étirement
+  for (const r of [down, up]) {
+    // Pas de transformation composée : déplacement et étirement animés séparément, ancrage fixe en haut à gauche
+    expect(r.props).toEqual(['scale', 'translate']);
+    expect(r.origin).toBe('0px 0px');
+  }
+  // La goutte s'étire : le bord de départ reste en place, l'autre bord atteint le nouvel onglet
   expect(down.edges[1][0]).toBe(down.edges[0][0]);
+  expect(down.edges[1][1]).toBeGreaterThanOrEqual(down.edges[2][1] - 1);
   expect(up.edges[1][1]).toBe(up.edges[0][1]);
+  expect(up.edges[1][0]).toBeLessThanOrEqual(up.edges[2][0] + 1);
+  // Même étirement dans les deux sens
   expect(down.edges[1][1] - down.edges[1][0]).toBe(up.edges[1][1] - up.edges[1][0]);
-  // Arrivée : posée sur l'onglet, sans transformation résiduelle
+  // Arrivée : posée sur l'onglet, plus d'animation en cours
   await page.waitForTimeout(100);
-  expect(await page.locator('#nav > .lg-pill').evaluate((p) => [p.style.transformOrigin, p.getAnimations().filter((a) => !(a instanceof CSSTransition)).length])).toEqual(['', 0]);
+  expect(await page.locator('#nav > .lg-pill').evaluate((p) => [getComputedStyle(p).scale, p.getAnimations().filter((a) => !(a instanceof CSSTransition)).length])).toEqual(['1', 0]);
 });
 
 test('verre liquide : changer d’onglet en plein mouvement repart de la position affichée (pas de saut)', async ({ page }) => {

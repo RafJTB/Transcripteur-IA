@@ -259,8 +259,19 @@ export function bindDashboard() {
       const e = eq.getBoundingClientRect(), last = bars.at(-1).getBoundingClientRect();
       hero.style.setProperty('--eq-y', `${Math.round(e.top - h.top + e.height / 2)}px`);
       hero.style.setProperty('--eq-x', `${Math.round(last.right - h.left + 3)}px`);
+      // Filament de l'aura : du bord de la barre de gauche au début du vocal, à sa hauteur
+      const link = $('.aura-link'), main = $('.main');
+      if (link && main) {
+        const m = main.getBoundingClientRect(), first = bars[0].getBoundingClientRect();
+        link.style.setProperty('--al-w', `${Math.max(0, Math.round(first.left - m.left - 3))}px`);
+        link.style.setProperty('--al-top', `${Math.round(e.top - m.top + main.scrollTop + e.height / 2 - 12)}px`);
+      }
     };
-    new ResizeObserver(() => { fitHeroLine(); place(); }).observe(hero);
+    const ro = new ResizeObserver(() => { fitHeroLine(); place(); });
+    ro.observe(hero);
+    ro.observe($('.hero-txt')); // la phrase change (données, taille ajustée) : le vocal monte ou descend
+    // L'en-tête arrive en glissant (12 px) : on remesure une fois en place
+    hero.addEventListener('animationend', (ev) => { if (ev.target === hero) place(); });
     place();
     document.fonts?.ready.then(() => { fitHeroLine(); place(); });
   }

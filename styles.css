@@ -3550,3 +3550,58 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 @media (min-width: 761px) and (max-width: 1279px) {
   .hero-txt { max-width: calc(100% - 191px * var(--hs) - var(--scene-r) - 8px); }
 }
+
+/* =====================================================================
+   Aura de la barre de gauche (ordinateur et tablette, toutes les pages) : halo doux et lumière qui en fait le tour ;
+   sur l'Accueil, un filament part de l'aura et alimente le début du vocal (même rythme que la tête de lecture).
+   Animations par transformations et transparence seulement (carte graphique).
+   ===================================================================== */
+:root { --cycle: 3.2s; }
+.side-aura, .aura-link { display: none; }
+@media (min-width: 761px) {
+  .sidebar {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 24px 60px -28px rgb(0 0 0 / 0.55),
+      0 0 0 1px rgb(var(--sel-a) / 0.38), 0 0 16px 0 rgb(var(--sel-a) / 0.4), 0 0 44px -6px rgb(var(--sel-b) / 0.5);
+  }
+  :root[data-theme='light'] .sidebar { box-shadow: 0 20px 50px -24px rgb(30 34 72 / 0.3), 0 0 0 1px rgb(var(--sel-a) / 0.32), 0 0 18px -2px rgb(var(--sel-a) / 0.35); }
+  /* Lumière qui fait lentement le tour (le long du bord intérieur) */
+  .side-aura { display: block; position: absolute; inset: 0; z-index: 1; border-radius: inherit; overflow: hidden; pointer-events: none; }
+  .sa-run { position: absolute; inset: 0; animation: sa-run 14s linear infinite; }
+  .sa-run i { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 255 255 / 0.9), rgb(var(--sel-a) / 0.6) 32%, transparent 68%); opacity: 0.8; }
+  /* Filament (Accueil seulement) : de l'aura au début du vocal */
+  .main { position: relative; }
+  body[data-page='home'] .aura-link { display: block; }
+  .aura-link { position: absolute; z-index: 3; left: 0; top: var(--al-top, -100px); width: var(--al-w, 0px); height: 24px; pointer-events: none; }
+  .aura-link svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 2px rgb(var(--sel-a))) drop-shadow(0 0 6px rgb(var(--sel-a) / 0.7)); }
+  .al-line { fill: none; stroke: url(#al-g); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  /* Point de départ, sur le bord de la barre */
+  .al-src { position: absolute; left: -4px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: #fff;
+    box-shadow: 0 0 6px 2px rgb(var(--sel-a) / 0.9), 0 0 14px 4px rgb(var(--sel-a) / 0.45); animation: al-src var(--cycle) ease-in-out infinite; }
+  /* Impulsion : part de l'aura juste avant chaque cycle et arrive sur la première barre quand la tête de lecture démarre */
+  .al-run { position: absolute; inset: 0; animation: al-run var(--cycle) linear infinite; }
+  .al-run i { position: absolute; left: -6px; top: calc(50% - 1.5px); width: 12px; height: 3px; border-radius: 3px; background: #fff; opacity: 0;
+    box-shadow: 0 0 5px rgb(var(--sel-a)), 0 0 10px 1px rgb(var(--sel-a) / 0.7); animation: al-dot var(--cycle) linear infinite; }
+  /* En pause en même temps que l'en-tête (changement de menu, en-tête hors de l'écran) : le rythme reste synchronisé */
+  .main:has(.hero.hs-off) .aura-link *, .main:has(.hero.hs-busy) .aura-link * { animation-play-state: paused; }
+}
+@keyframes sa-run {
+  0% { transform: translate(0%, 0%); } 8% { transform: translate(100%, 0%); } 50% { transform: translate(100%, 100%); }
+  58% { transform: translate(0%, 100%); } 100% { transform: translate(0%, 0%); }
+}
+@keyframes al-src { 0%, 80%, 100% { transform: scale(1); opacity: 0.75; } 88% { transform: scale(1.6); opacity: 1; } }
+@keyframes al-dot { 0%, 88% { opacity: 0; } 89.5% { opacity: 1; } 99% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes al-run {
+  0%, 88% { transform: translate(0%, 0%); }
+  89.2% { transform: translate(10.20%, -1.57%); }
+  90.4% { transform: translate(20.39%, -6.72%); }
+  91.6% { transform: translate(30.10%, -14.69%); }
+  92.8% { transform: translate(40.08%, -21.99%); }
+  94.0% { transform: translate(50.38%, -21.26%); }
+  95.2% { transform: translate(60.31%, -12.19%); }
+  96.4% { transform: translate(69.97%, -2.69%); }
+  97.6% { transform: translate(79.89%, 4.35%); }
+  98.8% { transform: translate(89.99%, 5.42%); }
+  100.0% { transform: translate(100.00%, 0.00%); }
+}
+@media (prefers-reduced-motion: reduce) { .sa-run, .al-run, .al-run i, .al-src { animation: none; } .sa-run { display: none; } }

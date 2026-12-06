@@ -121,12 +121,14 @@ function enableDrag(host, st) {
     if (e.button !== 0 || (e.pointerType === 'touch' && host.id !== 'nav')) return;
     const item = e.target.closest(st.item);
     if (!item || item.parentElement !== host || !st.pill.classList.contains('on')) return;
-    d = { id: e.pointerId, x0: e.clientX, y0: e.clientY, from: item, under: null, active: false, t: performance.now(), p: 0, s: 1 };
+    d = { id: e.pointerId, x0: e.clientX, y0: e.clientY, from: item, under: null, active: false, t: performance.now(), p: 0, s: 1, touch: e.pointerType !== 'mouse' };
   });
   host.addEventListener('pointermove', (e) => {
     if (!d || e.pointerId !== d.id) return;
     if (!d.active) {
-      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 6) return; // simple clic : rien ne change
+      // Simple clic ou tap : rien ne change. Au doigt, un tap glisse souvent de quelques pixels :
+      // il faut un vrai mouvement (18 px) pour passer en glisser, sinon la pastille sautait sous le doigt.
+      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < (d.touch ? 18 : 6)) return;
       const items = visibleItems(host, st);
       d.vertical = items.length > 1 && items[1].offsetTop !== items[0].offsetTop;
       d.active = true;
@@ -168,6 +170,7 @@ function enableDrag(host, st) {
 
 export function initLiquidTabs() {
   // Réfraction (le verre déforme légèrement ce qu'il y a derrière) : seulement si le navigateur sait le faire
-  try { if (CSS.supports('backdrop-filter', 'url(#lg-refract) blur(2px)')) document.documentElement.classList.add('lg-refract'); } catch { /* ignore */ }
+  // (Chromium seulement : Safari accepte la syntaxe mais ne sait pas l'afficher, et le coût serait élevé sur iPad)
+  try { if (window.chrome && !matchMedia('(hover: none)').matches && CSS.supports('backdrop-filter', 'url(#lg-refract) blur(2px)')) document.documentElement.classList.add('lg-refract'); } catch { /* ignore */ }
   for (const [sel, item, isOn] of GROUPS) document.querySelectorAll(sel).forEach((h) => watch(h, item, isOn));
 }

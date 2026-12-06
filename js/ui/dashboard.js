@@ -8,6 +8,7 @@ import { collectActions } from '../actionboard.js';
 import { heroLine } from '../hero-line.js';
 import { calendarEvents } from './calendar-ui.js';
 import { speakerColor } from '../speakers.js';
+import { aiJob, auraRest, refreshAiAura } from './ai-aura.js';
 import { askAssistant, askClaudeAbout, asstAbort, asstBusy, bindAssistantSettings, bindScope, lastQuestion, renderChat, setScope } from './assistant.js';
 import { $, $$, CLAUDE_ICON, DAY_MS, esc, fmtHours, fmtShortDur, modelById, relDay, state, store, toast } from './core.js';
 import { sendToClaude } from './doc.js';
@@ -64,9 +65,13 @@ function recentRows(docs) {
     const [sk, sl] = STATUS(d);
     const n = d.speakers?.length || 0;
     const meta = [relDay(d.createdAt), d.durationS ? fmtShortDur(d.durationS) : null, n > 1 ? `${n} intervenants` : null].filter(Boolean).join(' · ');
-    return `<div class="recent-row" data-doc="${esc(d.id)}" tabindex="0">
+    // Transcription en train de tourner : avancement à la place des infos (rempli par ai-aura.js)
+    const live = aiJob('transcribe')?.doc === d.id;
+    return `<div class="recent-row${live ? ' is-live' : ''}" data-doc="${esc(d.id)}" tabindex="0">
       <span class="r-ico ${tone}">${icon}</span>
-      <div class="r-main"><b>${esc(d.title)}</b><small><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>${esc(meta)}</small></div>
+      <div class="r-main"><b>${esc(d.title)}</b>${live
+        ? '<small class="r-live">Transcription en cours<span data-ai-pct="transcribe"></span></small><span class="r-bar" aria-hidden="true"><i data-ai-bar="transcribe"></i></span>'
+        : `<small><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>${esc(meta)}</small>`}</div>
       <span class="r-status ${sk}">${sk === 'ok' ? '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>' : ''}${sl}</span>
       <div class="r-acts">
         <button class="r-btn" type="button" data-act="play" title="Écouter" aria-label="Écouter"${d.audioId ? '' : ' disabled'}><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
@@ -237,6 +242,7 @@ export async function renderDashboard() {
   setHtml($('#dash-insights'), insightsHtml(docs));
   renderQuick(docs);
   syncAura();
+  refreshAiAura(); // lignes réaffichées : l'aura retrouve le bloc où l'IA travaille
 }
 
 /**
@@ -308,15 +314,17 @@ export function bindDashboard() {
       const e = eq.getBoundingClientRect(), last = bars.at(-1).getBoundingClientRect();
       setVar(hero, '--eq-y', `${Math.round(e.top - h.top + e.height / 2)}px`);
       setVar(hero, '--eq-x', `${Math.round(last.right - h.left + 3)}px`);
-      // Filament de l'aura : du bord de la barre de gauche au début du vocal, à sa hauteur
-      const link = $('.aura-link'), main = $('.main');
-      if (link && main) {
+      // Filament de l'aura au repos : du bord de la barre de gauche au début du vocal, à sa hauteur ; et hauteur du
+      // point de départ dans la barre, où les deux lueurs de l'aura se rejoignent (ai-aura.js l'emmène ailleurs
+      // quand l'IA travaille sur un autre bloc)
+      const main = $('.main'), sb = $('.sidebar')?.getBoundingClientRect();
+      if (main && sb?.height) {
         const m = main.getBoundingClientRect(), first = bars[0].getBoundingClientRect();
-        setVar(link, '--al-w', `${Math.max(0, Math.round(first.left - m.left - 3))}px`);
-        setVar(link, '--al-top', `${Math.round(e.top - m.top + main.scrollTop + e.height / 2 - 12)}px`);
-        // Hauteur du point de départ dans la barre : les deux lueurs de l'aura s'y rejoignent
-        const sb = $('.sidebar').getBoundingClientRect();
-        if (sb.height) setVar($('.sidebar'), '--ym', `${(((e.top + e.height / 2 - sb.top) / sb.height) * 100).toFixed(2)}%`);
+        auraRest({
+          w: Math.max(0, first.left - m.left - 3),
+          top: e.top - m.top + main.scrollTop + e.height / 2 - 12,
+          ym: ((e.top + e.height / 2 - sb.top) / sb.height) * 100,
+        });
       }
     };
     const ro = new ResizeObserver(() => { fitHeroLine(); place(); });

@@ -3488,3 +3488,44 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .stat-tile small { font-size: 12px; }
   .stat-tile .trend { display: none; }
 }
+
+/* =====================================================================
+   iPad en paysage : tout l'Accueil tient dans l'écran, et tous les onglets du menu sont visibles
+   ===================================================================== */
+@media (min-width: 761px) and (max-width: 1279px) {
+  /* Menu : 11 onglets + logo + « + » + compte dans la hauteur de l'écran */
+  .sidebar { padding-top: 12px; padding-bottom: 8px; }
+  .side-brand { padding-bottom: 8px; }
+  .side-logo { width: 36px; height: 36px; }
+  .side-rec { height: 40px; margin-bottom: 6px; }
+  .nav { gap: 1px; }
+  .nav button { height: min(50px, calc((100dvh - 230px) / 11)); gap: 2px; font-size: 10px; }
+  .nav button svg { width: 20px; height: 20px; }
+  .user-wrap { margin-top: 4px; padding-top: 6px; }
+  .user .avatar, .user img { width: 36px; height: 36px; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .topbar { padding: 12px 18px 10px; }
+  .content { padding-bottom: 12px; gap: 12px; }
+  /* L'Accueil tient dans la hauteur ; seule la liste « Mes derniers projets » défile */
+  .view-dash.active { overflow: hidden; padding-bottom: 0; gap: 12px; }
+  .view-dash > .hero, .view-dash > .stat-row, .view-dash > .dash-card:not(.dash-recent-card) { flex: none; }
+  .view-dash > .dash-recent-card { flex: 1 1 auto; min-height: 120px; display: flex; flex-direction: column; overflow: hidden; }
+  .dash-recent-card .recent-list { flex: 1; min-height: 0; overflow-y: auto; margin-right: -10px; padding-right: 6px; }
+  .hero { padding: 18px 24px; min-height: 0; }
+  .hero h2 { font-size: 27px; }
+  .hero-eq { margin-top: 12px; }
+  .dash-recent-card, .view-dash > .dash-card { padding-top: 12px; padding-bottom: 12px; }
+  .recent-row { min-height: 0; padding-top: 5px; padding-bottom: 5px; }
+  .dash-recent-card .recent-list > * { flex: none; } /* les lignes gardent leur hauteur : la liste défile */
+  /* Insights : compacts (courbe et anneau plus petits) */
+  .insights { grid-template-columns: 0.95fr 1.3fr 0.85fr; row-gap: 0; }
+  .insights .ins-col { padding-left: 14px; padding-right: 14px; }
+  .insights .ins-col:first-child { padding-left: 0; }
+  .ins-col:nth-child(3) { grid-column: auto; border-left: 1px solid var(--line-2); padding-left: 16px; border-top: 0; padding-top: 0; }
+  .insights svg { max-height: 70px; }
+  /* Colonne de droite : Assistant prend la hauteur restante */
+  .panel { overflow: hidden; }
+  .panel-dash { min-height: 100%; height: 100%; }
+  .panel-dash > .pcard.assistant { flex: 1 1 auto; min-height: 0; }
+}

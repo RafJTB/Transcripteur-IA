@@ -296,3 +296,21 @@ test('iPad : « Cette semaine » sur la même ligne que « Analyse rapide »', a
   expect(Math.abs(h.y + h.height / 2 - (s.y + s.height / 2))).toBeLessThan(6);
   expect(s.x).toBeGreaterThan(h.x + h.width - 2);
 });
+
+for (const [w, h] of [[1180, 788], [1133, 720]]) {
+  test(`iPad paysage ${w}×${h} : tous les blocs et tous les onglets visibles sans défiler`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await boot(page);
+    await seedMeetings(page);
+    await page.reload();
+    await page.waitForFunction(() => window.__appBoot && window.__app);
+    const bottom = (s) => page.locator(s).first().evaluate((e) => e.getBoundingClientRect().bottom);
+    // Menu : le dernier onglet (Aide) et le compte tiennent dans l'écran
+    expect(await bottom('#nav [data-nav="help"]')).toBeLessThanOrEqual(h);
+    expect(await bottom('#user-card')).toBeLessThanOrEqual(h);
+    // Accueil : en-tête, tuiles, derniers projets, insights, analyse rapide et assistant sont tous à l'écran
+    for (const s of ['.hero', '#dash-stats', '.dash-recent-card', '.view-dash > :last-child', '#quick', '.assistant']) expect(await bottom(s), s).toBeLessThanOrEqual(h);
+    // Les lignes de « Mes derniers projets » gardent leur hauteur (la liste défile si besoin)
+    for (const r of await page.locator('#dash-recent .recent-row').all()) expect((await r.boundingBox()).height).toBeGreaterThan(44);
+  });
+}

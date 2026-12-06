@@ -1,5 +1,6 @@
 // Navigation entre les pages et les onglets.
 
+import { refreshAiAura } from './ai-aura.js';
 import { $, $$, state } from './core.js';
 import { renderAnalytics, renderDashboard, renderQuick } from './dashboard.js';
 import { renderActions, renderAnalysis, renderInsights, renderSummary } from './doc-tabs.js';
@@ -60,6 +61,7 @@ export function setView(name) {
     if (monitor && recorder.state === 'idle' && page !== 'record' && !monitor.blank) { monitor.clearPlayback(); monitor.reset(); }
   }
   renderInsights();
+  refreshAiAura(); // autre page : l'aura rejoint le bloc où l'IA travaille, s'il y est
 }
 
 export function setDocTab(tab) {

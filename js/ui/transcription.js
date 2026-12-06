@@ -5,6 +5,7 @@ import { Auth, Sync } from '../cloud.js';
 import { CHUNKING, SAMPLE_RATE as SR, isStreaming, lighterModel, pickVariant } from '../config.js';
 import { fmtClock } from '../exporters.js';
 import { speechStart } from '../audio.js';
+import { aiProgress, aiStart, aiStop } from './ai-aura.js';
 import { $, ask, caps, fmtDuration, fmtMB, modelById, progress, state, status, store, toast } from './core.js';
 import { applyLexiconTo, showDoc, showWaiting, updateButtons } from './doc.js';
 import { listeners, refreshCache, renderEngine, renderModels, renderStorage, request, startWorker, worker } from './engine.js';
@@ -162,6 +163,8 @@ export async function runJob(doc) {
   let v;
   let crashes = 0;
   showWaiting(true);
+  // L'aura alimente le bloc de cette transcription : sa ligne sur l'Accueil, la barre d'avancement ailleurs
+  aiStart('transcribe', () => (state.page === 'home' ? $(`#dash-recent .recent-row[data-doc="${CSS.escape(doc.id)}"]`) : $('#progress-block')), { doc: doc.id });
 
   for (let attempt = 0; attempt < 8; attempt++) {
     try {
@@ -177,6 +180,7 @@ export async function runJob(doc) {
         value: doc.job.total ? (done / doc.job.total) * 100 : 0,
         sub: done ? 'Les blocs déjà transcrits ne sont pas refaits' : 'Analyse du premier bloc',
       });
+      aiProgress('transcribe', doc.job.total ? (done / doc.job.total) * 100 : null);
       const pcm = state.audio.pcm.slice(Math.round(doc.job.fromS * SR));
       const jobId = ++state.jobId;
       state.run = { doc, jobId, lastAt: performance.now(), maxBlockMs: 0, heavy: !!model.heavy && v.device === 'wasm' };
@@ -242,6 +246,7 @@ export async function runJob(doc) {
     }
   }
   state.run = null;
+  aiStop('transcribe');
   if (doc.status === 'running') doc.status = 'interrupted';
   await persist(doc);
   state.phase = 'idle';

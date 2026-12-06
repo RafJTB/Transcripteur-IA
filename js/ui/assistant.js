@@ -6,6 +6,7 @@ import { CLOUD, PROVIDERS, listModels, pickDefault, streamChat } from '../ai-pro
 import { buildContext, buildMessages, citedRefs, isFollowUp, renderAnswer, taskOf } from '../assistant.js';
 import { fmtClock, toTxt } from '../exporters.js';
 import { searchMeetings } from '../insights.js';
+import { aiStart, aiStop } from './ai-aura.js';
 import { $, $$, CLAUDE_ICON, ask, caps, esc, fmtMB, fmtShortDur, fold, lsGet, lsSet, relDay, toast, writeClipboard } from './core.js';
 import { STAT_ICONS, actionSources, docIcon } from './dashboard.js';
 import { openInClaude } from './doc.js';
@@ -365,6 +366,9 @@ function keywordAnswer(q, sources, note = '') {
 
 function setChatBusy(on) {
   asstBusy = on;
+  // Pendant que l'Assistant rédige, l'aura l'alimente (ai-aura.js)
+  if (on) aiStart('assistant', () => $('.pcard.assistant'));
+  else aiStop('assistant');
   $('#chat-form').classList.toggle('busy', on);
   $('.chat-send').setAttribute('aria-label', on ? 'Arrêter la réponse' : 'Envoyer');
   $('.chat-send').innerHTML = on ? '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 12 20 4l-4 16-4-7z"/><path d="m12 13 8-9"/></svg>';

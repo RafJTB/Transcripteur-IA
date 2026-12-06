@@ -38,6 +38,7 @@ import { bindVerify, verifyDoc } from './ui/verify-ui.js';
 import { finalizeDoc } from './ui/transcription.js';
 import { bindStorage } from './ui/storage-ui.js';
 import { bindFluidity } from './ui/fluidity.js';
+import { bindAiAura } from './ui/ai-aura.js';
 
 // ======================================================================
 // Récupération après fermeture ou plantage de l'onglet
@@ -360,6 +361,7 @@ async function init() {
   bindVerify();
   bindStorage();
   bindFluidity();
+  bindAiAura();
   bindBell();
   $('#toggle-auto').onchange = (e) => setAutoTune(e.target.checked, e.target.checked ? 'Réglage automatique activé : le son et le modèle seront réglés avant chaque enregistrement.' : '');
   $('#auto-redo').onclick = async () => {

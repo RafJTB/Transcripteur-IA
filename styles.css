@@ -3621,6 +3621,44 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 }
 @media (prefers-reduced-motion: reduce) { .sa-run, .sa-run i, .al-run, .al-run i, .al-src { animation: none; } .sa-run { display: none; } }
 
+/* ---------- IA au travail (ai-aura.js) ----------
+   Quand l'IA travaille (transcription, Assistant qui rédige), l'aura alimente ce bloc au lieu du vocal : le filament
+   glisse jusqu'à lui (Accueil) et deux lueurs font le tour de son bord. Le travail fini, tout revient au vocal. */
+/* Le filament continue de battre vers le bloc même quand l'en-tête est hors de l'écran */
+.main:has(.hero.hs-off) .aura-link.ai-away *, .main:has(.hero.hs-busy) .aura-link.ai-away * { animation-play-state: running; }
+/* Le vocal n'est plus alimenté : il reste là, en veille */
+.hero .hero-eq, .hero .hero-flow { transition: opacity 0.7s ease; }
+.hero.ai-away .hero-eq { opacity: 0.45; }
+.hero.ai-away .hero-flow { opacity: 0.15; }
+.hero.ai-away .hs-hitl, .hero.ai-away .hs-ripple, .hero.ai-away .hero-eq i::after { visibility: hidden; }
+.ai-pos { position: relative; }
+.ai-ring, .ai-halo, .ai-flash { display: none; }
+@media (min-width: 761px) {
+  .ai-ring { display: block; position: absolute; inset: 0; z-index: 2; border-radius: inherit; overflow: hidden; pointer-events: none; padding: 2.5px; opacity: 0; transition: opacity 0.5s ease;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .ai-run { position: absolute; inset: 0; }
+  .ai-run i { position: absolute; left: -55px; top: -55px; width: 110px; height: 110px; border-radius: 50%; opacity: 0;
+    background: radial-gradient(closest-side, #fff 0, #fff 14%, rgb(var(--sel-a)) 42%, rgb(var(--sel-a) / 0.5) 70%, rgb(var(--sel-a) / 0) 100%); }
+  .ai-halo, .ai-flash { display: block; position: absolute; inset: -1px; z-index: 1; border-radius: inherit; pointer-events: none; opacity: 0; }
+  .ai-halo { transition: opacity 0.6s ease; box-shadow: 0 0 0 1.5px rgb(var(--sel-a) / 0.75), 0 0 24px 2px rgb(var(--sel-a) / 0.5), inset 0 0 26px -6px rgb(var(--sel-a) / 0.45); }
+  :root[data-theme='light'] .ai-halo { box-shadow: 0 0 0 1.5px rgb(var(--sel-a) / 0.7), 0 0 20px 0 rgb(var(--sel-a) / 0.35), inset 0 0 22px -8px rgb(var(--sel-a) / 0.3); }
+  .ai-flash { box-shadow: 0 0 26px 2px rgb(var(--sel-a) / 0.55); }
+  .ai-on > .ai-ring, .ai-on > .ai-halo { opacity: 1; }
+}
+/* Ligne de l'Accueil dont la transcription tourne : avancement à la place des infos */
+.recent-row.is-live .r-main { position: relative; }
+.recent-row.is-live .r-status { display: none; } /* l'avancement, juste à côté, le dit déjà */
+.r-main small.r-live { color: var(--accent-text); font-weight: 600; }
+.r-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; flex: none; background: currentColor; box-shadow: 0 0 8px currentColor; animation: ai-blink 1s ease-in-out infinite; }
+.r-bar { position: absolute; left: 0; right: 0; bottom: -5px; height: 2px; border-radius: 2px; background: rgb(var(--ov) / 0.08); overflow: hidden; pointer-events: none; }
+.r-bar i { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, rgb(var(--sel-a)), #fff); box-shadow: 0 0 8px rgb(var(--sel-a)); transition: width 0.4s ease; }
+:root[data-theme='light'] .r-bar i { background: rgb(var(--sel-a)); box-shadow: none; }
+@keyframes ai-blink { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .r-bar i { transition: none; }
+  .r-live::before { animation: none; }
+}
+
 /* Mesure de fluidité (page Aide → « Mesurer la fluidité », ou « ?fluide » dans l'adresse) */
 .fluid-panel { position: fixed; z-index: 9000; right: 16px; bottom: 16px; width: min(380px, calc(100vw - 32px)); max-height: min(70vh, 560px); overflow: auto;
   padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgb(var(--card-solid-rgb, 17 24 35) / 0.94); color: var(--text);

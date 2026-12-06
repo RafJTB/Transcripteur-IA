@@ -3,6 +3,7 @@
 import { renderSettings } from './settings-ui.js';
 import { DEFAULT_MODEL, MODELS, isStreaming, pickVariant } from '../config.js';
 import { fmtClock } from '../exporters.js';
+import { aiProgress } from './ai-aura.js';
 import { $, $$, caps, fmtBytes, fmtDuration, fmtMB, modelById, progress, state } from './core.js';
 import { applyLexiconTo, renderSegments } from './doc.js';
 import { renderModelsPage } from './pages.js';
@@ -94,6 +95,7 @@ function onWorkerMessage(m) {
       r.lastAt = performance.now();
       const pct = (m.doneS / m.totalS) * 100;
       progress.show('Transcription en cours…', { value: pct, sub: `${fmtClock(m.doneS)} / ${fmtClock(m.totalS)} d’audio traité · progression sauvegardée à chaque partie` });
+      aiProgress('transcribe', pct);
       renderSegments(applyLexiconTo([...r.doc.job.baseSegments, ...m.segments]), { editable: false });
       break;
     }
@@ -125,6 +127,7 @@ function onWorkerMessage(m) {
       persist(doc);
       const tailS = (state.audio?.durationS ?? 0) - doc.job.fromS;
       const rt = m.elapsed > 0 ? (tailS * ((m.done - m.first) / m.total)) / m.elapsed : 0;
+      aiProgress('transcribe', (m.done / m.total) * 100);
       progress.show(`Transcription · ${isStreaming(modelById(doc.job.modelId)) ? 'partie' : 'bloc'} ${m.done} / ${m.total}`, {
         value: (m.done / m.total) * 100,
         sub: m.done < m.total ? `≈ ${fmtDuration(m.eta)} restantes${rt ? ` · ×${rt.toFixed(1).replace('.', ',')} temps réel` : ''} · progression sauvegardée` : 'Finalisation…',

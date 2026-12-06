@@ -267,12 +267,21 @@ test('Accueil : les animations de l’en-tête ne sollicitent pas le processeur 
   // Aucune animation calculée par le processeur : pas de recalcul de styles ni de mise en page à chaque image
   expect((b.RecalcStyleCount - a.RecalcStyleCount) / 4).toBeLessThan(5);
   expect(b.LayoutCount - a.LayoutCount).toBeLessThan(5);
-  // Animations de l'en-tête en pause quand il n'est plus visible (autre page), relancées au retour
+  // Autre page : l'Accueil est masqué, ses animations sont arrêtées par le navigateur, sans marque « en pause »
+  // (sinon, au retour, toutes ses animations étaient recalculées une seconde fois : arrivée en saccades)
   await expect(page.locator('.hero')).not.toHaveClass(/hs-off/);
   await nav(page, 'projects');
+  await page.waitForTimeout(300);
+  expect(await page.locator('.hero').evaluate((h) => h.getAnimations({ subtree: true }).length)).toBe(0);
+  await expect(page.locator('.hero')).not.toHaveClass(/hs-off/);
+  await nav(page, 'home');
+  await expect.poll(() => page.locator('.hero').evaluate((h) => h.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length)).toBeGreaterThan(50);
+  // En-tête sorti de l'écran par le défilement : animations en pause, relancées quand il revient
+  await page.setViewportSize({ width: 1650, height: 520 });
+  await page.locator('.view-dash.active').evaluate((v) => { v.scrollTop = v.scrollHeight; });
   await expect(page.locator('.hero')).toHaveClass(/hs-off/);
   expect(await page.locator('.hs-ox').first().evaluate((e) => getComputedStyle(e).animationPlayState)).toBe('paused');
-  await nav(page, 'home');
+  await page.locator('.view-dash.active').evaluate((v) => { v.scrollTop = 0; });
   await expect(page.locator('.hero')).not.toHaveClass(/hs-off/);
 });
 
@@ -462,13 +471,14 @@ test('verre liquide : la goutte s’étire en montée exactement comme en descen
   const run = async (to) => page.evaluate((to) => {
     const pill = document.querySelector('#nav > .lg-pill');
     document.querySelector(`#nav [data-nav="${to}"]`).click();
-    return new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => {
-      const a = pill.getAnimations().find((x) => !(x instanceof CSSTransition));
+    // (la goutte part à l'image suivante : on attend que son animation existe)
+    const drop = (cb) => { const step = () => { const a = pill.getAnimations().find((x) => !(x instanceof CSSTransition)); if (a) cb(a); else requestAnimationFrame(step); }; requestAnimationFrame(step); };
+    return new Promise((res) => drop((a) => {
       const props = Object.keys(a.effect.getKeyframes()[0]).filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)).sort();
       const edges = [0, 0.3, 1].map((f) => { a.pause(); a.currentTime = f * 520; const b = pill.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; });
       a.finish();
       res({ props, origin: getComputedStyle(pill).transformOrigin, edges });
-    })));
+    }));
   }, to);
   const down = await run('analytics');
   await page.waitForTimeout(700);
@@ -505,14 +515,57 @@ test('verre liquide : changer d’onglet en plein mouvement repart de la positio
       Promise.all(olds.map((x) => x.ready)).then(() => {
       const before = pill.getBoundingClientRect();
       document.querySelector('#nav [data-nav="models"]').click();
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        const a = pill.getAnimations().find((x) => !(x instanceof CSSTransition));
-        a.pause(); a.currentTime = 0;
-        const after = pill.getBoundingClientRect();
-        res(Math.max(Math.abs(after.top - before.top), Math.abs(after.bottom - before.bottom)));
-      }));
+      // Pendant l'image où le nouveau mouvement se prépare, la pastille ne bouge pas
+      requestAnimationFrame(() => {
+        const wait = pill.getBoundingClientRect();
+        const step = () => {
+          const a = pill.getAnimations().find((x) => !(x instanceof CSSTransition) && !olds.includes(x));
+          if (!a) return requestAnimationFrame(step);
+          a.pause(); a.currentTime = 0;
+          const after = pill.getBoundingClientRect();
+          res(Math.max(...[after, wait].flatMap((r) => [Math.abs(r.top - before.top), Math.abs(r.bottom - before.bottom)])));
+        };
+        step();
+      });
       });
     }, 180);
   }));
   expect(jump).toBeLessThan(2);
+});
+
+test('retour sur l’Accueil sans calcul superflu : la goutte du menu n’est plus « mangée » par l’affichage de la page (iPad)', async ({ browser }) => {
+  // Bug vu sur iPad : en revenant sur l'Accueil (page la plus lourde), la pastille sautait d'un coup sur l'onglet.
+  // Le navigateur recalculait plusieurs fois toute la page (panneau d'analyse redessiné pour rien, phrase de l'en-tête
+  // remesurée, animations de l'en-tête relancées deux fois…) pendant que la goutte devait bouger.
+  const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true });
+  const page = await ctx.newPage();
+  await boot(page);
+  await seedMeetings(page);
+  await page.reload();
+  await page.waitForFunction(() => window.__appBoot && window.__app);
+  await nav(page, 'custom');
+  await page.waitForTimeout(900);
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Performance.enable');
+  const get = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
+  const a = await get();
+  // La goutte part à l'image qui suit le premier affichage de la page (jamais pendant celui-ci)
+  const first = await page.evaluate(() => new Promise((res) => {
+    const pill = document.querySelector('#nav > .lg-pill'), b0 = pill.getBoundingClientRect();
+    document.querySelector('#nav [data-nav="home"]').click();
+    requestAnimationFrame(() => setTimeout(() => {
+      const b = pill.getBoundingClientRect();
+      res({ moved: Math.abs(b.top - b0.top) + Math.abs(b.bottom - b0.bottom), anims: pill.getAnimations().filter((x) => !(x instanceof CSSTransition)).length });
+    }));
+  }));
+  expect(first).toEqual({ moved: 0, anims: 0 });
+  await expect.poll(() => page.locator('#nav > .lg-pill').evaluate((p) => p.getAnimations().filter((x) => !(x instanceof CSSTransition)).length)).toBe(1);
+  await page.waitForTimeout(1200);
+  const b = await get();
+  // Avant : 9 mises en page à chaque retour ; maintenant 4 (affichage de la page et de la goutte)
+  expect(b.LayoutCount - a.LayoutCount).toBeLessThanOrEqual(6);
+  // Et la goutte est posée sur l'Accueil
+  const [p, t] = await page.evaluate(() => [document.querySelector('#nav > .lg-pill'), document.querySelector('#nav [data-nav="home"]')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; }));
+  expect(p).toEqual(t);
+  await ctx.close();
 });

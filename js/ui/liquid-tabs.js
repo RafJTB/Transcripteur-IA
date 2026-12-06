@@ -15,6 +15,14 @@ const GROUPS = [
 
 const reduce = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const hosts = new Map(); // conteneur → { item, isOn, pill, last }
+const same = (a, b) => !!a && !!b && Math.abs(a.x - b.x) <= 0.5 && Math.abs(a.y - b.y) <= 0.5 && Math.abs(a.w - b.w) <= 0.5 && Math.abs(a.h - b.h) <= 0.5;
+/** Arrête le mouvement en cours (ou celui qui allait partir). */
+function stop(st) {
+  if (st.pending) cancelAnimationFrame(st.pending);
+  st.pending = 0;
+  st.anim?.cancel();
+  st.anim = null;
+}
 
 function place(host, st, animate) {
   if (st.dragging) return; // la pastille suit la souris : on ne la replace pas
@@ -22,22 +30,24 @@ function place(host, st, animate) {
   const on = items.find((b) => st.isOn(b) && b.offsetParent !== null);
   items.forEach((b) => (b === on ? b.setAttribute('data-lg-on', '') : b.removeAttribute('data-lg-on')));
   if (!st.pill.isConnected) { host.prepend(st.pill); animate = false; }
-  if (!on || !on.offsetWidth) { st.pill.classList.remove('on'); st.last = null; return; }
+  if (!on || !on.offsetWidth) { stop(st); st.pill.classList.remove('on'); st.last = null; return; }
   // Teinte : la couleur propre de l'onglet choisi (dossier, catégorie, icône colorée) ; sinon verre neutre
   const c = blockColor(on);
   if (c) st.pill.style.setProperty('--lg-a', c); else st.pill.style.removeProperty('--lg-a');
   st.pill.classList.toggle('neutral', !c);
   const to = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight };
   const pill = st.pill, s = pill.style;
+  // Déjà en route vers cet onglet (un second appel arrive pendant le mouvement) : on laisse la goutte finir
+  if ((st.anim || st.pending) && same(st.last, to)) return;
   // Point de départ : là où la pastille est réellement affichée (même au milieu d'un mouvement)
   let from = st.last;
-  if (from && st.anim && st.anim.playState !== 'idle') {
+  if (st.pending) from = st.waiting; // pas encore partie : elle est toujours à son point de départ
+  else if (from && st.anim && st.anim.playState !== 'idle') {
     const pr = pill.getBoundingClientRect(), hr = host.getBoundingClientRect();
     from = { x: pr.left - hr.left + host.scrollLeft - host.clientLeft, y: pr.top - hr.top + host.scrollTop - host.clientTop, w: pr.width, h: pr.height };
   }
-  st.anim?.cancel();
-  st.anim = null;
-  const moved = from && (Math.abs(from.x - to.x) > 0.5 || Math.abs(from.y - to.y) > 0.5 || Math.abs(from.w - to.w) > 0.5 || Math.abs(from.h - to.h) > 0.5);
+  stop(st);
+  const moved = from && !same(from, to);
   // Déplacement et étirement : deux propriétés séparées (translate / scale), interpolées chacune de leur côté,
   // avec un point d'ancrage fixe (en haut à gauche, jamais modifié). Aucun navigateur n'a donc à recomposer
   // une transformation : la montée s'étire exactement comme la descente, Safari compris.
@@ -54,18 +64,24 @@ function place(host, st, animate) {
     const span = { x, y, w: Math.max(from.x + from.w, to.x + to.w) - x, h: Math.max(from.y + from.h, to.y + to.h) - y };
     // Tant que l'animation n'a pas démarré, la pastille reste à son point de départ (pas d'éclair à l'arrivée)
     Object.assign(s, at(from));
-    const anim = pill.animate([
-      { ...at(from), easing: 'cubic-bezier(0.3, 0, 0.4, 1)' },
-      { ...at(span), offset: 0.3, easing: 'cubic-bezier(0.3, 1.35, 0.45, 1)' },
-      { ...final },
-    ], { duration: 520, fill: 'both' });
-    st.anim = anim;
-    anim.finished.then(() => {
-      if (st.anim !== anim) return;
-      Object.assign(s, final);
-      anim.cancel();
-      st.anim = null;
-    }).catch(() => {});
+    st.waiting = from;
+    // Départ à l'image suivante. L'image en cours affiche souvent la nouvelle page (l'Accueil : calcul lourd sur iPad).
+    // Démarrée tout de suite, la goutte « avançait » pendant ce calcul et apparaissait d'un coup déjà arrivée.
+    st.pending = requestAnimationFrame(() => {
+      st.pending = 0;
+      const anim = pill.animate([
+        { ...at(from), easing: 'cubic-bezier(0.3, 0, 0.4, 1)' },
+        { ...at(span), offset: 0.3, easing: 'cubic-bezier(0.3, 1.35, 0.45, 1)' },
+        { ...final },
+      ], { duration: 520, fill: 'both' });
+      st.anim = anim;
+      anim.finished.then(() => {
+        if (st.anim !== anim) return;
+        Object.assign(s, final);
+        anim.cancel();
+        st.anim = null;
+      }).catch(() => {});
+    });
   } else Object.assign(s, final);
   st.pill.classList.add('on');
   st.last = to;
@@ -80,8 +96,14 @@ function watch(host, item, isOn) {
   hosts.set(host, st);
   host.classList.add('lg-host');
   host.prepend(pill);
-  let raf = 0;
-  const later = (animate) => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => place(host, st, animate)); };
+  let raf = 0, anim = false;
+  // Plusieurs demandes dans la même image : une seule mise en place, animée si l'une d'elles le demandait
+  // (sinon un simple redimensionnement arrivé juste après le clic faisait sauter la pastille)
+  const later = (animate) => {
+    anim ||= animate;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => { const a = anim; anim = false; place(host, st, a); });
+  };
   // Sélection qui change, liste reconstruite, conteneur qui apparaît ou change de taille
   new MutationObserver((muts) => {
     const real = muts.filter((m) => m.target !== pill && !(m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].every((n) => n === pill)));
@@ -151,8 +173,7 @@ function enableDrag(host, st) {
       d.vertical = items.length > 1 && items[1].offsetTop !== items[0].offsetTop;
       d.active = true;
       st.dragging = true;
-      st.anim?.cancel();
-      st.anim = null;
+      stop(st);
       try { host.setPointerCapture(e.pointerId); } catch { /* ignore */ }
       host.classList.add('lg-dragging');
       st.pill.classList.remove('still');

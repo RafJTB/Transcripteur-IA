@@ -56,7 +56,8 @@ export function setView(name) {
   else {
     // Hors du document : lecture en pause et panneau d'analyse vierge (sauf micro en cours d'utilisation)
     if (player?.loaded && !player.audio.paused) player.audio.pause();
-    if (monitor && recorder.state === 'idle' && page !== 'record') { monitor.clearPlayback(); monitor.reset(); }
+    // (déjà vierge : rien à faire ; le redessiner obligeait le navigateur à recalculer toute la nouvelle page d'un coup)
+    if (monitor && recorder.state === 'idle' && page !== 'record' && !monitor.blank) { monitor.clearPlayback(); monitor.reset(); }
   }
   renderInsights();
 }

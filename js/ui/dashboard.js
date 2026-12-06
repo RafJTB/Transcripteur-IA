@@ -170,6 +170,18 @@ export function helloText() {
   return `${h >= 18 || h < 5 ? 'Bonsoir' : 'Bonjour'}${name ? ` ${name}` : ''} ! 👋`;
 }
 
+// N'écrire dans la page que ce qui a changé : au retour sur l'Accueil (données identiques), rien n'est réécrit
+// ni recalculé, et l'arrivée de la page reste fluide (la pastille du menu ne « saute » plus sur iPad).
+const shown = new WeakMap();
+function setHtml(el, html) {
+  if (!el || shown.get(el) === html) return false;
+  el.innerHTML = html;
+  shown.set(el, html);
+  return true;
+}
+function setText(el, text) { if (el && el.textContent !== text) el.textContent = text; }
+function setVar(el, name, value) { if (el && el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value); }
+
 /** Phrase de l'en-tête : réunion imminente, actions en retard, bilan de la semaine… (chiffres en gras, cliquables). */
 let heroDocs = [];
 export function renderHeroLine(docs = heroDocs) {
@@ -179,19 +191,27 @@ export function renderHeroLine(docs = heroDocs) {
   let events = [];
   try { events = calendarEvents(); } catch { /* agenda indisponible */ }
   const { kind, parts } = heroLine({ docs, actions: collectActions(docs), events });
-  el.dataset.kind = kind;
-  el.innerHTML = parts.map((p) => {
+  if (el.dataset.kind !== kind) el.dataset.kind = kind;
+  const changed = setHtml(el, parts.map((p) => {
     if (typeof p === 'string') return esc(p);
     const attr = p.nav ? ` data-nav="${esc(p.nav)}"` : p.doc ? ` data-hero-doc="${esc(p.doc)}"` : p.rec ? ` data-rec-ev="${esc(p.rec)}"` : '';
     return attr ? `<button type="button" class="hero-link"${attr}>${esc(p.b)}</button>` : `<b>${esc(p.b)}</b>`;
-  }).join('');
-  fitHeroLine();
+  }).join(''));
+  if (changed) fitHeroLine(true);
 }
 
-/** Phrase sur une seule ligne : si elle dépasse, la taille du texte est réduite juste ce qu'il faut (12 px au minimum). */
-export function fitHeroLine() {
+/**
+ * Phrase sur une seule ligne : si elle dépasse, la taille du texte est réduite juste ce qu'il faut (12 px au minimum).
+ * Mesure coûteuse (toute la page est recalculée) : refaite seulement si la phrase ou la place disponible a changé
+ * (force : polices chargées, phrase réécrite).
+ */
+let fitted = '';
+export function fitHeroLine(force = false) {
   const el = $('#hero-sub');
   if (!el || !el.offsetWidth) return;
+  const key = `${el.clientWidth}|${el.innerHTML}`;
+  if (!force && key === fitted) return;
+  fitted = key;
   el.style.fontSize = '';
   if (getComputedStyle(el).whiteSpace !== 'nowrap') return;
   // Largeur réelle de la phrase (mots cliquables compris), comparée à la place disponible
@@ -208,13 +228,13 @@ export async function renderDashboard() {
   const t = ++dashToken;
   const docs = await myDocs();
   if (t !== dashToken) return;
-  $('#hero-hello').textContent = helloText();
+  setText($('#hero-hello'), helloText());
   renderHeroLine(docs);
-  $('#dash-stats').innerHTML = statTiles(docs, dashStats(docs));
-  $('#dash-recent').innerHTML = recentRows(docs);
+  setHtml($('#dash-stats'), statTiles(docs, dashStats(docs)));
+  setHtml($('#dash-recent'), recentRows(docs));
   $('#dash-recent').removeAttribute('aria-busy');
   $('#dash-stats').removeAttribute('aria-busy');
-  $('#dash-insights').innerHTML = insightsHtml(docs);
+  setHtml($('#dash-insights'), insightsHtml(docs));
   renderQuick(docs);
   syncAura();
 }
@@ -224,8 +244,11 @@ export async function renderDashboard() {
  * L'en-tête de l'Accueil, lui, repart de zéro à chaque affichage : on le cale sur l'aura (impulsion, tête de lecture,
  * ondes, impact), pendant son arrivée en fondu, pour qu'il reprenne exactement là où en est l'aura.
  */
+let auraRaf = 0;
 export function syncAura() {
-  requestAnimationFrame(() => {
+  if (auraRaf) return; // déjà prévu pour la prochaine image (retour sur l'Accueil : demandé deux fois)
+  auraRaf = requestAnimationFrame(() => {
+    auraRaf = 0;
     const ref = $('.side-aura .sa-run')?.getAnimations()[0];
     if (ref?.currentTime == null) return;
     const cycle = ref.effect.getTiming().duration;
@@ -246,11 +269,11 @@ export async function renderQuick(docs = null) {
   const top = list.filter((p) => !p.unknown).slice(0, 3);
   const rest = total - top.reduce((a, p) => a + p.seconds, 0);
   const rows = [...top.map((p, i) => ({ name: p.name, s: p.seconds, c: speakerColor(i) })), ...(rest > 0 ? [{ name: top.length ? 'Autres' : 'Non identifiés', s: rest, c: 'rgb(var(--ov) / 0.35)' }] : [])];
-  $('#quick-donut').innerHTML = total ? donutSvg(rows.map((r) => r.s / total), rows.map((r) => r.c)) : donutSvg([], []);
-  $('#quick-total').textContent = total ? fmtShortDur(total) : '—';
-  $('#quick-legend').innerHTML = total
+  setHtml($('#quick-donut'), total ? donutSvg(rows.map((r) => r.s / total), rows.map((r) => r.c)) : donutSvg([], []));
+  setText($('#quick-total'), total ? fmtShortDur(total) : '—');
+  setHtml($('#quick-legend'), total
     ? rows.map((r) => `<li style="--spk:${r.c}"><i class="dot"></i><span>${esc(r.name)}</span><b>${Math.round((r.s / total) * 100)} %</b></li>`).join('')
-    : `<li class="none">${docs.length ? 'Lance « Qui parle ? » sur une réunion pour voir qui parle le plus.' : 'Rien sur cette période.'}</li>`;
+    : `<li class="none">${docs.length ? 'Lance « Qui parle ? » sur une réunion pour voir qui parle le plus.' : 'Rien sur cette période.'}</li>`);
 }
 
 export function bindDashboard() {
@@ -266,7 +289,13 @@ export function bindDashboard() {
   setInterval(() => { if (state.page === 'home' && document.visibilityState === 'visible') renderHeroLine(); }, 60000);
   // Économie : animations de l'en-tête en pause dès qu'il n'est plus visible (page défilée, autre vue)
   const heroEl = $('.hero');
-  if (heroEl && window.IntersectionObserver) new IntersectionObserver(([e]) => { heroEl.classList.toggle('hs-off', !e.isIntersecting); if (e.isIntersecting) syncAura(); }).observe(heroEl);
+  // (Accueil masqué par une autre page : ses animations sont déjà arrêtées par le navigateur. Le marquer « en pause »
+  // obligeait, au retour, à recalculer une seconde fois toutes les animations de l'en-tête : la page arrivait en saccades.)
+  if (heroEl && window.IntersectionObserver) new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting && !e.boundingClientRect.height) return;
+    heroEl.classList.toggle('hs-off', !e.isIntersecting);
+    if (e.isIntersecting) syncAura();
+  }).observe(heroEl);
   // Après une pause (réduction du menu…), l'en-tête reprend calé sur l'aura
   document.addEventListener('hero-resume', syncAura);
   // Les ondes partent du bout de la forme d'onde (qui descend si la phrase passe sur deux lignes)
@@ -277,17 +306,17 @@ export function bindDashboard() {
       const bars = [...eq.children].filter((b) => b.offsetWidth);
       if (!bars.length || !h.width) return;
       const e = eq.getBoundingClientRect(), last = bars.at(-1).getBoundingClientRect();
-      hero.style.setProperty('--eq-y', `${Math.round(e.top - h.top + e.height / 2)}px`);
-      hero.style.setProperty('--eq-x', `${Math.round(last.right - h.left + 3)}px`);
+      setVar(hero, '--eq-y', `${Math.round(e.top - h.top + e.height / 2)}px`);
+      setVar(hero, '--eq-x', `${Math.round(last.right - h.left + 3)}px`);
       // Filament de l'aura : du bord de la barre de gauche au début du vocal, à sa hauteur
       const link = $('.aura-link'), main = $('.main');
       if (link && main) {
         const m = main.getBoundingClientRect(), first = bars[0].getBoundingClientRect();
-        link.style.setProperty('--al-w', `${Math.max(0, Math.round(first.left - m.left - 3))}px`);
-        link.style.setProperty('--al-top', `${Math.round(e.top - m.top + main.scrollTop + e.height / 2 - 12)}px`);
+        setVar(link, '--al-w', `${Math.max(0, Math.round(first.left - m.left - 3))}px`);
+        setVar(link, '--al-top', `${Math.round(e.top - m.top + main.scrollTop + e.height / 2 - 12)}px`);
         // Hauteur du point de départ dans la barre : les deux lueurs de l'aura s'y rejoignent
         const sb = $('.sidebar').getBoundingClientRect();
-        if (sb.height) $('.sidebar').style.setProperty('--ym', `${(((e.top + e.height / 2 - sb.top) / sb.height) * 100).toFixed(2)}%`);
+        if (sb.height) setVar($('.sidebar'), '--ym', `${(((e.top + e.height / 2 - sb.top) / sb.height) * 100).toFixed(2)}%`);
       }
     };
     const ro = new ResizeObserver(() => { fitHeroLine(); place(); });
@@ -296,7 +325,7 @@ export function bindDashboard() {
     // L'en-tête arrive en glissant (12 px) : on remesure une fois en place
     hero.addEventListener('animationend', (ev) => { if (ev.target === hero) place(); });
     place();
-    document.fonts?.ready.then(() => { fitHeroLine(); place(); });
+    document.fonts?.ready.then(() => { fitHeroLine(true); place(); });
   }
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-em]')?.dataset.em;

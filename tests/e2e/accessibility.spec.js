@@ -17,12 +17,18 @@ for (const theme of ['dark', 'light']) {
     await page.setViewportSize({ width: 1600, height: 1000 });
     await boot(page);
     await seedMeetings(page);
+    // Mesure sur le rendu final : sans l'arrivée en fondu des pages ni la lueur au survol (effets passagers)
+    await page.addStyleTag({ content: '.view.active, .view.active > * { animation: none !important; } .hover-glow { display: none !important; }' });
     const found = [];
     for (const p of PAGES) {
       if (p === 'record') { await nav(page, 'home'); await page.locator('#nav-rec').click(); }
       else if (p === 'doc') { await nav(page, 'projects'); await page.locator('.proj-row').first().click(); }
       else await nav(page, p);
+      // Souris hors du contenu : la lueur au survol, posée par-dessus un bloc, fausserait la mesure du contraste
+      await page.mouse.move(1599, 999);
       await page.waitForTimeout(400);
+      // Mesurer une fois les fondus d'apparition terminés (un texte en plein fondu paraît pâle) ; les animations en boucle sont ignorées
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
       await page.evaluate((s) => { if (!window.axe) (0, eval)(s); }, AXE);
       const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'], resultTypes: ['violations'] }))
         .violations.map((x) => `${x.id} (${x.nodes.length}) : ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`));

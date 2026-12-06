@@ -3287,8 +3287,9 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .hero-tile svg { filter: none; overflow: visible; }
 
 .hero-scene, .hero-flow { display: none; }
-@media (min-width: 1280px) {
-  .hero { --hs: 0.75; }
+/* Scène (logo 3D en orbite, ondes, impulsion) : ordinateur et tablette */
+@media (min-width: 761px) {
+  .hero { --hs: 0.75; container: hero / inline-size; }
   .hero-art > .hero-tile { display: none; }
   .hero-txt { max-width: calc(100% - 244px * var(--hs)); }
   /* La scène rétrécit vers le point où les ondes arrivent (bord gauche de l'anneau extérieur), qui reste en face de la forme d'onde */
@@ -3338,7 +3339,10 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 }
 @media (min-width: 1500px) { .hero { --hs: 1; } }
 /* Écran moyen : la place manque pour les ondes, on garde la forme d'onde et la scène */
-@media (min-width: 1280px) and (max-width: 1399px) { .hero-flow { display: none; } .hero-eq i:nth-child(n + 44) { display: none; } }
+/* En-tête étroit (écran moyen, iPad) : la place manque pour les ondes ; on garde la forme d'onde et la scène */
+@container hero (max-width: 699px) { .hero-flow { display: none; } .hero-eq i:nth-child(n + 44) { display: none; } }
+/* quand les ondes sont là, la forme d'onde se prolonge par elles (plus de trait ni de point séparés) */
+@container hero (min-width: 700px) { .hero-eq::after, .hero-eq::before { display: none; } }
 @keyframes hf-dot { 0%, 37.5% { opacity: 0; } 39% { opacity: 1; } 63.5% { opacity: 1; } 64.5%, 100% { opacity: 0; } }
 @keyframes hf-run-1 {
   0%, 37% { transform: translate(0%, 0%); }
@@ -3437,7 +3441,7 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 @keyframes tile-float { 0%, 100% { transform: translateY(0) rotate(-8deg) skew(-3deg, -2deg); } 50% { transform: translateY(calc(-5px * var(--k))) rotate(-8deg) skew(-3deg, -2deg); } }
 @media (prefers-reduced-motion: reduce) { .hero-tile { animation: none; } }
 @media (min-width: 761px) and (max-width: 1279px) { .hero-tile { --k: 0.68; width: 76px; height: 76px; } }
-@media (min-width: 1280px) {
+@media (min-width: 761px) {
   /* scène : face 112 px centrée au même endroit qu'avant (centre 205, 86) */
   .hs-tile { --k: var(--hs); left: calc(149px * var(--hs)); top: calc(30px * var(--hs)); width: calc(112px * var(--hs)); height: calc(112px * var(--hs)); }
 }
@@ -3450,3 +3454,16 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 /* Économie : animations de l'en-tête en pause quand il n'est pas à l'écran (page défilée, fenêtre réduite…) */
 .hero.hs-off, .hero.hs-off *, .hero.hs-off *::before, .hero.hs-off *::after,
 .hero.hs-busy, .hero.hs-busy *, .hero.hs-busy *::before, .hero.hs-busy *::after { animation-play-state: paused !important; }
+
+/* =====================================================================
+   iPad : finitions
+   ===================================================================== */
+@media (min-width: 761px) and (max-width: 1279px) {
+  /* libellés courts (pas de « Mes proje… ») */
+  .nav button[data-mini] span { display: none; }
+  .nav button[data-mini]::after { content: attr(data-mini); }
+  /* « Analyse rapide » : titre et période sur la même ligne */
+  .pcard .dash-head { flex-wrap: nowrap; }
+  .pcard .dash-head h3 { font-size: 16.5px; white-space: nowrap; min-width: 0; }
+  .pcard .dash-head .glass-select { flex: none; max-width: 118px; height: 30px; padding: 0 24px 0 9px; font-size: 12px; background-position: right 6px center; }
+}

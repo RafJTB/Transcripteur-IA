@@ -77,6 +77,32 @@ test('extractActions : décisions, actions, responsable et échéance', () => {
   assert.match(md, /Revit/);
 });
 
+test('extractActions : relevé gardé en mémoire tant que la réunion ne change pas, refait dès qu’elle change', () => {
+  const mk = () => [
+    { text: 'Il faut intégrer les données du scan dans Revit avant vendredi.', start: 10, spk: 0 },
+    { text: 'Julie, tu peux t’en charger ?', start: 20, spk: 0 },
+    { text: 'Oui, je m’en occupe.', start: 25, spk: 1 },
+  ];
+  const sp = [{ name: 'Raf' }, { name: 'Julie' }];
+  // Même contenu relu depuis la base (nouveaux objets) : même relevé, sans nouvelle analyse
+  const a = extractActions(mk(), { speakers: sp, meetingTime: NOW });
+  assert.equal(extractActions(mk(), { speakers: [{ name: 'Raf' }, { name: 'Julie' }], meetingTime: NOW }), a);
+  // Phrase corrigée, intervenant renommé, autre intervenant, autre horodatage, autre date : nouvelle analyse
+  const edited = mk(); edited[1].text = 'Marc, tu peux t’en charger ?';
+  assert.notEqual(extractActions(edited, { speakers: sp, meetingTime: NOW }), a);
+  assert.ok(extractActions(edited, { speakers: sp, meetingTime: NOW }).some((x) => /Marc/.test(x.text)));
+  assert.notEqual(extractActions(mk(), { speakers: [{ name: 'Raf' }, { name: 'Léa' }], meetingTime: NOW }), a);
+  const spk = mk(); spk[2].spk = 0;
+  assert.notEqual(extractActions(spk, { speakers: sp, meetingTime: NOW }), a);
+  const moved = mk(); moved[0].start = 11;
+  assert.notEqual(extractActions(moved, { speakers: sp, meetingTime: NOW }), a);
+  assert.notEqual(extractActions(mk(), { speakers: sp, meetingTime: NOW + 86400000 }), a);
+  // (frontière entre deux phrases : « ab » + « c » ≠ « a » + « bc »)
+  const x1 = extractActions([{ text: 'Il faut finir', start: 0 }, { text: ' le plan demain.', start: 0 }], { meetingTime: NOW });
+  const x2 = extractActions([{ text: 'Il faut finir le', start: 0 }, { text: ' plan demain.', start: 0 }], { meetingTime: NOW });
+  assert.notEqual(x1, x2);
+});
+
 test('findDue et splitSentences', () => {
   assert.match(findDue('à rendre avant le 12 décembre'), /12 décembre/);
   assert.equal(findDue('rien de prévu'), null);

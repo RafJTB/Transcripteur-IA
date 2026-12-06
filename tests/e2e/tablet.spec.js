@@ -341,7 +341,7 @@ test('verre liquide : la pastille se déplace par transformations (sa taille n�
   await nav(page, 'settings');
   const anims = await page.locator('#nav > .lg-pill').evaluate((p) => p.getAnimations().filter((a) => !(a instanceof CSSTransition)).map((a) => Object.keys(a.effect.getKeyframes()[0]).filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k))));
   expect(anims.length).toBe(1);
-  expect(anims[0].sort()).toEqual(['scale', 'translate']);
+  expect(anims[0]).toEqual(['transform']);
   expect(await page.locator('#nav > .lg-pill').evaluate((p) => getComputedStyle(p).transitionProperty)).toBe('opacity');
   await page.waitForTimeout(700);
   // Arrivée : posée exactement sur l'onglet choisi
@@ -477,15 +477,18 @@ test('verre liquide : la goutte s’étire en montée exactement comme en descen
       const props = Object.keys(a.effect.getKeyframes()[0]).filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)).sort();
       const edges = [0, 0.3, 1].map((f) => { a.pause(); a.currentTime = f * 520; const b = pill.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; });
       a.finish();
-      res({ props, origin: getComputedStyle(pill).transformOrigin, edges });
+      const shapes = a.effect.getKeyframes().map((k) => /^translate\(-?[\d.]+px, -?[\d.]+px\) scale\([\d.]+, [\d.]+\)$/.test(k.transform));
+      res({ props, shapes, origin: getComputedStyle(pill).transformOrigin, edges });
     }));
   }, to);
   const down = await run('analytics');
   await page.waitForTimeout(700);
   const up = await run('projects');
   for (const r of [down, up]) {
-    // Pas de transformation composée : déplacement et étirement animés séparément, ancrage fixe en haut à gauche
-    expect(r.props).toEqual(['scale', 'translate']);
+    // Une seule transformation (animée par la carte graphique, Safari compris), toujours de la même forme
+    // « translate puis scale » : chaque valeur est interpolée de son côté, ancrage fixe en haut à gauche
+    expect(r.props).toEqual(['transform']);
+    expect(r.shapes).toEqual([true, true, true]);
     expect(r.origin).toBe('0px 0px');
   }
   // La goutte s'étire : le bord de départ reste en place, l'autre bord atteint le nouvel onglet
@@ -497,7 +500,7 @@ test('verre liquide : la goutte s’étire en montée exactement comme en descen
   expect(down.edges[1][1] - down.edges[1][0]).toBe(up.edges[1][1] - up.edges[1][0]);
   // Arrivée : posée sur l'onglet, plus d'animation en cours
   await page.waitForTimeout(100);
-  expect(await page.locator('#nav > .lg-pill').evaluate((p) => [getComputedStyle(p).scale, p.getAnimations().filter((a) => !(a instanceof CSSTransition)).length])).toEqual(['1', 0]);
+  expect(await page.locator('#nav > .lg-pill').evaluate((p) => { const m = new DOMMatrix(getComputedStyle(p).transform); return [m.a, m.d, p.getAnimations().filter((a) => !(a instanceof CSSTransition)).length]; })).toEqual([1, 1, 0]);
 });
 
 test('verre liquide : changer d’onglet en plein mouvement repart de la position affichée (pas de saut)', async ({ page }) => {
@@ -568,4 +571,29 @@ test('retour sur l’Accueil sans calcul superflu : la goutte du menu n’est pl
   const [p, t] = await page.evaluate(() => [document.querySelector('#nav > .lg-pill'), document.querySelector('#nav [data-nav="home"]')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; }));
   expect(p).toEqual(t);
   await ctx.close();
+});
+
+test('mesure de fluidité : chaque changement de page par le menu est relevé (page Aide ou « ?fluide »)', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await boot(page);
+  await nav(page, 'help');
+  await page.locator('summary', { hasText: 'Le menu saccade' }).click();
+  await page.locator('#help-fluid').click();
+  const panel = page.locator('.fluid-panel');
+  await expect(panel).toContainText('Mesure de fluidité');
+  await expect(panel).toContainText('2026-11-22-');
+  await nav(page, 'home');
+  await expect(panel.locator('li').first()).toContainText('Aide → Accueil', { timeout: 5000 });
+  await expect(panel.locator('li').first()).toContainText(/pendant le mouvement : \d+ étapes · image la plus longue \d+ ms/);
+  await expect(panel.locator('li').first()).toContainText(/page affichée à \+\d+ ms · partie à \+\d+ ms, déjà à \d+ \/ 520 ms/);
+  await nav(page, 'projects');
+  await expect(panel.locator('li')).toHaveCount(2, { timeout: 5000 });
+  // Le cadre ne gêne pas le menu, et se ferme
+  await panel.locator('[data-fl="close"]').click();
+  await expect(panel).toHaveCount(0);
+  await nav(page, 'home');
+  // Par l'adresse
+  await page.goto('/?fluide');
+  await page.waitForFunction(() => window.__appBoot && window.__app);
+  await expect(page.locator('.fluid-panel')).toBeVisible();
 });

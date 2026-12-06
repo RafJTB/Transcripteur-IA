@@ -143,6 +143,50 @@ function namedIn(s, known) {
  *   who : responsable (cité ou déduit) ; by : personne qui a prononcé la phrase (si « Qui parle ? » l'a nommée)
  */
 export function extractActions(segments, { speakers = [], meetingTime = null } = {}) {
+  // Même réunion, même contenu : relevé déjà fait. Refaire l'analyse de tout le texte à chaque changement de page
+  // bloquait l'iPad plusieurs centaines de millisecondes (la pastille du menu sautait au lieu de glisser).
+  const sig = contentKey(segments, speakers, meetingTime);
+  const hit = memo.get(sig);
+  if (hit) { memo.delete(sig); memo.set(sig, hit); return hit; }
+  const out = analyse(segments, speakers, meetingTime);
+  memo.set(sig, out);
+  if (memo.size > 80) memo.delete(memo.keys().next().value);
+  return out;
+}
+
+// ---------- Mémoire des relevés (résultats à lire seulement : les appelants les copient) ----------
+const memo = new Map();
+/** Empreinte du contenu analysé : texte, début et intervenant de chaque phrase, noms des intervenants, date. */
+// Deux empreintes 32 bits indépendantes (FNV-1a et djb2) : une collision est pratiquement impossible.
+let HA = 0, HB = 0, HN = 0;
+function mixText(t) {
+  const str = typeof t === 'string' ? t : t == null ? '' : String(t);
+  let a = HA, b = HB;
+  for (let i = 0, L = str.length; i < L; i++) {
+    const c = str.charCodeAt(i);
+    a = Math.imul(a ^ c, 16777619);
+    b = (Math.imul(b, 33) + c) | 0;
+  }
+  HA = Math.imul(a ^ 31, 16777619); // séparateur
+  HB = (Math.imul(b, 33) + 31) | 0;
+  HN += str.length + 1;
+}
+function mixNum(x) {
+  const v = x == null ? -1 : Math.round(Number(x) * 1000) | 0;
+  HA = Math.imul(HA ^ v, 16777619);
+  HB = (Math.imul(HB, 33) + v) | 0;
+  HN++;
+}
+function contentKey(segments, speakers, meetingTime) {
+  HA = 0x811c9dc5 | 0; HB = 5381; HN = 0;
+  mixNum(meetingTime);
+  for (const p of speakers || []) mixText(p?.name);
+  mixNum(segments.length);
+  for (let i = 0; i < segments.length; i++) { const seg = segments[i]; mixText(seg.text); mixNum(seg.start); mixNum(seg.spk); }
+  return `${(HA >>> 0).toString(36)}.${(HB >>> 0).toString(36)}.${HN}`;
+}
+
+function analyse(segments, speakers, meetingTime) {
   const names = speakers.map((p) => p?.name).filter((n) => n && !/^Personne \d+$/.test(n));
   const nameOf = (spk) => (spk != null && speakers[spk]?.name) || null;
   const out = [];

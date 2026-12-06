@@ -48,15 +48,16 @@ function place(host, st, animate) {
   }
   stop(st);
   const moved = from && !same(from, to);
-  // Déplacement et étirement : deux propriétés séparées (translate / scale), interpolées chacune de leur côté,
-  // avec un point d'ancrage fixe (en haut à gauche, jamais modifié). Aucun navigateur n'a donc à recomposer
-  // une transformation : la montée s'étire exactement comme la descente, Safari compris.
-  const at = (r) => ({ translate: `${r.x}px ${r.y}px`, scale: `${r.w / to.w} ${r.h / to.h}` });
+  // Déplacement et étirement : une seule transformation, toujours de la même forme (translate puis scale), avec un
+  // point d'ancrage fixe (en haut à gauche). Même forme à chaque étape : chaque valeur est interpolée de son côté,
+  // sans recomposition, et la montée s'étire exactement comme la descente. « transform » est la propriété que
+  // tous les navigateurs (Safari compris) animent sur la carte graphique, même quand la page est occupée.
+  const at = (r) => ({ transform: `translate(${r.x}px, ${r.y}px) scale(${r.w / to.w}, ${r.h / to.h})` });
   const final = at(to);
   // Taille finale posée d'un coup ; le mouvement ne passe que par des transformations (carte graphique, sans recalcul de la page)
   s.width = `${to.w}px`;
   s.height = `${to.h}px`;
-  s.transform = '';
+  s.translate = ''; s.scale = ''; // (anciennes versions)
   pill.classList.add('still');
   if (animate && moved && !reduce() && pill.animate) {
     // La goutte s'étire jusqu'au nouvel onglet (le bord de départ reste en place), puis s'y rassemble avec un léger rebond
@@ -123,9 +124,7 @@ function enableDrag(host, st) {
     const p = st.pill.style;
     // Étirement autour du centre, avec le même point d'ancrage fixe (en haut à gauche) : on décale d'autant
     const sx = d?.vertical ? 1 : s, sy = d?.vertical ? s : 1;
-    p.transform = '';
-    p.translate = `${r.x - ((sx - 1) * r.w) / 2}px ${r.y - ((sy - 1) * r.h) / 2}px`;
-    p.scale = `${sx} ${sy}`;
+    p.transform = `translate(${r.x - ((sx - 1) * r.w) / 2}px, ${r.y - ((sy - 1) * r.h) / 2}px) scale(${sx}, ${sy})`;
     p.width = `${r.w}px`;
     p.height = `${r.h}px`;
   };

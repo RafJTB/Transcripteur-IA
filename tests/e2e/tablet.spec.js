@@ -13,7 +13,16 @@ for (const [name, w, h, panelRight] of [['paysage', 1180, 820, true], ['portrait
     await page.waitForFunction(() => window.__appBoot && window.__app);
     // Barre d'icônes de 84 px, libellés courts visibles, toutes les pages présentes
     const side = await box(page, '.sidebar');
-    expect(Math.round(side.w)).toBe(84);
+    // Menu flottant en verre (comme sur ordinateur) : 90 px, décollé de 12 px
+    expect(Math.round(side.w)).toBe(90);
+    expect(Math.round(side.x)).toBe(12);
+    // Libellés courts : rien de coupé
+    expect(await page.locator('#nav [data-nav="projects"]').evaluate((b) => getComputedStyle(b, '::after').content)).toBe('"Projets"');
+    // Logo 3D avec sa scène (anneaux, sphères)
+    await expect(page.locator('.hero-scene')).toBeVisible();
+    // Tuiles : 4 sur une ligne en paysage, 2 × 2 en portrait
+    const tops = await page.locator('#dash-stats > .stat-tile').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+    expect(tops).toBe(w >= 1024 ? 1 : 2);
     await expect(page.locator('#nav [data-nav="actions"]')).toBeVisible();
     expect(await page.locator('#nav [data-nav="actions"]').evaluate((b) => getComputedStyle(b, '::after').content)).toBe('"Actions"');
     for (const n of ['home', 'projects', 'actions', 'spaces', 'calendar', 'history', 'analytics', 'models', 'custom', 'settings', 'help']) await expect(page.locator(`#nav [data-nav="${n}"]`)).toBeVisible();
@@ -278,4 +287,12 @@ test('ordinateur : réduire / ouvrir le menu sans recalculer la page à chaque i
   await expect(page.locator('.hero')).toHaveClass(/hs-busy/);
   await page.waitForTimeout(600);
   await expect(page.locator('.hero')).not.toHaveClass(/hs-busy/);
+});
+
+test('iPad : « Cette semaine » sur la même ligne que « Analyse rapide »', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await boot(page);
+  const h = await page.locator('#quick .dash-head h3').boundingBox(), s = await page.locator('#quick-range').boundingBox();
+  expect(Math.abs(h.y + h.height / 2 - (s.y + s.height / 2))).toBeLessThan(6);
+  expect(s.x).toBeGreaterThan(h.x + h.width - 2);
 });

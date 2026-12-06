@@ -185,6 +185,22 @@ export function renderHeroLine(docs = heroDocs) {
     const attr = p.nav ? ` data-nav="${esc(p.nav)}"` : p.doc ? ` data-hero-doc="${esc(p.doc)}"` : p.rec ? ` data-rec-ev="${esc(p.rec)}"` : '';
     return attr ? `<button type="button" class="hero-link"${attr}>${esc(p.b)}</button>` : `<b>${esc(p.b)}</b>`;
   }).join('');
+  fitHeroLine();
+}
+
+/** Phrase sur une seule ligne : si elle dépasse, la taille du texte est réduite juste ce qu'il faut (12 px au minimum). */
+export function fitHeroLine() {
+  const el = $('#hero-sub');
+  if (!el || !el.offsetWidth) return;
+  el.style.fontSize = '';
+  if (getComputedStyle(el).whiteSpace !== 'nowrap') return;
+  // Largeur réelle de la phrase (mots cliquables compris), comparée à la place disponible
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  const need = r.getBoundingClientRect().width, room = el.clientWidth;
+  if (need <= room + 0.5) return;
+  const base = parseFloat(getComputedStyle(el).fontSize);
+  el.style.fontSize = `${Math.max(12, Math.floor(base * (room / need) * 10) / 10)}px`;
 }
 
 let dashToken = 0;
@@ -244,8 +260,9 @@ export function bindDashboard() {
       hero.style.setProperty('--eq-y', `${Math.round(e.top - h.top + e.height / 2)}px`);
       hero.style.setProperty('--eq-x', `${Math.round(last.right - h.left + 3)}px`);
     };
-    new ResizeObserver(place).observe(hero);
+    new ResizeObserver(() => { fitHeroLine(); place(); }).observe(hero);
     place();
+    document.fonts?.ready.then(() => { fitHeroLine(); place(); });
   }
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-em]')?.dataset.em;

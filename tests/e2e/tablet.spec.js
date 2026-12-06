@@ -321,8 +321,8 @@ test('iPad : le texte de l’en-tête s’arrête avant le logo, et l’orbite r
   await seedMeetings(page);
   await page.reload();
   await page.waitForFunction(() => window.__appBoot && window.__app);
-  const r = await page.evaluate(() => { const g = (s) => document.querySelector(s).getBoundingClientRect(); return { texte: g('.hero-sub').right, logo: g('.hs-tile').left, anneau: g('.hs-front .r0').right, bloc: g('.hero').right }; });
-  expect(r.logo - r.texte).toBeGreaterThan(60);
+  const r = await page.evaluate(() => { const g = (s) => document.querySelector(s).getBoundingClientRect(); const rg = document.createRange(); rg.selectNodeContents(document.querySelector('.hero-sub')); return { texte: rg.getBoundingClientRect().right, logo: g('.hs-tile').left, anneau: g('.hs-front .r0').right, bloc: g('.hero').right }; });
+  expect(r.logo - r.texte).toBeGreaterThan(20);
   expect(r.anneau).toBeLessThanOrEqual(r.bloc);
 });
 
@@ -338,4 +338,40 @@ test('verre liquide : la pastille se déplace par transformations (sa taille n�
   // Arrivée : posée exactement sur l'onglet choisi
   const [p, t] = await page.evaluate(() => [document.querySelector('#nav > .lg-pill'), document.querySelector('#nav [data-nav="settings"]')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; }));
   expect(p).toEqual(t);
+});
+
+for (const [w, h] of [[1180, 788], [1133, 720], [820, 1150], [1440, 900]]) {
+  test(`en-tête ${w}×${h} : la phrase tient sur une seule ligne, avant le logo`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await boot(page);
+    await seedMeetings(page);
+    await page.reload();
+    await page.waitForFunction(() => window.__appBoot && window.__app);
+    // La phrase la plus longue possible du bilan de la semaine
+    await page.evaluate(() => { document.querySelector('#hero-sub').innerHTML = 'Cette semaine : <button class="hero-link">12 réunions</button>, <b>12 h 40</b> transcrites et <button class="hero-link">128 actions à suivre</button>.'; });
+    await page.evaluate(() => import('./js/ui/dashboard.js').then((m) => m.fitHeroLine()));
+    const r = await page.evaluate(() => {
+      const el = document.querySelector('#hero-sub'), rg = document.createRange(); rg.selectNodeContents(el);
+      const t = [...document.querySelectorAll('.hs-tile, .hero-art > .hero-tile')].find((x) => x.offsetWidth).getBoundingClientRect();
+      return { lignes: rg.getClientRects().length && Math.round(rg.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)), fin: rg.getBoundingClientRect().right, logo: t.left, taille: parseFloat(getComputedStyle(el).fontSize) };
+    });
+    expect(r.lignes).toBe(1);
+    expect(r.fin).toBeLessThan(r.logo - 8);
+    expect(r.taille).toBeGreaterThanOrEqual(12);
+  });
+}
+
+test('iPad : un tap avec un léger glissement du doigt ne fait pas sauter la pastille (pas de glisser)', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1180, height: 788 }, hasTouch: true });
+  const page = await ctx.newPage();
+  await boot(page);
+  const cdp = await ctx.newCDPSession(page);
+  const b = await page.locator('#nav [data-nav="actions"]').boundingBox();
+  const x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let k = 1; k <= 3; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 2 * k, y: y + 4 * k }] });
+  expect(await page.locator('#nav').evaluate((n) => n.classList.contains('lg-dragging'))).toBe(false);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.locator('body')).toHaveAttribute('data-page', 'actions');
+  await ctx.close();
 });

@@ -422,3 +422,34 @@ for (const [w, h] of [[1180, 788], [1650, 900]]) {
     for (const g of end.lueurs) expect(Math.hypot(g[0] - end.point[0], g[1] - end.point[1])).toBeLessThan(4);
   });
 }
+
+test('aura : continue sans repartir de zéro quand on change de page ; l’en-tête se cale sur elle au retour', async ({ page }) => {
+  await page.setViewportSize({ width: 1650, height: 900 });
+  await boot(page);
+  await seedMeetings(page);
+  await page.reload();
+  await page.waitForFunction(() => window.__appBoot && window.__app);
+  const aura = () => page.evaluate(() => document.querySelector('.side-aura .sa-run').getAnimations()[0].currentTime);
+  await nav(page, 'projects');
+  await page.waitForTimeout(700);
+  const before = await aura();
+  await nav(page, 'home');
+  await page.waitForTimeout(300);
+  // L'aura a continué son chemin (pas de retour à zéro) et ne s'est pas arrêtée
+  expect(await aura()).toBeGreaterThan(before + 200);
+  // L'impulsion et la tête de lecture de l'en-tête sont à la même phase que l'aura
+  await expect.poll(() => page.evaluate(() => {
+    const a = document.querySelector('.side-aura .sa-run').getAnimations()[0].currentTime;
+    const h = document.querySelector('.al-run').getAnimations()[0].currentTime;
+    const d = Math.abs((a % 3200) - (h % 3200));
+    return Math.min(d, 3200 - d);
+  })).toBeLessThan(20);
+  // Même après avoir réduit le menu
+  await page.locator('#side-toggle').click();
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => document.querySelector('.side-aura .sa-run').getAnimations()[0].playState)).toBe('running');
+  await expect.poll(() => page.evaluate(() => {
+    const a = document.querySelector('.side-aura .sa-run').getAnimations()[0].currentTime, h = document.querySelector('.al-run').getAnimations()[0].currentTime;
+    const d = Math.abs((a % 3200) - (h % 3200)); return Math.min(d, 3200 - d);
+  })).toBeLessThan(20);
+});

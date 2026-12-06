@@ -112,7 +112,7 @@ function bind() {
     // Les animations de l'en-tête seraient recalculées à chaque image pendant le changement de largeur : pause le temps du changement
     hero?.classList.add('hs-busy');
     clearTimeout(sideToggle._t);
-    sideToggle._t = setTimeout(() => hero?.classList.remove('hs-busy'), 380);
+    sideToggle._t = setTimeout(() => { hero?.classList.remove('hs-busy'); document.dispatchEvent(new Event('hero-resume')); }, 380);
     const mini = document.documentElement.classList.toggle('side-mini');
     store.set('side.mini', mini ? '1' : '0');
     syncSide();

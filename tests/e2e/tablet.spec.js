@@ -453,3 +453,63 @@ test('aura : continue sans repartir de zéro quand on change de page ; l’en-t�
     const d = Math.abs((a % 3200) - (h % 3200)); return Math.min(d, 3200 - d);
   })).toBeLessThan(20);
 });
+
+test('verre liquide : la montée est le miroir exact de la descente (ancrage sur le bord de départ)', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 788 });
+  await boot(page);
+  await nav(page, 'projects');
+  await page.waitForTimeout(700);
+  const run = async (to) => page.evaluate((to) => {
+    const pill = document.querySelector('#nav > .lg-pill');
+    document.querySelector(`#nav [data-nav="${to}"]`).click();
+    return new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const a = pill.getAnimations().find((x) => !(x instanceof CSSTransition));
+      const kf = a.effect.getKeyframes().map((k) => k.transform.match(/translate\(([-\d.]+)px, ([-\d.]+)px\) scale\(([-\d.]+), ([-\d.]+)\)/).slice(1).map(Number));
+      const origin = pill.style.transformOrigin;
+      const edges = [0, 0.3, 1].map((f) => { a.pause(); a.currentTime = f * 520; const b = pill.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; });
+      a.finish();
+      res({ kf, origin, edges });
+    })));
+  }, to);
+  const down = await run('analytics');
+  await page.waitForTimeout(700);
+  const up = await run('projects');
+  // Première phase : la pastille ne se déplace pas, elle s'étire seulement depuis son bord de départ
+  expect(down.origin).toBe('0% 0%');
+  expect(up.origin).toBe('0% 100%');
+  for (const r of [down, up]) expect(Math.abs(r.kf[0][1] - r.kf[1][1])).toBeLessThan(0.5);
+  // Même géométrie, en miroir : le bord de départ reste fixe pendant l'étirement
+  expect(down.edges[1][0]).toBe(down.edges[0][0]);
+  expect(up.edges[1][1]).toBe(up.edges[0][1]);
+  expect(down.edges[1][1] - down.edges[1][0]).toBe(up.edges[1][1] - up.edges[1][0]);
+  // Arrivée : posée sur l'onglet, sans transformation résiduelle
+  await page.waitForTimeout(100);
+  expect(await page.locator('#nav > .lg-pill').evaluate((p) => [p.style.transformOrigin, p.getAnimations().filter((a) => !(a instanceof CSSTransition)).length])).toEqual(['', 0]);
+});
+
+test('verre liquide : changer d’onglet en plein mouvement repart de la position affichée (pas de saut)', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 788 });
+  await boot(page);
+  await nav(page, 'analytics');
+  await page.waitForTimeout(700);
+  const jump = await page.evaluate(() => new Promise((res) => {
+    const pill = document.querySelector('#nav > .lg-pill');
+    document.querySelector('#nav [data-nav="projects"]').click();
+    setTimeout(() => {
+      // On fige le mouvement en cours, on change d'onglet : le nouveau mouvement doit partir de là
+      const olds = pill.getAnimations();
+      olds.forEach((x) => x.pause());
+      Promise.all(olds.map((x) => x.ready)).then(() => {
+      const before = pill.getBoundingClientRect();
+      document.querySelector('#nav [data-nav="models"]').click();
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const a = pill.getAnimations().find((x) => !(x instanceof CSSTransition));
+        a.pause(); a.currentTime = 0;
+        const after = pill.getBoundingClientRect();
+        res(Math.max(Math.abs(after.top - before.top), Math.abs(after.bottom - before.bottom)));
+      }));
+      });
+    }, 180);
+  }));
+  expect(jump).toBeLessThan(2);
+});

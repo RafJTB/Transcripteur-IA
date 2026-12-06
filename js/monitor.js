@@ -183,6 +183,9 @@ export class Monitor {
 
   get replaying() { return this.playT != null && !this.running; }
 
+  /** Graphique déjà vierge (rien à effacer) : inutile de le redessiner. */
+  get blank() { return !this.running && !this.levels.length && !this.confs.length && !this.now && this.playT == null && !this.playback; }
+
   stop() {
     this.running = false;
     this.draw();

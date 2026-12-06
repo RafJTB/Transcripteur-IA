@@ -219,11 +219,21 @@ export async function renderDashboard() {
   syncAura();
 }
 
-/** Les lueurs de l'aura (toujours animées) se recalent sur le rythme de l'en-tête, qui repart de zéro à chaque affichage de l'Accueil. */
+/**
+ * L'aura de la barre de gauche tourne sans jamais s'arrêter ni repartir de zéro (toutes les pages).
+ * L'en-tête de l'Accueil, lui, repart de zéro à chaque affichage : on le cale sur l'aura (impulsion, tête de lecture,
+ * ondes, impact), pendant son arrivée en fondu, pour qu'il reprenne exactement là où en est l'aura.
+ */
 export function syncAura() {
-  const ref = $('.al-run')?.getAnimations()[0];
-  if (!ref) return;
-  ref.ready.then(() => { for (const a of $('.side-aura')?.getAnimations({ subtree: true }) || []) a.currentTime = ref.currentTime; }).catch(() => {});
+  requestAnimationFrame(() => {
+    const ref = $('.side-aura .sa-run')?.getAnimations()[0];
+    if (ref?.currentTime == null) return;
+    const cycle = ref.effect.getTiming().duration;
+    const anims = [...($('.hero')?.getAnimations({ subtree: true }) || []), ...($('.aura-link')?.getAnimations({ subtree: true }) || [])]
+      .filter((a) => a.effect?.getTiming().duration === cycle);
+    // Une fois les animations de l'en-tête démarrées (sinon elles prendraient du retard), on les met à l'heure de l'aura
+    Promise.all(anims.map((a) => a.ready.catch(() => {}))).then(() => { const t = ref.currentTime; if (t != null) for (const a of anims) a.currentTime = t; });
+  });
 }
 
 /** Panneau « Analyse rapide » : temps de parole par personne sur la période. */
@@ -256,7 +266,9 @@ export function bindDashboard() {
   setInterval(() => { if (state.page === 'home' && document.visibilityState === 'visible') renderHeroLine(); }, 60000);
   // Économie : animations de l'en-tête en pause dès qu'il n'est plus visible (page défilée, autre vue)
   const heroEl = $('.hero');
-  if (heroEl && window.IntersectionObserver) new IntersectionObserver(([e]) => heroEl.classList.toggle('hs-off', !e.isIntersecting)).observe(heroEl);
+  if (heroEl && window.IntersectionObserver) new IntersectionObserver(([e]) => { heroEl.classList.toggle('hs-off', !e.isIntersecting); if (e.isIntersecting) syncAura(); }).observe(heroEl);
+  // Après une pause (réduction du menu…), l'en-tête reprend calé sur l'aura
+  document.addEventListener('hero-resume', syncAura);
   // Les ondes partent du bout de la forme d'onde (qui descend si la phrase passe sur deux lignes)
   const hero = $('.hero'), eq = $('.hero-eq');
   if (hero && eq && window.ResizeObserver) {

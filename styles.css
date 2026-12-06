@@ -3590,8 +3590,8 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .al-run i { position: absolute; left: -6px; top: calc(50% - 1.5px); width: 12px; height: 3px; border-radius: 3px; background: #fff; opacity: 0;
     box-shadow: 0 0 5px rgb(var(--sel-a)), 0 0 10px 1px rgb(var(--sel-a) / 0.7); animation: al-dot var(--cycle) linear infinite; }
   /* En pause en même temps que l'en-tête (changement de menu, en-tête hors de l'écran) : le rythme reste synchronisé */
-  .main:has(.hero.hs-off) .aura-link *, .main:has(.hero.hs-busy) .aura-link *,
-  body[data-page='home']:has(.hero.hs-off) .side-aura *, body:has(.hero.hs-busy) .side-aura * { animation-play-state: paused; }
+  /* (l'aura de la barre, elle, ne s'arrête jamais : c'est l'en-tête qui se recale sur elle quand il reprend) */
+  .main:has(.hero.hs-off) .aura-link *, .main:has(.hero.hs-busy) .aura-link * { animation-play-state: paused; }
 }
 /* Trajets de même longueur (départ en face, à la hauteur symétrique) ; arrivée à 88 % du cycle, quand l'impulsion part */
 @keyframes sa-up {

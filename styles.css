@@ -2740,7 +2740,7 @@ label.set-row:hover, .set-link:hover { background: rgb(var(--ov) / 0.04); }
     0 10px 26px -12px rgb(var(--sel-b) / 0.85),
     0 4px 10px -6px rgb(0 0 0 / 0.45);
   transform-origin: 0 0; transition: opacity 0.25s; /* le déplacement est animé en JavaScript, par transformations seulement */
-  will-change: transform, width;
+  will-change: translate, scale;
 }
 .lg-pill.on { opacity: 1; }
 .lg-pill.still { transition: opacity 0.25s; }
@@ -2777,7 +2777,7 @@ html.lg-refract .lg-pill { -webkit-backdrop-filter: url(#lg-refract) blur(8px) s
 .look-txt small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--text-3); line-height: 1.45; }
 .look-row .switch { margin: 0; flex: none; }
 /* Verre liquide : glisser la pastille en restant appuyé */
-.lg-pill.drag { transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.14s ease, height 0.14s ease, opacity 0.25s; transform-origin: center; box-shadow:
+.lg-pill.drag { transition: translate 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), scale 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.14s ease, height 0.14s ease, opacity 0.25s; box-shadow:
     inset 0 1px 0.5px rgb(255 255 255 / 0.85), inset 0 -1px 1px rgb(255 255 255 / 0.25), inset 0 0 18px rgb(255 255 255 / 0.16),
     0 0 0 0.5px rgb(255 255 255 / 0.35), 0 16px 34px -12px rgb(var(--sel-b) / 0.95), 0 6px 14px -6px rgb(0 0 0 / 0.5); }
 .lg-dragging, .lg-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }

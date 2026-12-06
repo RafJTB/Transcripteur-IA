@@ -375,3 +375,27 @@ test('iPad : un tap avec un léger glissement du doigt ne fait pas sauter la pas
   await expect(page.locator('body')).toHaveAttribute('data-page', 'actions');
   await ctx.close();
 });
+
+for (const [w, h, mini] of [[1180, 788, 0], [1650, 900, 0], [1650, 900, 1]]) {
+  test(`aura ${w}×${h}${mini ? ' (menu réduit)' : ''} : le filament part du bord de la barre, à la hauteur du vocal, jusqu'à sa première barre`, async ({ page }) => {
+    await page.addInitScript((m) => localStorage.setItem('transcripteur.side.mini', m ? '1' : '0'), mini);
+    await page.setViewportSize({ width: w, height: h });
+    await boot(page);
+    await seedMeetings(page);
+    await page.reload();
+    await page.waitForFunction(() => window.__appBoot && window.__app);
+    await expect(page.locator('.side-aura')).toBeVisible();
+    await expect(page.locator('.aura-link')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => {
+      const l = document.querySelector('.aura-link').getBoundingClientRect(), s = document.querySelector('.sidebar').getBoundingClientRect();
+      const e = document.querySelector('.hero-eq').getBoundingClientRect(), b = document.querySelector('.hero-eq i').getBoundingClientRect();
+      return Math.abs(l.left - s.right) <= 1 && Math.abs(l.top + l.height / 2 - (e.top + e.height / 2)) <= 4 && Math.abs(l.right - b.left) <= 6;
+    })).toBe(true);
+    // Même rythme que la tête de lecture, animé par transformations / transparence
+    expect(await page.locator('.al-run').evaluate((e) => [getComputedStyle(e).animationName, getComputedStyle(e).animationDuration])).toEqual(['al-run', '3.2s']);
+    // Filament seulement sur l'Accueil ; aura sur toutes les pages
+    await nav(page, 'settings');
+    await expect(page.locator('.aura-link')).toBeHidden();
+    await expect(page.locator('.side-aura')).toBeVisible();
+  });
+}

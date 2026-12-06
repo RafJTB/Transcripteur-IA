@@ -314,3 +314,28 @@ for (const [w, h] of [[1180, 788], [1133, 720]]) {
     for (const r of await page.locator('#dash-recent .recent-row').all()) expect((await r.boundingBox()).height).toBeGreaterThan(44);
   });
 }
+
+test('iPad : le texte de l’en-tête s’arrête avant le logo, et l’orbite reste dans le bloc', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 788 });
+  await boot(page);
+  await seedMeetings(page);
+  await page.reload();
+  await page.waitForFunction(() => window.__appBoot && window.__app);
+  const r = await page.evaluate(() => { const g = (s) => document.querySelector(s).getBoundingClientRect(); return { texte: g('.hero-sub').right, logo: g('.hs-tile').left, anneau: g('.hs-front .r0').right, bloc: g('.hero').right }; });
+  expect(r.logo - r.texte).toBeGreaterThan(60);
+  expect(r.anneau).toBeLessThanOrEqual(r.bloc);
+});
+
+test('verre liquide : la pastille se déplace par transformations (sa taille n’est pas animée)', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 788 });
+  await boot(page);
+  await nav(page, 'settings');
+  const anims = await page.locator('#nav > .lg-pill').evaluate((p) => p.getAnimations().filter((a) => !(a instanceof CSSTransition)).map((a) => Object.keys(a.effect.getKeyframes()[0]).filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k))));
+  expect(anims.length).toBe(1);
+  expect(anims[0]).toEqual(['transform']);
+  expect(await page.locator('#nav > .lg-pill').evaluate((p) => getComputedStyle(p).transitionProperty)).toBe('opacity');
+  await page.waitForTimeout(700);
+  // Arrivée : posée exactement sur l'onglet choisi
+  const [p, t] = await page.evaluate(() => [document.querySelector('#nav > .lg-pill'), document.querySelector('#nav [data-nav="settings"]')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; }));
+  expect(p).toEqual(t);
+});

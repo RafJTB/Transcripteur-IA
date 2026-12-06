@@ -28,17 +28,31 @@ function place(host, st, animate) {
   if (c) st.pill.style.setProperty('--lg-a', c); else st.pill.style.removeProperty('--lg-a');
   st.pill.classList.toggle('neutral', !c);
   const to = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight };
-  const set = (r) => { const s = st.pill.style; s.transform = `translate(${r.x}px, ${r.y}px)`; s.width = `${r.w}px`; s.height = `${r.h}px`; };
-  const from = st.last;
-  const moved = from && (from.x !== to.x || from.y !== to.y);
-  st.pill.classList.toggle('still', !animate || !moved || reduce());
-  clearTimeout(st.t);
-  if (animate && moved && !reduce()) {
-    // Étape 1 : la goutte s'étire jusqu'au nouvel onglet ; étape 2 : elle s'y rassemble
+  const pill = st.pill, s = pill.style;
+  // Point de départ : là où la pastille est réellement affichée (même au milieu d'un mouvement)
+  let from = st.last;
+  if (from && st.anim?.playState === 'running') {
+    const pr = pill.getBoundingClientRect(), hr = host.getBoundingClientRect();
+    from = { x: pr.left - hr.left + host.scrollLeft - host.clientLeft, y: pr.top - hr.top + host.scrollTop - host.clientTop, w: pr.width, h: pr.height };
+  }
+  st.anim?.cancel();
+  const moved = from && (Math.abs(from.x - to.x) > 0.5 || Math.abs(from.y - to.y) > 0.5 || Math.abs(from.w - to.w) > 0.5 || Math.abs(from.h - to.h) > 0.5);
+  // Taille finale posée d'un coup ; le mouvement ne passe que par des transformations (carte graphique, sans recalcul de la page)
+  s.width = `${to.w}px`;
+  s.height = `${to.h}px`;
+  s.transform = `translate(${to.x}px, ${to.y}px)`;
+  pill.classList.add('still');
+  if (animate && moved && !reduce() && pill.animate) {
+    const tf = (r) => `translate(${r.x}px, ${r.y}px) scale(${r.w / to.w}, ${r.h / to.h})`;
+    // La goutte s'étire jusqu'au nouvel onglet, puis s'y rassemble avec un léger rebond
     const x = Math.min(from.x, to.x), y = Math.min(from.y, to.y);
-    set({ x, y, w: Math.max(from.x + from.w, to.x + to.w) - x, h: Math.max(from.y + from.h, to.y + to.h) - y });
-    st.t = setTimeout(() => set(to), 150);
-  } else set(to);
+    const span = { x, y, w: Math.max(from.x + from.w, to.x + to.w) - x, h: Math.max(from.y + from.h, to.y + to.h) - y };
+    st.anim = pill.animate([
+      { transform: tf(from), easing: 'cubic-bezier(0.3, 0, 0.4, 1)' },
+      { transform: tf(span), offset: 0.3, easing: 'cubic-bezier(0.3, 1.35, 0.45, 1)' },
+      { transform: tf(to) },
+    ], { duration: 520 });
+  }
   st.pill.classList.add('on');
   st.last = to;
 }
@@ -117,7 +131,7 @@ function enableDrag(host, st) {
       d.vertical = items.length > 1 && items[1].offsetTop !== items[0].offsetTop;
       d.active = true;
       st.dragging = true;
-      clearTimeout(st.t);
+      st.anim?.cancel();
       try { host.setPointerCapture(e.pointerId); } catch { /* ignore */ }
       host.classList.add('lg-dragging');
       st.pill.classList.remove('still');

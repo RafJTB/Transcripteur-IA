@@ -3374,7 +3374,7 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .hero-scene, .hero-flow { display: none; }
 /* Scène (logo 3D en orbite, ondes, impulsion) : ordinateur et tablette */
 @media (min-width: 761px) {
-  .hero { --hs: 0.75; --scene-r: calc(24px + 49px * var(--hs)); container: hero / inline-size; }
+  .hero { --hs: 0.75; --scene-r: calc(24px + 17px * var(--hs)); container: hero / inline-size; } /* scène calée à droite : l'orbite finit à ~25 px du bord */
   .hero-art > .hero-tile { display: none; }
   .hero-txt { max-width: calc(100% - 240px * var(--hs) - 20px); } /* s'arrête ~28 px avant le logo */
   /* La scène rétrécit vers le point où les ondes arrivent (bord gauche de l'anneau extérieur), qui reste en face de la forme d'onde */
@@ -3527,9 +3527,11 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 @media (prefers-reduced-motion: reduce) { .hero-tile { animation: none; } }
 @media (min-width: 761px) and (max-width: 1279px) { .hero-tile { --k: 0.68; width: 76px; height: 76px; } }
 @media (min-width: 761px) {
-  /* scène : face 112 px centrée au même endroit qu'avant (centre 205, 86) */
-  .hs-tile { --k: var(--hs); left: calc(149px * var(--hs)); top: calc(30px * var(--hs)); width: calc(112px * var(--hs)); height: calc(112px * var(--hs)); }
+  /* scène : face 112 px centrée sur le point (205, 86) de l'orbite */
+  .hs-tile { --k: var(--hs); left: calc(205px * var(--hs) - 56px * var(--k)); top: calc(86px * var(--hs) - 56px * var(--k)); width: calc(112px * var(--k)); height: calc(112px * var(--k)); }
 }
+/* Ordinateur : logo agrandi (face 130 px), même centre ; sur iPad il garderait trop peu de place au texte */
+@media (min-width: 1280px) { .hs-tile { --k: calc(var(--hs) * 1.16); } }
 
 /* Phrase de l'en-tête : chiffres et noms en gras, cliquables quand ils mènent quelque part */
 .hero-sub b { color: var(--text); font-weight: 700; }
@@ -3631,6 +3633,7 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 @media (min-width: 761px) {
   .hero-sub { white-space: nowrap; }
   .hero-sub .hero-link { white-space: nowrap; }
+  .hero-sub.wrap { white-space: normal; text-wrap: balance; } /* trop étroit même en 12 px : deux lignes équilibrées */
 }
 @media (min-width: 761px) and (max-width: 1279px) {
   .hero-txt { max-width: calc(100% - 191px * var(--hs) - var(--scene-r) - 8px); }

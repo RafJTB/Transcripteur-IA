@@ -218,6 +218,7 @@ export function fitHeroLine(force = false) {
   if (!force && key === fitted) return;
   fitted = key;
   el.style.fontSize = '';
+  el.classList.remove('wrap');
   if (getComputedStyle(el).whiteSpace !== 'nowrap') return;
   // Largeur réelle de la phrase (mots cliquables compris), comparée à la place disponible
   const r = document.createRange();
@@ -225,7 +226,10 @@ export function fitHeroLine(force = false) {
   const need = r.getBoundingClientRect().width, room = el.clientWidth;
   if (need <= room + 0.5) return;
   const base = parseFloat(getComputedStyle(el).fontSize);
-  el.style.fontSize = `${Math.max(12, Math.floor(base * (room / need) * 10) / 10)}px`;
+  const size = Math.floor(base * (room / need) * 10) / 10;
+  // Même à 12 px elle ne tiendrait pas (iPad 1024 px, petit portable) : deux lignes plutôt que sous le logo
+  if (size < 12) el.classList.add('wrap');
+  else el.style.fontSize = `${size}px`;
 }
 
 let dashToken = 0;

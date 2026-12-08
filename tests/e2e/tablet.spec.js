@@ -201,10 +201,10 @@ test('Accueil : logo 3D en orbite ; les ondes partent de la forme d’onde et fr
     const delays = await page.locator('.hero-eq i').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e, '::after').animationDelay)));
     if (reducedMotion !== 'reduce') { expect(delays[0]).toBe(0); expect(delays.every((d, i) => !i || d > delays[i - 1])).toBe(true); }
     expect(await page.locator('.hero-waves').isVisible()).toBe(false); // traits de fond retirés sur ordinateur
-    // Logo 3D aux dimensions demandées : face 112 px (écran large), coins 30 px, T 68 px, flottement de 6 s
+    // Logo 3D aux dimensions demandées : face 130 px sur ordinateur (112 px agrandis de 16 %), coins 35 px, T 79 px, flottement de 6 s
     if (w === 1650) {
-      expect(await page.locator('.hs-tile').evaluate((e) => [e.offsetWidth, e.offsetHeight, getComputedStyle(e).borderRadius])).toEqual([112, 112, '30px']);
-      expect(await page.locator('.hs-tile svg').evaluate((e) => e.width.baseVal.value || parseFloat(getComputedStyle(e).width))).toBe(68);
+      expect(await page.locator('.hs-tile').evaluate((e) => [e.offsetWidth, e.offsetHeight, getComputedStyle(e).borderRadius])).toEqual([130, 130, '34.8px']);
+      expect(await page.locator('.hs-tile svg').evaluate((e) => e.width.baseVal.value || parseFloat(getComputedStyle(e).width))).toBeCloseTo(78.88, 1);
       expect(await page.locator('.hs-tile').evaluate((e) => [getComputedStyle(e).animationName, getComputedStyle(e).animationDuration])).toEqual(reducedMotion === 'reduce' ? ['none', '0s'] : ['tile-float', '6s']);
     }
     // Logo net : ni zoom d'image sur la scène, ni filtre sur le logo et son T
@@ -223,17 +223,17 @@ test('Accueil : logo 3D en orbite ; les ondes partent de la forme d’onde et fr
   }
 });
 
-test('Accueil : logo et orbite décalés vers la gauche, orbite entière dans le bloc', async ({ page }) => {
+test('Accueil : logo et orbite calés à droite, orbite entière dans le bloc', async ({ page }) => {
   await page.setViewportSize({ width: 1650, height: 900 });
   await boot(page);
   const hero = await box(page, '.hero');
   const orbit = await page.locator('.hs-front .r0').evaluate((e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right }; });
   const tile = await box(page, '.hs-tile');
-  expect(hero.r - orbit.r).toBeGreaterThan(40); // marge à droite, comme sur l'autre site
-  expect(hero.r - orbit.r).toBeLessThan(80);
+  expect(hero.r - orbit.r).toBeGreaterThan(16); // l'orbite reste entière, avec une petite marge
+  expect(hero.r - orbit.r).toBeLessThan(36); // mais calée à droite du bloc
   const ratio = (tile.x + tile.w / 2 - hero.x) / hero.w;
-  expect(ratio).toBeGreaterThan(0.75);
-  expect(ratio).toBeLessThan(0.82);
+  expect(ratio).toBeGreaterThan(0.79);
+  expect(ratio).toBeLessThan(0.85);
 });
 
 test('Accueil : la phrase de l’en-tête donne l’information du moment (slogan si aucune réunion)', async ({ page }) => {
@@ -367,6 +367,22 @@ for (const [w, h] of [[1180, 788], [1133, 720], [820, 1150], [1440, 900]]) {
     expect(r.lignes).toBe(1);
     expect(r.fin).toBeLessThan(r.logo - 8);
     expect(r.taille).toBeGreaterThanOrEqual(12);
+  });
+}
+
+for (const [w, h] of [[1024, 768], [1080, 810], [1280, 800]]) {
+  test(`en-tête ${w}×${h} : trop étroit pour une ligne, la phrase passe sur deux lignes au lieu de glisser sous le logo`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await boot(page);
+    await page.evaluate(() => import('./js/ui/dashboard.js').then((m) => m.fitHeroLine(true)));
+    const r = await page.evaluate(() => {
+      const el = document.querySelector('#hero-sub'), rg = document.createRange(); rg.selectNodeContents(el);
+      const t = document.querySelector('.hs-tile').getBoundingClientRect();
+      return { lignes: new Set([...rg.getClientRects()].map((x) => Math.round(x.top))).size, fin: rg.getBoundingClientRect().right, logo: t.left, taille: parseFloat(getComputedStyle(el).fontSize) };
+    });
+    expect(r.lignes).toBe(2);
+    expect(r.fin).toBeLessThan(r.logo - 24);
+    expect(r.taille).toBeGreaterThanOrEqual(14);
   });
 }
 

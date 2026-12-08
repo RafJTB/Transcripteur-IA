@@ -2703,12 +2703,7 @@ label.set-row:hover, .set-link:hover { background: rgb(var(--ov) / 0.04); }
 /* Barre latérale : rubriques */
 .nav-head { display: block; margin: 14px 12px 2px; font: 700 11px var(--font); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
 @media (max-width: 760px) { .nav-head { display: none; } }
-/* Écrans peu hauts (1366 × 768…) : menu plus compact pour garder le compte visible */
-@media (min-width: 761px) and (max-height: 880px) {
-  .nav { gap: 2px; }
-  .nav button { height: 38px; }
-  .nav-head { margin: 8px 12px 0; }
-}
+/* Écrans peu hauts : voir « Barre latérale : le compte reste toujours visible » en fin de fichier */
 
 /* Survol : pastille « automatique » (la couleur du bloc survolé) */
 .acc-sw.auto i { position: relative; background: conic-gradient(from 200deg, #8b5cf6, #10b981, #f59e0b, #ec4899, #06b6d4, #8b5cf6); }
@@ -3677,3 +3672,66 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .fluid-panel li.err em { color: var(--err); }
 .fluid-panel .fl-acts { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
 
+
+/* =====================================================================
+   Barre latérale : le compte reste toujours visible
+   Le menu se resserre par paliers selon la hauteur de l'écran (1080, 900, 800, 700 px…) ;
+   en dernier recours, seule la liste des pages défile : la carte du compte ne sort jamais du cadre.
+   ===================================================================== */
+.user-wrap { flex: none; }
+.user b, .user small > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user small > span { min-width: 0; }
+@media (min-width: 1280px) and (max-height: 960px) {
+  .side-mini .nav button { height: 50px; }
+}
+@media (min-width: 1280px) and (max-height: 900px) {
+  .side-brand { padding-bottom: 14px; }
+  .side-rec { margin-bottom: 10px; }
+  .nav { gap: 2px; }
+  .nav button { height: 40px; }
+  .nav-head { margin: 8px 13px 2px; }
+  button.user { padding-top: 12px; }
+  .side-mini .side-brand { gap: 8px; padding-bottom: 8px; }
+  .side-mini .side-rec { margin-bottom: 10px; }
+  .side-mini .nav button { height: 44px; gap: 3px; }
+}
+@media (min-width: 1280px) and (max-height: 800px) {
+  .sidebar { padding-top: 14px; padding-bottom: 10px; }
+  .side-brand { padding-bottom: 10px; }
+  .side-rec { height: 42px; margin-bottom: 8px; }
+  .nav button { height: 34px; }
+  .nav-head { margin: 6px 13px 1px; }
+  .user-wrap { margin-top: 4px; }
+  button.user { padding: 8px 8px 2px; }
+  .user .avatar { width: 34px; height: 34px; font-size: 12.5px; }
+  .side-mini .sidebar { padding-top: 12px; padding-bottom: 8px; }
+  .side-mini .side-brand { gap: 6px; padding-bottom: 6px; }
+  .side-mini .side-toggle { height: 30px; }
+  .side-mini .side-rec { height: 44px; margin-bottom: 8px; }
+  .side-mini .nav button { height: 38px; gap: 2px; font-size: 10px; }
+  .side-mini .nav button svg { width: 18px; height: 18px; }
+  .side-mini .user { padding: 4px; }
+}
+@media (min-width: 1280px) and (max-height: 700px) {
+  .nav-head { display: none; }
+  /* Dernier recours : seule la liste défile. Les marges intérieures laissent la place aux ombres et au fondu,
+     les marges négatives les compensent (rien ne bouge tant que tout tient). Le fondu n'apparaît que sur des onglets cachés. */
+  .nav {
+    flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+    margin: -8px -14px -12px; padding: 8px 14px 14px;
+    -webkit-mask-image: linear-gradient(transparent, #000 8px, #000 calc(100% - 14px), transparent);
+            mask-image: linear-gradient(transparent, #000 8px, #000 calc(100% - 14px), transparent);
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav button { flex: none; }
+  .side-mini .nav { margin-inline: -8px; padding-inline: 8px; }
+  .side-mini .nav button { height: 36px; }
+  .side-mini .nav button:is([data-short], [data-mini])::after, .side-mini .nav button span { font-size: 9.5px; }
+}
+@media (min-width: 1280px) and (max-height: 620px) {
+  .side-brand { padding-bottom: 6px; }
+  .side-rec { height: 40px; }
+  .nav { gap: 1px; }
+  .nav button { height: 32px; }
+  .side-mini .nav button { height: 34px; }
+}

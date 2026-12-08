@@ -1,7 +1,7 @@
 // Enregistrement : audio chargé, micro, transcription en direct, décalage, vidéo de l’écran.
 
 import { Audios, History, RecChunks, newId } from '../history.js';
-import { DEFAULT_AUDIO_SETTINGS, LevelBooster, Recorder, canCaptureSystem, decodeToMono16k, isAcceptedFile } from '../audio.js';
+import { DEFAULT_AUDIO_SETTINGS, LevelBooster, Recorder, canCaptureSystem, captureSystemAudio, decodeToMono16k, isAcceptedFile } from '../audio.js';
 import { LiveSession, VoxtralLive } from '../live.js';
 import { SAMPLE_RATE as SR, isStreaming } from '../config.js';
 import { Sync } from '../cloud.js';
@@ -176,19 +176,34 @@ export async function recToggle() {
 }
 
 async function recStart() {
+  // Visio : la fenêtre de partage est demandée tout de suite, au clic. Les navigateurs ne l'ouvrent que juste après
+  // un geste de l'utilisateur ; le diagnostic du son ou une question posés avant pouvaient la faire refuser.
+  const mode = captureMode();
+  let sys = null;
+  if (mode !== 'mic' && (state.phase === 'idle' || state.phase === 'verifying')) {
+    try {
+      sys = await captureSystemAudio({ keepVideo: state.keepVideo });
+    } catch (e) {
+      status(e.message, 'err');
+      toast(e.message, 'err', e.code === 'sys-cancelled' ? 7000 : 12000);
+      return;
+    }
+  }
+  const drop = () => { (sys?.stream || sys)?.getTracks().forEach((t) => t.stop()); sys?.video?.stop(); };
   if (state.phase === 'verifying') {
     stopVerify();
     toast('Vérification arrêtée pour enregistrer.', 'info', 3000);
     for (let k = 0; k < 120 && state.phase === 'verifying'; k++) await new Promise((r) => setTimeout(r, 250));
   }
-  if (state.phase !== 'idle') return toast('Attends la fin de la transcription en cours.', 'warn');
-  if (state.autoTune && !(await autoSetup())) return;
+  if (state.phase !== 'idle') { drop(); return toast('Attends la fin de la transcription en cours.', 'warn'); }
+  if (state.autoTune && !(await autoSetup())) return drop();
   const live = !!state.caps; // la transcription en direct est toujours active
-  if (live && !(await confirmBigDownload(modelById(state.modelId)))) return;
+  if (live && !(await confirmBigDownload(modelById(state.modelId)))) return drop();
   stopMicTest();
   try {
-    await recorder.start({ pcm: live, settings: sound, capture: captureMode(), video: state.keepVideo && captureMode() !== 'mic' });
+    await recorder.start({ pcm: live, settings: sound, capture: mode, video: state.keepVideo && mode !== 'mic', sys });
   } catch (e) {
+    drop();
     status(e.message, 'err');
     toast(e.message, 'err', 7000);
     return;

@@ -165,9 +165,10 @@ export const VIDEO_QUALITY = { width: 1280, height: 720, frameRate: 5, bitrate: 
  * Chrome impose de partager une image : sans `keepVideo`, elle est coupée aussitôt, seul le son est gardé.
  * Avec `keepVideo`, la piste vidéo est rendue à part ({ stream, video }).
  */
-async function captureSystemAudio({ keepVideo = false } = {}) {
+export async function captureSystemAudio({ keepVideo = false } = {}) {
   if (!canCaptureSystem()) throw new AudioError('sys-unsupported', 'Ce navigateur ne permet pas de capter le son d’une visio. Utilise Chrome ou Edge sur ordinateur.');
   let s;
+  const t0 = performance.now();
   try {
     s = await navigator.mediaDevices.getDisplayMedia({
       video: keepVideo ? { width: { ideal: VIDEO_QUALITY.width }, height: { ideal: VIDEO_QUALITY.height }, frameRate: { ideal: VIDEO_QUALITY.frameRate, max: 10 } } : true,
@@ -178,8 +179,16 @@ async function captureSystemAudio({ keepVideo = false } = {}) {
       preferCurrentTab: false,
     });
   } catch (e) {
+    console.warn('Partage refusé :', e.name, e.message);
+    const why = e.message ? ` (réponse du navigateur : « ${e.message} »)` : '';
+    // Refus du système (Windows, macOS) : le navigateur n'a pas le droit de capter l'écran
+    if (e.name === 'NotAllowedError' && /system|syst[eè]me/i.test(e.message || ''))
+      throw new AudioError('sys-denied', `Ton ordinateur interdit au navigateur de partager l’écran${why}. Autorise-le dans les réglages de confidentialité du système, puis réessaie. En attendant, choisis « Ma voix ».`);
+    // Refus immédiat : la fenêtre de partage n'a pas pu s'afficher (personne ne ferme une fenêtre aussi vite)
+    if ((e.name === 'NotAllowedError' || e.name === 'AbortError') && performance.now() - t0 < 400)
+      throw new AudioError('sys-blocked', `Le navigateur a refusé d’ouvrir la fenêtre de partage${why}. Recharge la page et réessaie ; sur un PC d’entreprise, le partage d’écran peut être interdit. En attendant, choisis « Ma voix ».`);
     if (e.name === 'NotAllowedError' || e.name === 'AbortError')
-      throw new AudioError('sys-cancelled', 'Partage annulé : rien n’a été enregistré.');
+      throw new AudioError('sys-cancelled', 'Partage annulé : rien n’a été enregistré. Dans la fenêtre de partage, choisis l’onglet de ta visio (ou l’écran entier), coche le partage de l’audio, puis « Partager ».');
     throw new AudioError('sys-error', `Capture du son impossible : ${e.message || e.name}`);
   }
   let video = null;
@@ -299,14 +308,15 @@ export class Recorder {
    * Chaîne audio : micro → filtre des basses (option) → gain → [enregistrement, transcription, mesure]
    * Le gain est donc appliqué à tout : ce que tu vois sur le graphique est ce que le modèle entend.
    */
-  async start({ pcm = false, preview = false, settings = DEFAULT_AUDIO_SETTINGS, capture = 'mic', video = false, _fellBack = false } = {}) {
+  async start({ pcm = false, preview = false, settings = DEFAULT_AUDIO_SETTINGS, capture = 'mic', video = false, sys = null, _fellBack = false } = {}) {
     if (!(await Recorder.isAvailable())) throw new AudioError('mic-unsupported', 'Ce navigateur ne permet pas l’enregistrement audio.');
     if (preview) capture = 'mic'; // le test ne concerne que le micro
     // Son de la visio : demandé en premier (la fenêtre de partage de Chrome)
     this.sysStream = null;
     if (!_fellBack) this.videoTrack = null;
     if (capture !== 'mic') {
-      const c = await captureSystemAudio({ keepVideo: video && !preview });
+      // `sys` : partage déjà accordé (demandé au clic, voir recStart)
+      const c = sys || (await captureSystemAudio({ keepVideo: video && !preview }));
       if (c.stream) { this.sysStream = c.stream; this.videoTrack = c.video; } else this.sysStream = c;
     }
     if (capture === 'system') {

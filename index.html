@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-11-22-83" />
-  <link rel="stylesheet" href="styles.css?v=2026-11-22-83" />
-  <script src="js/boot.js?v=2026-11-22-83"></script>
+  <meta name="app-version" content="2026-11-22-84" />
+  <link rel="stylesheet" href="styles.css?v=2026-11-22-84" />
+  <script src="js/boot.js?v=2026-11-22-84"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -501,12 +501,26 @@
             <div class="glass dash-card spc-mismatch" id="spc-mismatch" role="alert" hidden></div>
 
             <div class="spc-main" id="spc-main" hidden>
-              <aside class="glass dash-card spc-side">
-                <header class="dash-head"><h3>Mes espaces</h3><button class="btn sm" type="button" id="spc-new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nouveau</button></header>
+              <div class="glass dash-card spc-side">
+                <h3 class="spc-side-title">Mes espaces</h3>
                 <div class="spc-list" id="spc-list"></div>
-                <footer class="spc-me"><div id="spc-me"></div><button class="link-btn" type="button" id="spc-signout">Se déconnecter</button></footer>
-              </aside>
-              <div class="spc-content" id="spc-content"></div>
+                <button class="spc-new" type="button" id="spc-new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nouvel espace</button>
+              </div>
+              <section class="glass dash-card spc-card" id="spc-content" aria-labelledby="spc-name">
+                <div class="spc-none" id="spc-none" hidden></div>
+                <header class="spc-head" id="spc-head"></header>
+                <div class="spc-bar" id="spc-bar">
+                  <div class="dtabs spc-tabs" role="tablist" aria-label="Contenu de l’espace">
+                    <button type="button" role="tab" id="spc-tab-chat" data-stab="chat" aria-selected="true" aria-controls="spc-pane-chat">Conversation<span class="chat-live" id="chat-live"><i></i><span class="sr-only"></span></span><em class="spc-n alert" id="spc-tab-unread" hidden></em></button>
+                    <button type="button" role="tab" id="spc-tab-docs" data-stab="docs" aria-selected="false" aria-controls="spc-pane-docs" tabindex="-1">Réunions<em class="spc-n" id="spc-n-docs"></em></button>
+                    <button type="button" role="tab" id="spc-tab-members" data-stab="members" aria-selected="false" aria-controls="spc-pane-members" tabindex="-1">Membres<em class="spc-n" id="spc-n-members"></em></button>
+                  </div>
+                  <button class="btn primary sm spc-share" type="button" data-spc="share"><svg viewBox="0 0 24 24"><path d="M12 15V4m0 0-4 4m4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span class="spc-share-t">Partager</span></button>
+                </div>
+                <div class="spc-pane" id="spc-pane-chat" role="tabpanel" aria-labelledby="spc-tab-chat"></div>
+                <div class="spc-pane" id="spc-pane-docs" role="tabpanel" aria-labelledby="spc-tab-docs" hidden></div>
+                <div class="spc-pane" id="spc-pane-members" role="tabpanel" aria-labelledby="spc-tab-members" hidden></div>
+              </section>
             </div>
           </section>
 
@@ -1004,6 +1018,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-11-22-83"></script>
+  <script type="module" src="js/app.js?v=2026-11-22-84"></script>
 </body>
 </html>

@@ -3617,13 +3617,20 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   98.8% { transform: translate(89.99%, 5.42%); }
   100.0% { transform: translate(100.00%, 0.00%); }
 }
-@media (prefers-reduced-motion: reduce) { .sa-run, .sa-run i, .al-run, .al-run i, .al-src { animation: none; } .sa-run { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sa-run, .sa-run i, .al-run, .al-run i, .al-src, .al-dst i { animation: none; } .sa-run { display: none; } }
 
 /* ---------- IA au travail (ai-aura.js) ----------
    Quand l'IA travaille (transcription, Assistant qui rédige), l'aura alimente ce bloc au lieu du vocal : le filament
    glisse jusqu'à lui (Accueil) et deux lueurs font le tour de son bord. Le travail fini, tout revient au vocal. */
 /* Le filament continue de battre vers le bloc même quand l'en-tête est hors de l'écran */
 .main:has(.hero.hs-off) .aura-link.ai-away *, .main:has(.hero.hs-busy) .aura-link.ai-away * { animation-play-state: running; }
+/* Point d'arrivée sur le bord du bloc où l'IA travaille (pendant du point de départ sur la barre) : il apparaît quand
+   le filament y arrive et s'illumine à chaque impulsion reçue (début du cycle, quand les lueurs partent autour du bloc) */
+.al-dst { position: absolute; right: -4px; top: 8px; width: 8px; height: 8px; opacity: 0; transition: opacity 0.25s ease; }
+.aura-link.ai-away .al-dst { opacity: 1; transition: opacity 0.3s ease 0.7s; }
+.al-dst i { position: absolute; inset: 0; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 6px 2px rgb(var(--sel-a) / 0.9), 0 0 14px 4px rgb(var(--sel-a) / 0.45); animation: al-dst var(--cycle) ease-out infinite; }
+@keyframes al-dst { 0% { transform: scale(1.7); opacity: 1; } 14%, 100% { transform: scale(1); opacity: 0.75; } }
 /* Le vocal n'est plus alimenté : il reste là, en veille */
 .hero .hero-eq, .hero .hero-flow { transition: opacity 0.7s ease; }
 .hero.ai-away .hero-eq { opacity: 0.45; }

@@ -20,17 +20,20 @@ import { renderSettings, setSettingsTab } from './settings-ui.js';
 // ======================================================================
 const G_ICON = '<svg class="g-ico" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
 
-function syncLabel() {
-  if (!Auth.clientId()) return 'Connexion Google à configurer';
-  if (!Auth.user()) return 'Sauvegarde dans Google Drive';
+/** État de la synchronisation ; `short` : version courte pour la carte de la barre latérale (une seule ligne). */
+function syncLabel(short = false) {
+  if (!Auth.clientId()) return short ? 'Google à configurer' : 'Connexion Google à configurer';
+  if (!Auth.user()) return short ? 'Sauvegarde sur Drive' : 'Sauvegarde dans Google Drive';
   switch (Sync.status) {
     case 'syncing': return 'Synchronisation…';
-    case 'error': return 'Erreur de synchronisation';
-    case 'expired': return 'Reconnexion nécessaire';
+    case 'error': return short ? 'Erreur de synchro' : 'Erreur de synchronisation';
+    case 'expired': return short ? 'Reconnexion requise' : 'Reconnexion nécessaire';
     default: {
       if (!Sync.lastAt) return 'Connecté';
       const min = Math.round((Date.now() - Sync.lastAt) / 60000);
-      return min < 1 ? 'Synchronisé à l’instant' : `Synchronisé il y a ${min} min`;
+      if (min < 1) return short ? 'Synchronisé' : 'Synchronisé à l’instant';
+      const ago = min < 60 ? `${min} min` : `${Math.round(min / 60)} h`;
+      return `${short ? 'Synchro' : 'Synchronisé'} il y a ${ago}`;
     }
   }
 }
@@ -46,10 +49,12 @@ function renderAccount() {
     const av = u.picture
       ? `<img class="avatar" src="${esc2(u.picture)}" alt="" referrerpolicy="no-referrer" crossorigin="anonymous" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'avatar',textContent:'${initials(u.name).replace(/'/g, '')}'}))" />`
       : `<span class="avatar">${esc2(initials(u.name))}</span>`;
-    card.innerHTML = `${av}<div><b>${esc2(u.name)}</b><small><i></i>${esc2(syncLabel())}</small></div><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>`;
+    card.innerHTML = `${av}<div><b>${esc2(u.name)}</b><small><i></i><span>${esc2(syncLabel(true))}</span></small></div><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>`;
   } else {
-    card.innerHTML = `<span class="avatar g">${G_ICON}</span><div><b>Se connecter</b><small>${esc2(syncLabel())}</small></div><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>`;
+    card.innerHTML = `<span class="avatar g">${G_ICON}</span><div><b>Se connecter</b><small><span>${esc2(syncLabel(true))}</span></small></div><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>`;
   }
+  // Nom ou état coupés sur une ligne : le texte complet reste lisible au survol
+  card.title = u ? `${u.name} · ${u.email}\n${syncLabel()}` : `Se connecter · ${syncLabel()}`;
   // Paramètres
   const st = $('#acc-status');
   if (!st) return;

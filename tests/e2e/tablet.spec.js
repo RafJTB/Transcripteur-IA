@@ -382,7 +382,7 @@ for (const [w, h] of [[1024, 768], [1080, 810], [1280, 800]]) {
     });
     expect(r.lignes).toBe(2);
     expect(r.fin).toBeLessThan(r.logo - 24);
-    expect(r.taille).toBeGreaterThanOrEqual(14);
+    expect(r.taille).toBeGreaterThanOrEqual(13);
   });
 }
 

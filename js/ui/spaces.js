@@ -130,7 +130,7 @@ async function loadSpace() {
   for (const el of [$('#spc-head'), $('#spc-bar'), $('#spc-pane-chat'), $('#spc-pane-docs'), $('#spc-pane-members')]) el.hidden = !s;
   if (!s) {
     unmountChat();
-    none.innerHTML = emptyState({ art: 'people', title: 'Crée ton premier espace', text: `Un espace = un groupe de personnes qui partagent des réunions : un projet, une équipe, la famille… Tu peux aussi demander à quelqu’un de t’inviter avec ton adresse${spState.me?.email ? ` (${spState.me.email})` : ''}.`, actions: [{ label: 'Nouvel espace', attrs: 'data-spc="new"', primary: true }] });
+    none.innerHTML = emptyState({ art: 'people', title: 'Crée ton premier espace', text: `Un espace\u00a0= un groupe de personnes qui partagent des réunions\u00a0: un projet, une équipe, la famille… Tu peux aussi demander à quelqu’un de t’inviter avec ton adresse${spState.me?.email ? ` (${spState.me.email})` : ''}.`, actions: [{ label: 'Nouvel espace', attrs: 'data-spc="new"', primary: true }] });
     return;
   }
   setSpaceTab(spState.tab);
@@ -165,8 +165,8 @@ function headHtml(s, own) {
 }
 
 function docsHtml(own) {
-  if (!spState.docs.length) return `<div class="spc-blank">${emptyState({ art: 'meetings', title: 'Aucune réunion partagée', text: 'Le bouton « Partager » envoie le texte d’une de tes transcriptions et, si tu veux, l’audio compressé. Tous les membres pourront l’ouvrir.' })}</div>`;
-  return `<p class="spc-hint"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Ouvrir une réunion en fait une copie dans « Mes projets ».</p>
+  if (!spState.docs.length) return `<div class="spc-blank">${emptyState({ art: 'meetings', title: 'Aucune réunion partagée', text: 'Le bouton «\u00a0Partager\u00a0» envoie le texte d’une de tes transcriptions et, si tu veux, l’audio compressé. Tous les membres pourront l’ouvrir.' })}</div>`;
+  return `<p class="spc-hint"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Ouvrir une réunion en fait une copie dans «&nbsp;Mes projets&nbsp;».</p>
     <div class="spc-docs" role="list">${spState.docs.map((d) => spaceDocRow(d, own)).join('')}</div>`;
 }
 

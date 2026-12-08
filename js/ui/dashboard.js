@@ -218,6 +218,7 @@ export function fitHeroLine(force = false) {
   if (!force && key === fitted) return;
   fitted = key;
   el.style.fontSize = '';
+  el.classList.remove('wrap');
   if (getComputedStyle(el).whiteSpace !== 'nowrap') return;
   // Largeur réelle de la phrase (mots cliquables compris), comparée à la place disponible
   const r = document.createRange();
@@ -225,7 +226,17 @@ export function fitHeroLine(force = false) {
   const need = r.getBoundingClientRect().width, room = el.clientWidth;
   if (need <= room + 0.5) return;
   const base = parseFloat(getComputedStyle(el).fontSize);
-  el.style.fontSize = `${Math.max(12, Math.floor(base * (room / need) * 10) / 10)}px`;
+  const size = Math.floor(base * (room / need) * 10) / 10;
+  if (size >= 12) { el.style.fontSize = `${size}px`; return; }
+  // En 12 px, dépasser un peu sa colonne est acceptable tant que la phrase finit avant le logo
+  const tile = [...document.querySelectorAll('.hs-tile, .hero-art > .hero-tile')].find((t) => t.offsetWidth);
+  const limit = tile ? tile.getBoundingClientRect().left - 16 - r.getBoundingClientRect().left : room;
+  if (need * (12 / base) <= limit) { el.style.fontSize = '12px'; return; }
+  // Sinon (iPad 1024 px, petit portable) : deux lignes plutôt que sous le logo. Si la police de secours est
+  // plus large et qu'il en faudrait trois, la taille baisse un peu (13 px au minimum).
+  const line = el.getBoundingClientRect().height;
+  el.classList.add('wrap');
+  for (let s = base; s > 13 && el.getBoundingClientRect().height > line * 2.5; s -= 0.5) el.style.fontSize = `${s - 0.5}px`;
 }
 
 let dashToken = 0;

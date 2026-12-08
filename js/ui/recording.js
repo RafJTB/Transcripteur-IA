@@ -9,9 +9,11 @@ import { fmtClock } from '../exporters.js';
 import { $, $$, ask, fmtBytes, modelById, progress, recName, state, status, store, toast } from './core.js';
 import { tool } from './diagnostic.js';
 import { applyLexiconTo, clearResult, renderMeta, renderSegments, showDoc, showWaiting, updateButtons } from './doc.js';
-import { renderStorage, request, worker } from './engine.js';
+import { renderModels, renderStorage, request, worker } from './engine.js';
 import { autoSetup, refreshDevices, renderSound, startAutoGain, stopMicTest } from './sound.js';
-import { confirmBigDownload, ensureLoaded, finalizeDoc, getAudio, hideResume, newDoc, persist, runJob, skipLeadingSilence } from './transcription.js';
+import { cloudJob, confirmBigDownload, ensureLoaded, finalizeDoc, getAudio, hideResume, newDoc, persist, runJob, skipLeadingSilence } from './transcription.js';
+import { ASR_CLOUD } from '../cloud-asr.js';
+import { cloudConsent, cloudEngine, cloudKey } from './cloud-engine.js';
 import { carryTranslations, liveTranslate } from './translation.js';
 import { takeRecordingEvent } from './calendar-ui.js';
 import { stopVerify } from './verify-ui.js';
@@ -38,6 +40,7 @@ export async function setAudioFromBlob(blob, name, { audioId = null, pcm = null,
     status(e.message, 'err');
     toast(e.message, 'err');
   }
+  renderModels(); // prix de l'IA en ligne pour ce fichier
   updateButtons();
 }
 
@@ -58,6 +61,7 @@ export function clearAudio() {
   $('#audio-card').hidden = true;
   player.clear();
   status('');
+  renderModels(); // prix de l'IA en ligne pour ce fichier
   updateButtons();
 }
 
@@ -197,6 +201,13 @@ async function recStart() {
   }
   if (state.phase !== 'idle') { drop(); return toast('Attends la fin de la transcription en cours.', 'warn'); }
   if (state.autoTune && !(await autoSetup())) return drop();
+  // IA en ligne choisie : le direct reste fait sur le PC, l'audio complet est envoyé à la fin
+  let cloud = cloudEngine();
+  if (cloud && !cloudKey(cloud)) {
+    toast(`Pas encore de clé API ${ASR_CLOUD[cloud].label} : cet enregistrement sera transcrit sur ton PC.`, 'warn', 7000);
+    cloud = null;
+  }
+  if (cloud && !(await cloudConsent(cloud))) return drop();
   const live = !!state.caps; // la transcription en direct est toujours active
   if (live && !(await confirmBigDownload(modelById(state.modelId)))) return drop();
   stopMicTest();
@@ -214,7 +225,7 @@ async function recStart() {
     if (recorder.recordingVideo) toast('Vidéo de l’écran enregistrée en même temps (qualité réunion, ≈ 150 Mo par heure). Pense à prévenir les participants.', 'info', 6000);
     else toast('Vidéo de l’écran indisponible : seul le son est enregistré.', 'warn', 6000);
   }
-  const rec = { id: newId(), live, mime: recorder.mimeType, video: recorder.recordingVideo, startedAt: Date.now(), pending: Promise.resolve(), event: takeRecordingEvent() };
+  const rec = { id: newId(), live, cloud, mime: recorder.mimeType, video: recorder.recordingVideo, startedAt: Date.now(), pending: Promise.resolve(), event: takeRecordingEvent() };
   state.rec = rec;
   monitor?.start();
   refreshDevices();
@@ -330,11 +341,29 @@ export async function recStop() {
   // Où garder cet audio ? (la question n'empêche pas la fin de la transcription de se faire)
   const liveDoc = rec.live ? state.doc : null;
   askAudioStorage({ name, durationS: r.seconds, recording: true }).then((where) => {
-    if (liveDoc && liveDoc.id === rec.id) return applyAudioChoice(liveDoc, where);
+    const d = liveDoc?.id === rec.id ? liveDoc : state.doc?.id === rec.id ? state.doc : null;
+    if (d) return applyAudioChoice(d, where);
     if (state.audio && state.audio.audioId === audioId) state.audio.where = where;
   });
 
   renderLag(true);
+  if (rec.cloud) {
+    // Le texte du direct (s'il a pu se faire) sert d'aperçu : l'IA en ligne retranscrit tout l'enregistrement
+    const s = state.live;
+    const live = rec.live && state.doc?.id === rec.id ? state.doc : null;
+    if (s) await s.stop();
+    state.live = null;
+    state.phase = 'idle';
+    progress.hide();
+    const preview = s?.committed?.slice() || [];
+    const pcm = s?.pcm?.length >= r.seconds * SR * 0.9 ? s.pcm : null;
+    await setAudioFromBlob(r.blob, name, { audioId, pcm, docId: rec.id });
+    if (!state.audio?.pcm) return;
+    const doc = live || newDoc({ id: rec.id, title: name, ...(rec.event ? { event: rec.event } : {}) });
+    Object.assign(doc, { audioId, source: name, durationS: state.audio.durationS, segments: preview, status: 'running', cloud: rec.cloud, model: `${ASR_CLOUD[rec.cloud].label} (en ligne)` });
+    doc.job = cloudJob(rec.cloud, state.language, preview.length ? preview : null);
+    return runJob(doc);
+  }
   if (rec.live && state.live) {
     const s = state.live;
     const doc = state.doc;

@@ -7,7 +7,7 @@ import { buildContext, buildMessages, citedRefs, isFollowUp, renderAnswer, taskO
 import { fmtClock, toTxt } from '../exporters.js';
 import { searchMeetings } from '../insights.js';
 import { aiStart, aiStop } from './ai-aura.js';
-import { $, $$, CLAUDE_ICON, ask, caps, esc, fmtMB, fmtShortDur, fold, lsGet, lsSet, relDay, toast, writeClipboard } from './core.js';
+import { $, $$, AI_LOGO, CLAUDE_ICON, ask, caps, esc, fmtMB, fmtShortDur, fold, lsGet, lsSet, relDay, toast, writeClipboard } from './core.js';
 import { STAT_ICONS, actionSources, docIcon } from './dashboard.js';
 import { openInClaude } from './doc.js';
 import { myDocs } from './transcription.js';
@@ -585,12 +585,6 @@ export function bindAssistantSettings() {
 }
 
 // ---------- « Brancher une IA » : choisir l'IA de l'assistant depuis la conversation ----------
-const AI_LOGO = {
-  claude: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg>',
-  openai: '<svg viewBox="0 0 24 24"><path d="M12 3.5 19.4 7.75v8.5L12 20.5l-7.4-4.25v-8.5z"/><circle cx="12" cy="12" r="3"/></svg>',
-  gemini: '<svg viewBox="0 0 24 24"><path d="M12 2.5c.6 5 4.5 8.9 9.5 9.5-5 .6-8.9 4.5-9.5 9.5-.6-5-4.5-8.9-9.5-9.5 5-.6 8.9-4.5 9.5-9.5z"/></svg>',
-  local: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
-};
 const AI_OPTS = [['claude', 'Claude', 'Anthropic'], ['openai', 'ChatGPT', 'OpenAI'], ['gemini', 'Gemini', 'Google'], ['local', 'Local', '']];
 const currentAi = () => (CLOUD.includes(asstEngine()) ? asstEngine() : 'local');
 

@@ -16,6 +16,8 @@ import { identifySpeakers } from './speakers.js';
 import { autoTranslate } from './translation.js';
 import { shouldAutoVerify, stopVerify, verifyDoc } from './verify-ui.js';
 import { askAudioStorage, dropAudioIfNone } from './storage-ui.js';
+import { ASR_CLOUD, cloudTranscribe } from '../cloud-asr.js';
+import { cloudConsent, cloudEngine, cloudKey, lexiconTerms } from './cloud-engine.js';
 
 // ======================================================================
 // Transcription (reprise + repli automatiques)
@@ -109,8 +111,46 @@ export async function confirmBigDownload(model) {
   ));
 }
 
+/** Moteur en ligne choisi mais pas de clé : on ouvre le choix du moteur sur le champ de la clé. */
+export function askCloudKey(p) {
+  const pick = $('#model-pick');
+  if (pick) {
+    pick.open = true;
+    setTimeout(() => $(`#models .mk-key[data-p="${p}"] input`)?.focus(), 50);
+  }
+  status(`Ajoute ta clé API ${ASR_CLOUD[p].label} pour transcrire en ligne, ou choisis un modèle sur ton PC.`, 'warn');
+}
+
+/** Transcription en ligne d'un fichier importé. */
+async function startCloudTranscription(p) {
+  const a = state.audio;
+  if (!cloudKey(p)) return askCloudKey(p);
+  if (!(await cloudConsent(p, a.durationS))) return;
+  if (!a.where) a.where = await askAudioStorage({ name: a.name, durationS: a.durationS });
+  const audioId = await ensureAudioStored();
+  const doc = newDoc({
+    title: a.name.replace(/\.[a-z0-9]{2,4}$/i, ''),
+    source: a.name,
+    audioId,
+    cloud: p,
+    model: `${ASR_CLOUD[p].label} (en ligne)`,
+    durationS: a.durationS,
+    status: 'running',
+    job: cloudJob(p, state.language),
+    ...(a.event ? { event: a.event, title: a.event.title } : {}),
+    ...(a.where ? { audioWhere: a.where } : {}),
+  });
+  a.docId = doc.id;
+  await persist(doc);
+  await runJob(doc);
+}
+
+/** Tâche de transcription en ligne (fallback : texte du direct, gardé si l'envoi échoue). */
+export const cloudJob = (p, language, fallback = null) => ({ cloud: p, modelId: state.modelId, language, fromS: 0, baseSegments: [], seqs: [], total: null, chunks: null, ...(fallback ? { fallback } : {}) });
+
 export async function startTranscription() {
   if (!state.audio || state.phase !== 'idle' || micBusy()) return;
+  if (cloudEngine()) return startCloudTranscription(cloudEngine());
   const model = modelById(state.modelId);
   if (model.heavy && !caps().webgpu) {
     const ok = await ask(
@@ -157,6 +197,7 @@ export async function runJob(doc) {
     await persist(doc);
     return showDoc(doc);
   }
+  if (doc.job.cloud) return runCloudJob(doc);
   // Reprise en milieu d'audio : on démarre au début de la parole (Whisper date mal après un silence).
   if (doc.job.fromS > 0 && !doc.job.seqs.length) doc.job.fromS = skipLeadingSilence(state.audio.pcm, doc.job.fromS);
   let model = modelById(doc.job.modelId) || modelById(state.modelId);
@@ -245,15 +286,113 @@ export async function runJob(doc) {
       }
     }
   }
+  await endJob(doc);
+}
+
+async function endJob(doc) {
   state.run = null;
   aiStop('transcribe');
   if (doc.status === 'running') doc.status = 'interrupted';
+  // Envoi en ligne interrompu au tout début : le texte du direct reste affiché en attendant « Reprendre »
+  if (doc.status === 'interrupted' && doc.job?.fallback && !doc.job.baseSegments.length) doc.segments = doc.job.fallback;
   await persist(doc);
   state.phase = 'idle';
   showWaiting(false);
   progress.hide();
   showDoc(doc);
   renderResume(doc);
+}
+
+/**
+ * Transcription en ligne : blocs de quelques minutes envoyés au fournisseur choisi. Chaque bloc terminé
+ * est sauvegardé ; « Reprendre » repart du premier bloc manquant.
+ */
+async function runCloudJob(doc) {
+  const p = doc.job.cloud;
+  const c = ASR_CLOUD[p];
+  const key = cloudKey(p);
+  if (!key) {
+    doc.status = 'interrupted';
+    await endJob(doc);
+    return askCloudKey(p);
+  }
+  const ctrl = new AbortController();
+  const t0 = performance.now();
+  const job = doc.job;
+  const pending = new Map();
+  let doneS = job.chunks?.[job.seqs.length]?.start ?? job.fromS;
+  const total = () => job.chunks?.length || 0;
+  const show = () => {
+    const pct = total() ? (job.seqs.length / total()) * 100 : 0;
+    progress.show(job.seqs.length ? `Transcription en ligne · bloc ${job.seqs.length} / ${total()}` : `Envoi à ${c.label}…`, {
+      value: total() ? pct : null,
+      sub: job.seqs.length < total() ? `${fmtClock(doneS)} / ${fmtClock(state.audio.durationS)} d’audio transcrit par ${c.label} · progression sauvegardée` : 'Finalisation…',
+    });
+    aiProgress('transcribe', total() ? pct : null);
+  };
+  Object.assign(doc, { status: 'running', cloud: p, model: `${c.label} (en ligne)`, device: null });
+  await persist(doc);
+  state.phase = 'transcribing';
+  state.run = { doc, cloud: p, abort: ctrl, jobId: ++state.jobId, lastAt: performance.now(), maxBlockMs: 0 };
+  updateButtons();
+  showWaiting(true);
+  aiStart('transcribe', () => (state.page === 'home' ? $(`#dash-recent .recent-row[data-doc="${CSS.escape(doc.id)}"]`) : $('#progress-block')), { doc: doc.id });
+  show();
+  try {
+    await cloudTranscribe(p, {
+      key,
+      pcm: state.audio.pcm,
+      fromS: job.fromS,
+      chunks: job.chunks,
+      done: job.seqs.length,
+      language: job.language,
+      vocab: lexiconTerms(),
+      signal: ctrl.signal,
+      onPlan: (chunks, model) => {
+        job.chunks = chunks;
+        job.total = chunks.length;
+        job.cloudModel = model.id;
+        persist(doc);
+        show();
+      },
+      onChunk: (i, segs) => {
+        pending.set(i, segs);
+        // On ne garde que les blocs qui se suivent depuis le début : c'est ce que « Reprendre » sait refaire
+        while (pending.has(job.seqs.length)) {
+          const k = job.seqs.length;
+          job.baseSegments.push(...pending.get(k));
+          pending.delete(k);
+          job.seqs.push(k);
+          doneS = job.chunks[k].end;
+          job.fromS = doneS;
+        }
+        state.run.lastAt = performance.now();
+        doc.segments = job.baseSegments.slice();
+        persist(doc);
+        if (state.doc === doc) showDoc(doc, { editable: false });
+        showWaiting(job.seqs.length < total());
+        show();
+      },
+      onWait: (sec, e) => progress.show(`${c.label} est occupé…`, { value: total() ? (job.seqs.length / total()) * 100 : null, sub: `Nouvel essai dans ${sec} s${e?.kind === 'network' ? ' (connexion coupée)' : ''} · progression sauvegardée` }),
+    });
+    doc.processingS = (doc.processingS || 0) + (performance.now() - t0) / 1000;
+    state.run = null;
+    aiStop('transcribe');
+    delete job.fallback;
+    finalizeDoc(doc, []);
+    toast(`Transcription par ${c.label} terminée en ${fmtDuration((performance.now() - t0) / 1000)}.`, 'ok');
+    return;
+  } catch (err) {
+    console.error(err);
+    if (err.kind === 'cancelled') stopByUser(doc);
+    else {
+      const msg = err.kind === 'key' || err.kind === 'network' || err.kind === 'quota' ? err.message : `${c.label} n’a pas pu transcrire cet audio : ${err.message}`;
+      status(msg, 'err');
+      toast(msg, 'err', 9000);
+      doc.status = 'interrupted';
+    }
+  }
+  await endJob(doc);
 }
 
 export function skipLeadingSilence(pcm, fromS) {
@@ -285,7 +424,8 @@ export function finalizeDoc(doc, newSegments) {
     const spk = state.autoSpk && doc.segments.length ? identifySpeakers(doc) : null;
     Promise.resolve(spk).catch(() => {}).finally(() => dropAudioIfNone(doc));
   };
-  if (shouldAutoVerify(doc)) verifyDoc(doc, { mode: 'quick', auto: true }).finally(next);
+  // (la seconde écoute locale ne sert pas après une IA en ligne, plus précise qu'elle)
+  if (!doc.cloud && shouldAutoVerify(doc)) verifyDoc(doc, { mode: 'quick', auto: true }).finally(next);
   else next();
   if (doc.segments.length) notify({ kind: 'ok', title: 'Transcription terminée', text: `« ${doc.title} »${doc.durationS ? ` · ${fmtClock(doc.durationS)}` : ''}`, docId: doc.id, system: true });
 }
@@ -304,7 +444,10 @@ function fallbackFor(err, model) {
 
 export function cancel() {
   if (state.phase === 'verifying') return stopVerify();
-  if (state.phase === 'transcribing') {
+  if (state.phase === 'transcribing' && state.run?.abort) {
+    state.run.abort.abort();
+    progress.show('Arrêt…', { sub: 'Les blocs déjà transcrits sont gardés' });
+  } else if (state.phase === 'transcribing') {
     worker.postMessage({ type: 'cancel' });
     progress.show('Arrêt…', { sub: 'Fin du bloc en cours' });
   } else if (state.phase === 'loading') {
@@ -334,11 +477,11 @@ export function renderResume(doc = state.doc, { auto = false } = {}) {
   if (!isResumable(doc) || state.phase !== 'idle' || micBusy()) return;
   const j = doc.job;
   const done = j.seqs?.length || 0;
-  const unit = isStreaming(modelById(j.modelId)) ? 'partie' : 'bloc';
+  const unit = !j.cloud && isStreaming(modelById(j.modelId)) ? 'partie' : 'bloc';
   const what = j.total
     ? `${unit} ${done} / ${j.total} (${Math.round((done / j.total) * 100)} %)`
     : j.fromS > 0 ? `reste à partir de ${fmtClock(j.fromS)}` : 'pas encore commencée';
-  const base = `${what} · ${modelById(j.modelId)?.name ?? ''}`;
+  const base = `${what} · ${j.cloud ? `${ASR_CLOUD[j.cloud]?.label} (en ligne)` : modelById(j.modelId)?.name ?? ''}`;
   $('#resume-title').textContent = doc.stopReason === 'user' ? 'Transcription arrêtée' : 'Transcription interrompue';
   $('#resume-sub').textContent = base;
   $('#resume-block').hidden = false;

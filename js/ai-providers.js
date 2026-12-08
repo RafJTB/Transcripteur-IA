@@ -20,7 +20,7 @@ const NOT_CHAT = /(audio|realtime|image|tts|transcribe|whisper|dall|embed|search
 
 /** Numéros de version d'un nom de modèle (« gpt-6.2-sol » → [6, 2]), pour trier du plus récent au plus ancien. */
 const version = (id) => (String(id).match(/(\d+(?:\.\d+)*)/)?.[1] || '0').split('.').map(Number);
-const newer = (a, b) => {
+export const newer = (a, b) => {
   const x = version(a), y = version(b);
   for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (y[i] || 0) - (x[i] || 0);
   return 0;
@@ -73,17 +73,21 @@ export async function* sseData(body) {
   }
 }
 
-/** Message d'erreur clair, en français, à partir de la réponse du fournisseur. */
-async function failure(provider, res) {
+/**
+ * Message d'erreur clair, en français, à partir de la réponse du fournisseur.
+ * L'erreur garde le code HTTP (status) et le détail du fournisseur (detail).
+ */
+export async function failure(provider, res, { where = 'Paramètres → Assistant IA' } = {}) {
   const name = PROVIDERS[provider].label;
   let detail = '';
   try { const j = await res.json(); detail = j?.error?.message || j?.[0]?.error?.message || ''; } catch { /* ignore */ }
   const s = res.status;
-  if (s === 401 || (provider === 'gemini' && s === 400 && /api key/i.test(detail))) return new Error(`Clé API ${name} refusée : vérifie-la dans Paramètres → Assistant IA.`);
-  if (s === 403) return new Error(`Cette clé API ${name} n’a pas accès à ce modèle (ou la facturation n’est pas activée).`);
-  if (s === 404) return new Error(`Modèle introuvable chez ${name} : choisis-en un autre dans Paramètres → Assistant IA.`);
-  if (s === 429) return new Error(`Trop de demandes à ${name} pour l’instant (ou crédit épuisé) : réessaie dans une minute.`);
-  return new Error(`Erreur de ${name} (${s})${detail ? ` : ${detail}` : ''}`);
+  const err = s === 401 || (provider === 'gemini' && s === 400 && /api key/i.test(detail)) ? new Error(`Clé API ${name} refusée : vérifie-la dans ${where}.`)
+    : s === 403 ? new Error(`Cette clé API ${name} n’a pas accès à ce modèle (ou la facturation n’est pas activée).`)
+    : s === 404 ? new Error(`Modèle introuvable chez ${name} : choisis-en un autre dans ${where}.`)
+    : s === 429 ? new Error(`Trop de demandes à ${name} pour l’instant (ou crédit épuisé) : réessaie dans une minute.`)
+    : new Error(`Erreur de ${name} (${s})${detail ? ` : ${detail}` : ''}`);
+  return Object.assign(err, { status: s, detail, kind: s === 401 || s === 403 || /api key/i.test(detail) ? 'key' : s === 429 ? 'quota' : s >= 500 ? 'server' : 'request' });
 }
 
 /** Modèles disponibles avec cette clé (du plus récent au plus ancien). */

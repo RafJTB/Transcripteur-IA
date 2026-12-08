@@ -5,7 +5,7 @@ import { Auth, Folders } from '../cloud.js';
 import { dailyMinutes, dashStats, periodStart, speakerTotals, topicShares, weeklyMinutes } from '../insights.js';
 import { extractActions } from '../actions.js';
 import { collectActions } from '../actionboard.js';
-import { heroLine } from '../hero-line.js';
+import { SLOGAN_ONLINE, heroLine } from '../hero-line.js';
 import { calendarEvents } from './calendar-ui.js';
 import { speakerColor } from '../speakers.js';
 import { aiJob, auraRest, refreshAiAura } from './ai-aura.js';
@@ -13,7 +13,10 @@ import { askAssistant, askClaudeAbout, asstAbort, asstBusy, bindAssistantSetting
 import { $, $$, CLAUDE_ICON, DAY_MS, esc, fmtHours, fmtShortDur, modelById, relDay, state, store, toast } from './core.js';
 import { sendToClaude } from './doc.js';
 import { openDoc } from './history.js';
-import { bindPerso, renderModelsPage } from './pages.js';
+import { bindPerso, renderModelsPage, setModelsTab } from './pages.js';
+import { ASR_CLOUD } from '../cloud-asr.js';
+import { cloudEngine, cloudKey, setCloudEngine } from './cloud-engine.js';
+import { renderModels } from './engine.js';
 import { player, selectTab } from './recording.js';
 import { renderAutoInfo } from './sound.js';
 import { initSpaces } from './spaces.js';
@@ -195,7 +198,8 @@ export function renderHeroLine(docs = heroDocs) {
   if (!el) return;
   let events = [];
   try { events = calendarEvents(); } catch { /* agenda indisponible */ }
-  const { kind, parts } = heroLine({ docs, actions: collectActions(docs), events });
+  let { kind, parts } = heroLine({ docs, actions: collectActions(docs), events });
+  if (kind === 'slogan' && cloudEngine()) parts = [SLOGAN_ONLINE];
   if (el.dataset.kind !== kind) el.dataset.kind = kind;
   const changed = setHtml(el, parts.map((p) => {
     if (typeof p === 'string') return esc(p);
@@ -407,6 +411,14 @@ export function bindDashboard() {
   $('#models-page').addEventListener('click', (e) => {
     const b = e.target.closest('[data-use]');
     if (!b) return;
+    if (b.dataset.use.startsWith('cloud:')) {
+      const p = b.dataset.use.slice(6);
+      if (!cloudKey(p)) return setModelsTab('cloud', { key: p }); // la clé d'abord, dans la carte
+      setCloudEngine(p);
+      renderModels();
+      toast(`${ASR_CLOUD[p].label} choisi : les prochaines transcriptions se feront en ligne.`, 'ok', 3500);
+      return;
+    }
     const r = $(`#models input[value="${b.dataset.use}"]`);
     if (!r || r.disabled) return;
     r.checked = true;

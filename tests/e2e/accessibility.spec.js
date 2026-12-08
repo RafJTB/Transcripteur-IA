@@ -9,7 +9,7 @@ const test = base.extend({});
 test.use({ bypassCSP: true }); // le navigateur de test seulement : pour injecter axe
 test.setTimeout(120_000);
 
-const PAGES = ['home', 'record', 'projects', 'doc', 'actions', 'spaces', 'calendar', 'analytics', 'models', 'custom', 'settings', 'help'];
+const PAGES = ['home', 'record', 'engine', 'projects', 'doc', 'actions', 'spaces', 'calendar', 'analytics', 'models', 'models-cloud', 'custom', 'settings', 'help'];
 
 for (const theme of ['dark', 'light']) {
   test(`accessibilité : aucune violation WCAG (thème ${theme === 'dark' ? 'sombre' : 'clair'})`, async ({ page }) => {
@@ -22,6 +22,14 @@ for (const theme of ['dark', 'light']) {
     const found = [];
     for (const p of PAGES) {
       if (p === 'record') { await nav(page, 'home'); await page.locator('#nav-rec').click(); }
+      else if (p === 'engine') {
+        // Choix du moteur ouvert, IA en ligne sans clé : liste, champ de la clé et avertissement d'envoi
+        await page.locator('#model-pick summary').click();
+        await page.locator('#models .eng-row', { hasText: 'Gemini' }).click();
+        await expect(page.locator('#models .eng-key')).toBeVisible();
+      }
+      else if (p === 'models') { await nav(page, 'models'); await page.locator('#mtab-local').click(); }
+      else if (p === 'models-cloud') await page.locator('#mtab-cloud').click();
       else if (p === 'doc') { await nav(page, 'projects'); await page.locator('.proj-row').first().click(); }
       else await nav(page, p);
       // Souris hors du contenu : la lueur au survol, posée par-dessus un bloc, fausserait la mesure du contraste

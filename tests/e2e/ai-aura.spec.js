@@ -140,6 +140,30 @@ test('transcription lancée : sa ligne de l’Accueil montre l’avancement et r
   await atVocal(page);
 });
 
+test('point d’arrivée : invisible au repos, posé sur le bord du bloc pendant que l’IA travaille', async ({ page }) => {
+  await home(page, 1486, 850);
+  const dst = page.locator('.aura-link .al-dst');
+  const op = () => dst.evaluate((e) => +getComputedStyle(e).opacity);
+  expect(await op()).toBe(0); // au repos, le filament va au vocal : pas de point d'arrivée
+  await page.evaluate(async () => (await import('/js/ui/ai-aura.js')).aiStart('assistant', () => document.querySelector('.pcard.assistant')));
+  await expect.poll(op, { timeout: 5000 }).toBe(1);
+  // Une fois arrivé, son centre est sur le bord gauche du bloc, à la hauteur du filament
+  await page.waitForTimeout(1200);
+  const g = await page.evaluate(() => {
+    const d = document.querySelector('.al-dst').getBoundingClientRect(), c = document.querySelector('.pcard.assistant').getBoundingClientRect();
+    const s = document.querySelector('.al-src').getBoundingClientRect();
+    return { dx: d.left + d.width / 2 - c.left, y: d.top + d.height / 2, top: c.top, bottom: c.bottom, srcY: s.top + s.height / 2 };
+  });
+  expect(Math.abs(g.dx)).toBeLessThan(5);
+  expect(g.y).toBeGreaterThan(g.top);
+  expect(g.y).toBeLessThan(g.bottom);
+  expect(Math.abs(g.y - g.srcY)).toBeLessThan(3); // filament horizontal : même hauteur que le point de départ
+  // Il s'illumine à chaque impulsion, au rythme de l'aura
+  expect(await page.locator('.al-dst i').evaluate((e) => e.getAnimations()[0]?.effect.getTiming().duration)).toBe(3200);
+  await page.evaluate(async () => (await import('/js/ui/ai-aura.js')).aiStop('assistant'));
+  await expect.poll(op, { timeout: 5000 }).toBe(0);
+});
+
 test('autre page : le bloc qui travaille garde son aura, sans filament ; mouvements réduits : contour fixe', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await home(page, 1650, 900);

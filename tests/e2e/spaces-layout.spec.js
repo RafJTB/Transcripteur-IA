@@ -194,6 +194,33 @@ test('1486×850 : la carte tient dans la hauteur, la page ne défile pas, la lis
   await expect(page.locator('[data-spc="share"]')).toHaveText('Partager');
 });
 
+// Pendant l'arrivée, les blocs montent : le bloc du bas ne doit pas dépasser de la page, sinon une barre de
+// défilement apparaît ~0,2 s puis disparaît (et la carte se décale de 10 px sur Windows). On mesure dès la 1re image.
+for (const [w, h] of [[1486, 850], [390, 800]]) {
+  test(`${w}×${h} : arrivée sur chaque page sans barre de défilement qui clignote`, async ({ page, context }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, context, { nDocs: 14 });
+    const flashes = [];
+    for (const name of ['spaces', 'home', 'history', 'settings', 'actions', 'analytics', 'calendar', 'models', 'custom', 'help']) {
+      await nav(page, name === 'home' ? 'help' : 'home');
+      await page.waitForTimeout(650);
+      const m = await page.evaluate((n) => new Promise((ok) => {
+        document.querySelector(`[data-nav="${n}"]`).click();
+        const t0 = performance.now(); let during = 0;
+        const tick = () => {
+          const v = document.querySelector('.view.active');
+          const over = v.scrollHeight - v.clientHeight;
+          if (performance.now() - t0 < 650) { during = Math.max(during, over); requestAnimationFrame(tick); }
+          else ok({ during, rest: over, scrolls: /auto|scroll/.test(getComputedStyle(v).overflowY) });
+        };
+        requestAnimationFrame(tick);
+      }), name);
+      if (m.scrolls && m.rest <= 1 && m.during > 1) flashes.push(`${name} : déborde de ${m.during} px pendant l'arrivée`);
+    }
+    expect(flashes).toEqual([]);
+  });
+}
+
 for (const w of [390, 360]) {
   test(`téléphone ${w} px : onglets entiers, « Partager » à côté du menu, rien ne déborde`, async ({ page, context }) => {
     await page.setViewportSize({ width: w, height: 800 });

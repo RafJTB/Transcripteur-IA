@@ -47,3 +47,33 @@ test('Carte du compte : état court sur une ligne, détail complet au survol', a
   const fits = await card.locator('small > span').evaluate((e) => e.scrollWidth <= e.clientWidth + 1);
   expect(fits).toBe(true);
 });
+
+test('Rubriques du menu : Collaboration, Préférences, et un style distinct des onglets', async ({ page }) => {
+  await page.setViewportSize({ width: 1486, height: 850 });
+  await page.addInitScript(signedIn, '0');
+  await boot(page);
+  // Ordre : chaque rubrique suivie de ses onglets
+  const order = await page.evaluate(() => [...document.querySelectorAll('#nav > .nav-head, #nav > button.d-only, #nav > button:not(.m-only)')]
+    .filter((e) => getComputedStyle(e).display !== 'none').map((e) => (e.matches('.nav-head') ? `# ${e.textContent.trim()}` : e.dataset.nav)));
+  expect(order).toEqual(['home', '# Gestion', 'projects', 'actions', 'calendar', 'history', '# Collaboration', 'spaces', '# Intelligence', 'analytics', 'models', '# Préférences', 'custom', 'settings', 'help']);
+  // Style : un trait de séparation, un repère dégradé, un texte plus petit et plus discret que les onglets
+  const s = await page.evaluate(() => {
+    const h = document.querySelector('#nav .nav-head'), b = document.querySelector('#nav [data-nav="projects"]');
+    const hs = getComputedStyle(h), bs = getComputedStyle(b), mark = getComputedStyle(h, '::before');
+    return { border: parseFloat(hs.borderTopWidth), mark: mark.backgroundImage, upper: hs.textTransform, hSize: parseFloat(hs.fontSize), bSize: parseFloat(bs.fontSize), hColor: hs.color, bColor: bs.color };
+  });
+  expect(s.border).toBeGreaterThan(0);
+  expect(s.mark).toContain('linear-gradient');
+  expect(s.upper).toBe('uppercase');
+  expect(s.hSize).toBeLessThan(s.bSize);
+  expect(s.hColor).not.toBe(s.bColor);
+});
+
+test('Rubriques : sur un écran bas, il reste les traits de séparation entre les groupes', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.addInitScript(signedIn, '0');
+  await boot(page);
+  const heads = await page.evaluate(() => [...document.querySelectorAll('#nav .nav-head')].map((h) => ({ h: h.getBoundingClientRect().height, line: parseFloat(getComputedStyle(h).borderTopWidth) })));
+  expect(heads).toHaveLength(4);
+  for (const x of heads) { expect(x.line).toBeGreaterThan(0); expect(x.h).toBeLessThanOrEqual(2); }
+});

@@ -3145,7 +3145,10 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .side-toggle svg { width: 19px; height: 19px; transition: transform 0.3s var(--ease); }
   .nav { gap: 3px; }
   .nav button { height: 44px; padding: 0 13px; font-weight: 600; color: var(--text-3); }
-  .nav-head { margin: 14px 13px 4px; font-size: 10.5px; }
+  /* Rubriques : un trait sépare chaque groupe et un repère dégradé précède le titre (on ne les confond pas avec les onglets) */
+  .nav-head { display: flex; align-items: center; gap: 8px; margin: 10px 4px 3px; padding: 11px 9px 0; border-top: 1px solid rgb(var(--ov) / 0.1);
+    color: rgb(var(--ov) / 0.45); font: 600 10px/12px var(--font); letter-spacing: 0.2em; }
+  .nav-head::before { content: ''; flex: none; width: 3px; height: 11px; border-radius: 2px; background: linear-gradient(rgb(var(--sel-a)), rgb(var(--sel-b))); }
   .user { border-radius: 16px; }
 
   /* Réduit : une colonne d'icônes avec leur nom en dessous */
@@ -3682,14 +3685,16 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .user b, .user small > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .user small > span { min-width: 0; }
 @media (min-width: 1280px) and (max-height: 960px) {
+  .nav { gap: 2px; }
+  .nav button { height: 40px; }
+  .nav-head { margin: 7px 4px 2px; padding-top: 9px; }
   .side-mini .nav button { height: 50px; }
 }
 @media (min-width: 1280px) and (max-height: 900px) {
   .side-brand { padding-bottom: 14px; }
   .side-rec { margin-bottom: 10px; }
-  .nav { gap: 2px; }
-  .nav button { height: 40px; }
-  .nav-head { margin: 8px 13px 2px; }
+  .nav button { height: 36px; }
+  .nav-head { margin: 5px 4px 1px; padding-top: 7px; }
   button.user { padding-top: 12px; }
   .side-mini .side-brand { gap: 8px; padding-bottom: 8px; }
   .side-mini .side-rec { margin-bottom: 10px; }
@@ -3700,7 +3705,8 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .side-brand { padding-bottom: 10px; }
   .side-rec { height: 42px; margin-bottom: 8px; }
   .nav button { height: 34px; }
-  .nav-head { margin: 6px 13px 1px; }
+  /* Rubriques réduites à leur trait de séparation */
+  .nav-head { height: 0; margin: 5px 4px 4px; padding: 0; overflow: hidden; }
   .user-wrap { margin-top: 4px; }
   button.user { padding: 8px 8px 2px; }
   .user .avatar { width: 34px; height: 34px; font-size: 12.5px; }

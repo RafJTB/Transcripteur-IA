@@ -2096,7 +2096,7 @@ body[data-page='record'] .panel-dash, body[data-page='doc'] .panel-dash { displa
 }
 /* Petits téléphones (≤ 380 px) : les trois onglets tiennent sans défiler */
 @media (max-width: 380px) {
-  .spc-tabs button { padding: 0 6px; gap: 4px; font-size: 12px; }
+  .spc-tabs button { padding: 0 5px; gap: 3px; font-size: 12px; }
 }
 
 /* Accueil : tient dans la hauteur des panneaux de droite ; « Mes derniers projets » défile seul */

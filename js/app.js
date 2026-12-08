@@ -23,7 +23,9 @@ import { bindActions, bindSpeakers, bindV3 } from './ui/doc-tabs.js';
 import { refreshCache, renderEngine, renderLangHint, renderLiveHint, renderModelPick, renderModels, renderStorage, request, signalCrash, startWorker } from './ui/engine.js';
 import { renderHistory, renderLexicon } from './ui/history.js';
 import { bindBell, notifs, notify } from './ui/notifs.js';
-import { applyThemeColors } from './ui/pages.js';
+import { applyThemeColors, setModelsTab } from './ui/pages.js';
+import { ASR_CLOUD } from './cloud-asr.js';
+import { cloudKey, saveCloudKey, setCloudEngine, submitKeyForm } from './ui/cloud-engine.js';
 import { bindDocVideo, clearAudio, handleFiles, micBusy, monitor, player, recDiscard, recStop, recToggle, recorder, renderCapture, renderRec, renderRecState, selectTab, setAudioFromBlob, setMonitor, setPlayer, videoIdOf } from './ui/recording.js';
 import { autoSetup, bindSound, renderAutoInfo, setAutoTune } from './ui/sound.js';
 import { applySpeakers, bindVoices, identifySpeakers, openSpeakerMenu, spkCache } from './ui/speakers.js';
@@ -86,7 +88,8 @@ async function recover() {
   showDoc(autoDoc);
   const rec = autoDoc.audioId ? await Audios.get(autoDoc.audioId).catch(() => null) : null;
   if (rec?.blob) await setAudioFromBlob(rec.blob, rec.name, { audioId: rec.id, docId: autoDoc.id });
-  const auto = (autoDoc.autoResumes || 0) < 3;
+  // (une transcription en ligne ne repart pas seule : elle est facturée, on attend « Reprendre »)
+  const auto = !autoDoc.job?.cloud && (autoDoc.autoResumes || 0) < 3;
   renderResume(autoDoc, { auto });
   toast(auto ? 'Une transcription a été interrompue : elle va reprendre automatiquement.' : 'Une transcription a été interrompue plusieurs fois : clique sur « Reprendre » quand tu veux.', 'warn', 8000);
   notify({ kind: 'warn', title: 'Transcription interrompue', text: `« ${autoDoc.title} » ${auto ? 'reprend automatiquement' : 'attend que tu cliques sur « Reprendre »'}.`, docId: autoDoc.id });
@@ -153,18 +156,57 @@ function bind() {
 
   $('#models').addEventListener('change', (e) => {
     if (e.target.name !== 'model') return;
-    state.modelId = e.target.value;
-    store.set('model', state.modelId);
+    const v = e.target.value;
+    if (v.startsWith('cloud:')) {
+      // IA en ligne : sans clé, le champ s'ouvre juste en dessous
+      const p = v.slice(6);
+      setCloudEngine(p);
+      renderModels();
+      if (cloudKey(p)) $('#model-pick').open = false;
+      else setTimeout(() => $(`#models .eng-key[data-p="${p}"] input`)?.focus(), 30);
+      return;
+    }
+    state.modelId = v;
+    store.set('model', v);
+    setCloudEngine(null);
     if (e.isTrusted && state.autoTune) { store.set('model.manual', '1'); renderAutoInfo(); }
-    renderModelPick();
+    renderModels();
     $('#model-pick').open = false;
-    renderLiveHint();
-    renderLangHint();
   });
-  $('#models').addEventListener('click', async (e) => {
-    const id = e.target.dataset?.clear;
-    if (!id) return;
+  $('#models').addEventListener('submit', async (e) => {
+    const f = e.target.closest('.eng-key');
+    if (!f) return;
     e.preventDefault();
+    if (!(await submitKeyForm(f))) return;
+    status('');
+    renderModels();
+    $('#model-pick').open = false;
+  });
+  $('#models-page').addEventListener('submit', async (e) => {
+    const f = e.target.closest('.eng-key');
+    if (!f) return;
+    e.preventDefault();
+    if (!(await submitKeyForm(f))) return;
+    setModelsTab('cloud');
+    renderModels();
+  });
+  $('#models-page').addEventListener('click', async (e) => {
+    if (e.target.closest('[data-asst-settings]')) {
+      document.querySelector('#nav [data-nav="settings"]')?.click();
+      document.querySelector('[data-set="ia"]')?.click();
+      return;
+    }
+    const forget = e.target.closest('[data-forget]')?.dataset.forget;
+    if (forget) {
+      const label = ASR_CLOUD[forget].label;
+      if (!(await ask(`Retirer la clé ${label} ?`, `Elle sera effacée de ce navigateur, pour la transcription comme pour l’assistant. Tu pourras la remettre quand tu veux.`, 'Retirer', { danger: true }))) return;
+      saveCloudKey(forget, '');
+      renderModels();
+      toast(`Clé ${label} retirée de ce navigateur.`, 'ok', 3000);
+      return;
+    }
+    const id = e.target.closest('[data-clear]')?.dataset.clear;
+    if (!id) return;
     const m = modelById(id);
     const v = pickVariant(m, caps());
     if (!(await ask('Supprimer du cache ?', `${m.name} (${fmtMB(v.sizeMB)}) devra être retéléchargé à la prochaine utilisation.`, 'Supprimer'))) return;
@@ -172,6 +214,19 @@ function bind() {
     if (state.loadedKey?.startsWith(m.repo + '|')) state.loadedKey = null;
     await refreshCache();
     toast(`${m.name} supprimé du cache.`, 'ok', 2500);
+  });
+  // Onglets de la page Modèles (flèches gauche / droite comme des onglets)
+  const mtabs = $('#mdl-tabs');
+  mtabs.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mtab]');
+    if (b) setModelsTab(b.dataset.mtab);
+  });
+  mtabs.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const next = $('#mdl-tabs [aria-selected="false"]');
+    setModelsTab(next.dataset.mtab);
+    next.focus();
   });
 
   const lang = $('#lang');

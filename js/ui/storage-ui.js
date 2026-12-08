@@ -8,6 +8,8 @@ import { Audios, History } from '../history.js';
 import { Auth, Sync } from '../cloud.js';
 import { $, ask, esc, state, store, toast } from './core.js';
 import { speakersBusy } from './speakers.js';
+import { ASR_CLOUD } from '../cloud-asr.js';
+import { cloudEngine } from './cloud-engine.js';
 
 export const WHERE = {
   local: { label: 'Sur ce PC', chip: 'Audio sur ce PC', sub: 'Gardé dans ce navigateur, sur cet ordinateur. Jamais envoyé sur Internet.' },
@@ -39,7 +41,7 @@ export function askAudioStorage({ name = '', durationS = 0, recording = false } 
     const dur = durationS ? ` · ${durationS < 60 ? `${Math.max(1, Math.round(durationS))} s` : `${Math.round(durationS / 60)} min`}` : '';
     m.innerHTML = `<div class="modal-box store-box" role="dialog" aria-modal="true" aria-labelledby="st-h">
       <h3 id="st-h">Où garder cet audio ?</h3>
-      <p>${name ? `« ${esc(name)} »${dur}. ` : ''}La transcription, elle, se fait toujours sur ton PC.</p>
+      <p>${name ? `« ${esc(name)} »${dur}. ` : ''}${cloudEngine() ? `La transcription, elle, est faite en ligne par ${ASR_CLOUD[cloudEngine()].label}.` : 'La transcription, elle, se fait toujours sur ton PC.'}</p>
       <div class="store-opts">${['local', 'drive', 'none'].map((k) => {
         const off = k === 'drive' && !driveOk;
         return `<button type="button" class="store-opt${off ? ' off' : ''}" data-where="${k}"${off ? ' disabled' : ''}><span class="so-ico">${ICON[k]}</span><span><b>${WHERE[k].label}</b><small>${off ? 'Connecte-toi d’abord avec Google (Paramètres → Compte).' : WHERE[k].sub}</small></span></button>`;

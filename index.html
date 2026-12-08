@@ -7,16 +7,16 @@
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Transcripteur IA by RJB</title>
-  <meta name="description" content="Transcription audio → texte 100 % locale dans le navigateur (Whisper, WebGPU/WASM). Aucun audio n'est envoyé." />
+  <meta name="description" content="Transcription audio → texte dans le navigateur : en local (Whisper, WebGPU/WASM), sans rien envoyer, ou avec l'IA en ligne de ton choix (Gemini, ChatGPT) et ta propre clé." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='#6366f1'/%3E%3Cstop offset='1' stop-color='#7c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect class='tile' x='.5' y='.5' width='39' height='39' rx='10.5' fill='#fff' stroke='#d9e0ea'/%3E%3Cpath fill='url(#g)' d='M11.2 9.5h20.6l-1.1 5.4h-7.5l-3.1 14.6c-.3 1.6-1.8 2.6-3.4 2.3-1.6-.3-2.6-1.8-2.3-3.4l2.9-13.5h-7.2z'/%3E%3C/svg%3E" />
   <meta name="theme-color" content="#11153a" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-11-22-85" />
-  <link rel="stylesheet" href="styles.css?v=2026-11-22-85" />
-  <script src="js/boot.js?v=2026-11-22-85"></script>
+  <meta name="app-version" content="2026-11-22-86" />
+  <link rel="stylesheet" href="styles.css?v=2026-11-22-86" />
+  <script src="js/boot.js?v=2026-11-22-86"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -211,17 +211,18 @@
                 </header>
 
                 <div class="side-block">
-                  <span class="label">Modèle</span>
+                  <span class="label">Transcrire avec</span>
                   <details class="picker-box" id="model-pick">
-                    <summary class="picker" title="Changer de modèle">
+                    <summary class="picker" title="Choisir qui transcrit : un modèle sur ton PC ou une IA en ligne">
                       <span class="pk-ico"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span>
                       <span class="pk-main"><span class="pk-title"><b id="pk-label">—</b><em id="pk-name"></em></span><small id="pk-sub"></small></span>
                       <svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
                     </summary>
-                    <fieldset class="models" id="models">
-                      <legend class="sr-only">Modèle</legend>
+                    <fieldset class="models eng" id="models">
+                      <legend class="sr-only">Transcrire avec</legend>
                     </fieldset>
                   </details>
+                  <p class="eng-send" data-engine-note hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span><b>Ton audio sera envoyé à <span id="eng-send-co">Google</span></b> pour être transcrit. Pour un audio confidentiel, choisis un modèle «&nbsp;Sur ton PC&nbsp;».</span></p>
                 </div>
 
                 <div class="side-block">
@@ -549,8 +550,15 @@
 
           <!-- ===== MODÈLES ===== -->
           <section class="view view-page" data-page="models">
-            <div class="home-head"><h2>Modèles</h2><p>Le modèle transforme la voix en texte, sur ton appareil. Plus il est gros, plus il est précis… et lent. Téléchargé une seule fois.</p></div>
-            <div class="models-page" id="models-page"></div>
+            <div class="home-head"><h2>Modèles</h2><p>Sur ton appareil : gratuit, rien ne sort de ton PC. En ligne : l’IA de ton choix, payée à l’usage avec ta propre clé.</p></div>
+            <div class="mdl-tabs">
+              <div class="seg" id="mdl-tabs" role="tablist" aria-label="Où se fait la transcription">
+                <button type="button" role="tab" id="mtab-local" data-mtab="local" aria-controls="models-page" aria-selected="true">Sur ton appareil <i>4</i></button>
+                <button type="button" role="tab" id="mtab-cloud" data-mtab="cloud" aria-controls="models-page" aria-selected="false" tabindex="-1">IA en ligne <i>2</i></button>
+              </div>
+              <p>Le moteur choisi sert à toutes tes transcriptions.</p>
+            </div>
+            <div class="models-page" id="models-page" role="tabpanel" aria-labelledby="mtab-local"></div>
           </section>
 
           <!-- ===== PERSONNALISATION ===== -->
@@ -658,7 +666,7 @@
                       <span class="set-txt"><b>Sauvegarder aussi les vidéos de l’écran</b><small>Dans ton Google Drive · environ 150 Mo par heure de visio</small></span>
                       <span class="switch acc-videos"><input type="checkbox" id="acc-videos" /><span class="track"></span></span>
                     </label>
-                    <p class="set-note acc-note">Connecté, chaque personne retrouve ses transcriptions et ses dossiers sur tous ses appareils : ils sont copiés dans <b>son</b> Google Drive (dossier « Transcripteur IA »). L’appli ne voit que les fichiers qu’elle a créés. La transcription, elle, reste faite sur ton PC. <a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p>
+                    <p class="set-note acc-note">Connecté, chaque personne retrouve ses transcriptions et ses dossiers sur tous ses appareils : ils sont copiés dans <b>son</b> Google Drive (dossier « Transcripteur IA »). L’appli ne voit que les fichiers qu’elle a créés. La transcription, elle, reste faite sur ton PC (sauf si tu choisis une IA en ligne dans Modèles). <a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p>
                     <details class="acc-admin set-details">
                       <summary class="set-row">
                         <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
@@ -1018,6 +1026,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-11-22-85"></script>
+  <script type="module" src="js/app.js?v=2026-11-22-86"></script>
 </body>
 </html>

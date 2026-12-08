@@ -4,7 +4,10 @@ import { renderSettings } from './settings-ui.js';
 import { DEFAULT_MODEL, MODELS, isStreaming, pickVariant } from '../config.js';
 import { fmtClock } from '../exporters.js';
 import { aiProgress } from './ai-aura.js';
-import { $, $$, caps, fmtBytes, fmtDuration, fmtMB, modelById, progress, state } from './core.js';
+import { $, $$, AI_LOGO, caps, esc, fmtBytes, fmtDuration, fmtMB, fmtShortDur, modelById, progress, state } from './core.js';
+import { ASR_CLOUD, ASR_IDS, costFor, fmtCost, fmtRate } from '../cloud-asr.js';
+import { PROVIDERS } from '../ai-providers.js';
+import { cloudEngine, cloudKey, renderEngineTexts } from './cloud-engine.js';
 import { applyLexiconTo, renderSegments } from './doc.js';
 import { renderModelsPage } from './pages.js';
 import { monitor } from './recording.js';
@@ -162,39 +165,92 @@ export function renderEngine() {
   renderSettings();
 }
 
+const CHECK = '<svg class="eng-ck" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>';
+const CHIP = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>';
+const LOCAL_C = '139 92 246';
+
+/** Formulaire de la clé API, sous le moteur en ligne choisi qui n'en a pas encore. */
+export function keyForm(p, { id = `eng-key-${p}` } = {}) {
+  const pr = PROVIDERS[p];
+  return `<form class="eng-key" data-p="${p}" novalidate>
+    <label for="${id}">Ta clé API ${pr.label}</label>
+    <span class="eng-key-row"><input id="${id}" type="password" autocomplete="off" spellcheck="false" placeholder="${pr.hint}" /><button class="btn primary sm" type="submit">Ajouter</button></span>
+    <small>À créer sur <a href="https://${pr.console}" target="_blank" rel="noopener">${pr.console}</a>. Elle reste dans ce navigateur et sert aussi à l’assistant.</small>
+    <small class="eng-key-err" role="alert"></small>
+  </form>`;
+}
+
+/** Choix du moteur : modèles sur le PC (gratuits) puis IA en ligne (prix pour ce fichier). */
 export function renderModels() {
   const box = $('#models');
-  $$('.model', box).forEach((e) => e.remove());
+  // Clé en cours de saisie : gardée telle quelle si la liste se redessine
+  const typing = box.querySelector('.eng-key input');
+  const keep = typing?.value ? { p: typing.closest('.eng-key').dataset.p, v: typing.value, focus: document.activeElement === typing } : null;
   if (state.caps && !pickVariant(modelById(state.modelId), caps())) state.modelId = DEFAULT_MODEL;
-  for (const m of MODELS) {
+  const cloud = cloudEngine();
+  const d = state.audio?.durationS || 0;
+  const local = MODELS.map((m) => {
     const v = pickVariant(m, caps());
     const off = !!state.caps && !v;
-    const cached = state.cache[m.id];
-    const slow = m.heavy && !caps().webgpu && !off;
-    const el = document.createElement('label');
-    el.className = 'model' + (off ? ' unavailable' : '');
-    el.innerHTML = `
-      <input type="radio" name="model" value="${m.id}" ${m.id === state.modelId ? 'checked' : ''} ${off ? 'disabled' : ''} />
-      <span class="radio"></span>
-      <span class="m-title">${m.label}<em>${m.name}</em></span>
-      <span class="m-size">${fmtMB((v || m.variants.webgpu).sizeMB)}</span>
-      <span class="m-desc">${m.description}</span>
-      <span class="m-badges" style="grid-column:2/4;display:flex;gap:6px;align-items:center;margin-top:4px">
-        ${off ? '<span class="badge slow">Indisponible : carte graphique (WebGPU) requise</span>' : cached ? '<span class="badge cached">En cache</span>' : '<span class="badge">À télécharger</span>'}
-        ${isStreaming(m) && !off ? '<span class="badge live">Vrai temps réel</span>' : ''}
-        ${slow ? '<span class="badge slow">Lent sans WebGPU</span>' : ''}
-        ${cached && !off ? `<button class="m-clear" type="button" data-clear="${m.id}">Supprimer du cache</button>` : ''}
-      </span>`;
-    box.appendChild(el);
+    const on = !cloud && m.id === state.modelId;
+    const slow = m.heavy && state.caps && !caps().webgpu && !off;
+    const name = m.name.replace(/^Whisper /, '');
+    const sub = off ? 'Carte graphique requise' : `${name} · ${slow ? 'lent ici' : state.cache[m.id] ? 'prêt' : fmtMB((v || m.variants.webgpu).sizeMB)}`;
+    return `<label class="eng-row${on ? ' on' : ''}${off ? ' off' : ''}" style="--c:${LOCAL_C}" title="${esc(m.description)}">
+      <input class="sr-only" type="radio" name="model" value="${m.id}"${on ? ' checked' : ''}${off ? ' disabled' : ''} />
+      <span class="eng-logo">${AI_LOGO.local}</span>
+      <span class="eng-t"><b>${m.label}</b><small>${esc(sub)}</small></span>
+      <span class="eng-p free">Gratuit</span>${on ? CHECK : ''}
+    </label>`;
+  }).join('');
+  const online = ASR_IDS.map((p) => {
+    const c = ASR_CLOUD[p];
+    const on = cloud === p;
+    const key = !!cloudKey(p);
+    return `<label class="eng-row${on ? ' on' : ''}" style="--c:${PROVIDERS[p].color}" title="${esc(c.description)}">
+      <input class="sr-only" type="radio" name="model" value="cloud:${p}"${on ? ' checked' : ''} />
+      <span class="eng-logo${p === 'gemini' ? ' fill' : ''}">${AI_LOGO[p]}</span>
+      <span class="eng-t"><b>${c.label}</b><small>${c.company}</small></span>
+      ${key ? `<span class="eng-p">${d ? fmtCost(costFor(p, d)) : fmtRate(p)}</span>` : '<span class="eng-p add">Ajouter la clé</span>'}${on ? CHECK : ''}
+    </label>${on && !key ? keyForm(p) : ''}`;
+  }).join('');
+  box.innerHTML = `<legend class="sr-only">Transcrire avec</legend>
+    <p class="eng-gt">Sur ton PC <span>gratuit et privé</span></p>${local}
+    <p class="eng-gt">En ligne <span>${d ? 'prix pour ce fichier' : 'prix par heure d’audio'}</span></p>${online}
+    <p class="eng-foot">Claude n’écoute pas l’audio : il ne transcrit pas, mais l’assistant peut l’utiliser sur le texte.</p>`;
+  if (keep) {
+    const i = box.querySelector(`.eng-key[data-p="${keep.p}"] input`);
+    if (i) { i.value = keep.v; if (keep.focus) i.focus(); }
   }
   renderModelPick();
   renderLangHint();
   renderLiveHint();
+  renderEngineTexts();
   if (state.page === 'models') renderModelsPage();
 }
 
-/** Ligne résumée du modèle choisi (le détail s'ouvre au clic). */
+/** Ligne résumée du moteur choisi (le détail s'ouvre au clic). */
 export function renderModelPick() {
+  const ico = $('#model-pick .pk-ico');
+  const p = cloudEngine();
+  if (p) {
+    const c = ASR_CLOUD[p];
+    const d = state.audio?.durationS;
+    if (ico) {
+      ico.innerHTML = AI_LOGO[p];
+      ico.className = `pk-ico brand${p === 'gemini' ? ' fill' : ''}`;
+      ico.style.setProperty('--c', PROVIDERS[p].color);
+    }
+    $('#pk-label').textContent = c.label;
+    $('#pk-name').textContent = 'en ligne';
+    $('#pk-sub').textContent = !cloudKey(p) ? 'Clé API à ajouter' : d ? `${fmtCost(costFor(p, d))} pour ${fmtShortDur(d)}` : `${fmtRate(p)} · facturé par ${c.company}`;
+    return;
+  }
+  if (ico && ico.classList.contains('brand')) {
+    ico.innerHTML = CHIP;
+    ico.className = 'pk-ico';
+    ico.style.removeProperty('--c');
+  }
   const m = modelById(state.modelId);
   const v = state.caps ? pickVariant(m, caps()) : m.variants.webgpu;
   $('#pk-label').textContent = m.label;
@@ -208,15 +264,17 @@ export function renderModelPick() {
 export function renderLangHint() {
   const m = modelById(state.modelId);
   const el = $('#lang-hint');
-  if (el) el.hidden = !isStreaming(m);
+  if (el) el.hidden = !!cloudEngine() || !isStreaming(m);
 }
 
 export function renderLiveHint() {
   const el = $('#live-hint');
   const m = modelById(state.modelId);
   // Sans carte graphique, l'avertissement général (sous « Transcrire ») suffit
-  el.className = 'live-hint warn';
-  el.textContent = isStreaming(m) && state.caps && !caps().webgpu ? 'Voxtral a besoin d’une carte graphique pour suivre en direct.' : '';
+  const p = cloudEngine();
+  el.className = p ? 'live-hint' : 'live-hint warn';
+  el.textContent = p ? `En direct, le texte est fait sur ton PC ; à la fin, ${ASR_CLOUD[p].label} retranscrit tout l’enregistrement.`
+    : isStreaming(m) && state.caps && !caps().webgpu ? 'Voxtral a besoin d’une carte graphique pour suivre en direct.' : '';
 }
 
 export async function refreshCache() {

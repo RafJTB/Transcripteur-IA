@@ -6,6 +6,8 @@ const DAY = 86400000;
 const MIN = 60000;
 
 export const SLOGAN = 'Transforme tes réunions en informations exploitables, 100 % sur ton appareil.';
+/** Slogan quand la transcription est confiée à une IA en ligne (l'audio sort alors de l'appareil). */
+export const SLOGAN_ONLINE = 'Transforme tes réunions en informations exploitables, avec l’IA de ton choix.';
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
 const clip = (s, n) => { s = String(s || '').trim(); return s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s; };

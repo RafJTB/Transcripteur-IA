@@ -20,6 +20,7 @@ import { hideResume, persist } from './transcription.js';
 import { setView } from './views.js';
 import { renderBar } from './verify-ui.js';
 import { audioChipHtml } from './storage-ui.js';
+import { audioPlace } from './cloud-engine.js';
 
 // ======================================================================
 // Résultat
@@ -402,6 +403,9 @@ function docMeta() {
     .filter(Boolean).join(' · ');
 }
 
+/** Texte de confidentialité du résumé par une IA : où est passé le texte, et l'audio. */
+const privacyNote = (target) => `Confidentialité : ${state.doc?.cloud ? 'le texte vient d’une IA en ligne.' : 'jusqu’ici tout restait sur ton PC.'} ${aiTarget(target).privacy} ${audioPlace(state.doc)}`;
+
 /** Résumer avec Claude : choix du type de résumé, puis ouverture de claude.ai avec la consigne. */
 export async function sendToClaude(preset = null) {
   if (!state.segments.length) return;
@@ -418,11 +422,11 @@ export async function sendToClaude(preset = null) {
       <label class="cl-field"><span>Consignes en plus <em>(facultatif)</em></span>
         <textarea id="cl-extra" rows="2" placeholder="Ex. : réunion de synthèse BIM, mets en avant les conflits entre lots">${esc(lsGet('claude.extra', ''))}</textarea></label>
       <label class="modal-check"><input type="checkbox" id="cl-ts"${ts ? ' checked' : ''} /><span>Inclure les horodatages (l’IA pourra citer les moments)</span></label>
-      <p class="cl-note" id="ai-privacy">Confidentialité : jusqu’ici tout restait sur ton PC. ${esc(aiTarget(target).privacy)} L’audio, lui, ne quitte pas ton PC.</p>`,
+      <p class="cl-note" id="ai-privacy">${esc(privacyNote(target))}</p>`,
     actions: [{ label: 'Annuler', value: null }, { label: 'Continuer', value: true, primary: true }],
     onRender: () => document.querySelectorAll('input[name="ai-target"]').forEach((r) => r.addEventListener('change', () => {
       const n = $('#ai-privacy');
-      if (n) n.textContent = `Confidentialité : jusqu’ici tout restait sur ton PC. ${aiTarget(r.value).privacy} L’audio, lui, ne quitte pas ton PC.`;
+      if (n) n.textContent = privacyNote(r.value);
     })),
   });
   if (!go) return;

@@ -2,7 +2,11 @@
 
 import { ACCENTS, BACKGROUNDS, BG_CATS, DEFAULTS as PERSO_DEFAULTS, accentVars, applyPerso, customImage, loadPerso, saveCustomImage, savePerso, shrinkImage } from '../perso.js';
 import { MODELS, isStreaming, pickVariant } from '../config.js';
-import { $, caps, esc, fmtMB, state, store, toast } from './core.js';
+import { $, $$, AI_LOGO, caps, esc, fmtMB, state, store, toast } from './core.js';
+import { ASR_CLOUD, ASR_IDS, fmtRate } from '../cloud-asr.js';
+import { PROVIDERS } from '../ai-providers.js';
+import { cloudEngine, cloudKey } from './cloud-engine.js';
+import { keyForm } from './engine.js';
 import { Auth, Sync } from '../cloud.js';
 import { Look } from '../presentation.js';
 import { monitor, player } from './recording.js';
@@ -196,28 +200,73 @@ export function bindPerso() {
 }
 
 // ---------- Page Modèles ----------
+let modelsTab = null; // 'local' | 'cloud' (au premier affichage : celui du moteur utilisé)
+let keyOpen = null; // carte en ligne dont le champ de clé est ouvert
+
+export function setModelsTab(tab, { key = null } = {}) {
+  modelsTab = tab;
+  keyOpen = key;
+  renderModelsPage();
+}
+
 export function renderModelsPage() {
   const box = $('#models-page');
   if (!box) return;
+  modelsTab ??= cloudEngine() ? 'cloud' : 'local';
+  $$('#mdl-tabs [data-mtab]').forEach((b) => {
+    b.setAttribute('aria-selected', String(b.dataset.mtab === modelsTab));
+    b.tabIndex = b.dataset.mtab === modelsTab ? 0 : -1;
+    if (b.dataset.mtab === modelsTab) box.setAttribute('aria-labelledby', b.id);
+  });
+  box.innerHTML = modelsTab === 'cloud' ? cloudCards() : localCards();
+  if (keyOpen) box.querySelector(`.eng-key[data-p="${keyOpen}"] input`)?.focus();
+}
+
+function localCards() {
   const auto = state.autoTune && store.get('model.manual') !== '1';
+  const cloud = cloudEngine();
   const MODEL_ICONS = [
     '<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
     '<svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0z"/></svg>',
     '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>',
     '<svg viewBox="0 0 24 24"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>',
   ];
-  box.innerHTML = MODELS.map((m, mi) => {
+  return MODELS.map((m, mi) => {
     const v = state.caps ? pickVariant(m, caps()) : m.variants.webgpu;
     const off = !!state.caps && !v;
-    const cur = m.id === state.modelId;
+    const cur = !cloud && m.id === state.modelId;
     const cached = state.cache[m.id];
     return `<section class="glass model-card${cur ? ' current' : ''}${off ? ' off' : ''}">
       <header><span class="mc-ico">${MODEL_ICONS[mi % MODEL_ICONS.length]}</span><div><h3>${esc(m.label)}</h3><small>${esc(m.name)}</small></div>${cur ? `<span class="mc-cur">${auto ? 'Choisi automatiquement' : 'Utilisé'}</span>` : ''}</header>
       <p>${esc(m.description)}</p>
-      <div class="mc-tags"><span>${fmtMB((v || m.variants.webgpu).sizeMB)}</span><span class="${cached ? 'ok' : ''}">${cached ? 'Déjà téléchargé' : 'À télécharger'}</span>${isStreaming(m) ? '<span class="live">Vrai temps réel</span>' : ''}${m.heavy && state.caps && !caps().webgpu && !off ? '<span class="warn">Lent sans carte graphique</span>' : ''}${off ? '<span class="warn">Carte graphique requise</span>' : ''}</div>
-      <button class="btn ${cur ? '' : 'primary'} sm" type="button" data-use="${m.id}"${cur || off ? ' disabled' : ''}>${cur ? 'Modèle actuel' : 'Utiliser ce modèle'}</button>
+      <div class="mc-tags"><span class="ok">Gratuit</span><span>${fmtMB((v || m.variants.webgpu).sizeMB)}</span><span class="${cached ? 'ok' : ''}">${cached ? 'Déjà téléchargé' : 'À télécharger'}</span>${isStreaming(m) ? '<span class="live">Vrai temps réel</span>' : ''}${m.heavy && state.caps && !caps().webgpu && !off ? '<span class="warn">Lent sans carte graphique</span>' : ''}${off ? '<span class="warn">Carte graphique requise</span>' : ''}</div>
+      <div class="mc-acts"><button class="btn ${cur ? '' : 'primary'} sm" type="button" data-use="${m.id}"${cur || off ? ' disabled' : ''}>${cur ? 'Modèle actuel' : 'Utiliser ce modèle'}</button>${cached && !off ? `<button class="mc-clear" type="button" data-clear="${m.id}">Supprimer du cache</button>` : ''}</div>
     </section>`;
   }).join('') + `<p class="an-note">${state.autoTune ? 'Le réglage automatique choisit le modèle selon ton appareil ; en choisir un ici le remplace jusqu’à ce que tu réactives le réglage automatique.' : 'Réglage automatique désactivé : le modèle choisi ici est utilisé pour toutes les transcriptions.'} Moteur : ${esc($('#pill-engine span')?.textContent || '')}</p>`;
+}
+
+const CLOUD_TAGS = { gemini: ['Tient compte du lexique', 'Mots horodatés'], openai: ['Le moins cher', 'Toutes les langues'] };
+
+function cloudCards() {
+  const cloud = cloudEngine();
+  return ASR_IDS.map((p) => {
+    const c = ASR_CLOUD[p];
+    const cur = cloud === p;
+    const key = !!cloudKey(p);
+    const open = keyOpen === p || (cur && !key);
+    return `<section class="glass model-card mc-cloud${cur ? ' current' : ''}" style="--c:${PROVIDERS[p].color}">
+      <header><span class="mc-ico brand${p === 'gemini' ? ' fill' : ''}">${AI_LOGO[p]}</span><div><h3>${c.label}</h3><small>${c.company} · en ligne</small></div>${cur ? '<span class="mc-cur">Utilisé</span>' : ''}</header>
+      <p>${esc(c.description)}</p>
+      <div class="mc-tags"><span class="mc-price">≈ ${fmtRate(p).replace(' / h', ' l’heure')}</span>${CLOUD_TAGS[p].map((t) => `<span class="live">${t}</span>`).join('')}<span class="${key ? 'ok' : ''}">${key ? 'Clé ajoutée' : 'Clé à ajouter'}</span></div>
+      ${open && !key ? keyForm(p, { id: `mc-key-${p}` }) : `<div class="mc-acts"><button class="btn ${cur ? '' : 'primary'} sm" type="button" data-use="cloud:${p}"${cur ? ' disabled' : ''}>${cur ? 'Modèle actuel' : key ? 'Utiliser ce modèle' : 'Ajouter ma clé'}</button>${key ? `<button class="mc-clear" type="button" data-forget="${p}">Retirer la clé</button>` : ''}</div>`}
+    </section>`;
+  }).join('') + `<section class="glass model-card mc-cloud mc-claude" style="--c:${PROVIDERS.claude.color}">
+      <header><span class="mc-ico brand">${AI_LOGO.claude}</span><div><h3>Claude</h3><small>Anthropic · texte seulement</small></div></header>
+      <p>Claude n’écoute pas l’audio : il ne peut pas transcrire. Il lit le texte une fois la transcription faite, dans l’assistant, pour répondre à tes questions sur tes réunions.</p>
+      <div class="mc-tags"><span>Après la transcription</span><span class="${cloudKey('claude') ? 'ok' : ''}">${cloudKey('claude') ? 'Clé ajoutée' : 'Clé à ajouter'}</span></div>
+      <div class="mc-acts"><button class="btn sm" type="button" data-asst-settings>Réglages de l’assistant</button></div>
+    </section>
+    <p class="an-note">Ton audio part directement chez le service choisi, avec ta clé : il ne passe par aucun serveur de l’appli. Les clés restent dans ce navigateur et servent aussi à l’assistant. « Qui parle ? » reste calculé sur ton PC. Prix publics indicatifs, facturés par le service sur ton compte.</p>`;
 }
 
 // ======================================================================

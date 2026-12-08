@@ -15,15 +15,19 @@ async function setup(page, context) {
   await page.evaluate(() => localStorage.removeItem('mock.sb.db'));
   await seedMeetings(page);
   await nav(page, 'spaces');
-  await page.locator('#spc-new').click();
+  // Aucun espace : le bouton de création est dans la carte vide
+  await page.locator('[data-spc="new"]').click();
   await page.locator('.modal input.text-input').fill('Projet Ledona');
   await page.locator('.modal [data-ok]').click();
+  await page.locator('[data-stab="members"]').click();
   await page.fill('#spc-email', 'julie@exemple.fr');
   await page.locator('#spc-invite button').click();
   await page.locator('#modal-cancel').click();
   await page.locator('[data-spc="share"]').click();
   await page.locator('#tool-actions button.primary').click();
   await expect(page.locator('.spc-doc')).toHaveCount(1);
+  await expect(page.locator('#spc-pane-docs')).toBeVisible(); // après un partage : onglet « Réunions »
+  await page.locator('[data-stab="chat"]').click();
   const julie = await context.newPage();
   await as(julie, JULIE);
   await boot(julie);
@@ -137,7 +141,7 @@ test('table absente dans Supabase : marche à suivre, script copié, puis « Ré
   await as(page, RAF);
   await boot(page);
   await nav(page, 'spaces');
-  await page.locator('#spc-new').click();
+  await page.locator('[data-spc="new"]').click();
   await page.locator('.modal input.text-input').fill('MASTER M1 BIM');
   await page.locator('.modal [data-ok]').click();
   const help = page.locator('.chat-setup');

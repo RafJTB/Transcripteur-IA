@@ -1,7 +1,6 @@
 // Conversation d'un espace : messages entre membres, en direct, non-lus et notifications.
 
 import { Spaces, spacesError } from '../spaces.js';
-import { speakerColor } from '../speakers.js';
 import { $, ask, esc, initials, lsGet, lsSet, state, toast, writeClipboard } from './core.js';
 import { notify } from './notifs.js';
 
@@ -16,13 +15,23 @@ const chat = {
   mounted: null, // { space, docs, own, messages, more, openDoc }
   attach: null, // réunion jointe au prochain message
   sending: false,
+  shown: true, // onglet « Conversation » affiché (sinon les messages qui arrivent restent non lus)
 };
 
 // (par compte : deux personnes peuvent utiliser le même navigateur)
 const seenKey = () => `${SEEN}.${chat.me?.id || ''}`;
 const seen = () => { try { return JSON.parse(lsGet(seenKey(), '{}')) || {}; } catch { return {}; } };
 const setSeen = (id, iso) => { const s = seen(); if (!s[id] || s[id] < iso) { s[id] = iso; lsSet(seenKey(), JSON.stringify(s)); } };
-const colorOf = (email = '') => speakerColor([...email].reduce((a, c) => a + c.charCodeAt(0), 0));
+/** Couleurs d'avatar : vives, et assez foncées pour que les initiales blanches restent lisibles (≥ 4,7:1, WCAG AA). */
+const AVATAR_TONES = ['#4f46e5', '#047857', '#c2410c', '#e11d48', '#7c3aed', '#0e7490', '#a21caf', '#4d7c0f'];
+let avatarOrder = [];
+/** Membres de l'espace ouvert, par ordre d'arrivée : chacun a sa propre couleur (8 avant qu'une couleur revienne). */
+export function setAvatarOrder(emails) { avatarOrder = emails; }
+/** Couleur d'avatar d'une adresse ; une personne qui n'est plus membre garde une couleur stable, tirée de son adresse. */
+export function colorOf(email = '') {
+  const i = avatarOrder.indexOf(email);
+  return AVATAR_TONES[(i >= 0 ? i : [...email].reduce((a, c) => a + c.charCodeAt(0), 0)) % AVATAR_TONES.length];
+}
 const timeOf = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 function dayOf(iso) {
   const d = new Date(iso);
@@ -55,8 +64,16 @@ function renderBadges() {
     i.textContent = n > 99 ? '99+' : n;
     i.title = `${n} message${n > 1 ? 's' : ''} non lu${n > 1 ? 's' : ''}`;
   }
+  // Onglet « Conversation » de l'espace ouvert, quand on est sur un autre onglet
+  const tab = $('#spc-tab-unread');
+  if (tab) {
+    const n = chat.mounted ? chat.unread[chat.mounted.space.id] || 0 : 0;
+    tab.hidden = !n;
+    tab.textContent = n ? (n > 99 ? '99+' : String(n)) : '';
+    tab.title = n ? `${n} message${n > 1 ? 's' : ''} non lu${n > 1 ? 's' : ''}` : '';
+  }
 }
-const viewing = (spaceId) => state.page === 'spaces' && chat.mounted?.space.id === spaceId && !document.hidden;
+const viewing = (spaceId) => state.page === 'spaces' && chat.mounted?.space.id === spaceId && chat.shown && !document.hidden;
 
 function markRead() {
   const m = chat.mounted;
@@ -135,19 +152,33 @@ async function pollNew() {
 
 // ---------- Carte « Conversation » ----------
 export function chatCardHtml(space, members) {
-  return `<section class="glass dash-card spc-chat" id="spc-chat" data-chat="${esc(space.id)}">
-    <header class="dash-head"><h3><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>Conversation</h3><span class="chat-live" id="chat-live"><i></i><span></span></span></header>
+  return `<div class="spc-chat" id="spc-chat" data-chat="${esc(space.id)}">
     <div class="chat-msgs" id="chat-msgs" aria-live="polite"><p class="dash-empty sm">Chargement…</p></div>
     <form class="chat-compose" id="chat-compose">
       <div class="chat-attach-chip" id="chat-attach-chip" hidden></div>
       <div class="chat-row">
         <button class="icon-btn" type="button" id="chat-attach" title="Joindre une réunion de l’espace" aria-label="Joindre une réunion de l’espace"><svg viewBox="0 0 24 24"><path d="m21 11-8.6 8.6a5 5 0 0 1-7-7l8.5-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.3-2.4l7.9-7.9"/></svg></button>
-        <textarea id="chat-text" rows="1" maxlength="4000" placeholder="Écrire aux ${members.length} membre${members.length > 1 ? 's' : ''}…" aria-label="Message"></textarea>
+        <textarea id="chat-text" rows="1" maxlength="4000" placeholder="Écrire ${members.length > 1 ? `aux ${members.length} membres` : 'un message'}…" aria-label="Message"></textarea>
         <button class="btn primary sm chat-go" type="submit" aria-label="Envoyer"><svg viewBox="0 0 24 24"><path d="M4 12 20 4l-4 16-4-7z"/><path d="m12 13 8-9"/></svg></button>
       </div>
       <div class="chat-pick" id="chat-pick" hidden></div>
     </form>
-  </section>`;
+  </div>`;
+}
+
+/** L'onglet « Conversation » est affiché ou caché : en revenant, on descend au dernier message et il est lu. */
+export function setChatShown(on) {
+  chat.shown = on;
+  if (!on) return;
+  const box = $('#chat-msgs');
+  if (box) box.scrollTop = box.scrollHeight;
+  markRead();
+  renderBadges();
+}
+
+/** Nom d'un membre d'après ses messages (les membres ne sont connus que par leur adresse). */
+export function chatAuthorName(email) {
+  return chat.mounted?.messages.find((x) => x.author_email === email && x.author_name)?.author_name || '';
 }
 
 function renderStatus() {
@@ -155,7 +186,7 @@ function renderStatus() {
   if (!el) return;
   el.classList.toggle('on', chat.live);
   $('span', el).textContent = chat.live ? 'en direct' : 'reconnexion…';
-  el.title = chat.live ? 'Les nouveaux messages arrivent tout seuls.' : 'Connexion en direct indisponible : les messages sont relus toutes les 20 secondes.';
+  el.title = chat.live ? 'En direct : les nouveaux messages arrivent tout seuls.' : 'Connexion en direct indisponible : les messages sont relus toutes les 20 secondes.';
 }
 
 function renderMessages({ stick = false, keep = false } = {}) {

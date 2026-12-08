@@ -154,6 +154,8 @@ export function initHoverGlow() {
   document.documentElement.addEventListener('mouseleave', () => { px = -1; schedule(); });
   window.addEventListener('scroll', schedule, { passive: true, capture: true });
   window.addEventListener('resize', schedule, { passive: true });
+  // Un bloc qui finit d'arriver (montée de la page) a bougé sous la souris immobile : on recale la lueur
+  document.addEventListener('animationend', schedule, { passive: true, capture: true });
   window.addEventListener('blur', () => { px = -1; schedule(); });
 }
 

@@ -2578,7 +2578,6 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
 :root[data-hover='off'] .hover-glow { display: none; }
 @media (hover: none) { .hover-glow { display: none; } }
 /* Réglage dans Personnalisation */
-.hover-note { margin: -4px 0 12px; }
 .hover-seg { margin-bottom: 14px; }
 .hover-seg button { padding: 6px 14px; }
 #hover-row.off { opacity: 0.4; pointer-events: none; }

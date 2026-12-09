@@ -1,7 +1,7 @@
 // Espaces partagés, mise en page « onglets » : liste des espaces, en-tête, onglets Conversation · Réunions · Membres.
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { test, expect, boot, nav } from './helpers.js';
+import { test, expect, boot, nav, pngImage } from './helpers.js';
 
 const MOCK = readFileSync(new URL('./mocks/supabase.js', import.meta.url), 'utf8');
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -137,7 +137,7 @@ test('menu « ⋯ » : actions selon le rôle, Échap referme, déconnexion des 
   const menu = page.locator('#spc-pop');
   await page.locator('[data-spc="menu"]').click();
   await expect(menu).toBeVisible();
-  await expect(menu.locator('[role="menuitem"]')).toHaveText(['Renommer l’espace', 'Supprimer l’espace', 'Se déconnecter des espaces']);
+  await expect(menu.locator('[role="menuitem"]')).toHaveText(['Renommer l’espace', 'Ajouter une photo', 'Supprimer l’espace', 'Se déconnecter des espaces']);
   await expect(menu).toContainText(RAF.email);
   await expect(menu.locator('[role="menuitem"]').first()).toBeFocused();
   await page.keyboard.press('ArrowDown');
@@ -290,4 +290,45 @@ test.describe('accessibilité', () => {
       expect(found).toEqual([]);
     });
   }
+});
+
+test('photo de l’espace : la propriétaire l’ajoute (logo ou menu), un membre la voit sans pouvoir la changer', async ({ page, context }) => {
+  await open(page, context);
+  const img = await pngImage(page);
+  const logo = page.locator('#spc-head .spc-logo-btn');
+  await expect(logo).toHaveAttribute('aria-label', 'Ajouter une photo à l’espace');
+  const chooser = page.waitForEvent('filechooser');
+  await logo.click();
+  await (await chooser).setFiles(img);
+  await expect(page.locator('#spc-head .spc-ico.has-photo img.logo-photo')).toBeVisible();
+  await expect(page.locator('.spc-item.active .spc-ico img.logo-photo')).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('mock.sb.db')).spaces.find((s) => s.id === 's1').photo);
+  expect(saved).toMatch(/^data:image\/(webp|jpeg);base64,/);
+
+  // Julie (membre) : voit la photo, pas de bouton pour la changer
+  const j = await context.newPage();
+  await as(j, JULIE);
+  await boot(j);
+  await nav(j, 'spaces');
+  await expect(j.locator('#spc-head .spc-ico img.logo-photo')).toBeVisible();
+  await expect(j.locator('#spc-head .spc-logo-btn')).toHaveCount(0);
+  await j.locator('[data-spc="menu"]').click();
+  await expect(j.locator('#spc-pop [data-spc="photo"]')).toHaveCount(0);
+
+  // Retirer depuis le menu « ⋯ »
+  await page.locator('[data-spc="menu"]').click();
+  await expect(page.locator('#spc-pop [data-spc="photo"]')).toHaveText('Changer la photo');
+  await page.locator('#spc-pop [data-spc="nophoto"]').click();
+  await expect(page.locator('#spc-head .spc-ico img')).toHaveCount(0);
+  await expect(page.locator('#spc-head .spc-ico')).toHaveText('PL');
+});
+
+test('photo de l’espace : base pas encore mise à jour → les espaces s’affichent, message clair à l’ajout', async ({ page, context }) => {
+  await context.addInitScript(() => { window.__mockNoPhotoColumn = true; });
+  await open(page, context);
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('#spc-head .spc-logo-btn').click();
+  await (await chooser).setFiles(await pngImage(page));
+  await expect(page.locator('.toast')).toContainText('supabase/schema.sql');
+  await expect(page.locator('#spc-head .spc-ico img')).toHaveCount(0);
 });

@@ -12,10 +12,11 @@ import { clearResult, showDoc, updateButtons } from './doc.js';
 import { renderStorage } from './engine.js';
 import { clearAudio, micBusy, player, setAudioFromBlob, videoIdOf } from './recording.js';
 import { SP_PEOPLE } from './spaces.js';
-import { getAudio, isMine, renderResume } from './transcription.js';
+import { getAudio, isMine, persist, renderResume } from './transcription.js';
 import { closeDrawers } from './views.js';
 import { removeMeeting } from './undo.js';
 import { emptyState } from './empty.js';
+import { CAM_ICON, photoImg, photoMenu, pickPhoto, safePhoto } from '../photo.js';
 
 // ======================================================================
 // Lexique
@@ -108,7 +109,7 @@ export async function renderHistory() {
     const sub = [isToday ? '' : time, it.durationS ? fmtShortDur(it.durationS) : ''].filter(Boolean).join(' · ');
     el.innerHTML = `<span class="pr-when"><b>${esc(dayLabel(it.createdAt, now))}</b><small>${esc(sub)}</small></span>
       <span class="pr-stripe" aria-hidden="true"></span>
-      <span class="pr-title"><span class="pr-ico">${icon}</span><span class="pr-txt"><b></b><small></small></span></span>
+      <span class="pr-title"><button class="pr-ico${safePhoto(it.photo) ? ' has-photo' : ''}" type="button" data-photo title="${it.photo ? 'Photo de la réunion' : 'Ajouter une photo'}" aria-label="${it.photo ? 'Changer ou retirer la photo' : 'Ajouter une photo'}">${safePhoto(it.photo) ? photoImg(it.photo) : icon}<i class="logo-cam" aria-hidden="true">${CAM_ICON}</i></button><span class="pr-txt"><b></b><small></small></span></span>
       <span class="pr-who">${shares.length ? `<span class="pr-av">${shares.slice(0, 4).map((x) => `<i style="--c:${speakerColor(x.spk)}" title="${esc(x.name)} · ${x.pct} %">${esc(/^Personne (\d+)$/.test(x.name) ? x.name.replace(/\D/g, '') : initials(x.name).slice(0, 1))}</i>`).join('')}${shares.length > 4 ? `<i class="more">+${shares.length - 4}</i>` : ''}</span><span class="pr-share" title="Temps de parole">${shares.map((x) => `<i style="--c:${speakerColor(x.spk)};flex:${Math.max(1, x.pct)}" title="${esc(x.name)} · ${x.pct} %"></i>`).join('')}</span>` : ''}</span>
       <span class="pr-chips">${interrupted ? '<span class="pr-chip warn">Interrompue</span>' : ''}${it.fromSpace ? `<span class="pr-chip shared" title="Partagée dans l’espace « ${esc(it.fromSpace.name)} »${it.fromSpace.by ? ` par ${esc(it.fromSpace.by)}` : ''}">${SP_PEOPLE}</span>` : ''}${hasVideo ? `<span class="pr-chip vid" title="Vidéo de l’écran gardée (${fmtBytes(sizes[videoIdOf(it.audioId)])})"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg></span>` : ''}${open ? `<span class="pr-chip act" title="${open} action${open > 1 ? 's' : ''} à faire"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>${open}</span>` : ''}</span>
       <span class="pr-end">
@@ -137,7 +138,7 @@ export async function renderHistory() {
     $('.pr-txt small', el).textContent = `${folder ? `${folder.name} · ` : ''}${preview || '(vide)'}`;
     const openIt = () => { openDoc(it); if (el.dataset.seek) seekWhenReady(it.id, Number(el.dataset.seek)); };
     el.addEventListener('click', (e) => {
-      if (e.target.closest('.pr-btn, .hist-move')) return;
+      if (e.target.closest('.pr-btn, .hist-move, [data-photo]')) return;
       openIt();
       if (e.target.closest('[data-play]') && it.audioId) {
         const t0 = Date.now();
@@ -149,6 +150,7 @@ export async function renderHistory() {
       }
     });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === el) openIt(); });
+    $('[data-photo]', el).onclick = (e) => editDocPhoto(it, e.currentTarget);
     $('.pc-del', el).onclick = async () => {
       if (state.run?.doc.id === it.id || state.doc?.id === it.id && state.phase !== 'idle') return toast('Cette transcription est en cours.', 'warn');
       // Disparition immédiate (la ligne se replie), « Annuler » pendant quelques secondes
@@ -213,6 +215,23 @@ async function renderProjStorage(sizes) {
 export function bindSpeakerPick() {
   const sel = $('#proj-speaker');
   if (sel) sel.onchange = () => setSpeakerPick(sel.value);
+}
+
+/** Photo d'une réunion (à la place de son icône) : ajouter, changer ou retirer. Reste dans tes projets (et ton Drive). */
+export async function editDocPhoto(it, anchor, act = null) {
+  act ??= it.photo ? await photoMenu(anchor) : 'photo';
+  if (!act) return;
+  let photo = null;
+  if (act === 'photo') {
+    try { photo = await pickPhoto(); } catch (e) { return toast(e.message, 'warn', 4000); }
+    if (!photo) return;
+  }
+  const d = (await History.get(it.id).catch(() => null)) || it;
+  if (photo) d.photo = photo; else delete d.photo;
+  await persist(d);
+  if (state.doc?.id === d.id) { if (photo) state.doc.photo = photo; else delete state.doc.photo; }
+  renderHistory();
+  if (state.page === 'home') renderDashboard();
 }
 
 export function openDoc(it) {

@@ -12,7 +12,8 @@ import { aiJob, auraRest, refreshAiAura } from './ai-aura.js';
 import { askAssistant, askClaudeAbout, asstAbort, asstBusy, bindAssistantSettings, bindScope, lastQuestion, renderChat, setScope } from './assistant.js';
 import { $, $$, CLAUDE_ICON, DAY_MS, esc, fmtHours, fmtShortDur, modelById, relDay, state, store, toast } from './core.js';
 import { sendToClaude } from './doc.js';
-import { openDoc } from './history.js';
+import { editDocPhoto, openDoc } from './history.js';
+import { photoImg, safePhoto } from '../photo.js';
 import { bindPerso, renderModelsPage, setModelsTab } from './pages.js';
 import { ASR_CLOUD } from '../cloud-asr.js';
 import { cloudEngine, cloudKey, setCloudEngine } from './cloud-engine.js';
@@ -71,7 +72,7 @@ function recentRows(docs) {
     // Transcription en train de tourner : avancement à la place des infos (rempli par ai-aura.js)
     const live = aiJob('transcribe')?.doc === d.id;
     return `<div class="recent-row${live ? ' is-live' : ''}" data-doc="${esc(d.id)}" tabindex="0">
-      <span class="r-ico ${tone}">${icon}</span>
+      <span class="r-ico ${tone}${safePhoto(d.photo) ? ' has-photo' : ''}">${safePhoto(d.photo) ? photoImg(d.photo) : icon}</span>
       <div class="r-main"><b>${esc(d.title)}</b>${live
         ? '<small class="r-live">Transcription en cours<span data-ai-pct="transcribe"></span></small><span class="r-bar" aria-hidden="true"><i data-ai-bar="transcribe"></i></span>'
         : `<small><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>${esc(meta)}</small>`}</div>
@@ -445,7 +446,7 @@ function openRecentMenu(btn, d) {
   const pop = document.createElement('div');
   pop.id = 'recent-pop';
   pop.className = 'recent-pop';
-  pop.innerHTML = `<button type="button" data-m="open">Ouvrir</button><button type="button" data-m="actions">Décisions et actions</button><button type="button" data-m="claude">${CLAUDE_ICON}Résumer avec une IA</button><button type="button" data-m="ask">Interroger l’assistant</button>`;
+  pop.innerHTML = `<button type="button" data-m="open">Ouvrir</button><button type="button" data-m="actions">Décisions et actions</button><button type="button" data-m="claude">${CLAUDE_ICON}Résumer avec une IA</button><button type="button" data-m="ask">Interroger l’assistant</button><button type="button" data-m="photo">${d.photo ? 'Changer la photo' : 'Ajouter une photo'}</button>${d.photo ? '<button type="button" data-m="nophoto">Retirer la photo</button>' : ''}`;
   document.body.appendChild(pop);
   const r = btn.getBoundingClientRect();
   pop.style.top = `${Math.min(innerHeight - 140, r.bottom + 6)}px`;
@@ -456,6 +457,7 @@ function openRecentMenu(btn, d) {
     const m = e.target.closest('[data-m]')?.dataset.m;
     if (!m) return;
     pop.remove();
+    if (m === 'photo' || m === 'nophoto') return editDocPhoto(d, btn, m);
     if (m === 'ask') {
       setScope({ type: 'doc', id: d.id, label: d.title });
       if (matchMedia('(max-width: 760px)').matches) toggleSheet(true);

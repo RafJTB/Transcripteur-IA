@@ -2,6 +2,7 @@
 
 import { emptyState } from './empty.js';
 import { Audios, History } from '../history.js';
+import { pickPhoto, photoImg, safePhoto } from '../photo.js';
 import { Auth } from '../cloud.js';
 import { Spaces, normalizeUrl, sanitizeSharedDoc, spacesError } from '../spaces.js';
 import { canEncodeOpus, encodeOggOpus } from '../opus-ogg.js';
@@ -77,7 +78,8 @@ function spaceIco(s, cls = '') {
   const words = (String(s.name).match(/[\p{L}\p{N}]+/gu) || []).filter((w) => !SMALL.has(w.toLowerCase()));
   const ini = (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || '?')[0]).toUpperCase();
   const [a, b] = SPACE_TONES[[...String(s.id)].reduce((n, c) => n + c.charCodeAt(0), 0) % SPACE_TONES.length];
-  return `<span class="spc-ico${cls ? ` ${cls}` : ''}" style="--g1:${a};--g2:${b}" aria-hidden="true">${esc(ini)}</span>`;
+  const photo = safePhoto(s.photo);
+  return `<span class="spc-ico${cls ? ` ${cls}` : ''}${photo ? ' has-photo' : ''}" style="--g1:${a};--g2:${b}" aria-hidden="true">${photo ? photoImg(photo) : esc(ini)}</span>`;
 }
 const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
 /** Date courte : « aujourd’hui », « hier », « 5 déc. » (l'année seulement si ce n'est pas l'année en cours). */
@@ -158,7 +160,10 @@ function headHtml(s, own) {
   const used = spState.docs.reduce((a, d) => a + (d.audio_bytes || 0), 0);
   const m = spState.members;
   const shown = m.slice(0, 4);
-  return `${spaceIco(s, 'lg')}
+  const logo = own
+    ? `<button class="spc-logo-btn" type="button" data-spc="photo" title="${s.photo ? 'Changer la photo' : 'Ajouter une photo'}" aria-label="${s.photo ? 'Changer la photo de l’espace' : 'Ajouter une photo à l’espace'}">${spaceIco(s, 'lg')}<i class="logo-cam" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i></button>`
+    : spaceIco(s, 'lg');
+  return `${logo}
     <div class="spc-title"><h3 id="spc-name">${esc(s.name)}</h3><small>${own ? 'Tu es propriétaire' : 'Tu es membre'}${used ? ` · ${fmtBytes(used)} d’audio` : ''}</small></div>
     ${m.length ? `<button class="spc-stack" type="button" data-spc="${own ? 'invite' : 'members'}" title="${own ? 'Membres et invitations' : 'Voir les membres'}" aria-label="${plural(m.length, 'membre')}${own ? ' : inviter quelqu’un' : ''}">${shown.map((x) => avatar(x.email, '')).join('')}${m.length > shown.length ? `<i class="more" aria-hidden="true">+${m.length - shown.length}</i>` : ''}${own ? '<span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Inviter</span>' : ''}</button>` : ''}
     <button class="icon-btn spc-more" type="button" data-spc="menu" title="Plus d’options" aria-label="Plus d’options" aria-haspopup="menu"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>`;
@@ -378,6 +383,18 @@ async function spaceAction(act, el) {
     if (n) { await Spaces.rename(s.id, n).catch(spErr); loadSpaces(); }
     return;
   }
+  if (act === 'photo' || act === 'nophoto') {
+    let photo = null;
+    if (act === 'photo') {
+      try { photo = await pickPhoto(); } catch (e) { return toast(e.message, 'warn', 4000); }
+      if (!photo) return;
+    }
+    try { await Spaces.setPhoto(s.id, photo); } catch (e) { return e.kind === 'schema' ? toast(e.message, 'warn', 9000) : spErr(e); }
+    s.photo = photo;
+    renderSpaceList();
+    $('#spc-head').innerHTML = headHtml(s, true);
+    return;
+  }
   if (act === 'delete') {
     if (!(await ask(`Supprimer « ${s.name} » ?`, 'Les réunions partagées et leur audio seront effacés du serveur pour tous les membres.', 'Supprimer', { danger: true }))) return;
     await Spaces.remove(s.id).catch(spErr);
@@ -406,7 +423,10 @@ function openSpaceMenu(btn, s) {
   pop.setAttribute('aria-label', `Options de « ${s.name} »`);
   const item = (act, label, icon, danger = false) => `<button type="button" role="menuitem" data-spc="${act}"${danger ? ' class="danger"' : ''}><svg viewBox="0 0 24 24">${icon}</svg>${label}</button>`;
   pop.innerHTML = `${own
-    ? item('rename', 'Renommer l’espace', '<path d="M4 20h4L19 9l-4-4L4 16z"/>') + item('delete', 'Supprimer l’espace', '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>', true)
+    ? item('rename', 'Renommer l’espace', '<path d="M4 20h4L19 9l-4-4L4 16z"/>')
+      + item('photo', s.photo ? 'Changer la photo' : 'Ajouter une photo', '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')
+      + (s.photo ? item('nophoto', 'Retirer la photo', '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M3 3l18 18"/>') : '')
+      + item('delete', 'Supprimer l’espace', '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>', true)
     : item('leave', 'Quitter l’espace', '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>', true)}
     <div class="spc-pop-me" role="presentation">${avatarHtml(spState.me)}<span><b>${esc(spState.me?.name || '')}</b><small>${esc(spState.me?.email || '')}</small></span></div>
     ${item('signout', 'Se déconnecter des espaces', '<path d="M9 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9"/>')}`;

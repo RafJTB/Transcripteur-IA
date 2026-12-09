@@ -74,3 +74,16 @@ export async function seedMeetings(page) {
     for (const d of docs) await window.__app.History.put(d);
   }, DAY);
 }
+
+/** Une vraie image PNG (capture d'un carré dégradé), sans fichier à ranger dans le dépôt. */
+export async function pngImage(page) {
+  await page.evaluate(() => {
+    const d = document.createElement('div');
+    d.id = 'test-img';
+    d.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:200px;z-index:99999;background:linear-gradient(90deg,#f97316,#2563eb)';
+    document.body.appendChild(d);
+  });
+  const buffer = await page.locator('#test-img').screenshot();
+  await page.evaluate(() => document.getElementById('test-img').remove());
+  return { name: 'photo.png', mimeType: 'image/png', buffer };
+}

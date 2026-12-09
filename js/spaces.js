@@ -87,7 +87,10 @@ export const Spaces = {
   // ---------- Espaces ----------
   async list() {
     const c = await Spaces.client();
-    const { data, error } = await c.from('spaces').select('id, name, owner, created_at, space_members(count), space_docs(count)').order('created_at', { ascending: true });
+    const cols = 'id, name, owner, created_at, space_members(count), space_docs(count)';
+    let { data, error } = await c.from('spaces').select(`${cols}, photo`).order('created_at', { ascending: true });
+    // Base pas encore mise à jour (pas de colonne « photo ») : les espaces s'affichent quand même, sans photo
+    if (error && /photo/i.test(error.message || '')) ({ data, error } = await c.from('spaces').select(cols).order('created_at', { ascending: true }));
     if (error) throw error;
     return (data || []).map((s) => ({ ...s, members: s.space_members?.[0]?.count ?? 0, docs: s.space_docs?.[0]?.count ?? 0 }));
   },
@@ -100,6 +103,13 @@ export const Spaces = {
   async rename(id, name) {
     const c = await Spaces.client();
     const { error } = await c.from('spaces').update({ name: name.trim().slice(0, 80) }).eq('id', id);
+    if (error) throw error;
+  },
+  /** Photo de l'espace (propriétaire seulement) : petite image en texte, ou null pour la retirer. */
+  async setPhoto(id, photo) {
+    const c = await Spaces.client();
+    const { error } = await c.from('spaces').update({ photo }).eq('id', id);
+    if (error && /photo/i.test(error.message || '')) throw Object.assign(new Error('Photos pas encore activées sur le serveur : relance le script supabase/schema.sql dans Supabase (SQL Editor → Run).'), { kind: 'schema' });
     if (error) throw error;
   },
   async remove(id) {

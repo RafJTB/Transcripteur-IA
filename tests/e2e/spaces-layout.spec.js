@@ -9,6 +9,14 @@ const RAF = { id: 'u-raf', email: 'raf@exemple.fr', name: 'Raf' };
 const JULIE = { id: 'u-julie', email: 'julie@exemple.fr', name: 'Julie Martin' };
 const as = (page, u) => page.addInitScript((u) => sessionStorage.setItem('mock.sb.user', JSON.stringify(u)), u);
 
+/** 1 s de silence en WAV (pour l'audio partagé de la 1re réunion). */
+function wavB64() {
+  const n = 16000, b = Buffer.alloc(44 + n * 2);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(16000, 24); b.writeUInt32LE(32000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+  return b.toString('base64');
+}
+
 /** Base de démonstration : un espace de Raf (3 membres, n réunions, 2 messages) et un espace de Julie. */
 function seed(nDocs = 3) {
   const t = Date.now();
@@ -32,7 +40,7 @@ function seed(nDocs = 3) {
       { id: 'm1', space_id: 's1', author: 'u-julie', author_name: 'Julie Martin', author_email: JULIE.email, body: 'Bonjour à tous', doc_id: null, created_at: iso(7200e3) },
       { id: 'm2', space_id: 's1', author: 'u-raf', author_name: 'Raf', author_email: RAF.email, body: 'Salut Julie', doc_id: null, created_at: iso(3600e3) },
     ],
-    files: {},
+    files: { 'a/0.ogg': { type: 'audio/wav', b64: wavB64() } },
   };
 }
 
@@ -74,16 +82,36 @@ test('onglets : Conversation par défaut, compteurs, flèches du clavier, réuni
   await expect(tab('members')).toBeFocused();
   await page.keyboard.press('ArrowRight'); // retour au début
   await expect(tab('chat')).toBeFocused();
-  // Réunions : lignes compactes, l'explication n'est écrite qu'une fois
+  // Réunions : lignes compactes
   await tab('docs').click();
   await expect(page.locator('.spc-doc')).toHaveCount(3);
-  await expect(page.locator('#spc-pane-docs')).toContainText('Ouvrir une réunion en fait une copie dans « Mes projets »');
-  expect(await page.locator('#spc-pane-docs').textContent()).toMatch(/^(?!.*copie.*copie)/s);
   await expect(page.locator('.spc-doc').first()).toContainText('toi · aujourd’hui');
   await expect(page.locator('.spc-doc').first().locator('.au')).toHaveText('audio');
   await page.locator('.spc-doc').nth(1).focus(); // réunion sans audio : rien à télécharger
   await page.keyboard.press('Enter');
   await expect.poll(() => page.evaluate(() => window.__app.state.doc?.fromSpace?.name)).toBe('Projet Ledona');
+  // Réunion partagée : ouverte, mais pas copiée dans « Mes projets »
+  const id = await page.evaluate(() => window.__app.state.doc.id);
+  expect(await page.evaluate(async () => (await window.__app.History.list()).filter((d) => d.fromSpace).length)).toBe(0);
+  expect(await page.evaluate((i) => window.__app.History.get(i).then((d) => !!d), id)).toBe(true); // gardée le temps de la session
+  await page.locator('[data-nav="projects"]').first().click();
+  await expect(page.locator('.proj-row')).toHaveCount(await page.evaluate(async () => (await window.__app.History.list()).length));
+  await expect(page.locator('.proj-row .pr-chip.shared')).toHaveCount(0);
+
+  // Réunion avec audio : on peut la réécouter, mais rien n'est écrit sur ce PC
+  await nav(page, 'spaces');
+  await page.locator('[data-stab="docs"]').click();
+  await page.locator('.spc-doc').first().click();
+  await expect.poll(() => page.evaluate(() => window.__app.state.audio?.audioId || '')).toMatch(/^sp-aud-/);
+  const kept = await page.evaluate(() => new Promise((ok) => {
+    const r = indexedDB.open('transcripteur');
+    r.onsuccess = () => {
+      const t = r.result.transaction(['transcriptions', 'audios']);
+      const a = t.objectStore('transcriptions').getAllKeys(), b = t.objectStore('audios').getAllKeys();
+      t.oncomplete = () => ok([...a.result, ...b.result].filter((k) => String(k).startsWith('sp-')));
+    };
+  }));
+  expect(kept).toEqual([]);
 });
 
 test('changer d’espace revient sur la conversation ; membre : pas d’invitation ni de retrait', async ({ page, context }) => {

@@ -35,21 +35,28 @@ async function tx(stores, mode, fn) {
   });
 }
 
+// Réunions ouvertes depuis un espace partagé : gardées en mémoire le temps de la session seulement,
+// jamais dans « Mes projets » (ni recherche, ni assistant, ni sauvegarde Drive). Leur audio aussi.
+const SHARED = 'sp-';
+const memDocs = new Map();
+const memAudios = new Map();
+const isShared = (id) => String(id).startsWith(SHARED);
+
 export const History = {
   async list() {
     const all = await tx(T, 'readonly', (st) => st.getAll());
     return all.sort((a, b) => b.createdAt - a.createdAt);
   },
-  get: (id) => tx(T, 'readonly', (st) => st.get(id)),
-  put: (item) => tx(T, 'readwrite', (st) => st.put(item)),
-  remove: (id) => tx(T, 'readwrite', (st) => st.delete(id)),
+  get: (id) => (memDocs.has(id) ? Promise.resolve(memDocs.get(id)) : tx(T, 'readonly', (st) => st.get(id))),
+  put: (item) => (item?.fromSpace || isShared(item?.id) ? (memDocs.set(item.id, item), Promise.resolve(item.id)) : tx(T, 'readwrite', (st) => st.put(item))),
+  remove: (id) => { memDocs.delete(id); return tx(T, 'readwrite', (st) => st.delete(id)); },
 };
 
 export const Audios = {
-  get: (id) => tx(A, 'readonly', (st) => st.get(id)),
-  put: (item) => tx(A, 'readwrite', (st) => st.put(item)),
+  get: (id) => (memAudios.has(id) ? Promise.resolve(memAudios.get(id)) : tx(A, 'readonly', (st) => st.get(id))),
+  put: (item) => (isShared(item?.id) ? (memAudios.set(item.id, item), Promise.resolve(item.id)) : tx(A, 'readwrite', (st) => st.put(item))),
   /** Supprime l'audio et, s'il y en a une, la vidéo de l'écran qui l'accompagne (« <id>.video »). */
-  remove: (id) => tx(A, 'readwrite', (st) => { st.delete(id); st.delete(`${id}.video`); }),
+  remove: (id) => { memAudios.delete(id); return tx(A, 'readwrite', (st) => { st.delete(id); st.delete(`${id}.video`); }); },
   /** Supprime un seul élément (par exemple la vidéo seule). */
   removeOnly: (id) => tx(A, 'readwrite', (st) => st.delete(id)),
   /** Retrouve un audio déjà stocké (même fichier : nom, taille, date) pour ne pas le dupliquer. */

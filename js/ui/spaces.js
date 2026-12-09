@@ -1,7 +1,7 @@
 // Espaces collaboratifs (interface).
 
 import { emptyState } from './empty.js';
-import { Audios, History, newId } from '../history.js';
+import { Audios, History } from '../history.js';
 import { Auth } from '../cloud.js';
 import { Spaces, normalizeUrl, sanitizeSharedDoc, spacesError } from '../spaces.js';
 import { canEncodeOpus, encodeOggOpus } from '../opus-ogg.js';
@@ -166,8 +166,7 @@ function headHtml(s, own) {
 
 function docsHtml(own) {
   if (!spState.docs.length) return `<div class="spc-blank">${emptyState({ art: 'meetings', title: 'Aucune réunion partagée', text: 'Le bouton «\u00a0Partager\u00a0» envoie le texte d’une de tes transcriptions et, si tu veux, l’audio compressé. Tous les membres pourront l’ouvrir.' })}</div>`;
-  return `<p class="spc-hint"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Ouvrir une réunion en fait une copie dans «&nbsp;Mes projets&nbsp;».</p>
-    <div class="spc-docs" role="list">${spState.docs.map((d) => spaceDocRow(d, own)).join('')}</div>`;
+  return `<div class="spc-docs" role="list">${spState.docs.map((d) => spaceDocRow(d, own)).join('')}</div>`;
 }
 
 function spaceDocRow(d, own) {
@@ -247,19 +246,18 @@ async function shareToSpace() {
   }
 }
 
-/** Ouvre une transcription d'un espace : copie dans « Mes projets » (avec son audio), puis ouverture. */
+/** Ouvre une transcription d'un espace. Gardée en mémoire le temps de la session : pas de copie dans « Mes projets ». */
 async function openSpaceDoc(id) {
   const localId = `sp-${id}`;
   let local = await History.get(localId).catch(() => null);
   if (!local) {
     try {
-      toast('Récupération de la transcription partagée…', 'info', 2500);
       const row = await Spaces.doc(id);
       const s = spState.spaces.find((x) => x.id === row.space_id);
       let audioId = null;
       if (row.audio_path) {
         const blob = await Spaces.audio(row.audio_path);
-        audioId = newId();
+        audioId = `sp-aud-${id}`;
         await Audios.put({ id: audioId, blob, name: `${row.title}.ogg`, durationS: row.duration_s || undefined, createdAt: Date.now() });
       }
       const clean = sanitizeSharedDoc(row.doc);
@@ -381,7 +379,7 @@ async function spaceAction(act, el) {
     return;
   }
   if (act === 'delete') {
-    if (!(await ask(`Supprimer « ${s.name} » ?`, 'Les réunions partagées et leur audio seront effacés du serveur pour tous les membres. Les copies déjà ouvertes dans « Mes projets » restent.', 'Supprimer', { danger: true }))) return;
+    if (!(await ask(`Supprimer « ${s.name} » ?`, 'Les réunions partagées et leur audio seront effacés du serveur pour tous les membres.', 'Supprimer', { danger: true }))) return;
     await Spaces.remove(s.id).catch(spErr);
     spState.current = '';
     return loadSpaces();

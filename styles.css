@@ -3055,7 +3055,8 @@ html.lg-refract .lg-pill { -webkit-backdrop-filter: url(#lg-refract) blur(8px) s
 .view.active > *:nth-child(5) { animation-delay: 0.14s; }
 .view.active > *:nth-child(n + 6) { animation-delay: 0.17s; }
 @keyframes view-in { from { opacity: 0; } }
-@keyframes view-item { from { opacity: 0; transform: translateY(12px); } }
+/* 8 px, comme la marge du bas des pages : le bloc du bas ne dépasse pas pendant qu'il monte (sinon une barre de défilement clignote) */
+@keyframes view-item { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .view.active, .view.active > * { animation: none; } }
 
 /* Squelettes : la forme du contenu, qui scintille doucement en attendant */

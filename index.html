@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-11-22-91" />
-  <link rel="stylesheet" href="styles.css?v=2026-11-22-91" />
-  <script src="js/boot.js?v=2026-11-22-91"></script>
+  <meta name="app-version" content="2026-11-22-92" />
+  <link rel="stylesheet" href="styles.css?v=2026-11-22-92" />
+  <script src="js/boot.js?v=2026-11-22-92"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -133,7 +133,6 @@
             <div class="home-head">
               <button class="back" type="button" data-nav="home"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Accueil</button>
               <h2>Nouvelle transcription</h2>
-              <p>Enregistre ou importe un audio : tout est traité sur ton PC.</p>
             </div>
             <div class="rec-event glass" id="rec-event" hidden></div>
             <div class="home-grid rec-grid">
@@ -207,7 +206,6 @@
               <section class="card rec-side" id="step-transcribe" aria-labelledby="h-trans">
                 <header class="side-head">
                   <h2 id="h-trans">Transcription</h2>
-                  <p>Tout est traité sur ton PC, rien n’est envoyé.</p>
                 </header>
 
                 <div class="side-block">
@@ -362,7 +360,7 @@
               <div class="act-box">
                 <div class="sum-intro">
                   <span class="sum-ico"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></svg></span>
-                  <div><b>Décisions et actions</b><p>Repérées automatiquement, sur ton PC. Coche ce qui est fait, retire ce qui n’en est pas.</p></div>
+                  <div><b>Décisions et actions</b><p>Coche ce qui est fait, retire ce qui n’en est pas.</p></div>
                   <div class="act-btns">
                     <button class="btn sm" id="act-report" type="button" title="Compte rendu Word ou PDF : résumé, décisions, actions, transcription"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h1"/></svg>Compte rendu</button>
                     <button class="btn sm" id="act-copy" type="button" title="Copier le relevé (Markdown) pour un mail, Teams ou Notion"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copier</button>
@@ -378,7 +376,7 @@
               <div class="sum-box">
                 <div class="sum-intro">
                   <span class="sum-ico"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg></span>
-                  <div><b>Résumé avec Claude</b><p>Choisis le type de résumé : la transcription s’ouvre dans Claude avec la consigne. Colle ensuite la réponse ici pour la garder avec la transcription.</p></div>
+                  <div><b>Résumé avec Claude</b><p>Choisis un type de résumé, puis colle la réponse ici pour la garder.</p></div>
                   <button class="btn sm claude" id="btn-claude-tab" type="button"><svg class="claude-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M10 2.5c.6 5 3.1 7.5 8.1 8.1-5 .6-7.5 3.1-8.1 8.1-.6-5-3.1-7.5-8.1-8.1 5-.6 7.5-3.1 8.1-8.1z"/><path fill="currentColor" stroke="none" opacity=".7" d="M18.5 13.5c.3 2.3 1.4 3.4 3.7 3.7-2.3.3-3.4 1.4-3.7 3.7-.3-2.3-1.4-3.4-3.7-3.7 2.3-.3 3.4-1.4 3.7-3.7z"/></svg>Résumer avec une IA</button>
                 </div>
                 <label class="label" for="summary-text">Résumé enregistré</label>
@@ -391,7 +389,7 @@
               <div class="trans-box">
                 <div class="sum-intro">
                   <span class="sum-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
-                  <div><b>Traduction en français</b><p id="trans-info">Traduction locale, sur ton PC. Les phrases déjà en français restent telles quelles.</p></div>
+                  <div><b>Traduction en français</b><p id="trans-info">Faite sur ton PC. Les phrases déjà en français ne changent pas.</p></div>
                   <button class="btn sm primary" id="btn-translate" type="button" title="Traduire la transcription en français (local)" disabled><span class="lbl">Traduire</span></button>
                 </div>
                 <span class="label">Texte affiché dans l’onglet Transcription</span>
@@ -450,7 +448,7 @@
           <!-- ===== SUIVI DES ACTIONS ===== -->
           <section class="view view-page ab-page" data-page="actions">
             <div class="home-head ab-head">
-              <div><h2>Suivi des actions</h2><p>Toutes les actions relevées dans tes réunions : qui doit faire quoi, et pour quand.</p></div>
+              <div><h2>Suivi des actions</h2></div>
               <button class="btn" id="ab-copy" type="button"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copier la liste</button>
             </div>
             <div class="ab-stats" id="ab-stats"></div>
@@ -472,7 +470,7 @@
 
           <!-- ===== ESPACES COLLABORATIFS ===== -->
           <section class="view view-page" data-page="spaces">
-            <div class="home-head"><h2>Espaces partagés</h2><p>Partage des réunions avec d’autres personnes : chaque membre voit les transcriptions et écoute l’audio.</p></div>
+            <div class="home-head"><h2>Espaces partagés</h2></div>
 
             <section class="glass dash-card spc-setup" id="spc-setup" hidden>
               <header class="dash-head"><h3>Mise en place (une fois, ≈ 10 min)</h3></header>
@@ -527,7 +525,7 @@
 
           <!-- ===== ANALYSES ===== -->
           <section class="view view-page" data-page="analytics">
-            <div class="home-head"><h2>Analyses</h2><p>Toutes tes réunions en un coup d’œil : volume, intervenants, sujets et actions en cours.</p></div>
+            <div class="home-head"><h2>Analyses</h2></div>
             <div class="seg range-seg" id="an-range" role="tablist" aria-label="Période">
               <button type="button" role="tab" data-range="week" aria-selected="false">7 jours</button>
               <button type="button" role="tab" data-range="month" aria-selected="true">30 jours</button>
@@ -544,19 +542,18 @@
 
           <!-- ===== CALENDRIER ===== -->
           <section class="view view-page" data-page="calendar">
-            <div class="home-head"><h2>Calendrier</h2><p>Tes réunions de la semaine : un clic sur « Enregistrer » crée la transcription avec le titre et les participants.</p></div>
+            <div class="home-head"><h2>Calendrier</h2></div>
             <div id="cal-page"></div>
           </section>
 
           <!-- ===== MODÈLES ===== -->
           <section class="view view-page" data-page="models">
-            <div class="home-head"><h2>Modèles</h2><p>Sur ton appareil : gratuit, rien ne sort de ton PC. En ligne : l’IA de ton choix, payée à l’usage avec ta propre clé.</p></div>
+            <div class="home-head"><h2>Modèles</h2></div>
             <div class="mdl-tabs">
               <div class="seg" id="mdl-tabs" role="tablist" aria-label="Où se fait la transcription">
                 <button type="button" role="tab" id="mtab-local" data-mtab="local" aria-controls="models-page" aria-selected="true">Sur ton appareil <i>4</i></button>
                 <button type="button" role="tab" id="mtab-cloud" data-mtab="cloud" aria-controls="models-page" aria-selected="false" tabindex="-1">IA en ligne <i>5</i></button>
               </div>
-              <p>Le moteur choisi sert à toutes tes transcriptions.</p>
               <button class="btn sm mdl-cmp" type="button" data-compare>Comparer les moteurs</button>
             </div>
             <div class="models-page" id="models-page" role="tabpanel" aria-labelledby="mtab-local"></div>
@@ -564,7 +561,7 @@
 
           <!-- ===== PERSONNALISATION ===== -->
           <section class="view view-page" data-page="custom">
-            <div class="home-head"><h2>Personnalisation</h2><p>Fond d’écran, couleur d’accent, flou et transparence. Les changements s’appliquent tout de suite et restent dans ce navigateur.</p></div>
+            <div class="home-head"><h2>Personnalisation</h2></div>
             <section class="glass dash-card look-sync">
               <label class="look-row">
                 <span class="look-ic"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/><path d="m9.5 13.5 2 2 3.5-4"/></svg></span>
@@ -586,7 +583,6 @@
             </section>
             <section class="glass dash-card">
               <header class="dash-head"><h3>Survol des blocs</h3></header>
-              <p class="an-note hover-note">Quand la souris passe sur un bloc, son bord s’allume là où est le curseur.</p>
               <div class="seg hover-seg" id="hover-mode" role="tablist" aria-label="Blocs concernés">
                 <button type="button" role="tab" data-hover="all">Tous les blocs</button>
                 <button type="button" role="tab" data-hover="click">Blocs cliquables</button>
@@ -601,13 +597,12 @@
                 <label class="perso-row"><span id="perso-veil-l">Assombrissement du fond</span><input type="range" class="range" id="perso-veil" min="0" max="200" step="5" /><output id="perso-veil-v"></output></label>
                 <label class="perso-row"><span>Opacité des panneaux</span><input type="range" class="range" id="perso-panel" min="0" max="400" step="5" /><output id="perso-panel-v"></output></label>
               </div>
-              <p class="an-note">Plus le fond est net et contrasté, plus les panneaux doivent être opaques pour que le texte reste lisible.</p>
             </section>
           </section>
 
           <!-- ===== AIDE ===== -->
           <section class="view view-page" data-page="help">
-            <div class="home-head help-head"><div><h2>Aide</h2><p>Les réponses aux questions les plus courantes.</p></div><button class="btn" type="button" id="help-tour"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Revoir la présentation</button></div>
+            <div class="home-head help-head"><div><h2>Aide</h2></div><button class="btn" type="button" id="help-tour"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Revoir la présentation</button></div>
             <div class="help-list">
               <details class="glass help-item" open><summary>Comment enregistrer une réunion ?</summary><p>Accueil → <b>Nouvelle transcription</b>, puis le gros bouton rouge. À l’arrêt, la transcription démarre toute seule. En salle, choisis « Ma voix » ; en visio, « Voix + visio » pour entendre tous les participants.</p></details>
               <details class="glass help-item"><summary>Comment transcrire une visio Teams, Meet ou Zoom ?</summary><p>Choisis « Voix + visio ». Au démarrage, le navigateur te demande quoi partager : prends l’onglet de la visio (ou « Écran entier » pour l’appli Teams / Zoom) et coche <b>Partager l’audio</b>.</p></details>
@@ -627,7 +622,7 @@
 
           <!-- ===== PARAMÈTRES ===== -->
           <section class="view view-settings" data-page="settings">
-            <div class="home-head"><h2>Paramètres</h2><p>Compte, assistant, voix, moteur, lexique et stockage. Les réglages du micro sont sur la page « Nouvelle transcription ».</p></div>
+            <div class="home-head"><h2>Paramètres</h2><p>Le micro se règle sur la page « Nouvelle transcription ».</p></div>
             <div class="m-links">
               <button class="btn glass-btn" type="button" data-nav="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendrier</button>
               <button class="btn glass-btn" type="button" data-nav="actions"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>Actions</button>
@@ -668,7 +663,7 @@
                       <span class="set-txt"><b>Sauvegarder aussi les vidéos de l’écran</b><small>Dans ton Google Drive · environ 150 Mo par heure de visio</small></span>
                       <span class="switch acc-videos"><input type="checkbox" id="acc-videos" /><span class="track"></span></span>
                     </label>
-                    <p class="set-note acc-note">Connecté, chaque personne retrouve ses transcriptions et ses dossiers sur tous ses appareils : ils sont copiés dans <b>son</b> Google Drive (dossier « Transcripteur IA »). L’appli ne voit que les fichiers qu’elle a créés. La transcription, elle, reste faite sur ton PC (sauf si tu choisis une IA en ligne dans Modèles). <a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p>
+                    <p class="set-note acc-note">Connecté, tes transcriptions te suivent sur tous tes appareils, dans ton Google Drive (dossier « Transcripteur IA »). L’appli ne voit que les fichiers qu’elle a créés. <a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p>
                     <details class="acc-admin set-details">
                       <summary class="set-row">
                         <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
@@ -737,7 +732,7 @@
                   <div class="set-group">
                     <label class="set-row">
                       <span class="set-ic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
-                      <span class="set-txt"><b>Reconnaître les voix connues</b><small>Quand tu renommes « Personne 1 » en « Julie », sa voix est mémorisée et reconnue aux réunions suivantes. Le carnet reste dans ce navigateur.</small></span>
+                      <span class="set-txt"><b>Reconnaître les voix connues</b><small>Renomme « Personne 1 » en « Julie » : sa voix sera reconnue aux réunions suivantes.</small></span>
                       <span class="switch"><input type="checkbox" id="toggle-voiceid" /><span class="track"></span></span>
                     </label>
                     <ul class="voice-list" id="voice-list"></ul>
@@ -751,7 +746,7 @@
                   <div class="set-group">
                     <div class="set-row">
                       <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
-                      <span class="set-txt"><b>Calcul utilisé pour transcrire</b><small>WebGPU utilise la carte graphique (rapide). Sinon, le processeur (WASM) prend le relais, plus lentement.</small></span>
+                      <span class="set-txt"><b>Calcul utilisé pour transcrire</b><small>La carte graphique si possible (rapide), sinon le processeur.</small></span>
                       <span class="pill" id="pill-engine" title="Moteur de calcul"><i class="dot"></i><span>Détection du matériel…</span></span>
                     </div>
                     <button class="set-row set-link" type="button" data-nav="models">
@@ -793,7 +788,7 @@
                         <option value="none">Ne jamais garder l’audio (texte seul)</option>
                       </select>
                     </div>
-                    <p class="set-note">Le choix se change ensuite réunion par réunion (pastille « Audio… » en haut de la transcription). Avec un compte Google, le texte des transcriptions est sauvegardé dans ton Drive.</p>
+                    <p class="set-note">Modifiable ensuite pour chaque réunion (pastille « Audio… »).</p>
                     <a class="set-row set-link" href="confidentialite.html" target="_blank" rel="noopener">
                       <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
                       <span class="set-txt"><b>Politique de confidentialité</b><small>Ce qui reste sur ton appareil, ce qui peut être envoyé</small></span>
@@ -991,7 +986,7 @@
         <h3 id="h-lex">Lexique de corrections</h3>
         <button class="icon-btn" data-close type="button" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </header>
-      <p class="drawer-intro">Appliqué automatiquement après chaque transcription. Mots entiers, sans tenir compte des majuscules. Sauvegardé dans ce navigateur.</p>
+      <p class="drawer-intro">Appliqué après chaque transcription, sur les mots entiers, majuscules ou non.</p>
       <div class="lex-head"><span></span><span>Entendu</span><span>Corrigé en</span><span></span></div>
       <div class="lex-list" id="lex-list"></div>
       <div class="drawer-actions">
@@ -1040,6 +1035,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-11-22-91"></script>
+  <script type="module" src="js/app.js?v=2026-11-22-92"></script>
 </body>
 </html>

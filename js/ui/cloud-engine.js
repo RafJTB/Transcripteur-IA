@@ -98,12 +98,8 @@ export function renderEngineTexts() {
     const ico = pill.querySelector('svg');
     if (ico) ico.innerHTML = c ? CLOUD_PATH : SHIELD_PATH;
   }
-  const head = $('#step-transcribe .side-head p');
-  if (head) head.textContent = c ? `Transcrit en ligne par ${c.label}, avec ta clé API.` : 'Tout est traité sur ton PC, rien n’est envoyé.';
   const co = $('#eng-send-co');
   if (co && c) co.textContent = c.company;
-  const rec = $('section.view[data-page="record"] .home-head p');
-  if (rec) rec.textContent = c ? `Enregistre ou importe un audio : il sera transcrit en ligne par ${c.label}.` : 'Enregistre ou importe un audio : tout est traité sur ton PC.';
   renderGoHint();
   $$('[data-engine-note]').forEach((el) => { el.hidden = !c; });
   renderHeroLine();

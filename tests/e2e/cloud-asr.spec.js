@@ -171,7 +171,7 @@ test('choix du moteur : sans clé, le champ s’ouvre ; clé refusée → messag
   await page.locator('#model-pick summary').click();
   await page.locator('#models .eng-row', { hasText: 'Équilibré' }).click();
   await expect(page.locator('.local-pill')).toContainText('Traitement local');
-  await expect(page.locator('#step-transcribe .side-head p')).toHaveText('Tout est traité sur ton PC, rien n’est envoyé.');
+  await expect(page.locator('#go-hint')).toContainText('Traitement local');
   expect(await page.evaluate(() => localStorage.getItem('transcripteur.asr.cloud'))).toBeNull();
 });
 

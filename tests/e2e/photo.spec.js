@@ -12,7 +12,12 @@ test('réunion : ajouter une photo à la place de l’icône, la voir à l’Acc
   await expect(ico).toHaveAttribute('aria-label', 'Ajouter une photo');
   const chooser = page.waitForEvent('filechooser');
   await ico.click();
-  await (await chooser).setFiles(img);
+  const fc = await chooser;
+  // Le champ de fichier est dans la page pendant le choix (détaché, Safari iOS et Chrome peuvent perdre le choix)
+  expect(await fc.element().evaluate((i) => i.isConnected)).toBe(true);
+  await fc.setFiles(img);
+  await expect(page.locator('.toast')).toContainText('Photo ajoutée');
+  await expect(page.locator('#photo-input')).toHaveCount(0);
   // Recadrée en carré 128 px et compressée ; la réunion ne s'ouvre pas
   await expect(row.locator('.pr-ico img.logo-photo')).toBeVisible();
   expect(await page.evaluate(() => window.__app.state.doc?.id ?? null)).toBeNull();
@@ -47,4 +52,22 @@ test('réunion : une photo abîmée ou piégée (synchro) n’est pas affichée'
   await nav(page, 'projects');
   await expect(page.locator('.proj-row[data-doc="d1"] .pr-ico svg').first()).toBeVisible();
   await expect(page.locator('.proj-row[data-doc="d1"] .pr-ico img')).toHaveCount(0);
+});
+
+test('réunion : fichier illisible ou photo iPhone (HEIC) → message clair, rien ne change', async ({ page }) => {
+  await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
+  await boot(page);
+  await seedMeetings(page);
+  await nav(page, 'projects');
+  const row = page.locator('.proj-row[data-doc="d1"]');
+  for (const [file, msg] of [
+    [{ name: 'IMG_0001.HEIC', mimeType: 'image/heic', buffer: Buffer.from('pas une vraie image') }, 'HEIC'],
+    [{ name: 'abime.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('pas une vraie image') }, 'Image illisible'],
+  ]) {
+    const chooser = page.waitForEvent('filechooser');
+    await row.locator('[data-photo]').click();
+    await (await chooser).setFiles(file);
+    await expect(page.locator('.toast').last()).toContainText(msg);
+  }
+  await expect(row.locator('.pr-ico img')).toHaveCount(0);
 });

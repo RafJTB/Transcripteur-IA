@@ -301,6 +301,7 @@ test('photo de l’espace : la propriétaire l’ajoute (logo ou menu), un membr
   await logo.click();
   await (await chooser).setFiles(img);
   await expect(page.locator('#spc-head .spc-ico.has-photo img.logo-photo')).toBeVisible();
+  await expect(page.locator('.toast')).toContainText('Photo ajoutée');
   await expect(page.locator('.spc-item.active .spc-ico img.logo-photo')).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('mock.sb.db')).spaces.find((s) => s.id === 's1').photo);
   expect(saved).toMatch(/^data:image\/(webp|jpeg);base64,/);
@@ -330,5 +331,15 @@ test('photo de l’espace : base pas encore mise à jour → les espaces s’aff
   await page.locator('#spc-head .spc-logo-btn').click();
   await (await chooser).setFiles(await pngImage(page));
   await expect(page.locator('.toast')).toContainText('supabase/schema.sql');
+  await expect(page.locator('#spc-head .spc-ico img')).toHaveCount(0);
+});
+
+test('photo de l’espace : le serveur refuse sans erreur → message, la photo n’est pas affichée', async ({ page, context }) => {
+  await context.addInitScript(() => { window.__mockRefuseSpaceUpdate = true; });
+  await open(page, context);
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('#spc-head .spc-logo-btn').click();
+  await (await chooser).setFiles(await pngImage(page));
+  await expect(page.locator('.toast')).toContainText('Seule la personne qui a créé l’espace');
   await expect(page.locator('#spc-head .spc-ico img')).toHaveCount(0);
 });

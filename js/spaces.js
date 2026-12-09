@@ -108,9 +108,11 @@ export const Spaces = {
   /** Photo de l'espace (propriétaire seulement) : petite image en texte, ou null pour la retirer. */
   async setPhoto(id, photo) {
     const c = await Spaces.client();
-    const { error } = await c.from('spaces').update({ photo }).eq('id', id);
+    const { data, error } = await c.from('spaces').update({ photo }).eq('id', id).select('id');
     if (error && /photo/i.test(error.message || '')) throw Object.assign(new Error('Photos pas encore activées sur le serveur : relance le script supabase/schema.sql dans Supabase (SQL Editor → Run).'), { kind: 'schema' });
     if (error) throw error;
+    // Aucune ligne modifiée : la règle du serveur l'a refusé sans erreur (pas la propriétaire)
+    if (Array.isArray(data) && !data.length) throw Object.assign(new Error('Seule la personne qui a créé l’espace peut changer sa photo.'), { kind: 'schema' });
   },
   async remove(id) {
     const c = await Spaces.client();

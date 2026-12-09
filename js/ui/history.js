@@ -232,6 +232,7 @@ export async function editDocPhoto(it, anchor, act = null) {
   if (state.doc?.id === d.id) { if (photo) state.doc.photo = photo; else delete state.doc.photo; }
   renderHistory();
   if (state.page === 'home') renderDashboard();
+  toast(photo ? 'Photo ajoutée.' : 'Photo retirée.', 'ok');
 }
 
 export function openDoc(it) {

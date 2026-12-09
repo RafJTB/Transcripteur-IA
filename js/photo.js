@@ -38,8 +38,37 @@ export async function squarePhoto(file, size = PHOTO_SIZE) {
   bmp.close?.();
   let url = cv.toDataURL('image/webp', 0.85);
   if (!url.startsWith('data:image/webp')) url = cv.toDataURL('image/jpeg', 0.85);
-  if (!safePhoto(url)) throw new Error('Image trop lourde.');
+  // Firefox (anti-pistage renforcé) ou Brave peuvent rendre une image blanche à la place de la vraie
+  if (!safePhoto(url) || await blank(g, size) || await blank(url, size)) return original(file);
   return url;
+}
+
+/** Image d'une seule couleur (lecture bloquée par le navigateur) : impossible pour une vraie photo. */
+async function blank(src, size) {
+  try {
+    let g = src;
+    if (typeof src === 'string') {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = size;
+      g = cv.getContext('2d');
+      g.drawImage(img, 0, 0, size, size);
+    }
+    const d = g.getImageData(0, 0, size, size).data;
+    for (let i = 4; i < d.length; i += 4) if (Math.abs(d[i] - d[0]) + Math.abs(d[i + 1] - d[1]) + Math.abs(d[i + 2] - d[2]) > 12) return false;
+    return true;
+  } catch { return true; }
+}
+
+/** Recadrage bloqué : la photo d'origine telle quelle si elle est assez légère, sinon une explication. */
+async function original(file) {
+  if (/^image\/(jpeg|png|webp)$/.test(file.type) && file.size < 100_000) {
+    const url = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(file); });
+    if (safePhoto(url)) return url;
+  }
+  throw new Error('Ton navigateur bloque la lecture des images (protection anti-pistage de Firefox ou Brave). Autorise-la pour ce site, ou choisis une image de moins de 100 Ko.');
 }
 
 /** Ouvre le choix d'une image et renvoie la photo prête (ou null si annulé). */

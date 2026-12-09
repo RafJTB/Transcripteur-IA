@@ -1,8 +1,8 @@
 // Choix du moteur de transcription : un modèle sur l'appareil (state.modelId) ou une IA en ligne
-// (state.asrCloud). Clé API partagée avec l'assistant, accord de l'utilisateur avant le premier envoi,
+// (state.asrCloud). Clé API (partagée avec l'assistant pour Gemini et ChatGPT), accord avant le premier envoi,
 // et textes de l'interface qui disent où part l'audio.
 
-import { ASR_CLOUD, asrKeyName, checkKey, costFor, fmtCost, fmtRate } from '../cloud-asr.js';
+import { ASR_CLOUD, asrKeyName, asrWho, checkKey, costFor, fmtCost, fmtRate } from '../cloud-asr.js';
 import { $, $$, ask, lsGet, lsSet, state, store, toast } from './core.js';
 import { renderHeroLine } from './dashboard.js';
 
@@ -52,14 +52,17 @@ export function lexiconTerms() {
   return out;
 }
 
+/** Prix estimé pour cette durée d'audio, lexique compris (« ≈ 0,19 $ »). */
+export const priceFor = (p, seconds) => fmtCost(costFor(p, seconds, { vocab: lexiconTerms().length }), p);
+
 /** Accord avant le premier envoi de l'audio à ce fournisseur (avec le prix estimé pour ce fichier). */
 export async function cloudConsent(p, durationS = 0) {
   if (store.get(`asr.consent.${p}`) === '1') return true;
   const c = ASR_CLOUD[p];
-  const price = durationS > 0 ? `Prix estimé pour cet audio : ${fmtCost(costFor(p, durationS))}, facturé par ${c.company} sur ton compte.` : `Facturé par ${c.company} sur ton compte : environ ${fmtRate(p)} d’audio.`;
+  const price = durationS > 0 ? `Prix estimé pour cet audio : ${priceFor(p, durationS)}, facturé par ${c.company} sur ton compte.` : `Facturé par ${c.company} sur ton compte : environ ${fmtRate(p)} d’audio.`;
   const r = await ask(
     `Envoyer l’audio à ${c.company} ?`,
-    `Pour transcrire avec ${c.label}, ton audio est envoyé à ${c.company} avec ta clé API, puis le texte revient ici. ${price} Les modèles « Sur ton PC » restent gratuits et ne laissent rien sortir.`,
+    `Pour transcrire, ton audio est envoyé à ${asrWho(p)} avec ta clé API, puis le texte revient ici. ${price} Les modèles « Sur ton PC » restent gratuits et ne laissent rien sortir.`,
     'Envoyer et transcrire',
     { checkbox: `Ne plus me le demander pour ${c.label}` }
   );
@@ -68,7 +71,7 @@ export async function cloudConsent(p, durationS = 0) {
   return true;
 }
 
-/** Change de moteur : null (modèle sur l'appareil), 'gemini' ou 'openai'. */
+/** Change de moteur : null (modèle sur l'appareil) ou un moteur en ligne (ASR_IDS). */
 export function setCloudEngine(p) {
   state.asrCloud = p && ASR_CLOUD[p] ? p : null;
   if (state.asrCloud) store.set('asr.cloud', state.asrCloud);
@@ -89,7 +92,7 @@ export function renderEngineTexts() {
   const pill = $('.local-pill');
   if (pill) {
     pill.classList.toggle('online', !!c);
-    pill.title = c ? `La transcription est faite en ligne par ${c.label} (${c.company}) : l’audio lui est envoyé avec ta clé API.` : 'La transcription est calculée sur cet appareil : l’audio n’est envoyé à aucun serveur.';
+    pill.title = c ? `La transcription est faite en ligne par ${asrWho(p)} : l’audio lui est envoyé avec ta clé API.` : 'La transcription est calculée sur cet appareil : l’audio n’est envoyé à aucun serveur.';
     const txt = [...pill.childNodes].find((n) => n.nodeType === 3);
     if (txt) txt.textContent = c ? `En ligne · ${c.label}` : 'Traitement local';
     const ico = pill.querySelector('svg');
@@ -107,7 +110,7 @@ export function renderEngineTexts() {
 }
 
 /** Où l'audio de cette transcription a été transcrit (pour les textes de confidentialité). */
-export const audioPlace = (doc) => (doc?.cloud && ASR_CLOUD[doc.cloud] ? `L’audio a été transcrit en ligne par ${ASR_CLOUD[doc.cloud].label} (${ASR_CLOUD[doc.cloud].company}).` : 'L’audio, lui, ne quitte pas ton PC.');
+export const audioPlace = (doc) => (doc?.cloud && ASR_CLOUD[doc.cloud] ? `L’audio a été transcrit en ligne par ${asrWho(doc.cloud)}.` : 'L’audio, lui, ne quitte pas ton PC.');
 
 /** Ligne sous « Transcrire » : où part l'audio (le prix est dans le choix du moteur). */
 export function renderGoHint() {

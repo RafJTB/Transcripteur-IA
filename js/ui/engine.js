@@ -5,9 +5,8 @@ import { DEFAULT_MODEL, MODELS, isStreaming, pickVariant } from '../config.js';
 import { fmtClock } from '../exporters.js';
 import { aiProgress } from './ai-aura.js';
 import { $, $$, AI_LOGO, caps, esc, fmtBytes, fmtDuration, fmtMB, fmtShortDur, modelById, progress, state } from './core.js';
-import { ASR_CLOUD, ASR_IDS, costFor, fmtCost, fmtRate } from '../cloud-asr.js';
-import { PROVIDERS } from '../ai-providers.js';
-import { cloudEngine, cloudKey, renderEngineTexts } from './cloud-engine.js';
+import { ASR_CLOUD, ASR_IDS, fmtRate } from '../cloud-asr.js';
+import { cloudEngine, cloudKey, priceFor, renderEngineTexts } from './cloud-engine.js';
 import { applyLexiconTo, renderSegments } from './doc.js';
 import { renderModelsPage } from './pages.js';
 import { monitor } from './recording.js';
@@ -171,11 +170,11 @@ const LOCAL_C = '139 92 246';
 
 /** Formulaire de la clé API, sous le moteur en ligne choisi qui n'en a pas encore. */
 export function keyForm(p, { id = `eng-key-${p}` } = {}) {
-  const pr = PROVIDERS[p];
+  const pr = ASR_CLOUD[p];
   return `<form class="eng-key" data-p="${p}" novalidate>
     <label for="${id}">Ta clé API ${pr.label}</label>
     <span class="eng-key-row"><input id="${id}" type="password" autocomplete="off" spellcheck="false" placeholder="${pr.hint}" /><button class="btn primary sm" type="submit">Ajouter</button></span>
-    <small>À créer sur <a href="https://${pr.console}" target="_blank" rel="noopener">${pr.console}</a>. Elle reste dans ce navigateur et sert aussi à l’assistant.</small>
+    <small>À créer sur <a href="https://${pr.console}" target="_blank" rel="noopener">${pr.console}</a>. Elle reste dans ce navigateur${pr.shared ? ' et sert aussi à l’assistant' : ''}.</small>
     <small class="eng-key-err" role="alert"></small>
   </form>`;
 }
@@ -207,17 +206,17 @@ export function renderModels() {
     const c = ASR_CLOUD[p];
     const on = cloud === p;
     const key = !!cloudKey(p);
-    return `<label class="eng-row${on ? ' on' : ''}" style="--c:${PROVIDERS[p].color}" title="${esc(c.description)}">
+    return `<label class="eng-row${on ? ' on' : ''}" style="--c:${c.color}" title="${esc(c.description)}">
       <input class="sr-only" type="radio" name="model" value="cloud:${p}"${on ? ' checked' : ''} />
       <span class="eng-logo${p === 'gemini' ? ' fill' : ''}">${AI_LOGO[p]}</span>
-      <span class="eng-t"><b>${c.label}</b><small>${c.company}</small></span>
-      ${key ? `<span class="eng-p">${d ? fmtCost(costFor(p, d)) : fmtRate(p)}</span>` : '<span class="eng-p add">Ajouter la clé</span>'}${on ? CHECK : ''}
+      <span class="eng-t"><b>${c.label}</b><small>${c.sub}</small></span>
+      ${key ? `<span class="eng-p">${d ? priceFor(p, d) : fmtRate(p)}</span>` : '<span class="eng-p add">Ajouter la clé</span>'}${on ? CHECK : ''}
     </label>${on && !key ? keyForm(p) : ''}`;
   }).join('');
   box.innerHTML = `<legend class="sr-only">Transcrire avec</legend>
     <p class="eng-gt">Sur ton PC <span>gratuit et privé</span></p>${local}
     <p class="eng-gt">En ligne <span>${d ? 'prix pour ce fichier' : 'prix par heure d’audio'}</span></p>${online}
-    <p class="eng-foot">Claude n’écoute pas l’audio : il ne transcrit pas, mais l’assistant peut l’utiliser sur le texte.</p>`;
+    <div class="eng-foot"><button class="link-btn" type="button" data-compare>Comparer les moteurs</button><p>Claude n’écoute pas l’audio : il ne transcrit pas, mais l’assistant peut l’utiliser sur le texte.</p></div>`;
   if (keep) {
     const i = box.querySelector(`.eng-key[data-p="${keep.p}"] input`);
     if (i) { i.value = keep.v; if (keep.focus) i.focus(); }
@@ -239,11 +238,11 @@ export function renderModelPick() {
     if (ico) {
       ico.innerHTML = AI_LOGO[p];
       ico.className = `pk-ico brand${p === 'gemini' ? ' fill' : ''}`;
-      ico.style.setProperty('--c', PROVIDERS[p].color);
+      ico.style.setProperty('--c', c.color);
     }
     $('#pk-label').textContent = c.label;
     $('#pk-name').textContent = 'en ligne';
-    $('#pk-sub').textContent = !cloudKey(p) ? 'Clé API à ajouter' : d ? `${fmtCost(costFor(p, d))} pour ${fmtShortDur(d)}` : `${fmtRate(p)} · facturé par ${c.company}`;
+    $('#pk-sub').textContent = !cloudKey(p) ? 'Clé API à ajouter' : d ? `${priceFor(p, d)} pour ${fmtShortDur(d)}` : `${fmtRate(p)} · facturé par ${c.company}`;
     return;
   }
   if (ico && ico.classList.contains('brand')) {

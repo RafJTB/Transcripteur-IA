@@ -34,6 +34,12 @@ test('présentation : réglée sur un navigateur, retrouvée sur un autre (fond,
   const other = await browser.newContext();
   await fakeDrive(other, files);
   await other.addInitScript(signedIn);
+  // Les messages ne restent que quelques secondes : on les note tous dès qu'ils apparaissent
+  await other.addInitScript(() => {
+    window.__toasts = [];
+    new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.classList?.contains('toast') && window.__toasts.push(n.textContent))))
+      .observe(document, { childList: true, subtree: true });
+  });
   const p2 = await other.newPage();
   await boot(p2);
   await p2.evaluate(() => window.__app.syncNow());
@@ -41,7 +47,7 @@ test('présentation : réglée sur un navigateur, retrouvée sur un autre (fond,
   expect(await p2.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
   expect(await p2.evaluate(() => JSON.parse(localStorage.getItem('transcripteur.perso')).accent)).toBe('#059669');
   expect(await p2.evaluate(() => (localStorage.getItem('transcripteur.perso.image') || '').startsWith('data:image/'))).toBe(true);
-  await expect(p2.locator('.toast').filter({ hasText: 'présentation' })).toBeVisible();
+  await expect.poll(() => p2.evaluate(() => window.__toasts.some((t) => t.includes('présentation')))).toBe(true);
   // Pas de va-et-vient : le second navigateur ne renvoie rien tant qu'on ne change rien
   const n = looks(files).length;
   await p2.evaluate(() => window.__app.syncNow());

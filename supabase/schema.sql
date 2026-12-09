@@ -12,6 +12,15 @@ create table if not exists public.spaces (
   created_at timestamptz not null default now()
 );
 
+-- Photo de l'espace (petite image carrée en texte, ajoutée après coup : ré-exécutable)
+alter table public.spaces add column if not exists photo text;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'spaces_photo_ok') then
+    alter table public.spaces add constraint spaces_photo_ok check (photo is null or (photo like 'data:image/%' and char_length(photo) <= 150000));
+  end if;
+end $$;
+
 -- Membres (par adresse e-mail : une personne invitée voit l'espace dès sa première connexion)
 create table if not exists public.space_members (
   space_id uuid not null references public.spaces on delete cascade,

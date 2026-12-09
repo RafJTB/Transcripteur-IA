@@ -51,6 +51,8 @@
         }
         save(d); return { data: null, error: null };
       }
+      // Base pas encore mise à jour : pas de colonne « photo » (même erreur que Postgres)
+      if (table === 'spaces' && window.__mockNoPhotoColumn && ((st.op === 'select' && /photo/.test(st.cols)) || (st.op === 'update' && 'photo' in st.payload))) return { data: null, error: { code: '42703', message: 'column spaces.photo does not exist' } };
       if (st.op === 'update') { rows.forEach((r) => Object.assign(r, st.payload)); save(d); return { data: null, error: null }; }
       let out = rows.map((r) => {
         const o = { ...r };

@@ -75,7 +75,8 @@ export async function dropAudioIfNone(doc, tries = 0) {
   doc.updatedAt = Date.now();
   await History.put(doc);
   if (state.audio?.docId === doc.id || state.audio?.audioId === aid) state.audio.audioId = null;
-  if (state.doc?.id === doc.id) { renderAudioChip(); toast('Audio effacé, comme demandé : seul le texte est gardé.', 'ok', 4500); }
+  // L'écran peut montrer une autre copie du même document (reprise, synchro) : elle aussi perd son audio
+  if (state.doc?.id === doc.id) { if (state.doc !== doc) state.doc.audioId = null; renderAudioChip(); toast('Audio effacé, comme demandé : seul le texte est gardé.', 'ok', 4500); }
 }
 
 /** Applique le choix à une transcription (dès qu'il est connu). */

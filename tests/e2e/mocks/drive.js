@@ -11,7 +11,10 @@ export async function fakeDrive(context, files = new Map()) {
       const body = req.postDataBuffer() || Buffer.from('');
       const txt = body.toString('latin1');
       const meta = JSON.parse(txt.match(/\{"name"[^\n]*\}/)?.[0] || '{}');
-      const id = `f${++n}`;
+      // Numéro unique même quand deux « appareils » partagent ce Drive (un compteur par appareil donnait
+      // le même numéro aux deux, et le 2e envoi écrasait le fichier du 1er)
+      const id = `f${Math.max(n, ...[...files.keys()].map((k) => Number(k.slice(1)) || 0)) + 1}`;
+      n = Number(id.slice(1));
       const start = txt.indexOf('\r\n\r\n', txt.indexOf('Content-Type', txt.indexOf('}'))) + 4;
       const end = txt.lastIndexOf('\r\n--');
       files.set(id, { id, name: meta.name, appProperties: meta.appProperties || {}, data: body.subarray(start, end) });

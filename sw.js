@@ -1,33 +1,93 @@
-// Service worker minimal : ajoute les en-têtes COOP/COEP aux réponses du site
-// pour activer crossOriginIsolated (SharedArrayBuffer → WASM multithread).
-// Les requêtes vers d'autres domaines (CDN, Hugging Face) ne sont pas touchées.
-// Les fichiers du site sont toujours revérifiés auprès du serveur (cache: 'no-cache') :
-// après une mise à jour, le navigateur ne peut plus mélanger ancienne et nouvelle version.
-// Version : 2026-11-22-88
-self.addEventListener('install', () => self.skipWaiting());
+// Service worker : en-têtes de sécurité et d'isolation, et mode hors connexion.
+// - Isolation : ajoute COOP/COEP aux réponses du site pour activer crossOriginIsolated
+//   (SharedArrayBuffer → WASM multithread). GitHub Pages ne permet pas d'envoyer ces en-têtes.
+// - Fichiers du site : toujours redemandés au serveur d'abord (cache: 'no-cache'), pour ne jamais
+//   mélanger ancienne et nouvelle version. La copie gardée ne sert que si le réseau ne répond pas.
+// - Bibliothèques du CDN (adresses avec un numéro de version, donc qui ne changent jamais) :
+//   copie gardée d'abord, réseau sinon. Les modèles d'IA sont gardés par la bibliothèque elle-même.
+// Version : 2026-11-22-89
+const APP_CACHE = 'rjb-app';
+const CDN_CACHE = 'rjb-cdn';
+
+// Tout ce qu'il faut pour ouvrir l'appli sans réseau. Un test vérifie que chaque fichier de js/ y est.
+const APP_FILES = [
+  './', 'index.html', 'confidentialite.html', 'styles.css', 'manifest.webmanifest', 'logo.svg',
+  'icons/favicon-32.png', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/icon.svg', 'icons/logo-120.png',
+  'assets/bg.webp',
+  ...['aurore-boreale', 'beton-lumiere', 'bokeh', 'dunes', 'maquette-filaire', 'montagnes-brume', 'nebuleuse', 'ocean-profond',
+    'plan-architecte', 'soie', 'topographie', 'ville-nuit'].flatMap((n) => [`assets/fonds/${n}.webp`, `assets/fonds/${n}-mini.webp`]),
+  ...['actionboard', 'actions', 'ai-providers', 'app', 'asr-worker', 'assistant', 'audio', 'boot', 'calendar', 'calibration',
+    'claude-export', 'cloud-asr', 'cloud', 'config', 'exporters', 'hero-line', 'history', 'insights', 'langid', 'lexicon', 'live',
+    'llm-worker', 'monitor', 'opus-ogg', 'outlook', 'pcm-worklet', 'perso', 'player', 'presentation', 'projects', 'report', 'spaces',
+    'speaker-worker', 'speakers', 'translate-worker', 'translate', 'verify', 'voices', 'voxtral-engine'].map((n) => `js/${n}.js`),
+  ...['account', 'actions-board', 'ai-aura', 'assistant', 'calendar-ui', 'cloud-engine', 'compare', 'core', 'dashboard', 'diagnostic',
+    'doc-tabs', 'doc', 'empty', 'engine', 'fluidity', 'history', 'hover-glow', 'liquid-tabs', 'notifs', 'onboarding', 'pages',
+    'recording', 'report-ui', 'settings-ui', 'sound', 'space-chat', 'spaces', 'speakers', 'storage-ui', 'transcription',
+    'translation', 'undo', 'verify-ui', 'views'].map((n) => `js/ui/${n}.js`),
+];
+
+// Une seule copie par fichier : « styles.css?v=… » et « styles.css » partagent la même place.
+const keyOf = (url) => { const u = new URL(url); u.search = ''; u.hash = ''; return u.href; };
+const CDN = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(@[^/]+\/)?[^/@]+@\d/;
+
+self.addEventListener('install', (event) => {
+  self.skipWaiting();
+  // Copie complète à chaque nouvelle version. Un fichier manquant ne bloque pas l'installation.
+  event.waitUntil(caches.open(APP_CACHE).then((cache) => Promise.all(APP_FILES.map((f) =>
+    fetch(new Request(f, { cache: 'reload' })).then((res) => (res.ok ? cache.put(keyOf(res.url || new URL(f, self.location).href), res) : null)).catch(() => null)
+  ))));
+});
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+
+function secure(res, req) {
+  if (res.status === 0) return res;
+  const headers = new Headers(res.headers);
+  headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  headers.set('Cross-Origin-Embedder-Policy', 'credentialless');
+  headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  // Sécurité (GitHub Pages ne permet pas d'envoyer ces en-têtes) : pas d'interprétation hasardeuse des types,
+  // pas de référent, et pour la page elle-même : jamais affichée dans le cadre d'un autre site, accès limités.
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Referrer-Policy', 'no-referrer');
+  if (req.mode === 'navigate') {
+    headers.set('X-Frame-Options', 'SAMEORIGIN');
+    headers.set('Content-Security-Policy', "frame-ancestors 'self'");
+    headers.set('Permissions-Policy', 'camera=(), geolocation=(), payment=(), usb=(), microphone=(self), display-capture=(self)');
+  }
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
+async function fromSite(req) {
+  const cache = await caches.open(APP_CACHE);
+  try {
+    const res = await fetch(req, { cache: 'no-cache' });
+    if (res.ok && req.method === 'GET' && res.type === 'basic') cache.put(keyOf(req.url), res.clone()).catch(() => {});
+    return secure(res, req);
+  } catch (err) {
+    // Hors connexion : la dernière copie gardée. Pour une page, l'appli elle-même.
+    const kept = (await cache.match(keyOf(req.url))) || (req.mode === 'navigate' ? await cache.match(keyOf(new URL('./', self.location).href)) : null);
+    if (kept) return secure(kept, req);
+    throw err;
+  }
+}
+
+async function fromCdn(req) {
+  const cache = await caches.open(CDN_CACHE);
+  const kept = await cache.match(req.url);
+  if (kept) return kept;
+  const res = await fetch(req);
+  if (res.ok && res.type === 'cors') cache.put(req.url, res.clone()).catch(() => {});
+  return res;
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (new URL(req.url).origin !== self.location.origin) return;
-  if (req.cache === 'only-if-cached' && req.mode !== 'same-origin') return;
-  event.respondWith(
-    fetch(req, { cache: 'no-cache' }).then((res) => {
-      if (res.status === 0) return res;
-      const headers = new Headers(res.headers);
-      headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-      headers.set('Cross-Origin-Embedder-Policy', 'credentialless');
-      headers.set('Cross-Origin-Resource-Policy', 'same-origin');
-      // Sécurité (GitHub Pages ne permet pas d'envoyer ces en-têtes) : pas d'interprétation hasardeuse des types,
-      // pas de référent, et pour la page elle-même : jamais affichée dans le cadre d'un autre site, accès limités.
-      headers.set('X-Content-Type-Options', 'nosniff');
-      headers.set('Referrer-Policy', 'no-referrer');
-      if (req.mode === 'navigate') {
-        headers.set('X-Frame-Options', 'SAMEORIGIN');
-        headers.set('Content-Security-Policy', "frame-ancestors 'self'");
-        headers.set('Permissions-Policy', 'camera=(), geolocation=(), payment=(), usb=(), microphone=(self), display-capture=(self)');
-      }
-      return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
-    })
-  );
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin === self.location.origin) {
+    if (req.cache === 'only-if-cached' && req.mode !== 'same-origin') return;
+    event.respondWith(fromSite(req));
+  } else if (CDN.test(req.url)) {
+    event.respondWith(fromCdn(req));
+  }
 });

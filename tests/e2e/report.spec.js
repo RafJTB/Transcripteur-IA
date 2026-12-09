@@ -62,8 +62,9 @@ test('PDF : page A4 prête à imprimer, depuis l’onglet Actions', async ({ pag
   for (const s of ['Compte rendu de réunion', 'Point équipe projet Ledona', '<b>validé</b>', 'Responsable', 'Julie']) expect(html).toContain(s);
 });
 
-test('Word indisponible (hors connexion) : message clair, le PDF reste possible', async ({ page }) => {
-  await page.route(/cdn\.jsdelivr\.net\/npm\/docx/, (r) => r.abort());
+test('Word indisponible (hors connexion) : message clair, le PDF reste possible', async ({ page, context }) => {
+  // Bloqué au niveau du navigateur entier : la requête passe par le service worker (copie hors connexion)
+  await context.route(/cdn\.jsdelivr\.net\/npm\/docx/, (r) => r.abort());
   await openLedona(page);
   const box = await openDialog(page);
   await box.locator('[data-fmt="docx"]').click();

@@ -2,6 +2,7 @@
 
 import { DEFAULT_MODEL, MODELS } from '../config.js';
 import { loadLexicon } from '../lexicon.js';
+import { ASR_IDS } from '../cloud-asr.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -23,7 +24,7 @@ export const state = {
   autoSpk: store.get('autospk', '1') === '1', // identifier qui parle après chaque transcription
   editMode: store.get('edit', '1') === '1', // texte modifiable directement
   autoTune: store.get('auto', '1') === '1', // réglage automatique (son + modèle) avant chaque enregistrement
-  asrCloud: ['gemini', 'openai'].includes(store.get('asr.cloud')) ? store.get('asr.cloud') : null, // transcription en ligne (sinon modelId, sur l'appareil)
+  asrCloud: ASR_IDS.includes(store.get('asr.cloud')) ? store.get('asr.cloud') : null, // transcription en ligne (sinon modelId, sur l'appareil)
   page: 'home', // vue affichée (accueil, document, projets, paramètres)
   dtab: 'tr', // onglet du document
   capture: ['mic', 'mix', 'system'].includes(store.get('capture', 'mic')) ? store.get('capture', 'mic') : 'mic', // ce qu'on enregistre
@@ -140,6 +141,9 @@ export const AI_LOGO = {
   openai: '<svg viewBox="0 0 24 24"><path d="M12 3.5 19.4 7.75v8.5L12 20.5l-7.4-4.25v-8.5z"/><circle cx="12" cy="12" r="3"/></svg>',
   gemini: '<svg viewBox="0 0 24 24"><path d="M12 2.5c.6 5 4.5 8.9 9.5 9.5-5 .6-8.9 4.5-9.5 9.5-.6-5-4.5-8.9-9.5-9.5 5-.6 8.9-4.5 9.5-9.5z"/></svg>',
   local: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+  groq: '<svg viewBox="0 0 24 24"><path d="M17 8.5A6 6 0 1 0 18 13h-5.5"/></svg>',
+  elevenlabs: '<svg viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10.5v3"/></svg>',
+  gladia: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6"/></svg>',
 };
 
 export const lsGet = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };

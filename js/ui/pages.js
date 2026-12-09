@@ -218,6 +218,8 @@ export function renderModelsPage() {
     b.tabIndex = b.dataset.mtab === modelsTab ? 0 : -1;
     if (b.dataset.mtab === modelsTab) box.setAttribute('aria-labelledby', b.id);
   });
+  const n = $('#mtab-cloud i');
+  if (n) n.textContent = String(ASR_IDS.length);
   box.innerHTML = modelsTab === 'cloud' ? cloudCards() : localCards();
   if (keyOpen) box.querySelector(`.eng-key[data-p="${keyOpen}"] input`)?.focus();
 }
@@ -245,7 +247,13 @@ function localCards() {
   }).join('') + `<p class="an-note">${state.autoTune ? 'Le réglage automatique choisit le modèle selon ton appareil ; en choisir un ici le remplace jusqu’à ce que tu réactives le réglage automatique.' : 'Réglage automatique désactivé : le modèle choisi ici est utilisé pour toutes les transcriptions.'} Moteur : ${esc($('#pill-engine span')?.textContent || '')}</p>`;
 }
 
-const CLOUD_TAGS = { gemini: ['Tient compte du lexique', 'Mots horodatés'], openai: ['Le moins cher', 'Toutes les langues'] };
+const CLOUD_TAGS = {
+  gemini: ['Tient compte du lexique', 'Mots horodatés'],
+  openai: ['Toutes les langues', 'Tient compte du lexique'],
+  groq: ['Le moins cher', 'Très rapide'],
+  elevenlabs: ['Très précis', 'Lexique : +20 %'],
+  gladia: ['Entreprise française', 'Lexique inclus'],
+};
 
 function cloudCards() {
   const cloud = cloudEngine();
@@ -254,8 +262,8 @@ function cloudCards() {
     const cur = cloud === p;
     const key = !!cloudKey(p);
     const open = keyOpen === p || (cur && !key);
-    return `<section class="glass model-card mc-cloud${cur ? ' current' : ''}" style="--c:${PROVIDERS[p].color}">
-      <header><span class="mc-ico brand${p === 'gemini' ? ' fill' : ''}">${AI_LOGO[p]}</span><div><h3>${c.label}</h3><small>${c.company} · en ligne</small></div>${cur ? '<span class="mc-cur">Utilisé</span>' : ''}</header>
+    return `<section class="glass model-card mc-cloud${cur ? ' current' : ''}" style="--c:${c.color}">
+      <header><span class="mc-ico brand${p === 'gemini' ? ' fill' : ''}">${AI_LOGO[p]}</span><div><h3>${c.label}</h3><small>${c.sub} · en ligne</small></div>${cur ? '<span class="mc-cur">Utilisé</span>' : ''}</header>
       <p>${esc(c.description)}</p>
       <div class="mc-tags"><span class="mc-price">≈ ${fmtRate(p).replace(' / h', ' l’heure')}</span>${CLOUD_TAGS[p].map((t) => `<span class="live">${t}</span>`).join('')}<span class="${key ? 'ok' : ''}">${key ? 'Clé ajoutée' : 'Clé à ajouter'}</span></div>
       ${open && !key ? keyForm(p, { id: `mc-key-${p}` }) : `<div class="mc-acts"><button class="btn ${cur ? '' : 'primary'} sm" type="button" data-use="cloud:${p}"${cur ? ' disabled' : ''}>${cur ? 'Modèle actuel' : key ? 'Utiliser ce modèle' : 'Ajouter ma clé'}</button>${key ? `<button class="mc-clear" type="button" data-forget="${p}">Retirer la clé</button>` : ''}</div>`}
@@ -266,7 +274,7 @@ function cloudCards() {
       <div class="mc-tags"><span>Après la transcription</span><span class="${cloudKey('claude') ? 'ok' : ''}">${cloudKey('claude') ? 'Clé ajoutée' : 'Clé à ajouter'}</span></div>
       <div class="mc-acts"><button class="btn sm" type="button" data-asst-settings>Réglages de l’assistant</button></div>
     </section>
-    <p class="an-note">Ton audio part directement chez le service choisi, avec ta clé : il ne passe par aucun serveur de l’appli. Les clés restent dans ce navigateur et servent aussi à l’assistant. « Qui parle ? » reste calculé sur ton PC. Prix publics indicatifs, facturés par le service sur ton compte.</p>`;
+    <p class="an-note">Ton audio part directement chez le service choisi, avec ta clé : il ne passe par aucun serveur de l’appli. Les clés restent dans ce navigateur ; celles de Gemini et ChatGPT servent aussi à l’assistant. Pour Gladia, l’appli demande l’effacement de l’audio et du texte dès la transcription reçue. « Qui parle ? » reste calculé sur ton PC. Prix publics indicatifs, facturés par le service sur ton compte.</p>`;
 }
 
 // ======================================================================

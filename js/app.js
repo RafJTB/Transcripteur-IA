@@ -199,7 +199,7 @@ function bind() {
     const forget = e.target.closest('[data-forget]')?.dataset.forget;
     if (forget) {
       const label = ASR_CLOUD[forget].label;
-      if (!(await ask(`Retirer la clé ${label} ?`, `Elle sera effacée de ce navigateur, pour la transcription comme pour l’assistant. Tu pourras la remettre quand tu veux.`, 'Retirer', { danger: true }))) return;
+      if (!(await ask(`Retirer la clé ${label} ?`, `Elle sera effacée de ce navigateur${ASR_CLOUD[forget].shared ? ', pour la transcription comme pour l’assistant' : ''}. Tu pourras la remettre quand tu veux.`, 'Retirer', { danger: true }))) return;
       saveCloudKey(forget, '');
       renderModels();
       toast(`Clé ${label} retirée de ce navigateur.`, 'ok', 3000);

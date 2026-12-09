@@ -1,23 +1,13 @@
 // Transcription par une IA en ligne (Gemini, ChatGPT), avec de faux services : choix du moteur, clé,
 // accord avant l'envoi, requêtes envoyées, texte reçu, reprise après une erreur, page Modèles.
 import { test, expect, boot, nav } from './helpers.js';
-
-const blockModels = (page) => page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
+import { blockModels, importAudio, lastDoc, transcribe } from './cloud-fixtures.js';
 
 // Faux micro de Chromium (pour le test d'enregistrement)
 test.use({
   launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
   permissions: ['microphone'],
 });
-
-/** Petit fichier WAV (3 s de son), comme un audio importé. */
-const makeWav = (seconds = 3) => {
-  const sr = 16000, n = sr * seconds, ab = Buffer.alloc(44 + n * 2);
-  ab.write('RIFF', 0); ab.writeUInt32LE(36 + n * 2, 4); ab.write('WAVEfmt ', 8); ab.writeUInt32LE(16, 16); ab.writeUInt16LE(1, 20); ab.writeUInt16LE(1, 22);
-  ab.writeUInt32LE(sr, 24); ab.writeUInt32LE(sr * 2, 28); ab.writeUInt16LE(2, 32); ab.writeUInt16LE(16, 34); ab.write('data', 36); ab.writeUInt32LE(n * 2, 40);
-  for (let i = 0; i < n; i++) ab.writeInt16LE(Math.round(Math.sin(i / 8) * 8000), 44 + i * 2);
-  return ab;
-};
 
 /** Faux Gemini : liste des modèles + transcription (mots horodatés, sans ponctuation, comme un moteur de reconnaissance). */
 async function fakeGemini(page, { fail = null } = {}) {
@@ -39,26 +29,6 @@ async function fakeGemini(page, { fail = null } = {}) {
   });
   return seen;
 }
-
-async function importAudio(page) {
-  await page.locator('#nav-rec').click();
-  await page.locator('[data-tab="file"]').click();
-  await page.setInputFiles('#file-input', { name: 'Point Ledona.wav', mimeType: 'audio/wav', buffer: makeWav() });
-  await expect.poll(() => page.evaluate(() => !!window.__app.state.audio)).toBe(true);
-}
-
-/** Clique « Transcrire », accepte l'envoi (une fois) et garde l'audio sur ce PC. */
-async function transcribe(page, { consent = true } = {}) {
-  await page.locator('#btn-transcribe').click();
-  if (consent) {
-    await expect(page.locator('#modal')).toBeVisible();
-    await page.locator('#modal-ok').click();
-  }
-  await expect(page.locator('.store-box')).toBeVisible();
-  await page.keyboard.press('Escape'); // audio gardé sur ce PC
-}
-
-const lastDoc = (page) => page.evaluate(async () => (await window.__app.History.list()).sort((a, b) => b.createdAt - a.createdAt)[0]);
 
 test('Gemini : accord avant l’envoi, requête complète, texte ponctué et horodaté', async ({ page }) => {
   await page.addInitScript(() => {
@@ -181,7 +151,7 @@ test('choix du moteur : sans clé, le champ s’ouvre ; clé refusée → messag
   await expect(page.locator('.eng-send')).toBeHidden();
   await page.locator('#model-pick summary').click();
   await expect(page.locator('#models .eng-gt')).toHaveText([/Sur ton PC/, /En ligne/]);
-  await expect(page.locator('#models .eng-row')).toHaveCount(6);
+  await expect(page.locator('#models .eng-row')).toHaveCount(9);
   await page.locator('#models .eng-row', { hasText: 'Gemini' }).click();
   const form = page.locator('#models .eng-key[data-p="gemini"]');
   await expect(form.locator('input')).toBeFocused();
@@ -217,9 +187,9 @@ test('page Modèles : onglets « Sur ton appareil » / « IA en ligne », même 
   await expect(page.locator('#mtab-cloud')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#models-page')).toHaveAttribute('aria-labelledby', 'mtab-cloud');
   const cards = page.locator('#models-page .model-card');
-  await expect(cards.locator('h3')).toHaveText(['Gemini', 'ChatGPT', 'Claude']);
+  await expect(cards.locator('h3')).toHaveText(['Gemini', 'ChatGPT', 'Groq', 'ElevenLabs', 'Gladia', 'Claude']);
   await expect(cards.nth(1)).toContainText('Clé ajoutée');
-  await expect(cards.nth(2)).toContainText('n’écoute pas l’audio');
+  await expect(cards.nth(5)).toContainText('n’écoute pas l’audio');
   // Gemini sans clé : le champ s'ouvre dans la carte
   await cards.nth(0).locator('[data-use]').click();
   await expect(cards.nth(0).locator('.eng-key input')).toBeFocused();

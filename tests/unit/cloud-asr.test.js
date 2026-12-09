@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
-const { alignWords, costFor, encodeWav, fmtCost, fmtRate, parseDuration, pickAsrModel, segmentsFromText, segmentsFromWords, splitAtSilences } = await import('../../js/cloud-asr.js');
+const { alignWords, asrFailure, asrKeyName, costFor, elevenTerms, encodeWav, fmtCost, fmtRate, gladiaSegments, parseDuration, pickAsrModel, segmentsFromText, segmentsFromWords, splitAtSilences, vocabPrompt } = await import('../../js/cloud-asr.js');
 
 const SR = 16000;
 /** Parole simulée (sinusoïde) avec des silences de `gapS` secondes toutes les `everyS` secondes. */
@@ -82,6 +82,70 @@ test('modèle de transcription : le préféré s’il existe, sinon le plus réc
   assert.equal(pickAsrModel('openai', ['gpt-4o-transcribe', 'gpt-4o-mini-transcribe', 'gpt-4o-transcribe-diarize', 'gpt-realtime-transcribe']), 'gpt-4o-transcribe');
   assert.equal(pickAsrModel('gemini', ['gemini-3.5-flash', 'gemini-3.5-transcribe-preview', 'gemini-3.6-transcribe', 'gemini-live-3.6-transcribe']), 'gemini-3.6-transcribe');
   assert.equal(pickAsrModel('gemini', ['gemini-3.5-flash', 'gemini-pro-latest']), null); // → modèle généraliste en repli
+});
+
+test('Groq, ElevenLabs, Gladia : prix dans la devise du service, supplément ElevenLabs avec le lexique, clés séparées', () => {
+  assert.equal(fmtCost(costFor('groq', 3600)), '≈ 0,04 $');
+  assert.equal(fmtCost(costFor('elevenlabs', 3600), 'elevenlabs'), '≈ 0,20 $');
+  assert.equal(fmtCost(costFor('elevenlabs', 3600, { vocab: 12 }), 'elevenlabs'), '≈ 0,24 $'); // +20 % avec le lexique
+  assert.equal(fmtCost(costFor('gladia', 3600, { vocab: 12 }), 'gladia'), '≈ 0,16 €'); // lexique inclus
+  assert.equal(fmtCost(costFor('gladia', 20), 'gladia'), '< 0,01 €');
+  assert.equal(fmtRate('gladia'), '0,16 € / h');
+  assert.equal(asrKeyName('gemini'), 'assistant.key.gemini'); // partagée avec l'assistant
+  assert.equal(asrKeyName('groq'), 'transcripteur.asr.key.groq');
+  assert.equal(asrKeyName('gladia'), 'transcripteur.asr.key.gladia');
+});
+
+test('Groq : Whisper Turbo s’il existe, sinon Whisper le plus récent (pas « distil »)', () => {
+  assert.equal(pickAsrModel('groq', ['llama-4', 'whisper-large-v3', 'whisper-large-v3-turbo']), 'whisper-large-v3-turbo');
+  assert.equal(pickAsrModel('groq', ['whisper-large-v3', 'distil-whisper-large-v3-en']), 'whisper-large-v3');
+  assert.equal(pickAsrModel('groq', ['distil-whisper-large-v3-en', 'whisper-large-v4']), 'whisper-large-v4');
+  assert.equal(pickAsrModel('groq', ['llama-4']), null);
+});
+
+test('lexique : consigne courte pour Whisper, termes valides pour ElevenLabs', () => {
+  assert.equal(vocabPrompt([]), '');
+  assert.equal(vocabPrompt(['Ledona', 'BIM', 'gros œuvre']), 'Vocabulaire : Ledona, BIM, gros œuvre.');
+  const many = Array.from({ length: 200 }, (_, i) => `terme${i}`);
+  assert.ok(vocabPrompt(many).length <= 400);
+  assert.match(vocabPrompt(many), /^Vocabulaire : terme0, terme1, .+\.$/);
+  assert.deepEqual(elevenTerms(['Ledona', 'a'.repeat(51), 'un deux trois quatre cinq six', 'x<y', 'IFC [4x3]', 'mur en béton banché']), ['Ledona', 'mur en béton banché']);
+  assert.equal(elevenTerms(many).length, 100);
+});
+
+test('Gladia : mots horodatés ponctués par la phrase, sinon les phrases, sinon le texte', () => {
+  const words = gladiaSegments({ utterances: [
+    { start: 0.1, end: 1, text: 'Bonjour à tous.', words: [{ word: ' Bonjour', start: 0.1, end: 0.5 }, { word: ' à', start: 0.55, end: 0.6 }, { word: ' tous.', start: 0.6, end: 1 }] },
+    { start: 1.6, end: 2.6, text: 'On fait le point.', words: [{ word: 'On', start: 1.6, end: 1.8 }, { word: 'fait', start: 1.8, end: 2 }, { word: 'le', start: 2, end: 2.1 }, { word: 'point', start: 2.1, end: 2.6 }] },
+  ] }, 3);
+  assert.deepEqual(words.map((s) => [s.start, s.text]), [[0.1, 'Bonjour à tous.'], [1.6, 'On fait le point.']]);
+  const utt = gladiaSegments({ utterances: [{ start: 0, end: 2, text: 'Première phrase.' }, { start: 2.5, end: 4, text: 'Deuxième phrase.' }] }, 5);
+  assert.deepEqual(utt.map((s) => [s.start, s.text]), [[0, 'Première phrase.'], [2.5, 'Deuxième phrase.']]);
+  const plain = gladiaSegments({ full_transcript: 'Rien que du texte, sans horodatage.' }, 10);
+  assert.equal(plain.map((s) => s.text).join(' '), 'Rien que du texte, sans horodatage.');
+  assert.deepEqual(gladiaSegments(undefined, 10), []);
+});
+
+test('erreurs Groq, ElevenLabs, Gladia : message clair dans leur format', async () => {
+  const res = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  let e = await asrFailure('groq', res(401, { error: { message: 'Invalid API Key', code: 'invalid_api_key' } }));
+  assert.equal(e.kind, 'key');
+  assert.match(e.message, /^Clé API Groq refusée/);
+  e = await asrFailure('elevenlabs', res(401, { detail: { status: 'missing_permissions', message: 'The API key you used is missing the permission speech_to_text to execute this operation.' } }));
+  assert.equal(e.kind, 'key');
+  assert.match(e.message, /n’a pas le droit de transcrire : autorise « Speech to Text »/);
+  e = await asrFailure('elevenlabs', res(422, { detail: [{ loc: ['body', 'model_id'], msg: 'Input should be scribe_v1 or scribe_v2', type: 'enum' }] }));
+  assert.equal(e.kind, 'request');
+  assert.equal(e.detail, 'model_id : Input should be scribe_v1 or scribe_v2'); // champ gardé : le repli de modèle le reconnaît
+  e = await asrFailure('gladia', res(401, { statusCode: 401, message: 'gladia user not found' }));
+  assert.match(e.message, /^Clé API Gladia refusée/);
+  e = await asrFailure('gladia', res(402, { statusCode: 402, message: 'Payment required' }));
+  assert.match(e.message, /^Crédit Gladia épuisé/);
+  e = await asrFailure('gladia', res(400, { statusCode: 400, message: 'Invalid body', validation_errors: ['model must be one of solaria-1'] }));
+  assert.match(e.detail, /model must be one of solaria-1/);
+  e = await asrFailure('groq', res(503, {}));
+  assert.equal(e.kind, 'server');
+  assert.equal((await asrFailure('groq', new Response('', { status: 429 }))).kind, 'quota');
 });
 
 test('WAV de secours : en-tête correct', async () => {

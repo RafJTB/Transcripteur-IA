@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <!-- Sécurité : ressources autorisées (aucun script intégré, envois seulement vers les services utilisés), pas de référent -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://www.googleapis.com https://oauth2.googleapis.com https://*.supabase.co wss://*.supabase.co https://*.supabase.in wss://*.supabase.in https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://login.microsoftonline.com https://graph.microsoft.com; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://www.googleapis.com https://oauth2.googleapis.com https://*.supabase.co wss://*.supabase.co https://*.supabase.in wss://*.supabase.in https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://api.groq.com https://api.elevenlabs.io https://api.gladia.io https://login.microsoftonline.com https://graph.microsoft.com; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Transcripteur IA by RJB</title>
-  <meta name="description" content="Transcription audio → texte dans le navigateur : en local (Whisper, WebGPU/WASM), sans rien envoyer, ou avec l'IA en ligne de ton choix (Gemini, ChatGPT) et ta propre clé." />
+  <meta name="description" content="Transcription audio → texte dans le navigateur : en local (Whisper, WebGPU/WASM), sans rien envoyer, ou avec l'IA en ligne de ton choix (Gemini, ChatGPT, Groq, ElevenLabs, Gladia) et ta propre clé." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='#6366f1'/%3E%3Cstop offset='1' stop-color='#7c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect class='tile' x='.5' y='.5' width='39' height='39' rx='10.5' fill='#fff' stroke='#d9e0ea'/%3E%3Cpath fill='url(#g)' d='M11.2 9.5h20.6l-1.1 5.4h-7.5l-3.1 14.6c-.3 1.6-1.8 2.6-3.4 2.3-1.6-.3-2.6-1.8-2.3-3.4l2.9-13.5h-7.2z'/%3E%3C/svg%3E" />
   <meta name="theme-color" content="#11153a" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-11-22-87" />
-  <link rel="stylesheet" href="styles.css?v=2026-11-22-87" />
-  <script src="js/boot.js?v=2026-11-22-87"></script>
+  <meta name="app-version" content="2026-11-22-88" />
+  <link rel="stylesheet" href="styles.css?v=2026-11-22-88" />
+  <script src="js/boot.js?v=2026-11-22-88"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -554,7 +554,7 @@
             <div class="mdl-tabs">
               <div class="seg" id="mdl-tabs" role="tablist" aria-label="Où se fait la transcription">
                 <button type="button" role="tab" id="mtab-local" data-mtab="local" aria-controls="models-page" aria-selected="true">Sur ton appareil <i>4</i></button>
-                <button type="button" role="tab" id="mtab-cloud" data-mtab="cloud" aria-controls="models-page" aria-selected="false" tabindex="-1">IA en ligne <i>2</i></button>
+                <button type="button" role="tab" id="mtab-cloud" data-mtab="cloud" aria-controls="models-page" aria-selected="false" tabindex="-1">IA en ligne <i>5</i></button>
               </div>
               <p>Le moteur choisi sert à toutes tes transcriptions.</p>
             </div>
@@ -614,7 +614,7 @@
               <details class="glass help-item"><summary>Quel modèle choisir ?</summary><p>Laisse le <b>réglage automatique</b> : il choisit selon ton PC. Sans carte graphique, « Rapide » ou « Équilibré » ; avec une carte graphique, « Précis ». Détails dans la page <b>Modèles</b>.</p></details>
               <details class="glass help-item"><summary>Comment savoir qui parle ?</summary><p>Après la transcription, les voix sont comparées et chaque phrase reçoit une couleur. Clique sur « Personne 1 » pour la renommer : sa voix est alors mémorisée et elle sera reconnue toute seule aux réunions suivantes (Paramètres → Voix connues).</p></details>
               <details class="glass help-item"><summary>À quoi sert l’onglet Actions ?</summary><p>Il relève les décisions (« on valide », « on part sur ») et les actions (« tu peux… », « je m’en occupe »), avec le responsable et l’échéance. Coche ce qui est fait ; pour un relevé reformulé, « Affiner avec une IA ».</p></details>
-              <details class="glass help-item"><summary>Mes données sont-elles envoyées quelque part ?</summary><p>Non : l’audio et la transcription restent sur ton appareil. Deux exceptions, seulement si tu le demandes : la sauvegarde dans <b>ton</b> Google Drive (compte Google) et l’envoi du texte à l’IA que tu choisis : Claude, Copilot, ChatGPT ou Gemini (« Résumer avec une IA »). <a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p></details>
+              <details class="glass help-item"><summary>Mes données sont-elles envoyées quelque part ?</summary><p>Par défaut, non : l’audio et la transcription restent sur ton appareil. Exceptions, seulement si tu le choisis : la transcription par une IA en ligne (Gemini, ChatGPT, Groq, ElevenLabs ou Gladia, avec ta clé : l’audio part directement chez ce service), la sauvegarde dans <b>ton</b> Google Drive (compte Google) et l’envoi du texte à l’IA que tu choisis (« Résumer avec une IA », assistant). <a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p></details>
               <details class="glass help-item"><summary>Comment marche l’assistant ?</summary><p>Il cherche d’abord les passages utiles dans tes réunions (décisions, actions, extraits), puis un modèle de langage rédige la réponse en citant ses sources (les petits numéros, cliquables). Par défaut, ce modèle tourne <b>sur ton appareil</b> (Qwen3, téléchargé une fois) : rien n’est envoyé. Sans carte graphique, une réponse prend de 20 s à 1 min. Pour des réponses plus fines, choisis Claude avec ta clé API dans Paramètres → Assistant IA.</p></details>
               <details class="glass help-item"><summary>Changer le fond d’écran ?</summary><p>Page <b>Personnalisation</b> : choisis un fond ou importe ta propre image, puis règle le flou, l’assombrissement et l’opacité des panneaux.</p></details>
               <details class="glass help-item"><summary>Installer l’appli sur l’ordinateur ou le téléphone ?</summary><p>Ordinateur (Chrome, Edge) : bouton « Installer l’appli » en haut. Android : menu ⋮ → « Installer l’application ». iPhone (Safari) : Partager → « Sur l’écran d’accueil ».</p></details>
@@ -1026,6 +1026,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-11-22-87"></script>
+  <script type="module" src="js/app.js?v=2026-11-22-88"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@ const test = base.extend({});
 test.use({ bypassCSP: true }); // le navigateur de test seulement : pour injecter axe
 test.setTimeout(120_000);
 
-const PAGES = ['home', 'record', 'engine', 'projects', 'doc', 'actions', 'spaces', 'calendar', 'analytics', 'models', 'models-cloud', 'custom', 'settings', 'help'];
+const PAGES = ['home', 'record', 'engine', 'projects', 'doc', 'actions', 'spaces', 'calendar', 'analytics', 'models', 'models-cloud', 'compare', 'custom', 'settings', 'help'];
 
 for (const theme of ['dark', 'light']) {
   test(`accessibilité : aucune violation WCAG (thème ${theme === 'dark' ? 'sombre' : 'clair'})`, async ({ page }) => {
@@ -30,6 +30,8 @@ for (const theme of ['dark', 'light']) {
       }
       else if (p === 'models') { await nav(page, 'models'); await page.locator('#mtab-local').click(); }
       else if (p === 'models-cloud') await page.locator('#mtab-cloud').click();
+      else if (p === 'compare') await page.locator('.mdl-cmp').click(); // fiche « Comparer » ouverte
+      else if (p === 'custom') { await page.keyboard.press('Escape'); await nav(page, p); }
       else if (p === 'doc') { await nav(page, 'projects'); await page.locator('.proj-row').first().click(); }
       else await nav(page, p);
       // Souris hors du contenu : la lueur au survol, posée par-dessus un bloc, fausserait la mesure du contraste

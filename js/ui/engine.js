@@ -216,7 +216,7 @@ export function renderModels() {
   box.innerHTML = `<legend class="sr-only">Transcrire avec</legend>
     <p class="eng-gt">Sur ton PC <span>gratuit et privé</span></p>${local}
     <p class="eng-gt">En ligne <span>${d ? 'prix pour ce fichier' : 'prix par heure d’audio'}</span></p>${online}
-    <p class="eng-foot">Claude n’écoute pas l’audio : il ne transcrit pas, mais l’assistant peut l’utiliser sur le texte.</p>`;
+    <div class="eng-foot"><button class="link-btn" type="button" data-compare>Comparer les moteurs</button><p>Claude n’écoute pas l’audio : il ne transcrit pas, mais l’assistant peut l’utiliser sur le texte.</p></div>`;
   if (keep) {
     const i = box.querySelector(`.eng-key[data-p="${keep.p}"] input`);
     if (i) { i.value = keep.v; if (keep.focus) i.focus(); }

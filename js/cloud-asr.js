@@ -22,37 +22,43 @@ const shared = (p) => ({ key: PROVIDERS[p].key, hint: PROVIDERS[p].hint, console
  * Moteurs en ligne proposés pour transcrire. perHour : prix public indicatif par heure d'audio, dans
  * la devise `cur` (tarifs officiels, sauf Google : estimation, le prix dépend du modèle).
  * vocabExtra : supplément quand le lexique est envoyé (ElevenLabs : +20 %). sub : 2e ligne affichée
- * (l'entreprise, ou le modèle quand elle porte le même nom que le service).
+ * (l'entreprise, ou le modèle quand elle porte le même nom que le service). lex : prise en compte du
+ * lexique (fiche « Comparer »), country : pays du siège de l'entreprise, erased : l'appli fait effacer l'envoi.
  */
 export const ASR_CLOUD = {
   gemini: {
     label: 'Gemini', company: 'Google', sub: 'Google', perHour: 0.36, cur: '$', maxS: 300,
     model: 'gemini-3.5-transcribe', fallback: 'gemini-flash-latest',
     description: 'Le modèle de transcription de Google : très précis, ponctuation soignée, et il tient compte de ton lexique (noms propres, termes métier).',
+    lex: ['yes', 'Oui', 'envoyé avec l’audio'], country: 'États-Unis',
     ...shared('gemini'),
   },
   openai: {
     label: 'ChatGPT', company: 'OpenAI', sub: 'OpenAI', perHour: 0.27, cur: '$', maxS: 300,
     model: 'gpt-transcribe', fallback: 'whisper-1',
     description: 'Le modèle de transcription d’OpenAI : précis dans toutes les langues, et il tient compte de ton lexique.',
+    lex: ['yes', 'Oui', 'envoyé avec l’audio'], country: 'États-Unis',
     ...shared('openai'),
   },
   groq: {
     label: 'Groq', company: 'Groq', sub: 'Whisper Turbo', perHour: 0.04, cur: '$', maxS: 300,
     model: 'whisper-large-v3-turbo', fallback: 'whisper-large-v3',
     description: 'Whisper Large v3 Turbo, le modèle de « Précis », calculé en quelques secondes par Groq : le moins cher, et rapide même sans carte graphique.',
+    lex: ['part', 'En partie', 'liste raccourcie'], country: 'États-Unis',
     key: 'transcripteur.asr.key.groq', hint: 'gsk_…', console: 'console.groq.com/keys', color: '245 80 54',
   },
   elevenlabs: {
     label: 'ElevenLabs', company: 'ElevenLabs', sub: 'Scribe', perHour: 0.2, cur: '$', vocabExtra: 0.2, maxS: 300,
     model: 'scribe_v3', fallback: 'scribe_v2',
     description: 'Scribe, le modèle d’ElevenLabs : parmi les plus précis, ponctuation soignée, et il tient compte de ton lexique (+20 % sur le prix).',
+    lex: ['yes', 'Oui', '+20 % sur le prix'], country: 'États-Unis',
     key: 'transcripteur.asr.key.elevenlabs', hint: 'sk_…', console: 'elevenlabs.io/app/developers/api-keys', color: '192 38 211',
   },
   gladia: {
     label: 'Gladia', company: 'Gladia', sub: 'Solaria', perHour: 0.16, cur: '€', maxS: 300,
     model: 'solaria-3', fallback: 'solaria-1',
     description: 'Solaria, le modèle de Gladia, entreprise française : conçu pour les langues européennes, il tient compte de ton lexique sans supplément.',
+    lex: ['yes', 'Oui', 'inclus dans le prix'], country: 'France', erased: true,
     key: 'transcripteur.asr.key.gladia', hint: 'Clé Gladia', console: 'app.gladia.io', color: '6 182 212',
   },
 };

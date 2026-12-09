@@ -557,6 +557,7 @@
                 <button type="button" role="tab" id="mtab-cloud" data-mtab="cloud" aria-controls="models-page" aria-selected="false" tabindex="-1">IA en ligne <i>5</i></button>
               </div>
               <p>Le moteur choisi sert à toutes tes transcriptions.</p>
+              <button class="btn sm mdl-cmp" type="button" data-compare>Comparer les moteurs</button>
             </div>
             <div class="models-page" id="models-page" role="tabpanel" aria-labelledby="mtab-local"></div>
           </section>
@@ -1021,6 +1022,18 @@
       <div class="tool-body" id="tool-body"></div>
       <div class="tool-meter" id="tool-meter" hidden><div class="bar"><div class="bar-fill" id="tool-meter-fill"></div></div><span id="tool-timer"></span></div>
       <div class="modal-actions" id="tool-actions"></div>
+    </div>
+  </div>
+
+  <!-- Fiche « Comparer » : tous les moteurs de transcription côte à côte -->
+  <div class="modal" id="cmp" hidden>
+    <div class="modal-box cmp-box" role="dialog" aria-modal="true" aria-labelledby="cmp-title" aria-describedby="cmp-lead">
+      <div class="tool-head">
+        <div><h3 id="cmp-title">Comparer les moteurs de transcription</h3><p class="cmp-lead" id="cmp-lead"></p></div>
+        <button class="icon-btn" id="cmp-close" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="cmp-body" id="cmp-body"></div>
+      <p class="cmp-foot"><span><b>« Qui parle ? »</b> est toujours calculé sur ton PC, quel que soit le moteur. Pays : siège de l’entreprise.</span><span>Claude n’entend pas l’audio : il n’est pas dans la liste, mais l’assistant peut relire le texte après.</span></p>
     </div>
   </div>
 

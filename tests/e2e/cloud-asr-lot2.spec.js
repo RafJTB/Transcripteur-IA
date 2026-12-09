@@ -204,3 +204,76 @@ test('page Modèles : 5 IA en ligne avec leur prix (dont l’euro pour Gladia), 
   await expect(card('Groq')).toContainText('Clé à ajouter');
   expect(await page.evaluate(() => localStorage.getItem('transcripteur.asr.key.groq'))).toBe('');
 });
+
+test('fiche « Comparer » depuis « Transcrire avec » : prix pour ce fichier, le moins cher, choisir un moteur ou ajouter sa clé', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('assistant.key.gemini', 'AIza-test');
+    localStorage.setItem('transcripteur.asr.key.groq', 'gsk_test');
+    localStorage.setItem('transcripteur.asr.cloud', 'gemini');
+  });
+  await blockModels(page);
+  await boot(page);
+  await importAudio(page);
+  await page.locator('#model-pick summary').click();
+  const link = page.locator('#models [data-compare]');
+  await link.click();
+  const box = page.locator('#cmp');
+  await expect(box).toBeVisible();
+  await expect(page.locator('#cmp-close')).toBeFocused();
+  await expect(page.locator('#cmp-lead')).toHaveText('Pour « Point Ledona » (1 min). Prix publics de décembre 2026, payés au service avec ta clé.');
+  await expect(box.locator('thead th')).toHaveText(['Moteur', 'Pour ce fichier', 'Pour 1 h', 'Ton lexique', 'Audio envoyé à', 'Choix']);
+  const rows = box.locator('tbody tr');
+  await expect(rows.locator('th b')).toHaveText(['Sur ton PC', 'Gemini', 'ChatGPT', 'Groq', 'ElevenLabs', 'Gladia']);
+  const row = (name) => box.locator('tbody tr', { has: page.locator('th b', { hasText: name }) });
+  await expect(row('Gemini')).toHaveClass(/on/);
+  await expect(row('Gemini').locator('.cmp-cur')).toHaveText('Choisi');
+  await expect(row('Groq')).toContainText('Le moins cher');
+  await expect(box.locator('.cmp-chip.ac')).toHaveCount(1);
+  await expect(row('Groq')).toContainText('En partie');
+  await expect(row('Gladia')).toContainText('Gladia · France');
+  await expect(row('Gladia')).toContainText('Effacé après');
+  await expect(row('Gladia').locator('td').nth(1)).toHaveText('0,16 €');
+  await expect(row('Sur ton PC')).toContainText('Reste sur ton PC');
+  await expect(row('ElevenLabs').locator('.cmp-use')).toHaveText('Ajouter la clé ElevenLabs');
+  // Échap : fermée, le focus revient sur le lien
+  await page.keyboard.press('Escape');
+  await expect(box).toBeHidden();
+  await expect(link).toBeFocused();
+  // Choisir Groq (clé déjà là) : choisi partout, la liste se referme
+  await link.click();
+  await row('Groq').locator('.cmp-use').click();
+  await expect(box).toBeHidden();
+  await expect(page.locator('#model-pick')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#pk-label')).toHaveText('Groq');
+  await expect(page.locator('.local-pill')).toContainText('En ligne · Groq');
+  // ElevenLabs sans clé : le champ de la clé s'ouvre dans la liste
+  await page.locator('#model-pick summary').click();
+  await page.locator('#models [data-compare]').click();
+  await row('ElevenLabs').locator('.cmp-use').click();
+  await expect(box).toBeHidden();
+  await expect(page.locator('#models .eng-key[data-p="elevenlabs"] input')).toBeFocused();
+  // Retour sur le PC depuis la fiche
+  await page.locator('#models [data-compare]').click();
+  await row('Sur ton PC').locator('.cmp-use').click();
+  await expect(page.locator('.local-pill')).toContainText('Traitement local');
+  expect(await page.evaluate(() => localStorage.getItem('transcripteur.asr.cloud'))).toBeNull();
+});
+
+test('fiche « Comparer » depuis la page Modèles : prix à l’heure sans fichier, clé demandée dans la carte, fermeture au clic dehors', async ({ page }) => {
+  await blockModels(page);
+  await boot(page);
+  await nav(page, 'models');
+  await page.locator('.mdl-cmp').click();
+  const box = page.locator('#cmp');
+  await expect(page.locator('#cmp-lead')).toHaveText('Prix publics de décembre 2026 pour 1 heure d’audio, payés au service avec ta clé.');
+  await expect(box.locator('thead th')).toHaveText(['Moteur', 'Pour 1 h', 'Ton lexique', 'Audio envoyé à', 'Choix']);
+  await expect(box.locator('tbody tr').first()).toHaveClass(/on/); // sur le PC par défaut
+  // Clic à côté de la fiche : fermée
+  await page.mouse.click(5, 5);
+  await expect(box).toBeHidden();
+  await page.locator('.mdl-cmp').click();
+  await box.locator('tbody tr', { hasText: 'Gladia' }).locator('.cmp-use').click();
+  await expect(box).toBeHidden();
+  await expect(page.locator('#mtab-cloud')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#models-page .eng-key[data-p="gladia"] input')).toBeFocused();
+});

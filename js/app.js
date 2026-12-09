@@ -26,6 +26,7 @@ import { bindBell, notifs, notify } from './ui/notifs.js';
 import { applyThemeColors, setModelsTab } from './ui/pages.js';
 import { ASR_CLOUD } from './cloud-asr.js';
 import { cloudKey, saveCloudKey, setCloudEngine, submitKeyForm } from './ui/cloud-engine.js';
+import { bindCompare, closeCompare } from './ui/compare.js';
 import { bindDocVideo, clearAudio, handleFiles, micBusy, monitor, player, recDiscard, recStop, recToggle, recorder, renderCapture, renderRec, renderRecState, selectTab, setAudioFromBlob, setMonitor, setPlayer, videoIdOf } from './ui/recording.js';
 import { autoSetup, bindSound, renderAutoInfo, setAutoTune } from './ui/sound.js';
 import { applySpeakers, bindVoices, identifySpeakers, openSpeakerMenu, spkCache } from './ui/speakers.js';
@@ -100,6 +101,7 @@ async function recover() {
 // Événements
 // ======================================================================
 function bind() {
+  bindCompare();
   // Menu : ouvert, ou réduit en icônes (choix mémorisé)
   const sideToggle = $('#side-toggle');
   const syncSide = () => {
@@ -325,11 +327,11 @@ function bind() {
   $$('#export-menu [data-export]').forEach((b) => b.addEventListener('click', () => ($('#export-menu').open = false)));
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#export-menu')) $('#export-menu').open = false;
-    if (!e.target.closest('#model-pick')) $('#model-pick').open = false;
+    if (!e.target.closest('#model-pick, #cmp')) $('#model-pick').open = false;
   });
   // Raccourcis clavier
   document.addEventListener('keydown', (e) => {
-    if (!$('#modal').hidden || !$('#tool').hidden) return;
+    if (!$('#modal').hidden || !$('#tool').hidden || !$('#cmp').hidden) return;
     const el = e.target;
     const typing = el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
     if (e.ctrlKey && e.key === 'Enter') {
@@ -350,6 +352,7 @@ function bind() {
     closeDrawers();
     if (!$('#modal').hidden) $('#modal-cancel').click();
     else if (!$('#tool').hidden) tool.close();
+    else closeCompare();
   });
   $('#lex-add').onclick = () => {
     state.lexicon.push({ from: '', to: '', enabled: true });

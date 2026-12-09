@@ -393,7 +393,7 @@ async function spaceAction(act, el) {
     s.photo = photo;
     renderSpaceList();
     $('#spc-head').innerHTML = headHtml(s, true);
-    return;
+    return toast(photo ? 'Photo ajoutée.' : 'Photo retirée.', 'ok');
   }
   if (act === 'delete') {
     if (!(await ask(`Supprimer « ${s.name} » ?`, 'Les réunions partagées et leur audio seront effacés du serveur pour tous les membres.', 'Supprimer', { danger: true }))) return;

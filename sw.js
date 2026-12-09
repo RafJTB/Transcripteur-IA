@@ -5,7 +5,7 @@
 //   mélanger ancienne et nouvelle version. La copie gardée ne sert que si le réseau ne répond pas.
 // - Bibliothèques du CDN (adresses avec un numéro de version, donc qui ne changent jamais) :
 //   copie gardée d'abord, réseau sinon. Les modèles d'IA sont gardés par la bibliothèque elle-même.
-// Version : 2026-11-22-92
+// Version : 2026-11-22-93
 const APP_CACHE = 'rjb-app';
 const CDN_CACHE = 'rjb-cdn';
 

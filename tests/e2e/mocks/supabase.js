@@ -53,7 +53,12 @@
       }
       // Base pas encore mise à jour : pas de colonne « photo » (même erreur que Postgres)
       if (table === 'spaces' && window.__mockNoPhotoColumn && ((st.op === 'select' && /photo/.test(st.cols)) || (st.op === 'update' && 'photo' in st.payload))) return { data: null, error: { code: '42703', message: 'column spaces.photo does not exist' } };
-      if (st.op === 'update') { rows.forEach((r) => Object.assign(r, st.payload)); save(d); return { data: null, error: null }; }
+      if (st.op === 'update') {
+        // Comme la règle du serveur : une mise à jour refusée ne renvoie pas d'erreur, juste aucune ligne
+        const ok = table === 'spaces' && window.__mockRefuseSpaceUpdate ? [] : rows;
+        ok.forEach((r) => Object.assign(r, st.payload)); save(d);
+        return { data: st.returning ? ok.map((r) => ({ ...r })) : null, error: null };
+      }
       let out = rows.map((r) => {
         const o = { ...r };
         if (table === 'spaces' && /space_members\(count\)/.test(st.cols)) { o.space_members = [{ count: d.space_members.filter((m) => m.space_id === r.id).length }]; o.space_docs = [{ count: d.space_docs.filter((m) => m.space_id === r.id).length }]; }
@@ -65,7 +70,7 @@
       return { data: out, error: null };
     };
     const q = {
-      select(cols = '*') { if (st.op === 'select') st.cols = cols; return q; },
+      select(cols = '*') { if (st.op === 'select') st.cols = cols; else st.returning = true; return q; },
       insert(p) { st.op = 'insert'; st.payload = p; return q; },
       update(p) { st.op = 'update'; st.payload = p; return q; },
       delete() { st.op = 'delete'; return q; },

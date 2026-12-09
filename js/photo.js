@@ -8,16 +8,33 @@ export function safePhoto(url) {
   return typeof url === 'string' && url.length <= MAX_CHARS && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(url) ? url : null;
 }
 
+const HEIC = /hei[cf]/i;
+
+/** Lit l'image : createImageBitmap, sinon une balise <img> (certains navigateurs ne décodent que par là). */
+async function decode(file) {
+  try { return await createImageBitmap(file); } catch { /* on essaie autrement */ }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return img;
+  } catch {
+    throw new Error(HEIC.test(file.type || file.name) ? 'Photo au format HEIC (iPhone) : ce navigateur ne sait pas la lire. Choisis une photo JPG ou PNG.' : 'Image illisible : choisis une photo JPG, PNG ou WebP.');
+  } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+
 /** Recadre au centre en carré et compresse (WebP, sinon JPEG). */
 export async function squarePhoto(file, size = PHOTO_SIZE) {
-  if (!file?.type?.startsWith('image/')) throw new Error('Choisis une image (JPG, PNG, WebP…).');
-  const bmp = await createImageBitmap(file).catch(() => { throw new Error('Image illisible.'); });
-  const side = Math.min(bmp.width, bmp.height);
+  if (!file?.type?.startsWith('image/') && !HEIC.test(file?.name || '')) throw new Error('Choisis une image (JPG, PNG, WebP…).');
+  const bmp = await decode(file);
+  const w = bmp.naturalWidth || bmp.width, h = bmp.naturalHeight || bmp.height;
+  const side = Math.min(w, h);
   const cv = document.createElement('canvas');
   cv.width = cv.height = size;
   const g = cv.getContext('2d');
   g.imageSmoothingQuality = 'high';
-  g.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size);
+  g.drawImage(bmp, (w - side) / 2, (h - side) / 2, side, side, 0, 0, size, size);
   bmp.close?.();
   let url = cv.toDataURL('image/webp', 0.85);
   if (!url.startsWith('data:image/webp')) url = cv.toDataURL('image/jpeg', 0.85);
@@ -28,11 +45,24 @@ export async function squarePhoto(file, size = PHOTO_SIZE) {
 /** Ouvre le choix d'une image et renvoie la photo prête (ou null si annulé). */
 export function pickPhoto() {
   return new Promise((resolve, reject) => {
+    // Le champ est mis dans la page : détaché, certains navigateurs (Safari iOS, Chrome après un
+    // ramasse-miettes pendant que la fenêtre de choix est ouverte) ne préviennent jamais du choix.
+    document.getElementById('photo-input')?.remove();
     const input = document.createElement('input');
     input.type = 'file';
+    input.id = 'photo-input';
     input.accept = 'image/*';
-    input.onchange = () => (input.files[0] ? squarePhoto(input.files[0]).then(resolve, reject) : resolve(null));
-    input.oncancel = () => resolve(null);
+    input.hidden = true;
+    input.tabIndex = -1;
+    const end = () => input.remove();
+    input.onchange = () => {
+      const f = input.files[0];
+      end();
+      if (!f) return resolve(null);
+      squarePhoto(f).then(resolve, reject);
+    };
+    input.oncancel = () => { end(); resolve(null); };
+    document.body.appendChild(input);
     input.click();
   });
 }

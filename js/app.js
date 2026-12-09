@@ -432,6 +432,11 @@ async function init() {
   // Interface prête : désarme le filet de sécurité des mises à jour (voir index.html)
   window.__appBoot = true;
   try { sessionStorage.removeItem('boot-retry'); } catch { /* ignore */ }
+  // Hors connexion : l'appli marche (copie gardée par le service worker), seuls les services en ligne attendent le réseau
+  const OFFLINE = 'Tu es hors connexion. La transcription sur ton PC et tes documents restent disponibles. L’IA en ligne et la synchronisation reprendront au retour du réseau.';
+  if (navigator.onLine === false) toast(OFFLINE, 'warn', 8000);
+  addEventListener('offline', () => toast(OFFLINE, 'warn', 8000));
+  addEventListener('online', () => toast('Connexion revenue.', 'ok', 3000));
   if (!window.Worker || !window.OfflineAudioContext) {
     status('Ce navigateur est trop ancien. Utilise une version récente de Chrome ou Edge.', 'err');
     return;

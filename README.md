@@ -16,6 +16,8 @@ Le site doit être servi en HTTP(S) (pas en `file://` : le cache des modèles et
 
 Navigateur conseillé : Chrome ou Edge récent (WebGPU activé par défaut sous Windows 11).
 
+**Hors connexion** : après une première visite en ligne, l’appli s’ouvre sans réseau. Le service worker garde une copie de tous ses fichiers (liste `APP_FILES` dans `sw.js`, un test vérifie qu’aucun module n’y manque) et des bibliothèques du CDN, dont les adresses contiennent un numéro de version. Les modèles d’IA sont gardés par Transformers.js. En ligne, les fichiers de l’appli sont toujours redemandés au serveur d’abord : on ne reste jamais coincé sur une vieille version.
+
 ## Héberger gratuitement sur GitHub Pages
 
 1. Crée un dépôt GitHub (public, ou privé avec un compte qui autorise Pages).
@@ -30,7 +32,7 @@ Le fichier `.nojekyll` évite tout traitement Jekyll.
 ```
 index.html          Interface (3 zones : source → transcription → résultat)
 styles.css          Design sombre
-sw.js               Service worker : en-têtes COOP/COEP → WASM multithread sur GitHub Pages
+sw.js               Service worker : en-têtes COOP/COEP (WASM multithread) et mode hors connexion
 js/config.js        Modèles, variantes WebGPU/WASM, langues, découpage, réglages V2
 js/asr-worker.js    Web Worker : chargement Whisper, découpage 30 s / chevauchement 5 s, fusion, progression
 js/app.js           Point d'entrée : branche l'interface et démarre l'appli (init)

@@ -10,7 +10,8 @@ const C = 'recchunks';
 
 let dbPromise;
 function open() {
-  dbPromise ??= new Promise((resolve, reject) => {
+  if (dbPromise) return dbPromise;
+  const p = dbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
@@ -18,17 +19,31 @@ function open() {
       if (!db.objectStoreNames.contains(A)) db.createObjectStore(A, { keyPath: 'id' });
       if (!db.objectStoreNames.contains(C)) db.createObjectStore(C, { autoIncrement: true }).createIndex('recId', 'recId');
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      // Firefox ferme la base de lui-même (ex. après « plus de place ») : on la rouvrira à la prochaine opération
+      db.onclose = () => { if (dbPromise === p) dbPromise = null; };
+      resolve(db);
+    };
     req.onerror = () => { dbPromise = null; reject(req.error); };
   });
   return dbPromise;
 }
 
-async function tx(stores, mode, fn) {
+async function tx(stores, mode, fn, retry = true) {
   const db = await open();
+  let t, res;
+  try {
+    t = db.transaction(stores, mode);
+    res = fn(...[].concat(stores).map((s) => t.objectStore(s)));
+  } catch (e) {
+    if (!retry || e?.name !== 'InvalidStateError') throw e;
+    // Firefox laisse la connexion inutilisable après « plus de place » : on en rouvre une neuve
+    try { db.close(); } catch { /* déjà fermée */ }
+    dbPromise = null;
+    return tx(stores, mode, fn, false);
+  }
   return new Promise((resolve, reject) => {
-    const t = db.transaction(stores, mode);
-    const res = fn(...[].concat(stores).map((s) => t.objectStore(s)));
     t.oncomplete = () => resolve(res instanceof IDBRequest ? res.result : res);
     t.onerror = () => reject(t.error);
     t.onabort = () => reject(t.error);

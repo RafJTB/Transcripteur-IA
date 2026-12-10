@@ -4,13 +4,13 @@ import { renderSettings } from './settings-ui.js';
 import { DEFAULT_MODEL, MODELS, isStreaming, pickVariant } from '../config.js';
 import { fmtClock } from '../exporters.js';
 import { aiProgress } from './ai-aura.js';
-import { $, $$, AI_LOGO, caps, esc, fmtBytes, fmtDuration, fmtMB, fmtShortDur, modelById, progress, state } from './core.js';
+import { $, $$, AI_LOGO, ask, caps, esc, fmtBytes, fmtDuration, fmtMB, fmtShortDur, modelById, progress, state, toast } from './core.js';
 import { ASR_CLOUD, ASR_IDS, fmtRate } from '../cloud-asr.js';
 import { cloudEngine, cloudKey, priceFor, renderEngineTexts } from './cloud-engine.js';
 import { applyLexiconTo, renderSegments } from './doc.js';
 import { renderModelsPage } from './pages.js';
 import { monitor } from './recording.js';
-import { persist } from './transcription.js';
+import { askMoreRoom, persist } from './transcription.js';
 
 // ======================================================================
 // Worker (+ détection des plantages)
@@ -293,6 +293,41 @@ export async function refreshCache() {
 export async function renderStorage() {
   try {
     const est = await navigator.storage?.estimate?.();
-    if (est) $('#foot-storage').textContent = `Stockage local utilisé : ${fmtBytes(est.usage)}`;
+    if (est) $('#foot-storage').textContent = est.quota ? `${fmtBytes(est.usage)} utilisés sur ${fmtBytes(est.quota)} possibles` : `Stockage local utilisé : ${fmtBytes(est.usage)}`;
   } catch { /* ignore */ }
+}
+
+/** Plein à ras bord, Firefox refuse parfois la suppression puis l'accepte un instant après : on réessaie. */
+async function dropCache(name) {
+  for (let n = 0; n < 5; n++) {
+    try { await caches.delete(name); return true; } catch { await new Promise((r) => setTimeout(r, 200 * 2 ** n)); }
+  }
+  return false;
+}
+
+/** Efface les modèles d'IA téléchargés (caches du navigateur), sans toucher aux réunions, audios ni à l'appli. */
+export async function freeModels() {
+  if (state.phase !== 'idle') return toast('Attends la fin de la transcription en cours.', 'warn');
+  if (!(await ask('Libérer la place des modèles ?', 'Les modèles d’IA téléchargés sont effacés de ce navigateur. Tes réunions et tes audios ne sont pas touchés. Les modèles se retéléchargeront la prochaine fois qu’ils serviront.', 'Libérer la place'))) return;
+  const more = askMoreRoom(); // juste après le clic : Firefox propose alors de garder les données durablement (bien plus de place)
+  const before = (await navigator.storage?.estimate?.().catch(() => null))?.usage || 0;
+  // Plein à ras bord, Firefox peut refuser de lister les caches : on vise alors directement celui des modèles
+  const names = await caches.keys().catch(() => ['transformers-cache']);
+  let failed = false;
+  for (const k of names) {
+    if (k.startsWith('rjb-')) continue; // rjb-… : l'appli elle-même (hors connexion)
+    // Firefox ne rend la place d'un cache supprimé qu'une fois fermé partout : on vide d'abord ses entrées si possible
+    try { const c = await caches.open(k); for (const r of await c.keys()) await c.delete(r); } catch { /* on supprime quand même */ }
+    if (!(await dropCache(k))) failed = true;
+  }
+  const after = (await navigator.storage?.estimate?.().catch(() => null))?.usage || 0;
+  if (!failed && before > after) toast(`${fmtBytes(before - after)} libérés.`, 'ok');
+  else if (!failed) { // Firefox ne rend la place qu'une fois le cache fermé partout : un rechargement suffit
+    toast('Place libérée. La page se recharge pour la récupérer…', 'ok');
+    return setTimeout(() => location.reload(), 1500);
+  }
+  else if (await more) toast('Le navigateur t’a donné plus de place.', 'ok');
+  else toast('Le navigateur est trop plein pour libérer la place du premier coup. Réessaie dans un instant ; si ça bloque encore, ferme-le complètement puis rouvre-le.', 'warn', 10_000);
+  refreshCache();
+  renderStorage();
 }

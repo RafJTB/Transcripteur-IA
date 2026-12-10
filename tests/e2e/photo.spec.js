@@ -129,3 +129,41 @@ test('réunion : navigateur qui brouille les images (Firefox anti-pistage, Brave
   await expect(page.locator('.toast').last()).toContainText('Photo ajoutée');
   expect((await avgColor(p2)).size).toEqual([128, 128]);
 });
+
+test('réunion : navigateur plein → message clair, pas de « Photo ajoutée », et « Libérer la place » vide les modèles', async ({ page }) => {
+  await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
+  await boot(page);
+  await seedMeetings(page);
+  // Stockage plein : chaque écriture échoue comme dans Firefox, et Firefox ne donne pas plus de place
+  await page.evaluate(() => {
+    const H = window.__app.History; H.realPut = H.put;
+    H.put = () => Promise.reject(new DOMException('plein', 'QuotaExceededError'));
+    Object.defineProperty(navigator.storage, 'persist', { value: async () => false });
+    let used = 5e6; // la place baisse à chaque mesure (sinon l'appli recharge la page pour la récupérer)
+    Object.defineProperty(navigator.storage, 'estimate', { value: async () => ({ usage: (used -= 1e6), quota: 6e6 }) });
+  });
+  const img = await pngImage(page);
+  await nav(page, 'projects');
+  const row = page.locator('.proj-row[data-doc="d1"]');
+  const chooser = page.waitForEvent('filechooser');
+  await row.locator('[data-photo]').click();
+  await (await chooser).setFiles(img);
+  await expect(page.locator('.toast').last()).toContainText('Plus de place dans ce navigateur');
+  await expect(page.locator('.toast', { hasText: 'Photo ajoutée' })).toHaveCount(0);
+  await expect(row.locator('.pr-ico img')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__app.History.get('d1').then((d) => 'photo' in d))).toBe(false);
+
+  // Paramètres → Stockage : les modèles (caches hors appli) sont effacés, l'appli hors connexion (rjb-…) est gardée
+  await page.evaluate(async () => {
+    await (await caches.open('transformers-cache')).put('/modele.onnx', new Response(new Uint8Array(50_000)));
+    await (await caches.open('rjb-test')).put('/garde', new Response('ok'));
+  });
+  await nav(page, 'settings');
+  await page.locator('#set-nav [data-set="stockage"]').click();
+  await page.locator('#free-models').click();
+  await page.locator('#modal-ok').click();
+  await expect(page.locator('.toast').last()).toContainText('libérés');
+  // (le moteur peut recréer aussitôt un cache vide pour vérifier les modèles : on regarde le contenu)
+  expect(await page.evaluate(async () => !!(await caches.match('/modele.onnx')))).toBe(false);
+  expect(await page.evaluate(async () => !!(await caches.match('/garde')))).toBe(true);
+});

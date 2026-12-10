@@ -74,9 +74,41 @@ export async function persist(doc = state.doc) {
   doc.updatedAt = Date.now();
   const u = Auth.user();
   if (u && !doc.owner) doc.owner = u.email; // créée avec un compte : rangée dans ce compte
-  try { await History.put(structuredClone(doc)); } catch (e) { console.warn('Historique indisponible', e); }
+  const ok = await saveDoc(doc);
   scheduleHistory();
   if (doc.status !== 'running' && doc.status !== 'live') Sync.schedule();
+  return ok;
+}
+
+/** Plus de place pour ce site dans le navigateur (Firefox en accorde nettement moins qu'Edge ou Chrome). */
+export const storageFull = (e) => /QuotaExceeded|NO_DEVICE_SPACE|quota/i.test(`${e?.name} ${e?.message}`);
+
+/** Demande au navigateur de garder les données durablement : Firefox accorde alors bien plus de place. */
+export async function askMoreRoom() {
+  try {
+    if (await navigator.storage?.persisted?.()) return false; // déjà accordé : la place manque vraiment
+    // Firefox affiche une question à l'utilisateur : on n'attend pas indéfiniment sa réponse
+    return await Promise.race([navigator.storage?.persist?.() ?? false, new Promise((ok) => setTimeout(() => ok(false), 20_000))]);
+  } catch { return false; }
+}
+
+let warnedAt = 0;
+/** Enregistre la réunion ; en cas d'échec, le dit clairement (avant, l'erreur passait inaperçue). */
+async function saveDoc(doc) {
+  try { await History.put(structuredClone(doc)); return true; } catch (e) {
+    let err = e;
+    if (storageFull(e) && await askMoreRoom()) {
+      try { await History.put(structuredClone(doc)); return true; } catch (e2) { err = e2; }
+    }
+    console.warn('Historique indisponible', err);
+    if (Date.now() - warnedAt > 5_000) {
+      warnedAt = Date.now();
+      toast(storageFull(err)
+        ? 'Plus de place dans ce navigateur : la modification n’est pas enregistrée. Libère de la place dans Paramètres → Stockage et confidentialité.'
+        : 'Enregistrement impossible dans ce navigateur : la modification n’est pas gardée.', 'err', 10_000);
+    }
+    return false;
+  }
 }
 
 /** Transcriptions du compte connecté (ou, sans compte, celles faites sans compte). */

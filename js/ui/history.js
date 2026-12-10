@@ -228,7 +228,7 @@ export async function editDocPhoto(it, anchor, act = null) {
   }
   const d = (await History.get(it.id).catch(() => null)) || it;
   if (photo) d.photo = photo; else delete d.photo;
-  await persist(d);
+  if (!(await persist(d))) return renderHistory(); // pas enregistrée : le message dit pourquoi
   if (state.doc?.id === d.id) { if (photo) state.doc.photo = photo; else delete state.doc.photo; }
   renderHistory();
   if (state.page === 'home') renderDashboard();

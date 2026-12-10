@@ -20,7 +20,7 @@ import { bindDashboard } from './ui/dashboard.js';
 import { tool } from './ui/diagnostic.js';
 import { applyLexiconTo, clearResult, copyText, deleteRecording, exportAs, find, onPlayerTime, renderMeta, renderMonitorState, renderSegments, renderView, saveDoc, sendToClaude, showDoc, shownSegments, updateButtons } from './ui/doc.js';
 import { bindActions, bindSpeakers, bindV3 } from './ui/doc-tabs.js';
-import { refreshCache, renderEngine, renderLangHint, renderLiveHint, renderModelPick, renderModels, renderStorage, request, signalCrash, startWorker } from './ui/engine.js';
+import { freeModels, refreshCache, renderEngine, renderLangHint, renderLiveHint, renderModelPick, renderModels, renderStorage, request, signalCrash, startWorker } from './ui/engine.js';
 import { renderHistory, renderLexicon } from './ui/history.js';
 import { bindBell, notifs, notify } from './ui/notifs.js';
 import { applyThemeColors, setModelsTab } from './ui/pages.js';
@@ -323,6 +323,7 @@ function bind() {
   $('#find-prev').onclick = (e) => { e.preventDefault(); find.step(-1); };
   $('#find-next').onclick = (e) => { e.preventDefault(); find.step(1); };
   // Menu Exporter : fermé après un choix ou un clic ailleurs, inactif sans texte
+  $('#free-models')?.addEventListener('click', freeModels);
   $('#export-btn').addEventListener('click', (e) => { if ($('#export-menu').classList.contains('disabled')) e.preventDefault(); });
   $$('#export-menu [data-export]').forEach((b) => b.addEventListener('click', () => ($('#export-menu').open = false)));
   document.addEventListener('click', (e) => {

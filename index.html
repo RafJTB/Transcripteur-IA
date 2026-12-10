@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-11-22-95" />
-  <link rel="stylesheet" href="styles.css?v=2026-11-22-95" />
-  <script src="js/boot.js?v=2026-11-22-95"></script>
+  <meta name="app-version" content="2026-11-22-96" />
+  <link rel="stylesheet" href="styles.css?v=2026-11-22-96" />
+  <script src="js/boot.js?v=2026-11-22-96"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -779,6 +779,11 @@
                       <span class="set-txt"><b>Place utilisée dans ce navigateur</b><small id="foot-storage"></small></span>
                     </div>
                     <div class="set-row">
+                      <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg></span>
+                      <span class="set-txt"><b>Modèles d’IA gardés ici</b><small>Ils se retéléchargent tout seuls la prochaine fois qu’ils servent.</small></span>
+                      <button class="btn sm" type="button" id="free-models">Libérer la place</button>
+                    </div>
+                    <div class="set-row">
                       <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
                       <span class="set-txt"><b>Où garder les audios</b><small>« Sur ce PC » : jamais envoyé. « Google Drive » : envoyé dans ton Drive puis retiré de ce PC.</small></span>
                       <select id="audio-policy" class="select" aria-label="Où garder les audios">
@@ -1035,6 +1040,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-11-22-95"></script>
+  <script type="module" src="js/app.js?v=2026-11-22-96"></script>
 </body>
 </html>

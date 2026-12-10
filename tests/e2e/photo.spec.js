@@ -72,39 +72,60 @@ test('réunion : fichier illisible ou photo iPhone (HEIC) → message clair, rie
   await expect(row.locator('.pr-ico img')).toHaveCount(0);
 });
 
-test('réunion : navigateur qui bloque la lecture des images (Firefox anti-pistage, Brave) → photo d’origine si légère, sinon message', async ({ page }) => {
-  // Comme Firefox avec la protection renforcée : toute image lue depuis un canevas est blanche
+// Couleur moyenne d'une photo JPEG enregistrée (décodée côté test : le canevas du navigateur est truqué ici)
+async function avgColor(url) {
+  const { decode } = await import('../../js/vendor/jpeg-js.js');
+  const { data, width, height } = decode(Buffer.from(url.split(',')[1], 'base64'), { useTArray: true });
+  const n = width * height, s = [0, 0, 0];
+  for (let i = 0; i < data.length; i += 4) { s[0] += data[i]; s[1] += data[i + 1]; s[2] += data[i + 2]; }
+  return { size: [width, height], rgb: s.map((v) => Math.round(v / n)) };
+}
+
+test('réunion : navigateur qui brouille les images (Firefox anti-pistage, Brave) → vraie photo quand même, recadrée sans canevas', async ({ page }) => {
+  // Comme Firefox avec la protection anti-pistage : toute lecture de canevas rend un motif de rayures pastel
   await page.addInitScript(() => {
-    const white = (cv) => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); return c; };
-    const toURL = HTMLCanvasElement.prototype.toDataURL;
-    HTMLCanvasElement.prototype.toDataURL = function (...a) { return this.__white ? toURL.apply(this, a) : toURL.apply(Object.assign(white(this), { __white: 1 }), a); };
+    const stripes = (w, h) => { const d = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < d.length; i += 4) { const x = (i / 4) % w; d.set(x % 3 ? [180, 220, 240, 120] : [200, 170, 230, 200], i); } return d; };
     const getData = CanvasRenderingContext2D.prototype.getImageData;
-    CanvasRenderingContext2D.prototype.getImageData = function (x, y, w, h) { const d = getData.call(this, x, y, w, h); d.data.fill(255); return d; };
+    CanvasRenderingContext2D.prototype.getImageData = function (x, y, w, h) { const r = getData.call(this, x, y, w, h); r.data.set(stripes(w, h)); return r; };
+    const toURL = HTMLCanvasElement.prototype.toDataURL;
+    HTMLCanvasElement.prototype.toDataURL = function (...a) {
+      const c = document.createElement('canvas'); c.width = this.width; c.height = this.height;
+      const g = c.getContext('2d'); const im = g.createImageData(c.width, c.height); im.data.set(stripes(c.width, c.height)); g.putImageData(im, 0, 0);
+      return toURL.apply(c, a);
+    };
   });
   await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
   await boot(page);
   await seedMeetings(page);
   await nav(page, 'projects');
   const row = page.locator('.proj-row[data-doc="d1"]');
-  // Petite image : gardée telle quelle
+  const photo = () => page.evaluate(() => window.__app.History.get('d1').then((d) => d.photo || ''));
+  // 1) Petite image (dégradé orange → bleu)
   const small = await pngImage(page);
   let chooser = page.waitForEvent('filechooser');
   await row.locator('[data-photo]').click();
   await (await chooser).setFiles(small);
   await expect(page.locator('.toast').last()).toContainText('Photo ajoutée');
   await expect(row.locator('.pr-ico img.logo-photo')).toBeVisible();
-  const box = await row.locator('.pr-ico img').boundingBox();
-  expect(Math.round(box.width)).toBe(38);
-  expect(Math.round(box.height)).toBe(38);
-  expect(await page.evaluate(() => window.__app.History.get('d1').then((d) => d.photo.slice(0, 22)))).toBe('data:image/png;base64,');
-  // Grosse image : message qui explique, photo inchangée
-  const shot = await page.screenshot(); // vraie image PNG, bien plus lourde que 100 Ko
+  let p = await photo();
+  expect(p).toMatch(/^data:image\/jpeg;base64,/);
+  let c = await avgColor(p);
+  expect(c.size).toEqual([128, 128]);
+  // Le dégradé orange → bleu : ni blanc, ni le motif pastel (rouge et bleu bien présents, vert plus bas)
+  expect(c.rgb[0]).toBeGreaterThan(90);
+  expect(c.rgb[2]).toBeGreaterThan(90);
+  expect(c.rgb[1]).toBeLessThan(Math.max(c.rgb[0], c.rgb[2]) - 20);
+  // 2) Grosse image (capture de l'appli, bien plus de 100 Ko) : recadrée aussi, sans message d'erreur
+  const shot = await page.screenshot();
   expect(shot.length).toBeGreaterThan(100_000);
-  const big = { name: 'grosse.png', mimeType: 'image/png', buffer: shot };
   chooser = page.waitForEvent('filechooser');
   await row.locator('[data-photo]').click();
   await page.locator('#photo-pop [data-ph="photo"]').click();
-  await (await chooser).setFiles(big);
-  await expect(page.locator('.toast').last()).toContainText('anti-pistage');
-  expect(await page.evaluate(() => window.__app.History.get('d1').then((d) => d.photo.slice(0, 22)))).toBe('data:image/png;base64,');
+  await (await chooser).setFiles({ name: 'capture.png', mimeType: 'image/png', buffer: shot });
+  // (le message de la première photo peut encore être affiché : on attend que la photo change)
+  await expect.poll(photo, { timeout: 20_000 }).not.toBe(p);
+  const p2 = await photo();
+  expect(p2).toMatch(/^data:image\/jpeg;base64,/);
+  await expect(page.locator('.toast').last()).toContainText('Photo ajoutée');
+  expect((await avgColor(p2)).size).toEqual([128, 128]);
 });

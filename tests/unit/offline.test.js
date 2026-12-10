@@ -14,6 +14,7 @@ test('chaque module de js/ est gardé pour le mode hors connexion', () => {
   const all = [
     ...readdirSync(new URL('js/', root)).filter((f) => f.endsWith('.js')).map((f) => `js/${f}`),
     ...readdirSync(new URL('js/ui/', root)).filter((f) => f.endsWith('.js')).map((f) => `js/ui/${f}`),
+    ...readdirSync(new URL('js/vendor/', root)).filter((f) => f.endsWith('.js')).map((f) => `js/vendor/${f}`),
   ];
   const missing = all.filter((f) => !files.includes(f));
   assert.deepEqual(missing, [], `à ajouter dans APP_FILES (sw.js) : ${missing.join(', ')}`);

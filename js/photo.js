@@ -9,6 +9,8 @@ export function safePhoto(url) {
 }
 
 const HEIC = /hei[cf]/i;
+const HEIC_MSG = 'Photo au format HEIC (iPhone) : ce navigateur ne sait pas la lire. Choisis une photo JPG ou PNG.';
+const UNREADABLE = 'Image illisible : choisis une photo JPG, PNG ou WebP.';
 
 /** Lit l'image : createImageBitmap, sinon une balise <img> (certains navigateurs ne décodent que par là). */
 async function decode(file) {
@@ -20,13 +22,39 @@ async function decode(file) {
     await img.decode();
     return img;
   } catch {
-    throw new Error(HEIC.test(file.type || file.name) ? 'Photo au format HEIC (iPhone) : ce navigateur ne sait pas la lire. Choisis une photo JPG ou PNG.' : 'Image illisible : choisis une photo JPG, PNG ou WebP.');
+    throw new Error(HEIC.test(file.type || file.name) ? HEIC_MSG : UNREADABLE);
   } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+
+/**
+ * Le navigateur rend-il les vraies couleurs d'un canevas ? Firefox (protection anti-pistage) renvoie à la place
+ * un motif de rayures pastel semi-transparent, Brave touche quelques pixels à peine. On dessine deux couleurs
+ * connues et on relit : si ce n'est pas ce qu'on a dessiné, on recadre la photo sans canevas.
+ */
+let honest;
+export function canvasHonest() {
+  if (honest !== undefined) return honest;
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 16;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    const cols = [[200, 40, 90], [20, 180, 60]];
+    cols.forEach(([r, v, b], i) => { g.fillStyle = `rgb(${r},${v},${b})`; g.fillRect(i * 8, 0, 8, 16); });
+    const d = g.getImageData(0, 0, 16, 16).data;
+    let bad = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const c = cols[(i / 4) % 16 < 8 ? 0 : 1];
+      if (Math.abs(d[i] - c[0]) + Math.abs(d[i + 1] - c[1]) + Math.abs(d[i + 2] - c[2]) > 12 || d[i + 3] < 250) bad++;
+    }
+    honest = bad < 8;
+  } catch { honest = false; }
+  return honest;
 }
 
 /** Recadre au centre en carré et compresse (WebP, sinon JPEG). */
 export async function squarePhoto(file, size = PHOTO_SIZE) {
   if (!file?.type?.startsWith('image/') && !HEIC.test(file?.name || '')) throw new Error('Choisis une image (JPG, PNG, WebP…).');
+  if (!canvasHonest()) return withoutCanvas(file, size);
   const bmp = await decode(file);
   const w = bmp.naturalWidth || bmp.width, h = bmp.naturalHeight || bmp.height;
   const side = Math.min(w, h);
@@ -39,8 +67,112 @@ export async function squarePhoto(file, size = PHOTO_SIZE) {
   let url = cv.toDataURL('image/webp', 0.85);
   if (!url.startsWith('data:image/webp')) url = cv.toDataURL('image/jpeg', 0.85);
   // Firefox (anti-pistage renforcé) ou Brave peuvent rendre une image blanche à la place de la vraie
-  if (!safePhoto(url) || await blank(g, size) || await blank(url, size)) return original(file);
+  if (!safePhoto(url) || await blank(g, size) || await blank(url, size)) return withoutCanvas(file, size);
   return url;
+}
+
+// ---------- Recadrage sans canevas (navigateur qui brouille les images) ----------
+const JPEG_LIB = './vendor/jpeg-js.js';
+const PNG_LIB = './vendor/fast-png.js';
+
+/** JPG et PNG : décodés, recadrés et recompressés en JavaScript. Autres formats : la photo d'origine si légère. */
+async function withoutCanvas(file, size) {
+  const kind = /jpe?g/i.test(file.type) ? 'jpeg' : /png/i.test(file.type) ? 'png' : '';
+  if (!kind) return original(file);
+  let jpeg, png;
+  try {
+    jpeg = await import(JPEG_LIB);
+    if (kind === 'png') png = await import(PNG_LIB);
+  } catch { return original(file); } // bibliothèque pas encore gardée (hors connexion)
+  let img;
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    img = kind === 'jpeg' ? jpegPixels(jpeg, buf) : pngPixels(png, buf);
+  } catch { throw new Error(UNREADABLE); }
+  if (!img) return original(file);
+  const rgba = squareSample(img, size);
+  const out = jpeg.encode({ data: rgba, width: size, height: size }, 85).data;
+  let bin = '';
+  for (let i = 0; i < out.length; i += 0x8000) bin += String.fromCharCode.apply(null, out.subarray(i, i + 0x8000));
+  const url = `data:image/jpeg;base64,${btoa(bin)}`;
+  if (!safePhoto(url)) throw new Error('Image trop lourde.');
+  return url;
+}
+
+function jpegPixels(lib, buf) {
+  const r = lib.decode(buf, { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: 1024 });
+  const d = r.data, w = r.width;
+  return { w, h: r.height, orient: exifOrientation(buf), get: (x, y) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2], 255]; } };
+}
+
+function pngPixels(lib, buf) {
+  const p = lib.decode(buf);
+  const { width: w, height: h, data: d, channels: c, depth, palette } = p;
+  if (palette) {
+    if (depth !== 8) return null;
+    return { w, h, orient: 1, get: (x, y) => { const e = palette[d[y * w + x]] || [0, 0, 0]; return [e[0], e[1], e[2], e[3] ?? 255]; } };
+  }
+  if (depth !== 8 && depth !== 16) return null;
+  const k = depth === 16 ? 257 : 1;
+  return {
+    w, h, orient: 1,
+    get: (x, y) => {
+      const i = (y * w + x) * c;
+      const v = (j) => d[i + j] / k;
+      return c >= 3 ? [v(0), v(1), v(2), c === 4 ? v(3) : 255] : [v(0), v(0), v(0), c === 2 ? v(1) : 255];
+    },
+  };
+}
+
+/** Sens de la photo d'après l'appareil (EXIF) : 1 = droite, 6 = à tourner d'un quart, etc. */
+export function exifOrientation(b) {
+  if (b[0] !== 0xff || b[1] !== 0xd8) return 1;
+  let i = 2;
+  while (i + 10 < b.length && b[i] === 0xff) {
+    const m = b[i + 1], len = (b[i + 2] << 8) | b[i + 3];
+    if (m === 0xda) return 1;
+    if (m === 0xe1 && b[i + 4] === 0x45 && b[i + 5] === 0x78 && b[i + 6] === 0x69 && b[i + 7] === 0x66) {
+      const t = i + 10, le = b[t] === 0x49;
+      const u16 = (o) => (le ? b[o] | (b[o + 1] << 8) : (b[o] << 8) | b[o + 1]);
+      const u32 = (o) => (le ? (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) : ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3])) >>> 0;
+      const ifd = t + u32(t + 4);
+      if (ifd + 2 > b.length) return 1;
+      for (let k = 0, n = u16(ifd); k < n; k++) {
+        const e = ifd + 2 + k * 12;
+        if (e + 10 > b.length) break;
+        if (u16(e) === 0x0112) { const o = u16(e + 8); return o >= 1 && o <= 8 ? o : 1; }
+      }
+      return 1;
+    }
+    i += 2 + len;
+  }
+  return 1;
+}
+
+/** Carré central, redressé selon l'EXIF, réduit par moyenne de points (transparence posée sur du blanc). */
+function squareSample({ w, h, orient, get }, size) {
+  const side = Math.min(w, h), x0 = (w - side) / 2, y0 = (h - side) / 2;
+  const n = Math.max(1, Math.min(6, Math.floor(side / size)));
+  const map = [null, (u, v) => [u, v], (u, v) => [1 - u, v], (u, v) => [1 - u, 1 - v], (u, v) => [u, 1 - v],
+    (u, v) => [v, u], (u, v) => [v, 1 - u], (u, v) => [1 - v, 1 - u], (u, v) => [1 - v, u]][orient] || ((u, v) => [u, v]);
+  const out = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let r = 0, g = 0, b = 0;
+      for (let sy = 0; sy < n; sy++) {
+        for (let sx = 0; sx < n; sx++) {
+          const [U, V] = map((x + (sx + 0.5) / n) / size, (y + (sy + 0.5) / n) / size);
+          const px = Math.min(w - 1, Math.floor(x0 + U * side)), py = Math.min(h - 1, Math.floor(y0 + V * side));
+          const [cr, cg, cb, ca] = get(px, py);
+          const a = ca / 255;
+          r += cr * a + 255 * (1 - a); g += cg * a + 255 * (1 - a); b += cb * a + 255 * (1 - a);
+        }
+      }
+      const o = (y * size + x) * 4, k = n * n;
+      out[o] = r / k; out[o + 1] = g / k; out[o + 2] = b / k; out[o + 3] = 255;
+    }
+  }
+  return out;
 }
 
 /** Image d'une seule couleur (lecture bloquée par le navigateur) : impossible pour une vraie photo. */
@@ -62,13 +194,17 @@ async function blank(src, size) {
   } catch { return true; }
 }
 
-/** Recadrage bloqué : la photo d'origine telle quelle si elle est assez légère, sinon une explication. */
+/** Recadrage bloqué : la photo d'origine telle quelle si elle est assez légère (et lisible), sinon une explication. */
 async function original(file) {
+  if (HEIC.test(file.type || file.name)) throw new Error(HEIC_MSG);
   if (/^image\/(jpeg|png|webp)$/.test(file.type) && file.size < 100_000) {
     const url = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(file); });
+    const img = new Image();
+    img.src = url;
+    if (!(await img.decode().then(() => true, () => false))) throw new Error(UNREADABLE);
     if (safePhoto(url)) return url;
   }
-  throw new Error('Ton navigateur bloque la lecture des images (protection anti-pistage de Firefox ou Brave). Autorise-la pour ce site, ou choisis une image de moins de 100 Ko.');
+  throw new Error('Ton navigateur brouille les images (protection anti-pistage). Choisis une photo JPG ou PNG, ou désactive la protection pour ce site (bouclier à gauche de l’adresse).');
 }
 
 /** Ouvre le choix d'une image et renvoie la photo prête (ou null si annulé). */

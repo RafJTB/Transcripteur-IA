@@ -149,6 +149,78 @@ test('Gladia : travail en erreur → transcription interrompue avec un message c
   await expect.poll(() => deleted.length).toBe(1);
 });
 
+/** Faux Gladia : dépôt, création du travail (réponses données dans l'ordre), suivi, effacement. */
+async function fakeGladia(page, { init = [[201, { id: 'job-9' }]], poll = () => [200, { id: 'job-9', status: 'processing' }], erase = () => 202 } = {}) {
+  const seen = { upload: 0, init: 0, polls: 0, deletes: [] };
+  await page.route(GLADIA_CHECK, (r) => json(r, 200, { items: [] }));
+  await page.route('https://api.gladia.io/v2/upload', (r) => { seen.upload++; json(r, 200, { audio_url: 'https://api.gladia.io/file/abc' }); });
+  await page.route('https://api.gladia.io/v2/pre-recorded', (r) => { const [st, body] = init[Math.min(seen.init++, init.length - 1)]; json(r, st, body); });
+  await page.route('https://api.gladia.io/v2/pre-recorded/job-9', (r) => {
+    if (r.request().method() === 'DELETE') { const st = erase(seen.deletes.length); seen.deletes.push(st); return r.fulfill({ status: st }); }
+    seen.polls++;
+    const [st, body] = poll(seen.polls);
+    json(r, st, body);
+  });
+  return seen;
+}
+/** Raccourcit les délais de Gladia (suivi, effacement) pour le test. */
+const gladiaLimits = (page, limits) => page.evaluate(async (l) => Object.assign((await import(new URL('js/cloud-asr.js', location.href).href)).GLADIA_LIMITS, l), limits);
+
+test('Gladia : « Arrêter » pendant le travail → effacement redemandé jusqu’à ce que Gladia l’accepte', async ({ page }) => {
+  await setup(page, 'gladia', 'gl-test', { 'transcripteur.asr.consent.gladia': '1' });
+  await blockModels(page);
+  // Gladia refuse d'effacer un travail en cours (403), puis accepte
+  const seen = await fakeGladia(page, { erase: (n) => (n < 2 ? 403 : 202) });
+  await boot(page);
+  await gladiaLimits(page, { eraseEveryMs: 200 });
+  await importAudio(page);
+  await transcribe(page, { consent: false });
+  await expect.poll(() => seen.polls, { timeout: 15_000 }).toBeGreaterThan(0);
+  await page.locator('#pb-cancel').click();
+  await expect.poll(async () => (await lastDoc(page))?.stopReason, { timeout: 10_000 }).toBe('user');
+  await expect.poll(() => seen.deletes, { timeout: 10_000 }).toEqual([403, 403, 202]);
+});
+
+test('Gladia : coupure à la création du travail → nouvel essai avec l’audio déjà déposé (pas de 2e dépôt)', async ({ page }) => {
+  await setup(page, 'gladia', 'gl-test', { 'transcripteur.asr.consent.gladia': '1' });
+  await blockModels(page);
+  const seen = await fakeGladia(page, {
+    init: [[503, { statusCode: 503, message: 'overloaded' }], [201, { id: 'job-9' }]],
+    poll: () => [200, { id: 'job-9', status: 'done', result: { transcription: { full_transcript: 'Bonjour à tous.', utterances: [] } } }],
+  });
+  await boot(page);
+  await importAudio(page);
+  await transcribe(page, { consent: false });
+  await expect.poll(async () => (await lastDoc(page))?.status, { timeout: 20_000 }).toBe('done');
+  expect(seen.init).toBe(2);
+  expect(seen.upload).toBe(1);
+  await expect.poll(() => seen.deletes).toEqual([202]);
+});
+
+test('Gladia : travail refusé → le message dit que l’audio déposé reste chez Gladia', async ({ page }) => {
+  await setup(page, 'gladia', 'gl-test', { 'transcripteur.asr.consent.gladia': '1' });
+  await blockModels(page);
+  await fakeGladia(page, { init: [[400, { statusCode: 400, message: 'audio_url is not valid' }]] });
+  await boot(page);
+  await importAudio(page);
+  await transcribe(page, { consent: false });
+  await expect.poll(async () => (await lastDoc(page))?.status, { timeout: 20_000 }).toBe('interrupted');
+  await expect(page.locator('#status-line')).toContainText('L’audio de ce passage est resté chez Gladia');
+});
+
+test('Gladia : travail qui ne finit jamais → abandon au bout du délai, avec un message, et effacé', async ({ page }) => {
+  await setup(page, 'gladia', 'gl-test', { 'transcripteur.asr.consent.gladia': '1' });
+  await blockModels(page);
+  const seen = await fakeGladia(page);
+  await boot(page);
+  await gladiaLimits(page, { maxWaitMs: 2500 });
+  await importAudio(page);
+  await transcribe(page, { consent: false });
+  await expect.poll(async () => (await lastDoc(page))?.status, { timeout: 20_000 }).toBe('interrupted');
+  await expect(page.locator('#status-line')).toContainText('Gladia n’a pas pu transcrire cet audio : pas de réponse après');
+  await expect.poll(() => seen.deletes).toEqual([202]);
+});
+
 test('clés propres à la transcription : ElevenLabs limitée à « Speech to Text » acceptée, Gladia refusée → message ; pas liées à l’assistant', async ({ page }) => {
   await blockModels(page);
   let gladiaOk = false;

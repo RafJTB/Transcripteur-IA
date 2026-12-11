@@ -361,8 +361,11 @@ async function getJson(p, url, headers, signal) {
 }
 
 const wait = (ms, signal) => new Promise((resolve, reject) => {
-  const t = setTimeout(resolve, ms);
-  signal?.addEventListener('abort', () => { clearTimeout(t); reject(cancelled()); }, { once: true });
+  if (signal?.aborted) return reject(cancelled());
+  const stop = () => { clearTimeout(t); reject(cancelled()); };
+  // L'écouteur est retiré à la fin de l'attente : sinon chaque attente en laisserait un sur le signal
+  const t = setTimeout(() => { signal?.removeEventListener('abort', stop); resolve(); }, ms);
+  signal?.addEventListener('abort', stop, { once: true });
 });
 
 /** Réessaie après une surcharge passagère ou une coupure (3 fois, de plus en plus tard). */
@@ -598,32 +601,64 @@ export function gladiaSegments(t, durS) {
   return segmentsFromText(t?.full_transcript || '', 0, durS);
 }
 
-/** Attentes entre deux lectures du travail Gladia (puis toutes les 3 s). */
+/** Attentes entre deux lectures du travail Gladia (puis toutes les 3 s), et durée maximale du suivi. */
 const GLADIA_POLL = [1000, 2000, 3000];
+export const GLADIA_LIMITS = { maxWaitMs: 15 * 60_000, eraseEveryMs: 5000, eraseTries: 120 };
+
+/**
+ * Fait effacer chez Gladia un travail, son audio et son texte. Gladia refuse (403) tant que le travail
+ * tourne encore (après un « Arrêter ») : on redemande alors toutes les 5 s, 10 min au plus. En arrière-plan,
+ * sans le signal d'arrêt : l'effacement doit aller au bout même si l'utilisateur a arrêté.
+ */
+async function gladiaErase(id, h) {
+  const url = `${GLADIA}/pre-recorded/${encodeURIComponent(id)}`;
+  for (let i = 0; i < GLADIA_LIMITS.eraseTries; i++) {
+    try {
+      const res = await fetch(url, { method: 'DELETE', headers: h });
+      if (res.status !== 403) return; // effacé (ou déjà absent : 404)
+    } catch { /* coupure : on réessaie */ }
+    await wait(GLADIA_LIMITS.eraseEveryMs);
+  }
+}
+
+/** Audio envoyé sans travail de transcription : Gladia ne permet pas de l'effacer, on le dit. */
+const ORPHAN = ' L’audio de ce passage est resté chez Gladia, qui ne permet pas de l’effacer : il y sera supprimé automatiquement (sous 3 semaines avec une offre payante, 1 an avec l’offre gratuite).';
 
 async function gladiaChunk({ key, model, audio, durS, language, vocab, signal }) {
   const h = { 'x-gladia-key': key };
-  const fd = new FormData();
-  fd.append('audio', audio.blob, `audio.${audio.ext}`);
-  const up = await post('gladia', `${GLADIA}/upload`, { headers: h, body: fd }, signal);
+  if (signal?.aborted) throw cancelled();
+  // Un nouvel essai (coupure, surcharge) réutilise l'audio déjà déposé au lieu d'en déposer un autre
+  if (!audio.gladiaUrl) {
+    const fd = new FormData();
+    fd.append('audio', audio.blob, `audio.${audio.ext}`);
+    audio.gladiaUrl = (await post('gladia', `${GLADIA}/upload`, { headers: h, body: fd }, signal)).audio_url;
+  }
   const { fallback } = ASR_CLOUD.gladia;
   let job;
   for (let attempt = 0; !job; attempt++) {
     const body = {
-      audio_url: up.audio_url,
+      audio_url: audio.gladiaUrl,
       model: model.id,
       ...(language && language !== 'auto' ? { language_config: { languages: [language] } } : {}),
       ...(vocab.length ? { custom_vocabulary: true, custom_vocabulary_config: { vocabulary: vocab.slice(0, 100) } } : {}),
     };
     try {
-      job = await post('gladia', `${GLADIA}/pre-recorded`, { headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, signal);
+      // Sans le signal d'arrêt : l'audio déposé doit être rattaché à un travail, seul moyen de le faire effacer
+      job = await post('gladia', `${GLADIA}/pre-recorded`, { headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     } catch (e) {
-      if (attempt || !modelRefused(e) || model.id === fallback) throw e;
-      model.id = fallback;
+      if (!attempt && modelRefused(e) && model.id !== fallback) { model.id = fallback; continue; }
+      // Message affiché seulement si c'est le dernier essai (un nouvel essai réutilise cet audio)
+      e.message = `${e.message.replace(/[\s.]*$/, '')}.${ORPHAN}`;
+      throw e;
     }
   }
+  delete audio.gladiaUrl; // rattaché au travail : effacé avec lui
+  const t0 = Date.now();
   try {
     for (let i = 0; ; i++) {
+      if (Date.now() - t0 > GLADIA_LIMITS.maxWaitMs) {
+        throw Object.assign(new Error(`pas de réponse après ${Math.round(GLADIA_LIMITS.maxWaitMs / 60_000)} min. «\u00a0Reprendre\u00a0» pour réessayer.`), { kind: 'request' });
+      }
       await wait(GLADIA_POLL[Math.min(i, GLADIA_POLL.length - 1)], signal);
       const r = await getJson('gladia', `${GLADIA}/pre-recorded/${encodeURIComponent(job.id)}`, h, signal);
       if (r.status === 'done') return gladiaSegments(r.result?.transcription, durS);
@@ -633,7 +668,7 @@ async function gladiaChunk({ key, model, audio, durS, language, vocab, signal })
     }
   } finally {
     // Vie privée : l'audio et le texte sont effacés chez Gladia dès qu'on a le résultat (ou à l'arrêt)
-    fetch(`${GLADIA}/pre-recorded/${encodeURIComponent(job.id)}`, { method: 'DELETE', headers: h }).catch(() => {});
+    gladiaErase(job.id, h);
   }
 }
 

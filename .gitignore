@@ -1,3 +1,6 @@
 node_modules/
 test-results/
 playwright-report/
+
+# Réglages d'Obsidian (le dépôt peut être ouvert comme coffre)
+.obsidian/

@@ -12,6 +12,7 @@ import { Look } from '../presentation.js';
 import { monitor, player } from './recording.js';
 import { initHoverGlow, refreshHoverGlow } from './hover-glow.js';
 import { initLiquidTabs } from './liquid-tabs.js';
+import { initGlassGL } from './glass-gl.js';
 
 // ---------- Page Personnalisation ----------
 let bgCat = 'all'; // famille affichée dans le catalogue de fonds
@@ -119,6 +120,7 @@ export function bindPerso() {
   applyPerso();
   initHoverGlow();
   initLiquidTabs();
+  initGlassGL();
   Sync.onLook = applyRemoteLook;
   $('#look-sync').checked = Look.enabled();
   $('#look-sync').onchange = (e) => { Look.setEnabled(e.target.checked); renderLookSync(); };

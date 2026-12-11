@@ -95,3 +95,29 @@ test('verre liquide : prend la couleur du bloc choisi, sinon reste neutre (coule
   await page.locator('[data-set="voix"]').click();
   await expect.poll(() => page.locator('#set-nav > .lg-pill').evaluate((p) => p.style.getPropertyValue('--lg-a'))).toBe('16 185 129');
 });
+
+test('verre liquide WebGL : la pastille du menu passe en vrai verre sur ordinateur, et revient au verre CSS en barre mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await boot(page);
+  const pill = page.locator('#nav > .lg-pill');
+  await expect(pill).toHaveClass(/lg-gl/, { timeout: 15_000 });
+  // Le verre est dessiné dans un canevas, à partir d'une copie invisible du fond (photo, voile, barre latérale)
+  await expect(pill.locator('canvas')).toHaveCount(1);
+  const scene = await page.evaluate(() => {
+    const c = document.querySelector('#nav > .lg-scene');
+    if (!c || !c.width) return 'absente';
+    const d = c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data;
+    return getComputedStyle(c).opacity === '0' && d[3] > 0 ? 'ok' : `vide ou visible (${[...d]})`;
+  });
+  expect(scene).toBe('ok');
+  // La pastille suit toujours l'onglet choisi
+  await page.locator('.sidebar [data-nav="calendar"]').click();
+  await expect.poll(() => pillOn(page, '#nav', '[data-nav="calendar"]')).toBe('ok');
+  // Menu en barre (mobile) : retour à la pastille CSS, sans canevas
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(pill).not.toHaveClass(/lg-gl/, { timeout: 10_000 });
+  await expect(page.locator('#nav > .lg-scene, #nav > .lg-pill canvas')).toHaveCount(0);
+  // De retour sur grand écran, le verre revient
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(pill).toHaveClass(/lg-gl/, { timeout: 10_000 });
+});

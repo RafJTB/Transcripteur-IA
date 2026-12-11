@@ -5,7 +5,7 @@
 //   mélanger ancienne et nouvelle version. La copie gardée ne sert que si le réseau ne répond pas.
 // - Bibliothèques du CDN (adresses avec un numéro de version, donc qui ne changent jamais) :
 //   copie gardée d'abord, réseau sinon. Les modèles d'IA sont gardés par la bibliothèque elle-même.
-// Version : 2026-11-22-98
+// Version : 2026-11-22-99
 const APP_CACHE = 'rjb-app';
 const CDN_CACHE = 'rjb-cdn';
 
@@ -21,10 +21,10 @@ const APP_FILES = [
     'llm-worker', 'monitor', 'opus-ogg', 'outlook', 'pcm-worklet', 'perso', 'photo', 'player', 'presentation', 'projects', 'report', 'spaces',
     'speaker-worker', 'speakers', 'translate-worker', 'translate', 'verify', 'voices', 'voxtral-engine'].map((n) => `js/${n}.js`),
   ...['account', 'actions-board', 'ai-aura', 'assistant', 'calendar-ui', 'cloud-engine', 'compare', 'core', 'dashboard', 'diagnostic',
-    'doc-tabs', 'doc', 'empty', 'engine', 'fluidity', 'history', 'hover-glow', 'liquid-tabs', 'notifs', 'onboarding', 'pages',
+    'doc-tabs', 'doc', 'empty', 'engine', 'fluidity', 'history', 'glass-gl', 'hover-glow', 'liquid-tabs', 'notifs', 'onboarding', 'pages',
     'recording', 'report-ui', 'settings-ui', 'sound', 'space-chat', 'spaces', 'speakers', 'storage-ui', 'transcription',
     'translation', 'undo', 'verify-ui', 'views'].map((n) => `js/ui/${n}.js`),
-  ...['fast-png', 'iobuffer', 'jpeg-js', 'pako'].map((n) => `js/vendor/${n}.js`),
+  ...['fast-png', 'iobuffer', 'jpeg-js', 'liquidglass', 'pako'].map((n) => `js/vendor/${n}.js`),
 ];
 
 // Une seule copie par fichier : « styles.css?v=… » et « styles.css » partagent la même place.

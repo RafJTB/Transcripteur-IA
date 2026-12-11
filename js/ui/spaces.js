@@ -49,7 +49,9 @@ export async function renderSpaces() {
   setup.hidden = login.hidden = main.hidden = true;
   if ($('#spc-mismatch')) $('#spc-mismatch').hidden = true;
   if (!Spaces.configured() && !window.__spacesClient) { setup.hidden = false; renderSpacesSetup(); return; }
-  try { spState.me = await Spaces.user(); } catch (e) { spState.me = null; spErr(e); }
+  // Pas de session : rien à demander au serveur (hors ligne, ça affichait une erreur inutile)
+  if (!Spaces.hasSession()) spState.me = null;
+  else try { spState.me = await Spaces.user(); } catch (e) { spState.me = null; spErr(e); }
   if (!spState.me) { stopChat(); login.hidden = false; return; }
   main.hidden = false;
   renderMismatch();

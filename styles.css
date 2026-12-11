@@ -2688,6 +2688,15 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
   .pr-who, .pr-chev { display: none; }
 }
 #step-history { container-type: inline-size; }
+/* Liste étroite (écran portable avec le panneau de droite) : dossiers en barre au-dessus, la liste prend toute la largeur */
+@container (max-width: 720px) {
+  .proj-layout { grid-template-columns: minmax(0, 1fr); }
+  .proj-side { position: static; padding: 8px 10px; }
+  .proj-side .side-title, .proj-storage { display: none; }
+  .proj-side .folder-bar { flex-direction: row; overflow-x: auto; gap: 6px; scrollbar-width: none; }
+  .proj-side .fchip { width: auto; flex: none; padding: 6px 10px; }
+  .proj-side .fchip .sq { width: 22px; height: 22px; border-radius: 7px; }
+}
 @media (max-width: 760px) {
   .proj-layout { grid-template-columns: minmax(0, 1fr); }
   .proj-side { position: static; padding: 10px; }
@@ -2740,7 +2749,10 @@ label.set-row, .set-link { cursor: pointer; transition: background 0.15s; }
 label.set-row:hover, .set-link:hover { background: rgb(var(--ov) / 0.04); }
 .set-ic { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none; color: rgb(var(--c)); background: rgb(var(--c) / 0.15); }
 .set-ic svg { width: 17px; height: 17px; }
-.set-txt { flex: 1; min-width: 0; }
+.set-txt { flex: 1 1 220px; min-width: 0; }
+/* Le réglage passe à la ligne (aligné à droite) plutôt que d'écraser le texte en colonne */
+.set-row:not(label) { flex-wrap: wrap; }
+.set-row > .select, .set-row > .pill, .set-row > .set-ctl, .set-row > .btn { margin-left: auto; }
 .set-txt b { display: block; font-size: 14px; font-weight: 600; color: var(--text); }
 .set-txt small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.45; color: var(--text-3); }
 .set-txt small b { display: inline; font-size: inherit; color: var(--text-2); }
@@ -3944,3 +3956,20 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 @media (hover: none) { .logo-cam { opacity: 0.9; transform: scale(0.85); } }
 @media (prefers-reduced-motion: reduce) { .logo-cam { transition: none; } }
 .photo-pop { width: 210px; }
+
+/* Grand écran portable (1401–1599 px) : 4 tuiles chiffrées sur une ligne, en version compacte,
+   et insights resserrés (sinon « Compréhension » et les légendes étaient coupés) */
+@media (min-width: 1401px) and (max-width: 1599px) {
+  .stat-tile { padding: 12px; gap: 10px; }
+  .stat-tile .st-ico { width: 40px; height: 40px; border-radius: 12px; }
+  .stat-tile b { font-size: 24px; white-space: nowrap; }
+  .stat-tile small { font-size: 12.5px; }
+  .insights { grid-template-columns: 0.95fr 1.3fr 0.85fr; }
+  .insights .ins-col { padding-left: 14px; padding-right: 14px; }
+  .insights .ins-col:first-child { padding-left: 0; }
+  .insights .ins-col:last-child { padding-right: 0; }
+  .ins-topics { gap: 12px; }
+  .ins-topics .mini-donut { width: 72px; height: 72px; }
+}
+/* Pastille d'évolution trop longue pour la tuile : sur deux lignes plutôt que coupée */
+.stat-tile .trend { white-space: normal; line-height: 1.25; border-radius: 8px; padding-top: 2px; padding-bottom: 2px; }

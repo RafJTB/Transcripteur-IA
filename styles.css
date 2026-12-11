@@ -1981,6 +1981,8 @@ body[data-page='record'] .panel-dash, body[data-page='doc'] .panel-dash { displa
 .spc-login > div { flex: 1; }
 .spc-login p { margin: 4px 0 0; color: var(--text-2); font-size: 14px; }
 /* Espaces : liste à gauche, l'espace ouvert à droite (en-tête, onglets Conversation · Réunions · Membres) */
+/* Même verre que « Mes projets » (dossiers et réunions) pour tous les blocs des Espaces */
+.view[data-page="spaces"] .glass.dash-card { background: linear-gradient(180deg, rgb(var(--ov) / 0.075), rgb(var(--ov) / 0.035)); border: 1px solid rgb(var(--ov) / 0.12); box-shadow: var(--shadow); }
 .spc-main { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 14px; align-items: stretch; }
 .spc-side { display: flex; flex-direction: column; gap: 4px; min-height: 0; padding: 14px 10px 10px; }
 .spc-side-title { margin: 0 0 6px; padding: 0 8px; font: 600 15px var(--font-display); }

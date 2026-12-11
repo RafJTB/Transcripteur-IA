@@ -1,0 +1,40 @@
+# Transcripteur IA by RJB : consignes pour Claude
+
+Fichier lu automatiquement au début de chaque conversation. Il est court exprès : seulement ce qui ne se devine pas en lisant le code.
+
+## Le projet
+- Appli web de transcription **100 % dans le navigateur**, publiée sur GitHub Pages : https://rafjtb.github.io/Transcripteur-IA/
+- HTML, CSS et JS en modules ES, **sans étape de build**. `package.json` ne sert qu'aux tests.
+- Point d'entrée : `index.html` → `js/boot.js` puis `js/app.js`. Interface découpée par thème dans `js/ui/`.
+- Bibliothèques copiées en local dans `js/vendor/`. Chaque ajout est noté dans `js/vendor/LICENCES.md`, avec la commande qui l'a produit.
+
+## Façon de travailler avec Raf
+- Français, tutoiement, ton direct. Distinguer ce qui est vérifié de ce qui est supposé.
+- Changement visuel notable : maquettes A / B / C dans la vraie appli **avant** d'intégrer.
+- **Une branche et une PR par changement.** Le texte de la PR contient : problème, cause, changements, tests. Raf fusionne lui-même.
+- Après chaque PR : envoyer des captures (et une courte vidéo si c'est animé), regardées soi-même avant de les envoyer.
+- Textes de l'interface simples, sans jargon, au tutoiement. Pas de doublons (deux boutons pour la même chose).
+
+## À chaque modification de fichier de l'appli
+1. **Monter la version** (format `AAAA-MM-JJ-N`) partout à la fois : `sw.js` (commentaire), `index.html` (méta `app-version` et les 3 `?v=`), `js/boot.js` (liste `FILES`). Vérifier avec `grep -rn "<ancienne version>" sw.js index.html js/boot.js` : il ne doit plus rien rester.
+2. **Nouveau module JS** : l'ajouter à la liste `APP_FILES` de `sw.js` (un test vérifie qu'aucun module n'y manque).
+
+## Tests (suite complète, à lancer 2 fois avant de livrer)
+```bash
+npm run -s test:unit
+npx playwright test --reporter=line --trace off
+```
+- Le serveur des tests est lancé par `playwright.config.js`. Ne pas lancer `playwright install` : Chromium est déjà installé dans l'environnement cloud.
+- Attendu : 0 violation axe-core (accessibilité), en thème clair et en thème sombre.
+- Tests connus pour être instables (un échec isolé se relance avant d'être pris pour une régression) : `tablet.spec` lignes 147, 451, 555 et 592, `presentation.spec` lignes 11, 104 et 132.
+- Un nouveau comportement s'accompagne d'un test Playwright dans `tests/e2e/`.
+
+## Sécurité (non négociable)
+- Politique de sécurité du site (CSP) stricte : `script-src 'self'`. **Aucun script ni gestionnaire `onclick` écrit dans le HTML**, aucune importmap en ligne. Tout passe par des fichiers `.js`.
+- Supabase : seule la clé *publishable* (publique) va dans le code. Ne jamais demander, accepter ni committer de clé `service_role` ou `sb_secret_`.
+- Les clés API d'IA de l'utilisateur restent dans son navigateur et ne vont jamais dans le dépôt.
+- Vie privée : traitement local d'abord, rien n'est envoyé sans l'accord de l'utilisateur.
+
+## Pièges déjà rencontrés
+- Le verre liquide WebGL (`js/ui/glass-gl.js`) se met en veille au repos. Toute boucle `requestAnimationFrame` permanente fait échouer le test « animations sans processeur » (`tablet.spec`).
+- Effets visuels : respecter `prefers-reduced-motion`. Un effet adopté s'applique partout, pas sur un seul onglet.

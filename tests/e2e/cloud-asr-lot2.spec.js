@@ -217,7 +217,7 @@ test('Gladia : travail qui ne finit jamais → abandon au bout du délai, avec u
   await importAudio(page);
   await transcribe(page, { consent: false });
   await expect.poll(async () => (await lastDoc(page))?.status, { timeout: 20_000 }).toBe('interrupted');
-  await expect(page.locator('#status-line')).toContainText('Gladia n’a pas rendu ce passage');
+  await expect(page.locator('#status-line')).toContainText('Gladia n’a pas pu transcrire cet audio : pas de réponse après');
   await expect.poll(() => seen.deletes).toEqual([202]);
 });
 

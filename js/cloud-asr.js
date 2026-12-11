@@ -657,7 +657,7 @@ async function gladiaChunk({ key, model, audio, durS, language, vocab, signal })
   try {
     for (let i = 0; ; i++) {
       if (Date.now() - t0 > GLADIA_LIMITS.maxWaitMs) {
-        throw Object.assign(new Error(`Gladia n’a pas rendu ce passage après ${Math.round(GLADIA_LIMITS.maxWaitMs / 60_000)} min : « Reprendre » pour réessayer.`), { kind: 'request' });
+        throw Object.assign(new Error(`pas de réponse après ${Math.round(GLADIA_LIMITS.maxWaitMs / 60_000)} min. « Reprendre » pour réessayer.`), { kind: 'request' });
       }
       await wait(GLADIA_POLL[Math.min(i, GLADIA_POLL.length - 1)], signal);
       const r = await getJson('gladia', `${GLADIA}/pre-recorded/${encodeURIComponent(job.id)}`, h, signal);

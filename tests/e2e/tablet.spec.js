@@ -597,7 +597,8 @@ test('mesure de fluidité : chaque changement de page par le menu est relevé (p
   await page.locator('#help-fluid').click();
   const panel = page.locator('.fluid-panel');
   await expect(panel).toContainText('Mesure de fluidité');
-  await expect(panel).toContainText('2026-11-22-');
+  // Version de l'appli (méta app-version), pas une date écrite ici : elle change à chaque livraison
+  await expect(panel).toContainText(await page.locator('meta[name="app-version"]').getAttribute('content'));
   await nav(page, 'home');
   await expect(panel.locator('li').first()).toContainText('Aide → Accueil', { timeout: 5000 });
   await expect(panel.locator('li').first()).toContainText(/pendant le mouvement : \d+ étapes · image la plus longue \d+ ms/);

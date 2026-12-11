@@ -18,6 +18,7 @@ Fichier lu automatiquement au début de chaque conversation. Il est court exprè
 ## À chaque modification de fichier de l'appli
 1. **Monter la version** (format `AAAA-MM-JJ-N`) partout à la fois : `sw.js` (commentaire), `index.html` (méta `app-version` et les 3 `?v=`), `js/boot.js` (liste `FILES`). Vérifier avec `grep -rn "<ancienne version>" sw.js index.html js/boot.js` : il ne doit plus rien rester.
 2. **Nouveau module JS** : l'ajouter à la liste `APP_FILES` de `sw.js` (un test vérifie qu'aucun module n'y manque).
+3. **Module ajouté, supprimé ou `import` modifié** : lancer `node tools/carte.mjs` pour mettre à jour la carte Obsidian (`carte/`). Un test vérifie qu'elle suit le code.
 
 ## Tests (suite complète, à lancer 2 fois avant de livrer)
 ```bash

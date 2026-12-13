@@ -27,7 +27,7 @@ npx playwright test --reporter=line --trace off
 ```
 - Le serveur des tests est lancé par `playwright.config.js`. Ne pas lancer `playwright install` : Chromium est déjà installé dans l'environnement cloud.
 - Attendu : 0 violation axe-core (accessibilité), en thème clair et en thème sombre.
-- Tests connus pour être instables (un échec isolé se relance avant d'être pris pour une régression) : `tablet.spec` lignes 147, 451, 555 et 592, `presentation.spec` lignes 11, 104 et 132.
+- Tests connus pour être instables (un échec isolé se relance avant d'être pris pour une régression) : `tablet.spec` lignes 453, 557 et 594 (mesures de vitesse et de fluidité).
 - Un nouveau comportement s'accompagne d'un test Playwright dans `tests/e2e/`.
 
 ## Sécurité (non négociable)

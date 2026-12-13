@@ -163,7 +163,8 @@ test('Accueil : forme d’onde animée en continu à la place des boutons, « Tr
   await page.waitForTimeout(400); // fin de l'animation du menu
   await nav(page, 'home');
   await expect(page.locator('#nav-rec span')).toBeHidden();
-  expect(Math.round((await page.locator('#nav-rec').boundingBox()).width)).toBe(54);
+  // Largeur une fois l'animation du menu finie : plus ou moins longue selon la charge de la machine
+  await expect.poll(async () => Math.round((await page.locator('#nav-rec').boundingBox()).width)).toBe(54);
   await page.locator('#nav-rec').click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'record');
 });
@@ -343,10 +344,11 @@ test('verre liquide : la pastille se déplace par transformations (sa taille n�
   expect(anims.length).toBe(1);
   expect(anims[0]).toEqual(['transform']);
   expect(await page.locator('#nav > .lg-pill').evaluate((p) => getComputedStyle(p).transitionProperty)).toBe('opacity');
-  await page.waitForTimeout(700);
-  // Arrivée : posée exactement sur l'onglet choisi
-  const [p, t] = await page.evaluate(() => [document.querySelector('#nav > .lg-pill'), document.querySelector('#nav [data-nav="settings"]')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; }));
-  expect(p).toEqual(t);
+  // Arrivée (fin du déplacement, plus ou moins longue selon la charge de la machine) : posée exactement sur l'onglet choisi
+  await expect.poll(() => page.evaluate(() => {
+    const [p, t] = [document.querySelector('#nav > .lg-pill'), document.querySelector('#nav [data-nav="settings"]')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; });
+    return JSON.stringify(p) === JSON.stringify(t);
+  })).toBe(true);
 });
 
 for (const [w, h] of [[1180, 788], [1133, 720], [820, 1150], [1440, 900]]) {

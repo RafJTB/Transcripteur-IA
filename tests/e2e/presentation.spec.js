@@ -33,7 +33,6 @@ test('présentation : réglée sur un navigateur, retrouvée sur un autre (fond,
   // Autre navigateur, même compte Google : tout est importé au démarrage
   const other = await browser.newContext();
   await fakeDrive(other, files);
-  await other.addInitScript(signedIn);
   // Les messages ne restent que quelques secondes : on les note tous dès qu'ils apparaissent
   await other.addInitScript(() => {
     window.__toasts = [];
@@ -41,7 +40,13 @@ test('présentation : réglée sur un navigateur, retrouvée sur un autre (fond,
       .observe(document, { childList: true, subtree: true });
   });
   const p2 = await other.newPage();
+  // Comme en vrai : 1re visite sans compte (le service worker recharge alors la page une fois), connexion ensuite.
+  // Connecté dès la 1re visite, l'import se faisait selon la vitesse de la machine avant ou après ce rechargement,
+  // et son message disparaissait avec la page rechargée.
   await boot(p2);
+  await p2.evaluate(signedIn);
+  await p2.reload();
+  await p2.waitForFunction(() => window.__appBoot && window.__app);
   await p2.evaluate(() => window.__app.syncNow());
   await expect.poll(() => p2.evaluate(() => document.documentElement.style.getPropertyValue('--bg-image'))).toContain('plan-architecte');
   expect(await p2.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
@@ -125,7 +130,8 @@ test('un navigateur resté par défaut n’écrase pas une vraie présentation, 
   await pa.evaluate(() => window.__app.syncNow());
   await expect.poll(() => pa.evaluate(() => JSON.parse(localStorage.getItem('transcripteur.perso') || '{}').accent)).toBe('#db2777');
   await nav(pa, 'custom');
-  await expect(pa.locator('#look-status')).toContainText('Importée');
+  // « Importée », ou « À jour » si une synchro lancée en même temps revérifie juste après (A a bien reçu, vu au-dessus)
+  await expect(pa.locator('#look-status')).toContainText(/Importée|À jour/);
   await a.close(); await b.close();
 });
 
@@ -145,7 +151,9 @@ test('ancienne version : une présentation par défaut déjà envoyée automatiq
   expect(JSON.parse(newest.data.toString()).perso.bg).toBe('dunes');
   // Bouton « Envoyer cette présentation »
   await nav(pb, 'custom');
-  await expect(pb.locator('#look-status')).toContainText('Envoyée');
+  // « Envoyée », ou « À jour » si une synchro lancée en même temps revérifie juste après : dans les deux cas
+  // le Drive a la bonne présentation (vérifié juste au-dessus)
+  await expect(pb.locator('#look-status')).toContainText(/Envoyée|À jour/);
   await pb.locator('#look-push').click();
   await expect(pb.locator('.toast').filter({ hasText: 'Présentation envoyée' })).toBeVisible();
   await b.close();

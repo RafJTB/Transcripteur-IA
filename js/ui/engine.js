@@ -27,7 +27,7 @@ export function startWorker() {
     listeners.add(l);
     worker.onerror = (e) => {
       e.preventDefault?.();
-      if (!booted) reject(new Error('Impossible de charger le moteur de transcription. Au premier lancement, cdn.jsdelivr.net doit être accessible.'));
+      if (!booted) reject(new Error('Impossible de charger le moteur de transcription. Recharge la page.'));
       else signalCrash(`Erreur interne du moteur : ${e.message || 'inconnue'}`);
     };
   });

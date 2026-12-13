@@ -58,14 +58,43 @@ test('échappement HTML : une seule fonction, texte et attributs sûrs, null et 
   assert.deepEqual(copies, ['html.js']);
 });
 
-test('bibliothèques : rien n’est chargé d’un CDN, sauf Transformers.js (prochain lot)', () => {
+test('bibliothèques : aucun script ne vient d’un CDN, seul le .wasm du moteur de calcul (vérifié)', () => {
   // Un CDN piraté aurait accès à la page (clés API comprises) : les bibliothèques sont copiées dans js/vendor/
   const js = new URL('../../js/', import.meta.url);
   const cdn = /https:\/\/(cdn\.jsdelivr\.net|unpkg\.com|esm\.sh|cdn\.skypack\.dev|cdnjs\.cloudflare\.com)\/[^'"`\s]*/g;
   const found = readdirSync(js, { recursive: true })
     .filter((f) => f.endsWith('.js'))
     .flatMap((f) => [...readFileSync(new URL(f, js), 'utf8').matchAll(cdn)].map((m) => `${f.replace(/\\/g, '/')} ${m[0]}`));
-  assert.deepEqual(found, ['config.js https://cdn.jsdelivr.net/npm/@huggingface/transformers@${TRANSFORMERS_VERSION}/dist/transformers.min.js']);
+  assert.deepEqual(found, [
+    // Le .wasm du moteur, utilisé seulement si son empreinte est la bonne
+    'transformers-loader.js https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/',
+    // Adresse par défaut de Transformers.js, remplacée par transformers-loader.js dès son chargement
+    'vendor/transformers.js https://cdn.jsdelivr.net/npm/onnxruntime-web@${ft.versions.web}/dist/',
+  ]);
+});
+
+test('moteur de calcul : chaque worker attend engineReady(), versions et empreintes cohérentes', () => {
+  const read = (f) => readFileSync(new URL(`../../js/${f}`, import.meta.url), 'utf8');
+  // Sans engineReady(), le moteur n'a pas son .wasm vérifié et échoue : chaque worker doit l'attendre
+  const workers = readdirSync(new URL('../../js/', import.meta.url)).filter((f) => f.endsWith('.js') && read(f).includes('import(TRANSFORMERS_URL)'));
+  assert.deepEqual(workers.sort(), ['asr-worker.js', 'llm-worker.js', 'speaker-worker.js', 'translate-worker.js']);
+  for (const f of workers) {
+    assert.match(read(f), /const \{ engineReady, [^}]*\} = await import\(TRANSFORMERS_URL\)/, f);
+    assert.match(read(f), /\n {2}await engineReady\(\);\n/, f);
+  }
+  // La version du moteur et ses fichiers suivent la copie de Transformers.js
+  const loader = read('transformers-loader.js');
+  const ort = loader.match(/ORT_VERSION = '([^']+)'/)[1];
+  const tf = read('config.js').match(/TRANSFORMERS_VERSION = '([^']+)'/)[1];
+  const vendor = read('vendor/transformers.js');
+  assert.ok(vendor.startsWith(`/*! @huggingface/transformers ${tf} (Apache-2.0), avec onnxruntime-web ${ort} (MIT)`), 'en-tête de js/vendor/transformers.js');
+  assert.ok(vendor.includes(`"${tf}"`) && vendor.includes(`"${ort}"`), 'versions présentes dans la bibliothèque elle-même');
+  const wasm = [...loader.matchAll(/'(ort-wasm-[a-z.-]+)': '([0-9a-f]+)'/g)];
+  assert.deepEqual(wasm.map((m) => m[1]), ['ort-wasm-simd-threaded.asyncify', 'ort-wasm-simd-threaded']);
+  for (const [, name, sha] of wasm) {
+    assert.match(sha, /^[0-9a-f]{64}$/, name);
+    assert.ok(read(`vendor/${name}.js`).startsWith(`/*! onnxruntime-web ${ort} (MIT), moteur pour ${name}.wasm`), name);
+  }
 });
 
 test('liens : https uniquement', () => {
@@ -80,7 +109,7 @@ test('liens : https uniquement', () => {
 test('page : politique de sécurité stricte, aucun script intégré', () => {
   const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1] || '';
-  assert.match(csp, /script-src 'self' https:\/\/cdn\.jsdelivr\.net 'wasm-unsafe-eval';/);
+  assert.match(csp, /script-src 'self' 'wasm-unsafe-eval';/);
   assert.ok(!/script-src[^;]*'unsafe-inline'/.test(csp), 'pas de script intégré autorisé');
   assert.ok(!/script-src[^;]*'unsafe-eval'/.test(csp.replace("'wasm-unsafe-eval'", '')), 'pas d’eval');
   assert.match(csp, /object-src 'none'/);

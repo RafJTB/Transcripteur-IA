@@ -99,7 +99,7 @@ function spawn(workerUrl) {
   const w = new Worker(workerUrl, { type: 'module' });
   return within(new Promise((resolve, reject) => {
     w.onmessage = ({ data }) => { if (data.type === 'boot') resolve(w); };
-    w.onerror = (e) => { e.preventDefault?.(); reject(new Error('Impossible de charger le traducteur (cdn.jsdelivr.net doit être accessible au premier lancement).')); };
+    w.onerror = (e) => { e.preventDefault?.(); reject(new Error('Impossible de charger le traducteur. Recharge la page.')); };
   }), 60000, 'Traducteur local').catch((e) => { w.terminate(); throw e; });
 }
 

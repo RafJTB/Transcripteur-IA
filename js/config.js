@@ -9,8 +9,8 @@
 export const GOOGLE_CLIENT_ID = '770910751766-si7jchglbtg2sndoo9gjtrc6kpd9m4in.apps.googleusercontent.com';
 
 export const TRANSFORMERS_VERSION = '4.3.2';
-export const TRANSFORMERS_URL =
-  `https://cdn.jsdelivr.net/npm/@huggingface/transformers@${TRANSFORMERS_VERSION}/dist/transformers.min.js`;
+/** Transformers.js, copié dans le site, avec la vérification de son moteur de calcul (voir transformers-loader.js). */
+export const TRANSFORMERS_URL = new URL('./transformers-loader.js', import.meta.url).href;
 
 /**
  * Chaque modèle a une variante par backend :

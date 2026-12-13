@@ -5,7 +5,7 @@
 
 import { TRANSFORMERS_URL } from './config.js';
 
-const { pipeline, env, ModelRegistry } = await import(TRANSFORMERS_URL);
+const { engineReady, pipeline, env, ModelRegistry } = await import(TRANSFORMERS_URL);
 env.allowLocalModels = false;
 
 const TASK = 'translation';
@@ -19,6 +19,7 @@ async function load(repo) {
   if (tr && loadedRepo === repo) return;
   await tr?.dispose?.();
   tr = null;
+  await engineReady();
   const files = new Map();
   tr = await pipeline(TASK, repo, {
     ...OPTS,

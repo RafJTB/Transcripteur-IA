@@ -16,7 +16,7 @@ Le site doit être servi en HTTP(S) (pas en `file://` : le cache des modèles et
 
 Navigateur conseillé : Chrome ou Edge récent (WebGPU activé par défaut sous Windows 11).
 
-**Hors connexion** : après une première visite en ligne, l’appli s’ouvre sans réseau. Le service worker garde une copie de tous ses fichiers (liste `APP_FILES` dans `sw.js`, un test vérifie qu’aucun module n’y manque) et des bibliothèques du CDN, dont les adresses contiennent un numéro de version. Les modèles d’IA sont gardés par Transformers.js. En ligne, les fichiers de l’appli sont toujours redemandés au serveur d’abord : on ne reste jamais coincé sur une vieille version.
+**Hors connexion** : après une première visite en ligne, l’appli s’ouvre sans réseau. Le service worker garde une copie de tous ses fichiers (liste `APP_FILES` dans `sw.js`, un test vérifie qu’aucun module n’y manque) et du moteur de calcul de l’IA locale (fichier `.wasm` venu de jsDelivr, adresse avec un numéro de version, vérifié par son empreinte). Les modèles d’IA sont gardés par Transformers.js. En ligne, les fichiers de l’appli sont toujours redemandés au serveur d’abord : on ne reste jamais coincé sur une vieille version.
 
 ## Héberger gratuitement sur GitHub Pages
 
@@ -60,6 +60,7 @@ js/claude-export.js consigne de résumé et lien vers Claude
 js/player.js        lecteur du résultat : forme d'onde, réécoute au clic, vitesse
 js/translate.js     traduction locale : traducteur de Chrome, sinon modèle Opus-MT / NLLB
 js/translate-worker.js  modèle de traduction (Transformers.js) dans son propre worker
+js/transformers-loader.js  Transformers.js copié dans le site ; moteur de calcul (.wasm) vérifié par son empreinte
 js/history.js       Stockage local (IndexedDB) : transcriptions, audios, morceaux d'enregistrement
 ```
 
@@ -529,7 +530,7 @@ Modèle de seconde écoute : le plus précis disponible sur l'appareil (Whisper 
 
 ## Limites connues
 
-- **Premier lancement** : il faut accéder à `cdn.jsdelivr.net` (moteur) et `huggingface.co` (modèles). Si le proxy de l’entreprise les bloque, voir « Hébergement des modèles » ci-dessous.
+- **Premier lancement** : il faut accéder à `cdn.jsdelivr.net` (moteur de calcul, 27 Mo) et `huggingface.co` (modèles). Si le proxy de l’entreprise les bloque, voir « Si le réseau de l’entreprise bloque Hugging Face » ci-dessous.
 - **Vitesse** : avec WebGPU, compter environ 5 à 20× le temps réel pour Small selon la carte graphique ; en WASM (CPU seul, mesuré ici sur 2 threads) : ~5× le temps réel pour Base, ~1 à 2× pour Small ; un PC récent à 8 cœurs ira environ 2× plus vite. Large v3 Turbo n’est réaliste qu’avec WebGPU.
 - **Durée conseillée** : jusqu’à ~1 h par fichier. Au-delà, ça fonctionne mais la mémoire (audio décodé ≈ 230 Mo/heure) et le temps deviennent contraignants : découpe en plusieurs fichiers.
 - **Précision** : Whisper est bon en français sur une voix claire ; il se trompe sur les sigles et noms propres (d’où le lexique), sur la parole superposée et les mauvais micros. Pas d’identification des locuteurs.

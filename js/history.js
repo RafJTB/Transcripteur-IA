@@ -125,7 +125,4 @@ export const RecChunks = {
   },
 };
 
-/** Efface absolument tout : textes, audios, enregistrements en cours. */
-export const clearAll = () => tx([T, A, C], 'readwrite', (t, a, c) => { t.clear(); a.clear(); c.clear(); });
-
 export const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));

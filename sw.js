@@ -5,7 +5,7 @@
 //   mélanger ancienne et nouvelle version. La copie gardée ne sert que si le réseau ne répond pas.
 // - Bibliothèques du CDN (adresses avec un numéro de version, donc qui ne changent jamais) :
 //   copie gardée d'abord, réseau sinon. Les modèles d'IA sont gardés par la bibliothèque elle-même.
-// Version : 2026-12-11-3
+// Version : 2026-12-13-1
 const APP_CACHE = 'rjb-app';
 const CDN_CACHE = 'rjb-cdn';
 
@@ -17,7 +17,7 @@ const APP_FILES = [
   ...['aurore-boreale', 'beton-lumiere', 'bokeh', 'dunes', 'maquette-filaire', 'montagnes-brume', 'nebuleuse', 'ocean-profond',
     'plan-architecte', 'soie', 'topographie', 'ville-nuit'].flatMap((n) => [`assets/fonds/${n}.webp`, `assets/fonds/${n}-mini.webp`]),
   ...['actionboard', 'actions', 'ai-providers', 'app', 'asr-worker', 'assistant', 'audio', 'boot', 'calendar', 'calibration',
-    'claude-export', 'cloud-asr', 'cloud', 'config', 'exporters', 'hero-line', 'history', 'insights', 'langid', 'lexicon', 'live',
+    'claude-export', 'cloud-asr', 'cloud', 'config', 'exporters', 'hero-line', 'history', 'html', 'insights', 'langid', 'lexicon', 'live',
     'llm-worker', 'monitor', 'opus-ogg', 'outlook', 'pcm-worklet', 'perso', 'photo', 'player', 'presentation', 'projects', 'report', 'spaces',
     'speaker-worker', 'speakers', 'translate-worker', 'translate', 'verify', 'voices', 'voxtral-engine'].map((n) => `js/${n}.js`),
   ...['account', 'actions-board', 'ai-aura', 'assistant', 'calendar-ui', 'cloud-engine', 'compare', 'core', 'dashboard', 'diagnostic',

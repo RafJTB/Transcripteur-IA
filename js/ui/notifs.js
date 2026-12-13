@@ -1,7 +1,7 @@
 // Notifications (cloche).
 
 import { History, newId } from '../history.js';
-import { $, esc2, store, toast } from './core.js';
+import { $, esc, store, toast } from './core.js';
 import { openDoc } from './history.js';
 import { isMine } from './transcription.js';
 import { setView } from './views.js';
@@ -52,7 +52,7 @@ function renderBell() {
   $('#bell-count').textContent = unread > 9 ? '9+' : unread || '';
   const box = $('#notif-list');
   if (!l.length) { box.innerHTML = '<p class="notif-empty">Rien de nouveau. Tu seras prévenu ici quand une transcription, une traduction ou une synchronisation se termine.</p>'; return; }
-  box.innerHTML = l.map((n) => `<button type="button" class="notif ${n.read ? '' : 'unread'} n-${n.kind}" data-id="${n.id}"><i></i><span><b>${esc2(n.title)}</b><small>${esc2(n.text)}</small></span><time>${ago(n.at)}</time></button>`).join('');
+  box.innerHTML = l.map((n) => `<button type="button" class="notif ${n.read ? '' : 'unread'} n-${n.kind}" data-id="${n.id}"><i></i><span><b>${esc(n.title)}</b><small>${esc(n.text)}</small></span><time>${ago(n.at)}</time></button>`).join('');
   const sysOk = 'Notification' in window;
   $('#notif-system').hidden = !sysOk;
   $('#notif-system-input').checked = sysOk && store.get('notifs.system') === '1' && Notification.permission === 'granted';

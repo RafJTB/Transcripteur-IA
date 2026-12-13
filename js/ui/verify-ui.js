@@ -293,4 +293,3 @@ export function bindVerify() {
     };
   }
 }
-export const VERIFY_SETTINGS = VERIFY;

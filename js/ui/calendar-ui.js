@@ -269,5 +269,3 @@ export function initCalendar() {
   const c = load();
   if (c.source === 'outlook' && Outlook.connected() && Date.now() - (c.fetchedAt || 0) > 30 * 60000) refreshOutlook({ quiet: true });
 }
-// Pour les tests automatisés
-export const _calendar = { load, save, refreshOutlook, tick };

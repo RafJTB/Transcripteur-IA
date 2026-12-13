@@ -1,9 +1,10 @@
 // Compte rendu de réunion : contenu (fonctions pures), puis mise en page Word (.docx) ou page à imprimer en PDF.
-// Tout est fabriqué sur l'appareil. La bibliothèque « docx » est chargée seulement pour l'export Word.
+// Tout est fabriqué sur l'appareil. La bibliothèque « docx » est chargée seulement pour l'export Word (elle marche hors connexion).
 
 import { esc } from './html.js';
 
-export const DOCX_URL = 'https://cdn.jsdelivr.net/npm/docx@9.15.2/+esm';
+// Copiée dans le site (js/vendor/LICENCES.md). Adresse complète : import() est aussi appelé depuis js/ui/
+export const DOCX_URL = new URL('./vendor/docx.js', import.meta.url).href;
 export const DEFAULT_ACCENT = '#6a58f6';
 
 const pad = (n) => String(n).padStart(2, '0');

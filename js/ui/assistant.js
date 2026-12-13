@@ -133,7 +133,8 @@ export let lastQuestion = '';
 let conv = null;
 
 // ---------- Moteurs de l'assistant ----------
-const CLAUDE_SDK_URL = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.5.0/+esm';
+// SDK d'Anthropic copié dans le site (js/vendor/LICENCES.md) : rien n'est chargé d'un autre serveur
+const CLAUDE_SDK_URL = '../vendor/anthropic-sdk.js';
 const CLAUDE_MODELS = [
   { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 (le plus capable)', fallbacks: true },
   { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (rapide)', fallbacks: true },

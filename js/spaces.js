@@ -4,7 +4,8 @@
 
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
-const SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/+esm';
+// supabase-js copiée dans le site (js/vendor/LICENCES.md) : rien n'est chargé d'un autre serveur
+const SDK_URL = './vendor/supabase.js';
 const LS = 'transcripteur.spaces.';
 const lsGet = (k, d = '') => { try { return localStorage.getItem(LS + k) ?? d; } catch { return d; } };
 const lsSet = (k, v) => { try { v ? localStorage.setItem(LS + k, v) : localStorage.removeItem(LS + k); } catch { /* ignore */ } };

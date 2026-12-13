@@ -3738,7 +3738,6 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   58.1% { transform: translate(100%, 100%); } 88%, 100% { transform: translate(100%, var(--ym)); }
 }
 @keyframes sa-glow { 0%, 42% { opacity: 0; } 47% { opacity: 0.9; } 86% { opacity: 1; } 92%, 100% { opacity: 0; } }
-}
 @keyframes al-src { 0%, 80%, 100% { transform: scale(1); opacity: 0.75; } 88% { transform: scale(1.6); opacity: 1; } }
 @keyframes al-dot { 0%, 88% { opacity: 0; } 89.5% { opacity: 1; } 99% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes al-run {

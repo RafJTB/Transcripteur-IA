@@ -37,6 +37,15 @@ test('réunion partagée forgée : seuls les champs connus, bons types, tailles 
   assert.equal(sanitizeSharedDoc({ segments: Array(60000).fill({ text: 'a', start: 0 }) }).segments.length, 50000);
 });
 
+test('HTML fabriqué par le JS : aucun gestionnaire d’événement écrit dedans (la CSP le bloquerait)', () => {
+  // Ex. onerror="…" sur une photo de profil : bloqué par la politique de sécurité, donc jamais exécuté
+  const js = new URL('../../js/', import.meta.url);
+  const found = readdirSync(js, { recursive: true })
+    .filter((f) => f.endsWith('.js') && !f.startsWith('vendor'))
+    .flatMap((f) => readFileSync(new URL(f, js), 'utf8').split('\n').flatMap((line, i) => (/\son[a-z]+=["'\\]/i.test(line) ? [`${f}:${i + 1}`] : [])));
+  assert.deepEqual(found, []);
+});
+
 test('échappement HTML : une seule fonction, texte et attributs sûrs, null et undefined vides', () => {
   assert.equal(esc('<img src=x onerror="alert(1)"> & co'), '&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; co');
   assert.equal(esc(null), '');

@@ -46,10 +46,7 @@ function renderAccount() {
   card.classList.toggle('signed-out', !u);
   card.dataset.sync = u ? Sync.status : '';
   if (u) {
-    const av = u.picture
-      ? `<img class="avatar" src="${esc2(u.picture)}" alt="" referrerpolicy="no-referrer" crossorigin="anonymous" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'avatar',textContent:'${initials(u.name).replace(/'/g, '')}'}))" />`
-      : `<span class="avatar">${esc2(initials(u.name))}</span>`;
-    card.innerHTML = `${av}<div><b>${esc2(u.name)}</b><small><i></i><span>${esc2(syncLabel(true))}</span></small></div><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>`;
+    card.innerHTML = `${avatarHtml(u)}<div><b>${esc2(u.name)}</b><small><i></i><span>${esc2(syncLabel(true))}</span></small></div><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>`;
   } else {
     card.innerHTML = `<span class="avatar g">${G_ICON}</span><div><b>Se connecter</b><small><span>${esc2(syncLabel(true))}</span></small></div><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>`;
   }
@@ -86,9 +83,26 @@ function switchAccount(email = null) {
   signIn(false, email ? { email } : { choose: true });
 }
 
-export const avatarHtml = (a, cls = 'avatar') => (a.picture
-  ? `<img class="${cls}" src="${esc2(a.picture)}" alt="" referrerpolicy="no-referrer" crossorigin="anonymous" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'${cls}',textContent:'${initials(a.name).replace(/'/g, '')}'}))" />`
-  : `<span class="${cls}">${esc2(initials(a.name))}</span>`);
+// Photos de profil qui n'ont pas pu être chargées (bloqueur, Google indisponible) : initiales à la place,
+// tout de suite aux affichages suivants
+const brokenPhotos = new Set();
+
+/** Photo de profil, ou initiales si le compte n'en a pas (ou si elle ne charge pas). */
+export const avatarHtml = (a, cls = 'avatar') => (a?.picture && !brokenPhotos.has(a.picture)
+  ? `<img class="${cls}" src="${esc2(a.picture)}" alt="" referrerpolicy="no-referrer" crossorigin="anonymous" data-initials="${esc2(initials(a.name))}" />`
+  : `<span class="${cls}">${esc2(initials(a?.name))}</span>`);
+
+// Un seul écouteur pour toute la page (phase de capture : l'erreur d'une image ne remonte pas) : la
+// politique de sécurité interdit les gestionnaires « onerror » écrits dans le HTML.
+document.addEventListener('error', (e) => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || img.dataset.initials == null) return;
+  brokenPhotos.add(img.getAttribute('src'));
+  const span = document.createElement('span');
+  span.className = img.className;
+  span.textContent = img.dataset.initials;
+  img.replaceWith(span);
+}, true);
 
 /** Menu du profil : compte actuel, autres comptes de ce navigateur, actions. */
 function renderUserMenu() {

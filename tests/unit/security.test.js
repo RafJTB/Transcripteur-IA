@@ -1,7 +1,7 @@
 // Sécurité : données reçues d'autres personnes (espaces) ou de services (calendrier), politique de sécurité de la page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { sanitizeSharedDoc } from '../../js/spaces.js';
 import { safeUrl, graphToEvent, meetingLink } from '../../js/calendar.js';
 
@@ -34,6 +34,15 @@ test('réunion partagée forgée : seuls les champs connus, bons types, tailles 
   assert.equal({}.polluted, undefined, 'pas de pollution de prototype');
   assert.equal(sanitizeSharedDoc(null).segments.length, 0);
   assert.equal(sanitizeSharedDoc({ segments: Array(60000).fill({ text: 'a', start: 0 }) }).segments.length, 50000);
+});
+
+test('HTML fabriqué par le JS : aucun gestionnaire d’événement écrit dedans (la CSP le bloquerait)', () => {
+  // Ex. onerror="…" sur une photo de profil : bloqué par la politique de sécurité, donc jamais exécuté
+  const js = new URL('../../js/', import.meta.url);
+  const found = readdirSync(js, { recursive: true })
+    .filter((f) => f.endsWith('.js') && !f.startsWith('vendor'))
+    .flatMap((f) => readFileSync(new URL(f, js), 'utf8').split('\n').flatMap((line, i) => (/\son[a-z]+=["'\\]/i.test(line) ? [`${f}:${i + 1}`] : [])));
+  assert.deepEqual(found, []);
 });
 
 test('liens : https uniquement', () => {

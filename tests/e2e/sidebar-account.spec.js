@@ -77,3 +77,47 @@ test('Rubriques : sur un écran bas, il reste les traits de séparation entre le
   expect(heads).toHaveLength(4);
   for (const x of heads) { expect(x.line).toBeGreaterThan(0); expect(x.h).toBeLessThanOrEqual(2); }
 });
+
+// Photo de profil Google : initiales si elle ne charge pas (bloqueur, Google indisponible), sans gestionnaire
+// « onerror » dans le HTML (la politique de sécurité le bloquerait : image cassée et erreur dans la console).
+const withPhoto = (picture) => {
+  localStorage.setItem('transcripteur.cloud.user', JSON.stringify({ email: 'raf@exemple.fr', name: 'Rafael Jeantin', picture }));
+  localStorage.setItem('transcripteur.cloud.accounts', JSON.stringify([
+    { email: 'raf@exemple.fr', name: 'Rafael Jeantin', picture },
+    { email: 'autre@exemple.fr', name: 'Camille Durand', picture: 'https://lh3.googleusercontent.com/a/autre-cassee' },
+  ]));
+  sessionStorage.setItem('transcripteur.cloud.token', JSON.stringify({ value: 'faux', exp: Date.now() + 3600e3 }));
+};
+
+test('photo de profil qui ne charge pas : initiales à la place, partout, et plus redemandée ensuite', async ({ page }) => {
+  await page.addInitScript(withPhoto, 'https://lh3.googleusercontent.com/a/photo-cassee');
+  await page.route(/googleapis\.com/, (r) => r.abort()); // pas de vraie synchronisation (le jeton de test resterait refusé)
+  const asked = [];
+  await page.route(/googleusercontent\.com/, (r) => { asked.push(r.request().url()); r.abort(); });
+  await boot(page);
+  const card = page.locator('#user-card .avatar');
+  await expect(card).toHaveText('RJ');
+  expect(await card.evaluate((e) => e.tagName)).toBe('SPAN');
+  const before = asked.filter((u) => u.endsWith('photo-cassee')).length;
+  // Menu du profil : le compte actuel (photo déjà connue comme cassée) et l'autre compte
+  await page.locator('#user-card').click();
+  await expect(page.locator('#user-menu')).toBeVisible();
+  await expect(page.locator('.um-me .avatar')).toHaveText('RJ');
+  await expect(page.locator('.um-acc .avatar')).toHaveText('CD');
+  // Échec retenu : la photo n'est plus redemandée (pas d'image cassée le temps d'un aller-retour)
+  expect(asked.filter((u) => u.endsWith('photo-cassee'))).toHaveLength(before);
+  await expect(page.locator('#user-menu img')).toHaveCount(0);
+});
+
+test('photo de profil qui charge : elle reste affichée', async ({ page }) => {
+  await page.addInitScript(withPhoto, 'https://lh3.googleusercontent.com/a/photo-ok');
+  await page.route(/googleapis\.com/, (r) => r.abort());
+  // Image PNG d'un pixel, avec l'autorisation de lecture qu'envoie Google (crossorigin="anonymous")
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  await page.route(/googleusercontent\.com\/a\/photo-ok/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: png, headers: { 'Access-Control-Allow-Origin': '*' } }));
+  await page.route(/googleusercontent\.com\/a\/autre-cassee/, (r) => r.abort());
+  await boot(page);
+  const card = page.locator('#user-card img.avatar');
+  await expect.poll(() => card.evaluate((e) => e.complete && e.naturalWidth)).toBe(1);
+  await expect(card).toHaveAttribute('src', 'https://lh3.googleusercontent.com/a/photo-ok');
+});

@@ -2,7 +2,7 @@
 
 Compte rendu de réunion : contenu (fonctions pures), puis mise en page Word (.docx) ou page à imprimer en PDF. Tout est fabriqué sur l'appareil. La bibliothèque « docx » est chargée seulement pour l'export Word.
 
-Fichier : `js/report.js` (249 lignes)
+Fichier : `js/report.js` (250 lignes)
 
 ## Utilise
-_Aucun autre module._
+- [[html]]

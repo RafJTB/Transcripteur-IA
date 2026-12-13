@@ -1,5 +1,7 @@
 // Pages vides illustrées : un dessin (couleurs du thème), un titre, une phrase et le bon bouton.
 
+import { esc } from '../html.js';
+
 const ART = {
   // Une réunion qui devient du texte
   meetings: `<svg viewBox="0 0 160 110" class="em-art" aria-hidden="true">
@@ -43,7 +45,6 @@ const ART = {
  * @param {{art: keyof ART, title: string, text?: string, actions?: {label: string, attrs: string, primary?: boolean}[], small?: boolean}} o
  */
 export function emptyState({ art = 'meetings', title, text = '', actions = [], small = false, inline = false }) {
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   if (inline) return `<div class="em inline">${ART[art] || ''}<span class="em-txt"><b>${esc(title)}</b>${text ? `<small>${esc(text)}</small>` : ''}${actions.length ? `<span class="em-actions">${actions.map((a) => `<button type="button" class="btn ${a.primary ? 'primary' : ''} sm" ${a.attrs}>${esc(a.label)}</button>`).join('')}</span>` : ''}</span></div>`;
   return `<div class="em${small ? ' sm' : ''}">${ART[art] || ''}<b>${esc(title)}</b>${text ? `<small>${esc(text)}</small>` : ''}${actions.length ? `<span class="em-actions">${actions.map((a) => `<button type="button" class="btn ${a.primary ? 'primary' : ''} sm" ${a.attrs}>${esc(a.label)}</button>`).join('')}</span>` : ''}</div>`;
 }

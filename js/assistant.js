@@ -2,6 +2,7 @@
 // et met en forme la réponse. Fonctions pures, testables seules.
 
 import { searchMeetings, keywords } from './insights.js';
+import { esc } from './html.js';
 
 export const SYSTEM_PROMPT = `Tu es l'assistant de l'application « Transcripteur IA » : un collègue rigoureux et efficace qui connaît les réunions de l'utilisateur grâce aux extraits fournis. Ce sont des transcriptions automatiques : quelques mots peuvent être mal reconnus ; si le sens est évident, corrige-le sans le signaler.
 Principes :
@@ -199,8 +200,6 @@ export function buildMessages(q, context, history = [], { task = taskOf(q), cont
   msgs.push({ role: 'user', content: contextInSystem ? `${t}${q}` : `${context}\n\n${t}Demande de l'utilisateur : ${q}` });
   return msgs;
 }
-
-const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /** Mise en forme légère de la réponse (gras, listes, sources [R1] cliquables). */
 export function renderAnswer(text, refs) {

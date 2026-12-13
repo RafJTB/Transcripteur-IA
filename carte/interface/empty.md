@@ -2,7 +2,7 @@
 
 Pages vides illustrées : un dessin (couleurs du thème), un titre, une phrase et le bon bouton.
 
-Fichier : `js/ui/empty.js` (50 lignes)
+Fichier : `js/ui/empty.js` (51 lignes)
 
 ## Utilise
-_Aucun autre module._
+- [[html]]

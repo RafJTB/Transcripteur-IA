@@ -20,6 +20,16 @@ test('chaque module de js/ est gardé pour le mode hors connexion', () => {
   assert.deepEqual(missing, [], `à ajouter dans APP_FILES (sw.js) : ${missing.join(', ')}`);
 });
 
+test('chaque module est retéléchargé par le filet de sécurité du démarrage (FILES de boot.js)', () => {
+  // Si l'appli ne démarre pas, boot.js retélécharge ces fichiers : un module oublié resterait dans sa vieille version
+  const boot = readFileSync(new URL('js/boot.js', root), 'utf8');
+  const list = boot.match(/var FILES = \[([^\]]*)\]/);
+  assert.ok(list, 'liste FILES introuvable dans js/boot.js');
+  const listed = [...list[1].matchAll(/'([^']+)'/g)].map((m) => m[1].replace(/\?v=.*$/, ''));
+  const missing = files.filter((f) => f.endsWith('.js') && f !== 'sw.js' && !listed.includes(f));
+  assert.deepEqual(missing, [], `à ajouter dans FILES (js/boot.js) : ${missing.join(', ')}`);
+});
+
 test('chaque fichier de la liste existe (sinon l’appli serait incomplète hors connexion)', () => {
   const ghosts = files.filter((f) => f !== './' && !existsSync(new URL(f, root)));
   assert.deepEqual(ghosts, []);

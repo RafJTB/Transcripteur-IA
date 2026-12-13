@@ -242,7 +242,7 @@ export function renderSpeakers() {
   const names = [...new Set((d.event?.attendees || []).concat(d.event?.organizer ? [d.event.organizer] : []).map(personName).filter(Boolean))];
   let dl = $('#spk-names');
   if (!dl) { dl = document.createElement('datalist'); dl.id = 'spk-names'; document.body.append(dl); }
-  dl.innerHTML = names.map((n) => `<option value="${n.replace(/"/g, '&quot;')}"></option>`).join('');
+  dl.innerHTML = names.map((n) => `<option value="${esc(n)}"></option>`).join('');
   for (const inp of list.querySelectorAll('input.spk-name')) if (names.length) inp.setAttribute('list', 'spk-names'); else inp.removeAttribute('list');
   if (focused != null) $(`#spk-list input[data-n="${focused}"]`)?.focus();
   $('#spk-count').value = d.speakerCount ? String(d.speakerCount) : '';

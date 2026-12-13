@@ -1,6 +1,8 @@
 // Compte rendu de réunion : contenu (fonctions pures), puis mise en page Word (.docx) ou page à imprimer en PDF.
 // Tout est fabriqué sur l'appareil. La bibliothèque « docx » est chargée seulement pour l'export Word.
 
+import { esc } from './html.js';
+
 export const DOCX_URL = 'https://cdn.jsdelivr.net/npm/docx@9.15.2/+esm';
 export const DEFAULT_ACCENT = '#6a58f6';
 
@@ -119,7 +121,6 @@ export function metaRows(r) {
   ].filter(Boolean);
 }
 
-const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const inlineHtml = (t) => inlineRuns(t).map((r) => (r.bold ? `<b>${esc(r.text)}</b>` : esc(r.text))).join('');
 
 /** Page HTML à imprimer (ou à enregistrer en PDF), format A4. */

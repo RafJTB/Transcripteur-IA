@@ -2,7 +2,7 @@
 
 Stockage local (IndexedDB). Copié dans le Google Drive de l'utilisateur seulement s'il se connecte (voir cloud.js).
 
-Fichier : `js/history.js` (132 lignes)
+Fichier : `js/history.js` (129 lignes)
 
 ## Utilise
 _Aucun autre module._

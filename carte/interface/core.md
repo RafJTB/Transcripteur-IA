@@ -2,9 +2,10 @@
 
 Outils communs de l’interface : sélecteurs, état, formats, notifications, fenêtres de dialogue, stockage local.
 
-Fichier : `js/ui/core.js` (195 lignes)
+Fichier : `js/ui/core.js` (192 lignes)
 
 ## Utilise
 - [[cloud-asr]]
 - [[config]]
+- [[html]]
 - [[lexicon]]

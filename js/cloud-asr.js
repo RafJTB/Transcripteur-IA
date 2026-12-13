@@ -509,6 +509,9 @@ const saveFlags = () => { try { localStorage.setItem(FLAGS, JSON.stringify(opena
 async function openaiChunk({ key, model, audio, durS, language, vocab, signal }) {
   const flags = (openaiFlags[model.id] ??= {});
   for (let attempt = 0; attempt < 3; attempt++) {
+    // Sans horodatage, un long bloc donnerait des temps trop approximatifs : on redécoupe avant
+    // d'envoyer (un envoi dont on jetterait le texte serait payé pour rien)
+    if (flags.plain && durS > 45) throw Object.assign(new Error('replan'), { replan: true });
     const fd = new FormData();
     fd.append('file', audio.blob, `audio.${audio.ext}`);
     fd.append('model', model.id);
@@ -522,11 +525,9 @@ async function openaiChunk({ key, model, audio, durS, language, vocab, signal })
     try {
       const j = await post('openai', `${OPENAI}/audio/transcriptions`, { headers: { Authorization: `Bearer ${key}` }, body: fd }, signal);
       if (Array.isArray(j.segments) && j.segments.length) return segmentsFromList(j.segments, 0, durS);
-      if (!flags.plain || durS <= 45) return segmentsFromText(j.text || '', 0, durS);
-      // Sans horodatage, un long bloc donnerait des temps trop approximatifs : on redécoupe
-      throw Object.assign(new Error('replan'), { replan: true, text: j.text || '' });
+      return segmentsFromText(j.text || '', 0, durS);
     } catch (e) {
-      if (e.replan || e.status !== 400) throw e;
+      if (e.status !== 400) throw e;
       const d = `${e.detail || e.message}`;
       if (!flags.noKeywords && /keyword/i.test(d)) { flags.noKeywords = true; saveFlags(); continue; }
       if (!flags.plain && /(response_format|timestamp|verbose)/i.test(d)) { flags.plain = true; saveFlags(); continue; }
@@ -708,12 +709,15 @@ export async function cloudTranscribe(p, { key, pcm, fromS = 0, chunks = null, d
   };
 
   let next = done;
-  // Premier bloc seul : il vérifie la clé et les capacités du modèle avant d'en lancer plusieurs
+  // Premier bloc envoyé seul : il vérifie la clé et les capacités du modèle avant d'en lancer
+  // plusieurs (les blocs sans parole d'avant ne sont pas envoyés, ils ne vérifient rien)
   while (next < plan.length) {
     try {
-      onChunk?.(next, await one(next));
+      const sent = !plan[next].silent;
+      const segs = await one(next);
+      onChunk?.(next, segs);
       next++;
-      break;
+      if (sent) break;
     } catch (e) {
       if (!e.replan) throw e;
       plan = [...plan.slice(0, next), ...splitAtSilences(pcm, { fromS: plan[next].start, maxS: 30, searchS: 10 })];
@@ -724,7 +728,10 @@ export async function cloudTranscribe(p, { key, pcm, fromS = 0, chunks = null, d
   const worker = async () => {
     while (!failed && next < plan.length) {
       const i = next++;
-      try { onChunk?.(i, await one(i)); } catch (e) { failed ??= e; }
+      try {
+        const segs = await one(i);
+        onChunk?.(i, segs);
+      } catch (e) { failed ??= e; }
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, parallel) }, worker));

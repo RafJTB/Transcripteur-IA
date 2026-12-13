@@ -103,10 +103,8 @@ export const progress = {
   hide() { $('#progress-block').hidden = true; },
 };
 
-// ======================================================================
-// Outils qualité du micro : préréglage PC portable, diagnostic, calibration
-// ======================================================================
-export const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Échappement HTML : une seule fonction pour toute l'appli
+export { esc } from '../html.js';
 
 // ======================================================================
 // Recherche dans le texte (surlignage sans toucher au texte éditable)
@@ -170,7 +168,6 @@ export function relDay(t) {
   return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-export const esc2 = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const initials = (name) => (String(name || '').match(/[\p{L}\p{N}]+/gu) || []).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
 
 export function askText(title, label, value = '', okLabel = 'Valider') {

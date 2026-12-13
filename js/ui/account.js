@@ -3,7 +3,7 @@
 import { NO_FOLDER_COLOR, folderColor } from '../projects.js';
 import { Audios, History } from '../history.js';
 import { Auth, Folders, Sync, redirectUri } from '../cloud.js';
-import { $, ask, askText, esc2, initials, state, toast, writeClipboard } from './core.js';
+import { $, ask, askText, esc, initials, state, toast, writeClipboard } from './core.js';
 import { helloText } from './dashboard.js';
 import { clearResult, saveDoc, showDoc, updateButtons } from './doc.js';
 import { renderStorage } from './engine.js';
@@ -46,9 +46,9 @@ function renderAccount() {
   card.classList.toggle('signed-out', !u);
   card.dataset.sync = u ? Sync.status : '';
   if (u) {
-    card.innerHTML = `${avatarHtml(u)}<div><b>${esc2(u.name)}</b><small><i></i><span>${esc2(syncLabel(true))}</span></small></div><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>`;
+    card.innerHTML = `${avatarHtml(u)}<div><b>${esc(u.name)}</b><small><i></i><span>${esc(syncLabel(true))}</span></small></div><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>`;
   } else {
-    card.innerHTML = `<span class="avatar g">${G_ICON}</span><div><b>Se connecter</b><small><span>${esc2(syncLabel(true))}</span></small></div><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>`;
+    card.innerHTML = `<span class="avatar g">${G_ICON}</span><div><b>Se connecter</b><small><span>${esc(syncLabel(true))}</span></small></div><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>`;
   }
   // Nom ou état coupés sur une ligne : le texte complet reste lisible au survol
   card.title = u ? `${u.name} · ${u.email}\n${syncLabel()}` : `Se connecter · ${syncLabel()}`;
@@ -56,7 +56,7 @@ function renderAccount() {
   const st = $('#acc-status');
   if (!st) return;
   st.innerHTML = u
-    ? `<b>${esc2(u.name)}</b> · ${esc2(u.email)}<br><span class="acc-sync" data-sync="${Sync.status}">${esc2(syncLabel())}${Sync.status === 'error' && Sync.error ? ` : ${esc2(Sync.error)}` : ''}</span>`
+    ? `<b>${esc(u.name)}</b> · ${esc(u.email)}<br><span class="acc-sync" data-sync="${Sync.status}">${esc(syncLabel())}${Sync.status === 'error' && Sync.error ? ` : ${esc(Sync.error)}` : ''}</span>`
     : Auth.clientId() ? 'Non connecté. Sans compte, tout reste dans ce navigateur.' : 'Connexion Google pas encore configurée : renseigne l’identifiant client ci-dessous.';
   $('#acc-login').hidden = !!u && !Auth.expired();
   $('#acc-login span').textContent = u ? 'Se reconnecter' : 'Se connecter avec Google';
@@ -89,8 +89,8 @@ const brokenPhotos = new Set();
 
 /** Photo de profil, ou initiales si le compte n'en a pas (ou si elle ne charge pas). */
 export const avatarHtml = (a, cls = 'avatar') => (a?.picture && !brokenPhotos.has(a.picture)
-  ? `<img class="${cls}" src="${esc2(a.picture)}" alt="" referrerpolicy="no-referrer" crossorigin="anonymous" data-initials="${esc2(initials(a.name))}" />`
-  : `<span class="${cls}">${esc2(initials(a?.name))}</span>`);
+  ? `<img class="${cls}" src="${esc(a.picture)}" alt="" referrerpolicy="no-referrer" crossorigin="anonymous" data-initials="${esc(initials(a.name))}" />`
+  : `<span class="${cls}">${esc(initials(a?.name))}</span>`);
 
 // Un seul écouteur pour toute la page (phase de capture : l'erreur d'une image ne remonte pas) : la
 // politique de sécurité interdit les gestionnaires « onerror » écrits dans le HTML.
@@ -109,8 +109,8 @@ function renderUserMenu() {
   const u = Auth.user();
   if (!u) return;
   const others = Auth.accounts().filter((a) => a.email !== u.email);
-  $('#um-accounts').innerHTML = `<div class="um-me">${avatarHtml(u)}<div><b>${esc2(u.name)}</b><small>${esc2(u.email)}</small></div><i class="um-check"></i></div>`
-    + (others.length ? `<p class="um-label">Changer de compte</p>${others.map((a) => `<div class="um-acc"><button type="button" data-switch="${esc2(a.email)}">${avatarHtml(a)}<span><b>${esc2(a.name)}</b><small>${esc2(a.email)}</small></span></button><button type="button" class="um-forget" data-forget-acc="${esc2(a.email)}" title="Retirer de cette liste" aria-label="Retirer ${esc2(a.email)} de la liste"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('')}` : '')
+  $('#um-accounts').innerHTML = `<div class="um-me">${avatarHtml(u)}<div><b>${esc(u.name)}</b><small>${esc(u.email)}</small></div><i class="um-check"></i></div>`
+    + (others.length ? `<p class="um-label">Changer de compte</p>${others.map((a) => `<div class="um-acc"><button type="button" data-switch="${esc(a.email)}">${avatarHtml(a)}<span><b>${esc(a.name)}</b><small>${esc(a.email)}</small></span></button><button type="button" class="um-forget" data-forget-acc="${esc(a.email)}" title="Retirer de cette liste" aria-label="Retirer ${esc(a.email)} de la liste"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('')}` : '')
     + `<button type="button" class="um-add" data-switch=""><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>Utiliser un autre compte</button>`;
 }
 
@@ -187,7 +187,7 @@ async function offerImport() {
 export function folderOptions(current) {
   const fs = Folders.list();
   const cur = Folders.get(current) ? current : '';
-  return `<option value="">Sans dossier</option>${fs.map((f) => `<option value="${f.id}"${f.id === cur ? ' selected' : ''}>${esc2(f.name)}</option>`).join('')}<option value="__new">+ Nouveau dossier…</option>`;
+  return `<option value="">Sans dossier</option>${fs.map((f) => `<option value="${f.id}"${f.id === cur ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}<option value="__new">+ Nouveau dossier…</option>`;
 }
 
 export async function moveToFolder(doc, value) {
@@ -219,7 +219,7 @@ export function renderFolderBar(items) {
   if (state.folder !== 'all' && state.folder !== 'none' && !Folders.get(state.folder)) state.folder = 'all';
   const folderIco = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
   const allIco = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/></svg>';
-  const chip = (id, name, n, color, ico = folderIco) => `<button type="button" class="fchip${state.folder === id ? ' active' : ''}" data-folder="${id}" style="--fc:${color}"><span class="sq">${ico}</span><span class="nm">${esc2(name)}</span><small>${n}</small></button>`;
+  const chip = (id, name, n, color, ico = folderIco) => `<button type="button" class="fchip${state.folder === id ? ' active' : ''}" data-folder="${id}" style="--fc:${color}"><span class="sq">${ico}</span><span class="nm">${esc(name)}</span><small>${n}</small></button>`;
   bar.innerHTML = chip('all', 'Tous les projets', items.length, 'var(--accent-rgb)', allIco)
     + fs.map((f) => chip(f.id, f.name, count(f.id), folderColor(f.id, Folders.raw()))).join('')
     + (fs.length ? chip('none', 'Sans dossier', count('none'), NO_FOLDER_COLOR) : '')

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { sanitizeSharedDoc } from '../../js/spaces.js';
 import { safeUrl, graphToEvent, meetingLink } from '../../js/calendar.js';
+import { esc } from '../../js/html.js';
 
 test('réunion partagée forgée : seuls les champs connus, bons types, tailles limitées', () => {
   const evil = JSON.parse(JSON.stringify({
@@ -43,6 +44,18 @@ test('HTML fabriqué par le JS : aucun gestionnaire d’événement écrit dedan
     .filter((f) => f.endsWith('.js') && !f.startsWith('vendor'))
     .flatMap((f) => readFileSync(new URL(f, js), 'utf8').split('\n').flatMap((line, i) => (/\son[a-z]+=["'\\]/i.test(line) ? [`${f}:${i + 1}`] : [])));
   assert.deepEqual(found, []);
+});
+
+test('échappement HTML : une seule fonction, texte et attributs sûrs, null et undefined vides', () => {
+  assert.equal(esc('<img src=x onerror="alert(1)"> & co'), '&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; co');
+  assert.equal(esc(null), '');
+  assert.equal(esc(undefined), '');
+  assert.equal(esc(0), '0');
+  // Aucune autre copie dans l'appli : une correction faite ici vaut partout
+  const js = new URL('../../js/', import.meta.url);
+  const copies = readdirSync(js, { recursive: true })
+    .filter((f) => f.endsWith('.js') && !f.startsWith('vendor') && readFileSync(new URL(f, js), 'utf8').includes("'&': '&amp;'"));
+  assert.deepEqual(copies, ['html.js']);
 });
 
 test('liens : https uniquement', () => {

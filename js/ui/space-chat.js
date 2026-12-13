@@ -272,7 +272,6 @@ async function copySql() {
   } catch { toast('Copie impossible : ouvre supabase/schema.sql sur le site ou sur GitHub.', 'err', 6000); }
 }
 export function unmountChat() { chat.mounted = null; }
-export const unreadOf = (id) => chat.unread[id] || 0;
 export const refreshBadges = renderBadges;
 
 async function send() {
@@ -356,4 +355,3 @@ function bindCard() {
 
 // Retour sur l'onglet : les messages affichés sont lus
 document.addEventListener('visibilitychange', markRead);
-export const chatMarkRead = markRead;

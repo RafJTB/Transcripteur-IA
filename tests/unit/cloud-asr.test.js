@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
-const { alignWords, asrFailure, asrKeyName, costFor, elevenTerms, encodeWav, fmtCost, fmtRate, gladiaSegments, parseDuration, pickAsrModel, segmentsFromText, segmentsFromWords, splitAtSilences, vocabPrompt } = await import('../../js/cloud-asr.js');
+const { alignWords, asrFailure, asrKeyName, cloudTranscribe, costFor, elevenTerms, encodeWav, fmtCost, fmtRate, gladiaSegments, parseDuration, pickAsrModel, segmentsFromText, segmentsFromWords, splitAtSilences, vocabPrompt } = await import('../../js/cloud-asr.js');
 
 const SR = 16000;
 /** Parole simulée (sinusoïde) avec des silences de `gapS` secondes toutes les `everyS` secondes. */
@@ -154,4 +154,47 @@ test('WAV de secours : en-tête correct', async () => {
   assert.equal(blob.size, 44 + SR * 2);
   assert.equal(String.fromCharCode(v.getUint8(0), v.getUint8(1), v.getUint8(2), v.getUint8(3)), 'RIFF');
   assert.equal(v.getUint32(24, true), SR);
+});
+
+// ---------- ChatGPT sans horodatage (faux service) ----------
+/** Faux ChatGPT : refuse « verbose_json » ; note chaque envoi (format demandé, durée de l'audio WAV). */
+function fakeOpenAI(modelId) {
+  const sent = [];
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  const fetch = async (url, init = {}) => {
+    if (url.endsWith('/models')) return json(200, { data: [{ id: modelId }] });
+    const fmt = init.body.get('response_format');
+    sent.push({ fmt, durS: (init.body.get('file').size - 44) / 2 / SR });
+    if (fmt === 'verbose_json') return json(400, { error: { message: "response_format 'verbose_json' is not compatible with this model" } });
+    return json(200, { text: 'Bonjour à tous. On fait le point.' });
+  };
+  return { sent, fetch };
+}
+async function withFetch(fake, fn) {
+  const real = globalThis.fetch;
+  globalThis.fetch = fake;
+  try { return await fn(); } finally { globalThis.fetch = real; }
+}
+const sine = (pcm, fromS, toS) => { for (let i = Math.round(fromS * SR); i < Math.round(toS * SR); i++) pcm[i] = Math.sin(i / 8) * 0.25; return pcm; };
+
+test('ChatGPT sans horodatage : bloc long redécoupé avant l’envoi, aucun envoi payé pour rien', async () => {
+  const pcm = sine(new Float32Array(SR * 60), 0, 60);
+  const { sent, fetch } = fakeOpenAI('gpt-transcribe');
+  const plans = [];
+  await withFetch(fetch, () => cloudTranscribe('openai', { key: 'sk-test-a', pcm, onPlan: (p) => plans.push(p.length) }));
+  assert.deepEqual(sent[0], { fmt: 'verbose_json', durS: 60 }); // refusé (400) : pas facturé
+  const plain = sent.slice(1);
+  assert.ok(plain.every((x) => x.fmt === 'json' && x.durS <= 45), JSON.stringify(plain)); // jamais le bloc entier
+  assert.equal(plain.length, plans.at(-1)); // un envoi par bloc du nouveau plan, pas un de plus
+});
+
+test('premier bloc sans parole : le 1er bloc envoyé reste seul, le redécoupage marche aussi', async () => {
+  // 5 min de silence (bloc non envoyé), puis 1 min de parole : c'est ce bloc qui découvre le modèle
+  const pcm = sine(new Float32Array(SR * 360), 300, 360);
+  const { sent, fetch } = fakeOpenAI('gpt-9-transcribe');
+  const chunks = [];
+  await withFetch(fetch, () => cloudTranscribe('openai', { key: 'sk-test-b', pcm, onChunk: (i, segs) => chunks.push(segs.length) }));
+  assert.equal(sent[0].fmt, 'verbose_json');
+  assert.ok(sent.slice(1).every((x) => x.fmt === 'json' && x.durS <= 45));
+  assert.ok(chunks.reduce((a, n) => a + n, 0) > 0, 'texte reçu');
 });

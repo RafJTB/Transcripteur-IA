@@ -58,6 +58,16 @@ test('échappement HTML : une seule fonction, texte et attributs sûrs, null et 
   assert.deepEqual(copies, ['html.js']);
 });
 
+test('bibliothèques : rien n’est chargé d’un CDN, sauf Transformers.js (prochain lot)', () => {
+  // Un CDN piraté aurait accès à la page (clés API comprises) : les bibliothèques sont copiées dans js/vendor/
+  const js = new URL('../../js/', import.meta.url);
+  const cdn = /https:\/\/(cdn\.jsdelivr\.net|unpkg\.com|esm\.sh|cdn\.skypack\.dev|cdnjs\.cloudflare\.com)\/[^'"`\s]*/g;
+  const found = readdirSync(js, { recursive: true })
+    .filter((f) => f.endsWith('.js'))
+    .flatMap((f) => [...readFileSync(new URL(f, js), 'utf8').matchAll(cdn)].map((m) => `${f.replace(/\\/g, '/')} ${m[0]}`));
+  assert.deepEqual(found, ['config.js https://cdn.jsdelivr.net/npm/@huggingface/transformers@${TRANSFORMERS_VERSION}/dist/transformers.min.js']);
+});
+
 test('liens : https uniquement', () => {
   assert.equal(safeUrl('https://teams.microsoft.com/l/meetup-join/x'), 'https://teams.microsoft.com/l/meetup-join/x');
   for (const u of ['javascript:alert(1)', 'JAVASCRIPT:alert(1)', 'data:text/html,<script>', 'http://exemple.fr', 'https://x" onmouseover="a', '', null]) assert.equal(safeUrl(u), '', String(u));

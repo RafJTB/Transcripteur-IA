@@ -6,7 +6,7 @@ Fichier lu automatiquement au début de chaque conversation. Il est court exprè
 - Appli web de transcription **100 % dans le navigateur**, publiée sur GitHub Pages : https://rafjtb.github.io/Transcripteur-IA/
 - HTML, CSS et JS en modules ES, **sans étape de build**. `package.json` ne sert qu'aux tests.
 - Point d'entrée : `index.html` → `js/boot.js` puis `js/app.js`. Interface découpée par thème dans `js/ui/`.
-- Bibliothèques copiées en local dans `js/vendor/`. Chaque ajout est noté dans `js/vendor/LICENCES.md`, avec la commande qui l'a produit.
+- Bibliothèques copiées en local dans `js/vendor/` (un seul fichier par bibliothèque, fait avec esbuild), jamais chargées depuis un CDN. Chaque ajout est noté dans `js/vendor/LICENCES.md`, avec la commande qui l'a produit.
 
 ## Façon de travailler avec Raf
 - Français, tutoiement, ton direct. Distinguer ce qui est vérifié de ce qui est supposé.
@@ -31,7 +31,7 @@ npx playwright test --reporter=line --trace off
 - Un nouveau comportement s'accompagne d'un test Playwright dans `tests/e2e/`.
 
 ## Sécurité (non négociable)
-- Politique de sécurité du site (CSP) stricte : `script-src 'self'`. **Aucun script ni gestionnaire `onclick` écrit dans le HTML**, aucune importmap en ligne. Tout passe par des fichiers `.js`.
+- Politique de sécurité du site (CSP) stricte : `script-src 'self'`, plus jsDelivr pour Transformers.js seulement (à copier dans `js/vendor/` à son tour). **Aucun script ni gestionnaire `onclick` ou `onerror` écrit dans le HTML**, y compris dans le HTML fabriqué par le JS, aucune importmap en ligne. Tout passe par des fichiers `.js`.
 - Supabase : seule la clé *publishable* (publique) va dans le code. Ne jamais demander, accepter ni committer de clé `service_role` ou `sb_secret_`.
 - Les clés API d'IA de l'utilisateur restent dans son navigateur et ne vont jamais dans le dépôt.
 - Vie privée : traitement local d'abord, rien n'est envoyé sans l'accord de l'utilisateur.

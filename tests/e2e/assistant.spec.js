@@ -1,5 +1,5 @@
 // Assistant : recherche simple, Claude (serveur simulé), périmètre (dossier ou réunion).
-import { test, expect, boot, seedMeetings } from './helpers.js';
+import { test, expect, boot, seedMeetings, fakeClaude } from './helpers.js';
 
 async function ask(page, q) {
   const n = await page.locator('#chat .msg.bot').count();
@@ -8,28 +8,6 @@ async function ask(page, q) {
   await expect(page.locator('#chat .msg.bot')).toHaveCount(n + 1);
   await expect(page.locator('#chat-form')).not.toHaveClass(/busy/);
   return page.locator('#chat .msg.bot .bubble').last();
-}
-
-/** Faux serveur Claude : répond en flux (SSE) et garde les requêtes reçues. */
-async function fakeClaude(page, replies) {
-  const bodies = [];
-  await page.route('https://api.anthropic.com/**', (route) => {
-    const body = JSON.parse(route.request().postData());
-    bodies.push(body);
-    const text = replies[Math.min(bodies.length - 1, replies.length - 1)];
-    const ev = (t, d) => `event: ${t}\ndata: ${JSON.stringify(d)}\n\n`;
-    route.fulfill({
-      status: 200,
-      headers: { 'content-type': 'text/event-stream' },
-      body: ev('message_start', { type: 'message_start', message: { id: `m${bodies.length}`, type: 'message', role: 'assistant', model: body.model, content: [], stop_reason: null, usage: { input_tokens: 10, output_tokens: 0 } } })
-        + ev('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } })
-        + ev('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } })
-        + ev('content_block_stop', { type: 'content_block_stop', index: 0 })
-        + ev('message_delta', { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 20 } })
-        + ev('message_stop', { type: 'message_stop' }),
-    });
-  });
-  return bodies;
 }
 
 test('recherche simple : trouve l’action et ouvre le passage', async ({ page }) => {

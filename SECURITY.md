@@ -11,7 +11,8 @@ Audit du 24/11/2026 : code de l'appli (`js/`, `index.html`, `sw.js`), règles d'
 | **Réunions et messages d'un espace partagé** | **d'autres membres**, qui peuvent écrire directement dans Supabase sans passer par l'appli | **faible** |
 | Événements de calendrier (Outlook, fichier .ics) | invitations envoyées par des tiers | faible |
 | Réponses des IA (modèle local, Claude) | contenu généré | faible |
-| Bibliothèques chargées depuis jsDelivr | tiers (versions figées) | moyenne |
+| Transformers.js, chargé depuis jsDelivr | tiers (version figée) | moyenne |
+| Bibliothèques copiées dans `js/vendor/` | tiers, relues à la copie (versions figées) | élevée |
 
 ## Points vérifiés et sains
 
@@ -46,7 +47,7 @@ Les corrections 1, 2, 7, 8 et 9 sont dans `supabase/schema.sql` et ont été vé
 ## Risques résiduels (acceptés, à connaître)
 
 - **Clé API Claude et jetons Microsoft** gardés dans le navigateur (`localStorage`). Quelqu'un qui accède à la session Windows ou à un script injecté pourrait les lire. La CSP limite l'envoi vers l'extérieur ; la session Microsoft d'une appli web expire au bout de 24 h. Pour plus de sûreté, effacer la clé Claude après usage.
-- **Bibliothèques jsDelivr** (Transformers.js, supabase-js, docx, SDK Anthropic) : versions figées, mais sans empreinte d'intégrité (impossible avec un `import()` dynamique). Une version compromise sur le CDN aurait accès à la page. Solution future : héberger ces fichiers dans le dépôt.
+- **Transformers.js depuis jsDelivr** (moteur de transcription, avec son moteur de calcul onnxruntime) : version figée, mais sans empreinte d'intégrité (impossible avec un `import()` dynamique). Une version compromise sur le CDN aurait accès à la page. supabase-js, docx et le SDK Anthropic sont déjà copiés dans `js/vendor/` (versions et commandes dans `js/vendor/LICENCES.md`) ; Transformers.js suivra (prochain lot : ses fichiers de calcul pèsent environ 20 Mo).
 - **Connexion Google en « flux implicite »** (jeton dans l'adresse) : courant pour une appli sans serveur, atténué (jeton retiré aussitôt, pas de référent, `sessionStorage`). Le passage au flux « code » demanderait un serveur, car Google exige un secret client.
 - **Données locales en clair** (IndexedDB) : protégées par la session Windows, pas chiffrées par l'appli.
 - **Pas de limite de fréquence** sur Supabase (un membre pourrait inonder un espace de messages).

@@ -49,19 +49,6 @@ export function dashStats(docs, now = Date.now()) {
   };
 }
 
-/** Minutes d'audio par jour, sur les `days` derniers jours (le plus ancien en premier). */
-export function dailyMinutes(docs, days = 7, now = Date.now()) {
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  const start = today.getTime() - (days - 1) * DAY;
-  const out = Array.from({ length: days }, (_, i) => ({ day: start + i * DAY, minutes: 0 }));
-  for (const d of docs) {
-    const i = Math.floor((d.createdAt - start) / DAY);
-    if (i >= 0 && i < days) out[i].minutes += durOf(d) / 60;
-  }
-  return out;
-}
-
 /** Minutes d'audio par semaine, sur les `weeks` dernières semaines. */
 export function weeklyMinutes(docs, weeks = 8, now = Date.now()) {
   const w = weekStart(now);

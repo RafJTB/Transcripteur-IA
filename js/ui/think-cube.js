@@ -5,8 +5,9 @@
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Couleurs des 6 faces (triplets RVB) : avant, dessus, droite, puis arrière, dessous, gauche
-const FACE = { pz: '139 92 246', ny: '6 182 212', px: '236 72 153', nz: '99 102 241', py: '245 158 11', nx: '16 185 129' };
+// Cube tout blanc : chaque face a sa nuance de blanc (triplets RVB), pour garder le relief et voir les couches
+// se mélanger : avant, dessus, droite, puis arrière, dessous, gauche
+const FACE = { pz: '240 240 247', ny: '255 255 255', px: '208 208 222', nz: '226 226 236', py: '196 196 212', nx: '233 233 242' };
 const S = 7; // côté d'un petit cube (px)
 const P = S + 0.9; // pas entre deux petits cubes
 const VIEW = 'rotateX(-28deg) rotateY(-40deg)';
@@ -21,20 +22,20 @@ function isoSvg() {
   const polys = [];
   // Faces visibles : avant (+z), dessus (-y), droite (+x). u, v : position de la case sur la face
   const faces = [
-    ['pz', (u, v) => [u, v, h], 0],
-    ['ny', (u, v) => [u, -h, v], 0.18],
-    ['px', (u, v) => [h, v, -u], -0.16],
+    ['pz', (u, v) => [u, v, h]],
+    ['ny', (u, v) => [u, -h, v]],
+    ['px', (u, v) => [h, v, -u]],
   ];
-  for (const [k, at, shade] of faces) {
+  for (const [k, at] of faces) {
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
       const u0 = -h + i * P, v0 = -h + j * P, u1 = u0 + S, v1 = v0 + S;
       const xy = [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)].map((p) => pt(...p));
       const pts = xy.map((q) => q.map((n) => n.toFixed(2)).join(',')).join(' ');
-      polys.push(`<polygon class="tc-f f-${k}" points="${pts}" style="--c:${FACE[k]};--s:${shade}"/>`);
+      polys.push(`<polygon class="tc-f f-${k}" points="${pts}" style="--c:${FACE[k]}"/>`);
     }
   }
   const r = 18.5; // 1 unité = 1 pixel : même taille que le cube en 3D
-  // Le « plastique » sombre entre les cases, comme sur le cube en 3D
+  // Les joints entre les cases, comme sur le cube en 3D
   const H = h + 0.2;
   const shell = `<polygon class="tc-body" points="${[[-H, -H, H], [-H, -H, -H], [H, -H, -H], [H, H, -H], [H, H, H], [-H, H, H]].map((q) => pt(...q).map((n) => n.toFixed(2)).join(',')).join(' ')}"/>`;
   return `<svg class="tc-svg" viewBox="${-r} ${-r} ${2 * r} ${2 * r}" aria-hidden="true">${shell}${polys.join('')}</svg>`;

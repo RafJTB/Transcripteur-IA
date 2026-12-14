@@ -1,5 +1,5 @@
-// IA au travail : l'aura de la barre alimente le bloc où l'IA travaille (Assistant qui rédige, transcription),
-// puis revient au vocal de l'Accueil.
+// IA au travail : l'aura de la barre alimente le bloc où l'IA travaille (transcription…), puis revient au vocal de
+// l'Accueil. L'Assistant, lui, est relié au logo de l'en-tête (des anneaux à la hauteur de son cube).
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { test, expect, boot, nav, seedMeetings } from './helpers.js';
@@ -47,56 +47,86 @@ async function atVocal(page) {
   await expect(page.locator('.hero')).not.toHaveClass(/ai-away/);
 }
 
-test('Assistant qui rédige : le filament le rejoint par une allée libre, ses lueurs suivent l’aura, puis retour au vocal', async ({ page }) => {
+/** Filament du logo : distance de son départ aux anneaux, écart de son arrivée au bord de l'Assistant et au cube. */
+const logoLink = (page) => page.evaluate(() => {
+  const mid = (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+  const s = mid(document.querySelector('.logo-link .ll-src')), d = mid(document.querySelector('.logo-link .ll-dst'));
+  let ring = Infinity;
+  for (const p of document.querySelectorAll('.hero-scene .hs-back .hs-ring, .hero-scene .hs-front .hs-ring')) {
+    const m = p.getScreenCTM(), L = p.getTotalLength();
+    for (let i = 0; i <= 600; i++) {
+      const q = p.getPointAtLength((L * i) / 600);
+      ring = Math.min(ring, Math.hypot(m.a * q.x + m.c * q.y + m.e - s.x, m.b * q.x + m.d * q.y + m.f - s.y));
+    }
+  }
+  const card = document.querySelector('.pcard.assistant').getBoundingClientRect();
+  const cubes = document.querySelectorAll('#chat .bot-ico.cube');
+  const cube = mid(document.querySelector('#chat .msg.tc-live .bot-ico.cube') || cubes[cubes.length - 1]);
+  return { ring, dx: d.x - card.left, dy: d.y - cube.y, dstY: d.y, anims: [...document.querySelectorAll('.logo-link *')].flatMap((e) => e.getAnimations()).length };
+});
+const linked = async (page) => { const g = await logoLink(page); return g.ring <= 2 && Math.abs(g.dx) <= 2 && Math.abs(g.dy) <= 2; };
+const ON = /(^|\s)on(\s|$)/;
+
+test('Assistant : relié au logo, des anneaux à la hauteur de son cube ; quand il rédige, le logo l’alimente et la barre reste au vocal', async ({ page }) => {
   await page.addInitScript(() => { localStorage.setItem('assistant.engine', 'claude'); localStorage.setItem('assistant.key', 'sk-ant-test'); });
   await slowClaude(page, 3000);
   await home(page);
   await atVocal(page);
+  // Au repos : un filament discret et immobile part d'un anneau du logo et arrive sur le bord de l'Assistant,
+  // à la hauteur de son cube
+  const ll = page.locator('.logo-link');
+  await expect(ll).toBeVisible();
+  await expect(ll).not.toHaveClass(ON);
+  await expect.poll(() => linked(page)).toBe(true);
+  expect((await logoLink(page)).anims).toBe(0);
   await page.fill('#chat-input', 'Quelles décisions cette semaine ?');
-  // Pendant tout le glissement (image par image), le filament ne passe sur aucune autre carte :
-  // il se rétracte le long de la barre, glisse jusqu'à l'allée, puis s'allonge vers l'Assistant
-  const watch = page.evaluate(() => new Promise((res) => {
-    const hits = new Set(), t0 = performance.now(), card = document.querySelector('.pcard.assistant'), hero = document.querySelector('.hero');
-    const step = () => {
-      const l = document.querySelector('.aura-link').getBoundingClientRect(), y = l.top + l.height / 2;
-      for (const g of document.querySelectorAll('.glass')) {
-        if (g === card || g.contains(card) || g === hero) continue;
-        const r = g.getBoundingClientRect();
-        if (r.width && r.right > l.left + 1 && r.left < l.right - 1 && y > r.top + 2 && y < r.bottom - 2) hits.add(g.className);
-      }
-      if (performance.now() - t0 < 1600) requestAnimationFrame(step); else res([...hits]);
-    };
-    requestAnimationFrame(step);
-  }));
   await page.press('#chat-input', 'Enter');
-  expect(await watch).toEqual([]);
   const card = page.locator('.pcard.assistant');
   await expect(card).toHaveClass(/ai-on/);
-  await expect(page.locator('.hero')).toHaveClass(/ai-away/);
-  // Le filament part du bord de la barre et s'arrête sur le bord de l'Assistant, sans traverser d'autre carte ;
-  // les deux lueurs de la barre se rejoignent à sa hauteur
-  await expect.poll(async () => {
-    const f = await filament(page), c = await rect(page, '.pcard.assistant');
-    return Math.abs(f.left - f.sbRight) <= 1 && Math.abs(f.right - c.left) <= 4 && f.y > c.top + 20 && f.y < c.bottom - 20 && Math.abs(f.ymY - f.y) <= 3;
-  }).toBe(true);
-  const crossed = await page.evaluate(() => {
-    const l = document.querySelector('.aura-link').getBoundingClientRect(), y = l.top + l.height / 2;
-    const card = document.querySelector('.pcard.assistant');
-    return [...document.querySelectorAll('.glass')].filter((g) => g !== card && !g.contains(card)).map((g) => [g, g.getBoundingClientRect()])
-      .filter(([, r]) => r.width && r.right > l.left + 1 && r.left < l.right - 1 && y > r.top && y < r.bottom).map(([g]) => g.className);
-  });
-  expect(crossed).toEqual([]);
-  // Deux lueurs font le tour de son bord, au rythme de l'aura de la barre
+  await expect(ll).toHaveClass(ON);
+  // La barre ne part pas vers l'Assistant : son filament reste sur le vocal, l'en-tête reste alimenté
+  await expect(page.locator('.hero')).not.toHaveClass(/ai-away/);
+  await atVocal(page);
+  // Le filament suit le cube de la réponse en cours ; ses impulsions et les lueurs de l'Assistant battent avec l'aura
+  await expect.poll(() => linked(page)).toBe(true);
   await expect.poll(() => page.evaluate(() => {
     const ref = document.querySelector('.side-aura .sa-run').getAnimations()[0].currentTime;
-    const runs = [...document.querySelectorAll('.pcard.assistant > .ai-ring > .ai-run')].map((r) => r.getAnimations()[0]?.currentTime);
-    return runs.length === 2 && runs.every((t) => { const d = Math.abs((t % 3200) - (ref % 3200)); return Math.min(d, 3200 - d) < 30; });
+    const ts = [document.querySelector('.logo-link .ll-run'), ...document.querySelectorAll('.pcard.assistant > .ai-ring > .ai-run')].map((r) => r.getAnimations()[0]?.currentTime);
+    return ts.length === 3 && ts.every((t) => { if (t == null) return false; const d = Math.abs((t % 3200) - (ref % 3200)); return Math.min(d, 3200 - d) < 30; });
   })).toBe(true);
-  // Réponse prête : l'Assistant s'éteint, l'aura revient au vocal
+  // Réponse prête : l'Assistant s'éteint, le filament redevient discret (au cube de la réponse)
   await expect(page.locator('#chat-form')).not.toHaveClass(/busy/, { timeout: 15_000 });
   await expect(card).not.toHaveClass(/ai-on/);
+  await expect(ll).not.toHaveClass(ON);
   await expect(page.locator('.ai-ring, .ai-halo')).toHaveCount(0);
+  await expect.poll(() => linked(page)).toBe(true);
+  expect((await logoLink(page)).anims).toBe(0);
   await atVocal(page);
+});
+
+test('filament du logo : suit le menu réduit et la conversation qui défile, absent des autres pages', async ({ page }) => {
+  await home(page, 1650, 900);
+  await expect.poll(() => linked(page)).toBe(true);
+  // Menu réduit : l'en-tête s'élargit, le filament se recale
+  await page.locator('#side-toggle').click();
+  await page.waitForTimeout(600);
+  await expect.poll(() => linked(page)).toBe(true);
+  await page.locator('#side-toggle').click();
+  await page.waitForTimeout(600);
+  // Longue conversation : en bas, le filament arrive au dernier cube ; défilée vers le haut (dernier cube hors de vue),
+  // il reste en bas de la zone visible
+  await page.locator('#chat').evaluate((box) => {
+    box.innerHTML = Array.from({ length: 12 }, (_, i) => `<div class="msg bot"><span class="bot-ico cube"></span><div class="bubble">${'Réponse '.repeat(30)} ${i}</div></div>`).join('');
+    box.scrollTop = box.scrollHeight;
+  });
+  await expect.poll(() => linked(page)).toBe(true);
+  await page.locator('#chat').evaluate((box) => { box.scrollTop = 0; });
+  const chat = await rect(page, '#chat');
+  await expect.poll(async () => Math.abs((await logoLink(page)).dstY - (chat.bottom - 12)) <= 1).toBe(true);
+  await nav(page, 'projects');
+  await expect(page.locator('.logo-link')).toBeHidden();
+  await nav(page, 'home');
+  await expect(page.locator('.logo-link')).toBeVisible();
 });
 
 test('transcription lancée : sa ligne de l’Accueil montre l’avancement et reçoit l’aura, puis retour au vocal', async ({ page }) => {
@@ -145,23 +175,42 @@ test('point d’arrivée : invisible au repos, posé sur le bord du bloc pendant
   const dst = page.locator('.aura-link .al-dst');
   const op = () => dst.evaluate((e) => +getComputedStyle(e).opacity);
   expect(await op()).toBe(0); // au repos, le filament va au vocal : pas de point d'arrivée
-  await page.evaluate(async () => (await import('/js/ui/ai-aura.js')).aiStart('assistant', () => document.querySelector('.pcard.assistant')));
+  const ROW = '#dash-recent .recent-row[data-doc="d1"]';
+  await page.evaluate(async (sel) => (await import('/js/ui/ai-aura.js')).aiStart('transcribe', () => document.querySelector(sel), { doc: 'd1' }), ROW);
   await expect.poll(op, { timeout: 5000 }).toBe(1);
   // Une fois arrivé, son centre est sur le bord gauche du bloc, à la hauteur du filament
   await page.waitForTimeout(1200);
-  const g = await page.evaluate(() => {
-    const d = document.querySelector('.al-dst').getBoundingClientRect(), c = document.querySelector('.pcard.assistant').getBoundingClientRect();
+  const g = await page.evaluate((sel) => {
+    const d = document.querySelector('.al-dst').getBoundingClientRect(), c = document.querySelector(sel).getBoundingClientRect();
     const s = document.querySelector('.al-src').getBoundingClientRect();
     return { dx: d.left + d.width / 2 - c.left, y: d.top + d.height / 2, top: c.top, bottom: c.bottom, srcY: s.top + s.height / 2 };
-  });
+  }, ROW);
   expect(Math.abs(g.dx)).toBeLessThan(5);
   expect(g.y).toBeGreaterThan(g.top);
   expect(g.y).toBeLessThan(g.bottom);
   expect(Math.abs(g.y - g.srcY)).toBeLessThan(3); // filament horizontal : même hauteur que le point de départ
   // Il s'illumine à chaque impulsion, au rythme de l'aura
   expect(await page.locator('.al-dst i').evaluate((e) => e.getAnimations()[0]?.effect.getTiming().duration)).toBe(3200);
-  await page.evaluate(async () => (await import('/js/ui/ai-aura.js')).aiStop('assistant'));
+  await page.evaluate(async () => (await import('/js/ui/ai-aura.js')).aiStop('transcribe'));
   await expect.poll(op, { timeout: 5000 }).toBe(0);
+});
+
+test('mouvements réduits : le filament du logo s’illumine quand l’Assistant travaille, sans impulsions', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await home(page, 1650, 900);
+  await expect.poll(() => linked(page)).toBe(true);
+  await page.evaluate(async () => (await import('/js/ui/ai-aura.js')).aiStart('assistant', () => document.querySelector('.pcard.assistant')));
+  await expect(page.locator('.logo-link')).toHaveClass(ON);
+  await expect(page.locator('.pcard.assistant')).toHaveClass(/ai-on/);
+  expect((await logoLink(page)).anims).toBe(0);
+  await page.evaluate(async () => (await import('/js/ui/ai-aura.js')).aiStop('assistant'));
+  await expect(page.locator('.logo-link')).not.toHaveClass(ON);
+});
+
+test('tablette en portrait : pas de filament du logo (l’Assistant est sous l’en-tête)', async ({ page }) => {
+  await home(page, 820, 1180);
+  await expect(page.locator('.aura-link')).toBeVisible();
+  await expect(page.locator('.logo-link')).toBeHidden();
 });
 
 test('autre page : le bloc qui travaille garde son aura, sans filament ; mouvements réduits : contour fixe', async ({ page }) => {
@@ -172,6 +221,7 @@ test('autre page : le bloc qui travaille garde son aura, sans filament ; mouveme
   const card = page.locator('.pcard.assistant');
   await expect(card).toHaveClass(/ai-on/);
   await expect(page.locator('.aura-link')).toBeHidden();
+  await expect(page.locator('.logo-link')).toBeHidden();
   await expect(card.locator('.ai-halo')).toBeVisible();
   // Pas de lueurs en mouvement
   expect(await card.locator('.ai-run').evaluateAll((rs) => rs.flatMap((r) => r.getAnimations()).length)).toBe(0);
@@ -193,6 +243,7 @@ test('téléphone : pas d’aura (il n’y a pas de barre), mais l’avancement 
   await expect(page.locator('#dash-recent .recent-row.is-live .r-live')).toHaveText('Transcription en cours · 10 %');
   await expect(page.locator('.ai-ring')).toHaveCount(0);
   await expect(page.locator('.ai-on')).toHaveCount(0);
+  await expect(page.locator('.logo-link')).toBeHidden();
 });
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');

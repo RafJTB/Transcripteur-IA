@@ -1,7 +1,8 @@
-// IA au travail : quand l'IA travaille (transcription, Assistant qui rédige), l'aura de la barre de gauche alimente ce
-// bloc au lieu du vocal de l'Accueil. Sur l'Accueil, le filament glisse jusqu'au bloc (par une allée libre entre les
-// cartes) ; partout, deux lueurs font le tour du bloc au rythme de l'aura et se rejoignent en face. Le travail fini,
-// tout revient au vocal.
+// IA au travail : quand l'IA travaille (transcription…), l'aura de la barre de gauche alimente ce bloc au lieu du
+// vocal de l'Accueil. Sur l'Accueil, le filament glisse jusqu'au bloc (par une allée libre entre les cartes) ; partout,
+// deux lueurs font le tour du bloc au rythme de l'aura et se rejoignent en face. Le travail fini, tout revient au vocal.
+// L'Assistant, lui, est relié au logo de l'en-tête : un filament part des anneaux du logo et arrive à la hauteur de son
+// cube ; toujours là sur l'Accueil, il s'illumine et envoie des impulsions quand l'Assistant rédige.
 
 import { $ } from './core.js';
 
@@ -106,9 +107,13 @@ function update() {
   const home = document.body.dataset.page === 'home';
   // Blocs où l'IA travaille et qui sont à l'écran, du plus récent au plus ancien
   const all = [...jobs.entries()].sort((a, b) => b[1].at - a[1].at).map(([name, j]) => ({ name, j, el: j.target?.() }));
-  watch(new Set(all.map((x) => x.el).filter(Boolean)));
+  // (l'en-tête et l'Assistant aussi : le filament du logo suit leur taille, menu réduit compris)
+  watch(new Set([...all.map((x) => x.el), $('.hero'), $('.pcard.assistant')].filter(Boolean)));
   const live = all.map((x) => ({ ...x, vis: shown(x.el) })).filter((x) => x.vis);
   for (const [name, j] of jobs) paintProgress(name, j);
+  // L'Assistant est alimenté par le logo de l'en-tête, pas par la barre
+  const asst = live.find((x) => x.name === 'assistant');
+  const logo = logoLink(home, asst);
 
   // Filament (Accueil, écran large) : vers le bloc le plus récent qu'il peut rejoindre, sinon vers le vocal
   const sidebar = $('.sidebar'), link = $('.aura-link'), main = $('.main');
@@ -116,6 +121,7 @@ function update() {
   if (live.length && home && wide() && sidebar && link && main && $('.side-aura .sa-run')) {
     const sb = sidebar.getBoundingClientRect();
     for (const x of live) {
+      if (x === asst) continue;
       const y = lane(x.el, x.vis, sb.right);
       if (y == null) continue;
       const m = main.getBoundingClientRect();
@@ -135,12 +141,150 @@ function update() {
   }
 
   // Contour lumineux des blocs (écran large : là où l'aura existe)
-  const want = new Map(wide() ? live.map((x) => [x.el, x.el === to ? f : 0.5]) : []);
+  const want = new Map(wide() ? live.map((x) => [x.el, x.el === to ? f : x === asst && logo ? logo.f : 0.5]) : []);
   for (const el of [...rings.keys()]) if (!want.has(el)) unring(el);
-  for (const [el, fr] of want) ring(el, fr, moved && el === to);
+  for (const [el, fr] of want) ring(el, fr, (moved && el === to) || (el === asst?.el && !!logo?.fresh));
+}
+
+// ---------------------------------------------------------------------------
+// Filament du logo vers l'Assistant (Accueil, écran large)
+// ---------------------------------------------------------------------------
+const ringPts = new WeakMap(); // anneau (path SVG) → points le long de son tracé, dans son repère
+/** Segments visibles des anneaux du logo, en coordonnées de la fenêtre : [[a, b], …]. */
+function ringSegments(hero, tile, ty) {
+  const segs = [];
+  const h = hero.getBoundingClientRect(), t = tile.getBoundingClientRect();
+  const ok = (q) => q.x < h.right - 3 && q.x > h.left && q.y > h.top + 2 && q.y < h.bottom - 2
+    && !(q.x > t.left && q.x < t.right && q.y > t.top && q.y < t.bottom); // pas caché par le logo
+  for (const p of hero.querySelectorAll('.hero-scene .hs-back .hs-ring, .hero-scene .hs-front .hs-ring')) {
+    const m = p.getScreenCTM();
+    if (!m) continue;
+    let pts = ringPts.get(p);
+    if (!pts) {
+      const L = p.getTotalLength();
+      pts = Array.from({ length: 121 }, (_, i) => p.getPointAtLength((L * i) / 120));
+      ringPts.set(p, pts);
+    }
+    const xy = pts.map((q) => ({ x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f }));
+    for (let i = 1; i < xy.length; i++) if (ok(xy[i - 1]) && ok(xy[i])) segs.push([xy[i - 1], xy[i]].map((q) => ({ x: q.x, y: q.y - ty })));
+  }
+  return segs;
+}
+
+/** Hauteur du cube de l'Assistant (réponse en cours, sinon le dernier), gardée dans la zone visible de la conversation. */
+function cubeY(card) {
+  const chat = card.querySelector('#chat');
+  if (!chat) return null;
+  const c = chat.getBoundingClientRect();
+  const cubes = chat.querySelectorAll('.bot-ico.cube');
+  const cube = chat.querySelector('.msg.tc-live .bot-ico.cube') || cubes[cubes.length - 1];
+  const r = cube?.getBoundingClientRect();
+  const y = r?.height ? r.top + r.height / 2 : c.top + 20;
+  return Math.min(c.bottom - 12, Math.max(c.top + 12, y));
+}
+
+let llPath = '', llOn = false, llAnims = [];
+/**
+ * Place le filament : départ sur un anneau du logo, arrivée sur le bord de l'Assistant à la hauteur du cube.
+ * Tout droit s'il croise un anneau à cette hauteur ; sinon il part du point d'anneau le plus proche et rejoint la
+ * hauteur du cube par l'allée entre l'en-tête et l'Assistant. Renvoie { f, fresh } quand l'Assistant travaille.
+ */
+function logoLink(home, job) {
+  const ll = $('.logo-link'), main = $('.main'), hero = $('.hero'), card = $('.pcard.assistant');
+  const tile = hero?.querySelector('.hs-tile');
+  const off = (keep) => {
+    if (!keep) ll?.classList.remove('ready');
+    if (llOn) { ll?.classList.remove('on'); stopLink(); llOn = false; }
+    return null;
+  };
+  // Autre page : le filament est seulement masqué (par le CSS), prêt pour le retour sur l'Accueil sans rien recalculer
+  if (!home) return off(true);
+  // Le logo doit être à l'écran (pas défilé hors de la page)
+  if (!ll || !main || !hero || !card || !tile || !wide() || !shown(tile)) return off();
+  // L'en-tête arrive en montant avec la page : on le mesure à sa place finale (sans ce décalage provisoire)
+  const ty = new DOMMatrixReadOnly(getComputedStyle(hero).transform).m42;
+  const mv = (r) => ({ left: r.left, right: r.right, width: r.width, top: r.top - ty, bottom: r.bottom - ty });
+  const h = mv(hero.getBoundingClientRect()), c = card.getBoundingClientRect(), t = mv(tile.getBoundingClientRect());
+  const yt = cubeY(card);
+  // L'Assistant doit être à côté de l'en-tête (pas dessous, comme sur tablette en portrait)
+  if (yt == null || c.left < h.right || c.top > h.bottom || yt < 0 || yt > innerHeight) return off();
+  const segs = ringSegments(hero, tile, ty).filter(([a, b]) => Math.max(a.x, b.x) > t.left + t.width / 2);
+  if (!segs.length) return off();
+  // Point d'anneau à la hauteur du cube (le plus à droite), sinon le plus proche de l'arrivée
+  let s = null;
+  for (const [a, b] of segs) {
+    if ((a.y - yt) * (b.y - yt) > 0 || a.y === b.y) continue;
+    const x = a.x + ((yt - a.y) / (b.y - a.y)) * (b.x - a.x);
+    if (!s || x > s.x) s = { x, y: yt };
+  }
+  const e = { x: c.left, y: yt };
+  if (!s) for (const [a] of segs) if (!s || Math.hypot(a.x - e.x, a.y - e.y) < Math.hypot(s.x - e.x, s.y - e.y)) s = { ...a };
+  // Repère du filament : la boîte qui contient le tracé (avec une marge pour les lueurs)
+  const m = main.getBoundingClientRect(), st = main.scrollTop, pad = 14;
+  const x0 = Math.min(s.x, e.x) - pad, y0 = Math.min(s.y, e.y) - pad;
+  const w = Math.max(s.x, e.x) - x0 + pad, hh = Math.abs(s.y - e.y) + 2 * pad;
+  const P = (q) => `${(q.x - x0).toFixed(1)} ${(q.y - y0).toFixed(1)}`;
+  let d;
+  if (Math.abs(s.y - e.y) < 1) d = `M${P(s)} L${P(e)}`;
+  else {
+    const gx = (h.right + c.left) / 2, dy = e.y - s.y, k = Math.sign(dy);
+    const r = Math.max(0, Math.min(10, Math.abs(dy) / 2, gx - s.x, e.x - gx));
+    d = `M${P(s)} L${P({ x: gx - r, y: s.y })} Q${P({ x: gx, y: s.y })} ${P({ x: gx, y: s.y + k * r })} L${P({ x: gx, y: e.y - k * r })} Q${P({ x: gx, y: e.y })} ${P({ x: gx + r, y: e.y })} L${P(e)}`;
+  }
+  set(ll, 'left', `${(x0 - m.left).toFixed(1)}px`);
+  set(ll, 'top', `${(y0 - m.top + st).toFixed(1)}px`);
+  set(ll, 'width', `${w.toFixed(1)}px`);
+  set(ll, 'height', `${hh.toFixed(1)}px`);
+  const svg = ll.querySelector('svg'), grad = ll.querySelector('#ll-g');
+  attr(svg, 'viewBox', `0 0 ${w.toFixed(1)} ${hh.toFixed(1)}`);
+  attr(grad, 'x1', (s.x - x0).toFixed(1));
+  attr(grad, 'x2', (e.x - x0).toFixed(1));
+  if (d !== llPath) {
+    llPath = d;
+    ll.querySelector('.ll-line').setAttribute('d', d);
+    set(ll.querySelector('.ll-run'), 'offset-path', `path("${d}")`);
+  }
+  set(ll, '--ll-sx', `${(s.x - x0).toFixed(1)}px`);
+  set(ll, '--ll-sy', `${(s.y - y0).toFixed(1)}px`);
+  set(ll, '--ll-ex', `${(e.x - x0).toFixed(1)}px`);
+  set(ll, '--ll-ey', `${(e.y - y0).toFixed(1)}px`);
+  ll.classList.add('ready');
+  const fresh = !!job && !llOn;
+  llOn = !!job;
+  if (ll.classList.contains('on') !== llOn) ll.classList.toggle('on', llOn);
+  if (llOn) startLink(ll); else stopLink();
+  return job ? { f: Math.min(0.95, Math.max(0.05, (yt - c.top) / c.height)), fresh } : null;
+}
+
+/** Impulsions du logo vers l'Assistant, au rythme de l'aura de la barre (comme le filament du vocal). */
+function startLink(ll) {
+  if (llAnims.length) return;
+  const ref = $('.side-aura .sa-run')?.getAnimations()[0];
+  if (!ref || ref.currentTime == null || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const T = { duration: ref.effect.getTiming().duration, iterations: Infinity };
+  llAnims = [
+    // L'impulsion part de l'anneau juste avant chaque cycle et arrive sur l'Assistant quand ses lueurs partent
+    ll.querySelector('.ll-run').animate([
+      { offset: 0, offsetDistance: '0%', opacity: 0 }, { offset: 0.88, offsetDistance: '0%', opacity: 0 }, { offset: 0.895, opacity: 1 },
+      { offset: 0.99, opacity: 1 }, { offset: 1, offsetDistance: '100%', opacity: 0 }], T),
+    ll.querySelector('.ll-src').animate([
+      { offset: 0, transform: 'scale(1)', opacity: 0.75 }, { offset: 0.8, transform: 'scale(1)', opacity: 0.75 },
+      { offset: 0.88, transform: 'scale(1.6)', opacity: 1 }, { offset: 1, transform: 'scale(1)', opacity: 0.75 }], T),
+    ll.querySelector('.ll-dst i').animate([
+      { offset: 0, transform: 'scale(1.7)', opacity: 1 }, { offset: 0.14, transform: 'scale(1)', opacity: 0.75 }, { offset: 1, transform: 'scale(1)', opacity: 0.75 }], T),
+  ];
+  const anims = llAnims;
+  const sync = () => { const t = ref.currentTime; if (t != null) anims.forEach((a) => { a.currentTime = t; }); };
+  sync();
+  Promise.all(anims.map((a) => a.ready)).then(sync, () => {});
+}
+function stopLink() {
+  llAnims.forEach((a) => a.cancel());
+  llAnims = [];
 }
 
 function set(el, name, value) { if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value); }
+function attr(el, name, value) { if (el.getAttribute(name) !== value) el.setAttribute(name, value); }
 
 /** Filament affiché : { top, w, ym } (haut dans .main, longueur, hauteur du départ dans la barre en %). */
 let cur = null;
@@ -246,5 +390,6 @@ function unring(el) {
 
 export function bindAiAura() {
   addEventListener('resize', refreshAiAura);
-  document.addEventListener('scroll', () => { if (jobs.size) refreshAiAura(); }, { capture: true, passive: true });
+  // Défilement (page, conversation) : le filament du logo suit le cube de l'Assistant
+  document.addEventListener('scroll', () => { if (jobs.size || document.body.dataset.page === 'home') refreshAiAura(); }, { capture: true, passive: true });
 }

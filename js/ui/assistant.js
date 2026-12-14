@@ -6,7 +6,7 @@ import { CLOUD, PROVIDERS, listModels, pickDefault, streamChat } from '../ai-pro
 import { answerPlainText, buildContext, buildMessages, citedRefs, isFollowUp, renderAnswer, splitFollowUps, stripRefs, taskOf } from '../assistant.js';
 import { fmtClock, toTxt } from '../exporters.js';
 import { searchMeetings } from '../insights.js';
-import { aiStart, aiStop } from './ai-aura.js';
+import { aiStart, aiStop, refreshAiAura } from './ai-aura.js';
 import { cubeIcon, makeCube } from './think-cube.js';
 import { $, $$, AI_LOGO, CLAUDE_ICON, ask, caps, esc, fmtMB, fmtShortDur, fold, lsGet, lsSet, relDay, toast, writeClipboard } from './core.js';
 import { STAT_ICONS, actionSources, docIcon } from './dashboard.js';
@@ -128,11 +128,13 @@ export function renderChat() {
   if (!chatLog.length) {
     box.innerHTML = `<div class="chat-hello"><span class="bot-ico cube">${cubeIcon()}</span><div><p>Pose une question sur tes réunions : je lis tes transcriptions et je te réponds en citant mes sources.</p>
       <div class="chat-sugg"><button type="button" data-q="Quelles décisions cette semaine ?">Décisions de la semaine</button><button type="button" data-q="Quelles actions restent à faire ?">Actions à faire</button><button type="button" data-q="Questionne-moi sur ces réunions">Me questionner</button></div></div></div>`;
+    refreshAiAura(); // le filament du logo suit le cube
     return;
   }
   box.innerHTML = chatLog.map((m, k) => m.role === 'sys' ? `<p class="msg-sys" data-k="${k}">${m.html}</p>` : `<div class="msg ${m.role}" data-k="${k}">${m.role === 'bot' ? `<span class="bot-ico cube">${cubeIcon()}</span>` : ''}<div class="bubble">${m.html}</div></div>`).join('');
   relinkLive?.();
   box.scrollTop = box.scrollHeight;
+  refreshAiAura();
 }
 
 const COPY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';

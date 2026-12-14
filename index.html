@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-14-4" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-14-4" />
-  <script src="js/boot.js?v=2026-12-14-4"></script>
+  <meta name="app-version" content="2026-12-14-5" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-14-5" />
+  <script src="js/boot.js?v=2026-12-14-5"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -66,6 +66,7 @@
     <!-- ================= ZONE PRINCIPALE ================= -->
     <div class="main" role="presentation">
       <div class="aura-link" aria-hidden="true"><svg viewBox="0 0 100 24" preserveAspectRatio="none"><defs><linearGradient id="al-g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".3" style="stop-color:rgb(var(--sel-a))" stop-opacity=".95"/><stop offset="1" style="stop-color:rgb(var(--sel-a))" stop-opacity=".8"/></linearGradient></defs><path class="al-line" d="M0 12C30 12 36 3 56 8C76 13 84 15 100 12"/></svg><span class="al-run"><i></i></span><b class="al-src"></b><b class="al-dst"><i></i></b></div>
+      <div class="logo-link" aria-hidden="true"><svg><defs><linearGradient id="ll-g" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" style="stop-color:rgb(var(--sel-a))" stop-opacity=".95"/><stop offset="1" style="stop-color:rgb(var(--sel-a))" stop-opacity=".85"/></linearGradient></defs><path class="ll-line"/></svg><span class="ll-run"></span><b class="ll-src"></b><b class="ll-dst"><i></i></b></div>
       <header class="topbar">
         <button type="button" class="m-brand" data-nav="home" aria-label="Accueil"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#fff" d="M5.5 6h30.5l-1.6 7.6H23.3l-4.6 21.3c-.5 2.3-2.7 3.8-5 3.3-2.3-.5-3.8-2.7-3.3-5l4.2-19.6H3.9z"/></svg></button>
         <label class="search top-search">
@@ -122,9 +123,18 @@
               <header class="dash-head"><h3><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Mes derniers projets</h3><button class="link-btn more-link" type="button" data-nav="projects">Voir tous<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></header>
               <div class="recent-list" id="dash-recent" aria-busy="true"><div class="sk-row" aria-hidden="true"><i class="sk sk-ic"></i><span><i class="sk sk-line w55"></i><i class="sk sk-line w35"></i></span><i class="sk sk-pill"></i></div><div class="sk-row" aria-hidden="true"><i class="sk sk-ic"></i><span><i class="sk sk-line w55"></i><i class="sk sk-line w35"></i></span><i class="sk sk-pill"></i></div><div class="sk-row" aria-hidden="true"><i class="sk sk-ic"></i><span><i class="sk sk-line w55"></i><i class="sk sk-line w35"></i></span><i class="sk sk-pill"></i></div><div class="sk-row" aria-hidden="true"><i class="sk sk-ic"></i><span><i class="sk sk-line w55"></i><i class="sk sk-line w35"></i></span><i class="sk sk-pill"></i></div></div>
             </section>
-            <section class="glass dash-card">
+            <section class="glass dash-card dash-ins">
               <header class="dash-head"><h3><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Vos insights</h3><button class="link-btn more-link" type="button" data-nav="analytics">Voir plus<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></header>
-              <div class="insights" id="dash-insights"></div>
+              <div class="ins-row">
+                <div class="ins-col ins-talk" id="quick">
+                  <div class="ins-talk-head"><h4>Temps de parole</h4><select class="glass-select" id="quick-range" aria-label="Période du temps de parole"><option value="week">Cette semaine</option><option value="month">Ce mois</option><option value="all">Depuis le début</option></select></div>
+                  <div class="quick-body">
+                    <div class="quick-donut"><svg viewBox="0 0 42 42" id="quick-donut" aria-hidden="true"></svg><div class="qd-center"><b id="quick-total">—</b></div></div>
+                    <ul class="legend quick-legend" id="quick-legend"></ul>
+                  </div>
+                </div>
+                <div class="insights" id="dash-insights"></div>
+              </div>
             </section>
           </section>
 
@@ -831,14 +841,6 @@
         <aside class="panel" aria-label="Analyse">
           <div class="panel-dash">
             <button class="icon-btn panel-close dash-close" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-            <section class="glass pcard" id="quick">
-              <header class="dash-head"><h3><span class="h-ico"><svg viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-6M20 20V9"/></svg></span>Analyse rapide</h3>
-                <select class="glass-select" id="quick-range" aria-label="Période"><option value="week">Cette semaine</option><option value="month">Ce mois</option><option value="all">Depuis le début</option></select></header>
-              <div class="quick-body">
-                <div class="quick-donut"><svg viewBox="0 0 42 42" id="quick-donut" aria-hidden="true"></svg><div class="qd-center"><b id="quick-total">—</b><small>Temps de parole</small></div></div>
-                <ul class="legend quick-legend" id="quick-legend"></ul>
-              </div>
-            </section>
             <section class="glass pcard assistant">
               <header class="dash-head"><h3><span class="h-ico spark"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>Assistant</h3><button type="button" class="icon-btn chat-new" id="chat-new" title="Nouvelle conversation" aria-label="Nouvelle conversation" hidden><svg viewBox="0 0 24 24"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/><path d="M17.6 3.4a2 2 0 0 1 2.9 2.9L12 14.8l-3.6.8.8-3.6z"/></svg></button><button type="button" class="ai-badge" id="ai-badge" title="Choisir l’IA de l’assistant">Local</button></header>
               <div class="chat" id="chat" aria-live="polite"></div>
@@ -1040,6 +1042,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-14-4"></script>
+  <script type="module" src="js/app.js?v=2026-12-14-5"></script>
 </body>
 </html>

@@ -214,6 +214,8 @@ export function renderAnswer(text, refs) {
   let list = null;
   for (const raw of String(text).split('\n')) {
     const line = raw.trim();
+    // Puce dont le texte n'est pas encore arrivé (réponse en cours d'écriture) : rien à afficher
+    if (/^(?:[-*•]|\d+[.)])$/.test(line)) continue;
     const li = line.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/);
     if (li) { (list ??= []).push(`<li>${inline(li[1])}</li>`); continue; }
     if (list) { out.push(`<ul>${list.join('')}</ul>`); list = null; }

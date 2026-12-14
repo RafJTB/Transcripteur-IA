@@ -15,9 +15,11 @@ import { myDocs } from './transcription.js';
 // ---------- Assistant (recherche locale + Claude) ----------
 const chatLog = [];
 function chatAdd(role, html) {
-  chatLog.push({ role, html });
+  const entry = { role, html };
+  chatLog.push(entry);
   if (chatLog.length > 12) chatLog.shift();
   renderChat();
+  return entry;
 }
 // ---------- Périmètre de l'assistant : toutes les réunions, un dossier ou une réunion ----------
 let asstScope = (() => { try { return JSON.parse(lsGet('assistant.scope', 'null')) || { type: 'all' }; } catch { return { type: 'all' }; } })();
@@ -124,7 +126,7 @@ export function renderChat() {
       <div class="chat-sugg"><button type="button" data-q="Quelles décisions cette semaine ?">Décisions de la semaine</button><button type="button" data-q="Quelles actions restent à faire ?">Actions à faire</button><button type="button" data-q="Questionne-moi sur ces réunions">Me questionner</button></div></div></div>`;
     return;
   }
-  box.innerHTML = chatLog.map((m) => m.role === 'sys' ? `<p class="msg-sys">${m.html}</p>` : `<div class="msg ${m.role}">${m.role === 'bot' ? '<span class="bot-ico"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></span>' : ''}<div class="bubble">${m.html}</div></div>`).join('');
+  box.innerHTML = chatLog.map((m, k) => m.role === 'sys' ? `<p class="msg-sys" data-k="${k}">${m.html}</p>` : `<div class="msg ${m.role}" data-k="${k}">${m.role === 'bot' ? '<span class="bot-ico"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></span>' : ''}<div class="bubble">${m.html}</div></div>`).join('');
   box.scrollTop = box.scrollHeight;
 }
 
@@ -371,6 +373,8 @@ function setChatBusy(on) {
   if (on) aiStart('assistant', () => $('.pcard.assistant'));
   else aiStop('assistant');
   $('#chat-form').classList.toggle('busy', on);
+  // Lecteurs d'écran : la réponse est lue une fois finie, pas à chaque mot
+  $('#chat').setAttribute('aria-busy', String(on));
   $('.chat-send').setAttribute('aria-label', on ? 'Arrêter la réponse' : 'Envoyer');
   $('.chat-send').innerHTML = on ? '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 12 20 4l-4 16-4-7z"/><path d="m12 13 8-9"/></svg>';
 }
@@ -405,8 +409,10 @@ export async function askAssistant(q) {
   if (follow) task = conv.task === 'quiz' ? 'quiz' : task;
   const { refs, context } = built || conv;
   if (!follow) conv = { scopeKey, engine, task, refs, context, turns: [] };
+  // Gardée ici : changer de projet ou d'IA pendant la réponse remet `conv` à zéro
+  const cv = conv;
   // Historique : complet pour Claude, court pour les modèles locaux (un petit modèle s'y perd)
-  const messages = buildMessages(q, context, conv.turns, {
+  const messages = buildMessages(q, context, cv.turns, {
     task,
     contextInSystem: claude,
     keepRefs: true,
@@ -414,17 +420,24 @@ export async function askAssistant(q) {
     maxChars: claude ? 4000 : local.light ? 400 : 900,
   });
   // Bulle de réponse mise à jour au fil de l'eau
-  chatAdd('bot', '<p class="typing"><i></i><i></i><i></i></p>');
-  const bubble = $$('#chat .msg.bot .bubble').pop();
+  const entry = chatAdd('bot', '<p class="typing"><i></i><i></i><i></i></p>');
+  // La conversation peut être réaffichée pendant la réponse (changement de projet…) : on retrouve alors sa bulle
+  const bubbleOf = () => $(`#chat [data-k="${chatLog.indexOf(entry)}"] .bubble`);
+  let bubble = bubbleOf();
+  const box = $('#chat');
+  /** La conversation est-elle en bas ? Sinon, l'utilisateur est remonté lire : on ne la fait pas défiler. */
+  const atBottom = () => box.scrollHeight - box.scrollTop - box.clientHeight < 40;
   const status = document.createElement('p');
   status.className = 'chat-status';
   let text = '';
   let raf = 0;
   const paint = () => {
     raf = 0;
+    if (!bubble.isConnected) bubble = bubbleOf() || bubble;
+    const stick = atBottom();
     bubble.innerHTML = (text ? renderAnswer(text, refs) : '<p class="typing"><i></i><i></i><i></i></p>');
     if (status.textContent) bubble.append(status);
-    $('#chat').scrollTop = $('#chat').scrollHeight;
+    if (stick) box.scrollTop = box.scrollHeight;
   };
   const onToken = (t) => { text += t; if (!raf) raf = requestAnimationFrame(paint); };
   const onStatus = (s) => { status.textContent = s; if (!raf) raf = requestAnimationFrame(paint); };
@@ -436,7 +449,8 @@ export async function askAssistant(q) {
     const out = engine === 'claude' ? await answerClaude(messages, { onToken, onStatus })
       : claude ? await answerCloud(engine, messages, { onToken, onStatus })
       : await answerLocal(messages, { onToken, onStatus, onNote, max });
-    if (out == null) { bubble.innerHTML = keywordAnswer(q, sources, '<p class="chat-note">Assistant IA non activé : voici une recherche par mots-clés.</p>'); return; }
+    if (!bubble.isConnected) bubble = bubbleOf() || bubble;
+    if (out == null) { bubble.innerHTML = entry.html = keywordAnswer(q, sources, '<p class="chat-note">Assistant IA non activé : voici une recherche par mots-clés.</p>'); return; }
     text = out || text;
     // Un affichage « au fil de l'eau » encore en attente effacerait les sources ajoutées ci-dessous
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
@@ -447,22 +461,26 @@ export async function askAssistant(q) {
     const src = citedRefs(text, refs, 4, task === 'qa' || task === 'list' || task === 'summary');
     const engineLabel = engine === 'claude' ? (CLAUDE_MODELS.find((x) => x.id === lsGet('assistant.model', CLAUDE_MODELS[0].id)) || CLAUDE_MODELS[0]).label.replace(/ \(.*/, '')
       : claude ? `${PROVIDERS[engine].label} · ${modelOf(engine)}` : `${localLlm().label}, sur ton appareil`;
+    // Les sources s'ajoutent sous la réponse sans faire défiler : on reste sur ce qu'on lisait
+    const keep = box.scrollTop;
     bubble.innerHTML = renderAnswer(text, refs)
       + (src.length ? `<ul class="chat-src">${src.map((r) => `<li><button type="button" data-open="${esc(r.doc.id)}" data-i="${r.i}"><b>${r.n}</b><span>« ${esc(r.text.length > 110 ? r.text.slice(0, 109) + '…' : r.text)} »<small>${esc(r.doc.title)} · ${relDay(r.doc.createdAt)} · ${fmtClock(r.start)}</small></span></button></li>`).join('')}</ul>` : '')
       + (note ? `<p class="chat-note warn">${esc(note)}</p>` : '')
       + `<p class="chat-note">${esc(engineLabel)} · à vérifier dans les sources.${claude ? '' : ` <button class="chat-claude" type="button" data-claude>${CLAUDE_ICON}Demander à Claude</button>`}</p>`;
-    conv.turns.push({ q, a: text });
-    conv.task = task;
-    chatLog[chatLog.length - 1].html = bubble.innerHTML;
+    box.scrollTop = keep;
+    cv.turns.push({ q, a: text });
+    cv.task = task;
+    entry.html = bubble.innerHTML;
   } catch (e) {
     console.warn(e);
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (!bubble.isConnected) bubble = bubbleOf() || bubble;
     bubble.innerHTML = `<p class="chat-err">${esc(e.message || String(e))}</p>${e.detail ? `<details class="chat-detail"><summary>Détail technique</summary><code>${esc(e.detail)}</code></details>` : ''}` + keywordAnswer(q, sources, '');
-    chatLog[chatLog.length - 1].html = bubble.innerHTML;
+    entry.html = bubble.innerHTML;
+    if (atBottom()) box.scrollTop = box.scrollHeight;
   } finally {
     asstAbort = null;
     setChatBusy(false);
-    $('#chat').scrollTop = $('#chat').scrollHeight;
   }
 }
 

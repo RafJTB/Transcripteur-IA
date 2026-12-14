@@ -119,6 +119,15 @@ test('renderAnswer : listes, gras et sources cliquables', () => {
   assert.ok(!html.includes('<script>'), 'texte échappé');
 });
 
+test('renderAnswer : une puce dont le texte n’est pas encore arrivé ne s’affiche pas', () => {
+  // Réponse en cours d'écriture : « Décisions », puis une puce encore vide
+  for (const partial of ['**Décisions**\n-', '**Décisions**\n- ', 'Étapes :\n1.', '*']) {
+    const html = renderAnswer(partial, []);
+    assert.ok(!/<p>(?:[-*•]|1\.)<\/p>/.test(html), `pas de puce seule pour ${JSON.stringify(partial)} : ${html}`);
+  }
+  assert.match(renderAnswer('**Décisions**\n- Scan validé', []), /<li>Scan validé<\/li>/, 'le texte arrivé s’affiche');
+});
+
 test('citedRefs : sources citées, ou repli', () => {
   const refs = [1, 2, 3].map((n) => ({ n, doc: { id: 'd' }, text: String(n) }));
   assert.deepEqual(citedRefs('Voir [R3] et [Source R2]', refs).map((r) => r.n), [3, 2]);

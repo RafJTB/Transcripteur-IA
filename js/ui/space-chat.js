@@ -1,7 +1,7 @@
 // Conversation d'un espace : messages entre membres, en direct, non-lus et notifications.
 
 import { Spaces, spacesError } from '../spaces.js';
-import { $, ask, esc, initials, lsGet, lsSet, state, toast, writeClipboard } from './core.js';
+import { $, ask, autosize, esc, initials, lsGet, lsSet, state, toast, writeClipboard } from './core.js';
 import { notify } from './notifs.js';
 
 const SEEN = 'spaces.seen'; // dernier message lu, par espace
@@ -298,7 +298,6 @@ async function send() {
     ta.focus();
   }
 }
-const autosize = (ta) => { ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight, 160)}px`; };
 
 function bindCard() {
   const card = $('#spc-chat');

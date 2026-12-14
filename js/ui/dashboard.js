@@ -10,7 +10,7 @@ import { calendarEvents } from './calendar-ui.js';
 import { speakerColor } from '../speakers.js';
 import { aiJob, auraRest, refreshAiAura } from './ai-aura.js';
 import { askAssistant, askClaudeAbout, asstAbort, asstBusy, bindAssistantSettings, bindScope, lastQuestion, renderChat, setScope } from './assistant.js';
-import { $, $$, CLAUDE_ICON, DAY_MS, esc, fmtHours, fmtShortDur, modelById, relDay, state, store, toast } from './core.js';
+import { $, $$, CLAUDE_ICON, DAY_MS, autosize, esc, fmtHours, fmtShortDur, modelById, relDay, state, store, toast } from './core.js';
 import { sendToClaude } from './doc.js';
 import { editDocPhoto, openDoc } from './history.js';
 import { photoImg, safePhoto } from '../photo.js';
@@ -380,8 +380,15 @@ export function bindDashboard() {
     if (asstBusy) return asstAbort?.();
     const q = $('#chat-input').value;
     $('#chat-input').value = '';
+    autosize($('#chat-input'));
     askAssistant(q);
   });
+  // Entrée : envoyer ; Maj + Entrée : aller à la ligne ; Échap : arrêter la réponse en cours
+  $('#chat-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#chat-form').requestSubmit(); }
+    else if (e.key === 'Escape' && asstBusy) asstAbort?.();
+  });
+  $('#chat-input').addEventListener('input', (e) => autosize(e.target));
   $('#chat').addEventListener('click', async (e) => {
     const s = e.target.closest('[data-q]');
     if (s) return askAssistant(s.dataset.q);

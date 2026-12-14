@@ -1458,7 +1458,7 @@ body[data-page='record'] .panel-dash, body[data-page='doc'] .panel-dash { displa
 .msg { display: flex; gap: 10px; align-items: flex-start; }
 .msg.me { justify-content: flex-end; }
 .msg .bubble { max-width: 100%; min-width: 0; padding: 10px 13px; border-radius: 16px; font-size: 13.5px; line-height: 1.5; background: rgb(var(--ov) / 0.07); border: 1px solid var(--line); }
-.msg.me .bubble { max-width: 85%; background: rgb(var(--ov) / 0.12); border-radius: 16px 16px 4px 16px; }
+.msg.me .bubble { white-space: pre-wrap; max-width: 85%; background: rgb(var(--ov) / 0.12); border-radius: 16px 16px 4px 16px; }
 .msg.bot .bubble { border-radius: 4px 16px 16px 16px; }
 .bubble p { margin: 0 0 6px; gap: 8px; align-items: flex-start; }
 .bubble .ok-ico { width: 18px; height: 18px; color: #fff; fill: var(--ok); stroke: #fff; stroke-width: 2; flex: none; margin-top: 1px; }
@@ -1473,9 +1473,9 @@ body[data-page='record'] .panel-dash, body[data-page='doc'] .panel-dash { displa
 .chat-hits .tag.act { background: var(--accent-soft); color: var(--accent-text); }
 .chat-note { font-size: 11.5px !important; color: var(--text-3); display: block !important; margin: 0 !important; }
 .chat-claude { border: 0; background: none; padding: 0; color: var(--accent-text); font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; vertical-align: -2px; }
-.chat-form { display: flex; align-items: center; gap: 8px; height: 50px; padding: 0 6px 0 16px; border-radius: 16px; border: 1px solid var(--line-2); background: rgb(var(--ov) / 0.06); }
-.chat-form input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--text); font: inherit; font-size: 14px; }
-.chat-form input::placeholder { color: var(--text-3); }
+.chat-form { display: flex; align-items: flex-end; gap: 8px; min-height: 50px; padding: 4px 4px 4px 16px; border-radius: 16px; border: 1px solid var(--line-2); background: rgb(var(--ov) / 0.06); }
+.chat-form textarea { flex: 1; min-width: 0; align-self: center; border: 0; outline: none; background: none; color: var(--text); font: inherit; font-size: 14px; line-height: 1.45; padding: 8px 0; resize: none; max-height: 160px; }
+.chat-form textarea::placeholder { color: var(--text-3); white-space: nowrap; overflow: hidden; }
 .chat-send { width: 40px; height: 40px; flex: none; border: 0; border-radius: 12px; display: grid; place-items: center; cursor: pointer; color: #fff; background: linear-gradient(140deg, var(--accent), var(--accent-2)); box-shadow: 0 8px 18px -8px rgb(var(--accent-2-rgb)); }
 .chat-send svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
 

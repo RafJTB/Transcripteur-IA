@@ -261,6 +261,58 @@ export async function renderQuick(docs = null) {
     : `<li class="none">${docs.length ? 'Lance « Qui parle ? » sur une réunion pour voir qui parle le plus.' : 'Rien sur cette période.'}</li>`);
 }
 
+/**
+ * Forme d'onde de l'en-tête : sur un grand écran, des barres s'ajoutent pour qu'elle s'étende jusqu'aux ondes, qui
+ * gardent FLOW_MIN pixels pour aller frapper les anneaux du logo. Les 52 premières barres et les 4 dernières (qui
+ * s'affinent) sont celles de la page ; celles du milieu reprennent leur dessin en miroir, à d'autres rythmes.
+ * Renvoie une fonction qui ajuste le nombre de barres (vrai s'il a changé).
+ */
+const EQ_TAIL = 4, EQ_MAX = 200, FLOW_MIN = 160;
+function fitEq(hero, eq) {
+  const base = [...eq.children].map((b) => ['--h', '--d', '--dl'].map((k) => b.style.getPropertyValue(k)));
+  const core = base.length - EQ_TAIL; // 52
+  const bar = (j, n) => {
+    if (j < core) return base[j];
+    if (j >= n - EQ_TAIL) return base[core + j - (n - EQ_TAIL)];
+    // Hauteurs en miroir (… 51, 50 … 1, 2 … 51 …), rythmes pris ailleurs pour ne pas bouger comme leur reflet
+    const r = (j - (core - 1)) % (2 * (core - 2));
+    const h = base[r <= core - 2 ? core - 1 - r : r - (core - 3)][0];
+    const [, d, dl] = base[(j * 17) % core];
+    return [h, d, dl];
+  };
+  let count = base.length, width = 0;
+  return () => {
+    // Ne dépend que de la largeur de l'en-tête : rien à refaire au retour sur l'Accueil
+    const w = hero.offsetWidth;
+    if (!w || w === width) return false;
+    width = w;
+    const scene = hero.querySelector('.hero-scene'), txt = eq.parentElement;
+    let n = base.length;
+    if (scene && getComputedStyle(hero.querySelector('.hero-flow')).display !== 'none') {
+      // Positions dans l'en-tête, sans les transformations (arrivée de la page en glissant). Bout des ondes (règle
+      // .hero-flow de styles.css) : 282 px avant la droite de la scène, qui fait 340 px de large
+      const end = scene.offsetLeft + scene.offsetWidth * (1 - 282 / 340);
+      const first = txt.offsetLeft + eq.offsetLeft + eq.firstElementChild.offsetLeft;
+      const step = parseFloat(getComputedStyle(eq).getPropertyValue('--step')) || 6;
+      n = Math.max(base.length, Math.min(EQ_MAX, Math.floor((end - first - FLOW_MIN) / step)));
+    }
+    if (n === count) return false;
+    count = n;
+    const bars = eq.children;
+    while (bars.length > n) bars[bars.length - 1].remove();
+    while (bars.length < n) eq.append(document.createElement('i'));
+    for (let j = core; j < n; j++) {
+      const [h, d, dl] = bar(j, n), st = bars[j].style;
+      st.setProperty('--i', String(j));
+      st.setProperty('--h', h);
+      st.setProperty('--d', d);
+      st.setProperty('--dl', dl);
+    }
+    eq.style.setProperty('--n', String(n));
+    return true;
+  };
+}
+
 export function bindDashboard() {
   // Phrase de l'en-tête : lien vers une réunion, et mise à jour chaque minute (réunion qui approche…)
   document.addEventListener('click', async (e) => {
@@ -286,8 +338,10 @@ export function bindDashboard() {
   // Les ondes partent du bout de la forme d'onde (qui descend si la phrase passe sur deux lignes)
   const hero = $('.hero'), eq = $('.hero-eq');
   if (hero && eq && window.ResizeObserver) {
+    const fitBars = fitEq(hero, eq);
     const place = () => {
       const h = hero.getBoundingClientRect();
+      if (fitBars()) syncAura(); // barres ajoutées ou retirées : leur tête de lecture se recale sur l'aura
       const bars = [...eq.children].filter((b) => b.offsetWidth);
       if (!bars.length || !h.width) return;
       const e = eq.getBoundingClientRect(), last = bars.at(-1).getBoundingClientRect();

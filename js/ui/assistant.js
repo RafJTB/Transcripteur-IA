@@ -126,13 +126,15 @@ export function renderChat() {
   const clear = $('#chat-new');
   if (clear) clear.hidden = !chatLog.length;
   if (!chatLog.length) {
-    box.innerHTML = `<div class="chat-hello"><span class="bot-ico cube">${cubeIcon()}</span><div><p>Pose une question sur tes réunions : je lis tes transcriptions et je te réponds en citant mes sources.</p>
+    box.innerHTML = `<div class="chat-hello"><span class="bot-ico cube">${cubeIcon()}</span><div><p>Pose-moi une question</p>
       <div class="chat-sugg"><button type="button" data-q="Quelles décisions cette semaine ?">Décisions de la semaine</button><button type="button" data-q="Quelles actions restent à faire ?">Actions à faire</button><button type="button" data-q="Questionne-moi sur ces réunions">Me questionner</button></div></div></div>`;
+    placeRestCube(box.querySelector('.chat-hello .bot-ico'));
     refreshAiAura(); // le filament du logo suit le cube
     return;
   }
   box.innerHTML = chatLog.map((m, k) => m.role === 'sys' ? `<p class="msg-sys" data-k="${k}">${m.html}</p>` : `<div class="msg ${m.role}" data-k="${k}">${m.role === 'bot' ? `<span class="bot-ico cube">${cubeIcon()}</span>` : ''}<div class="bubble">${m.html}</div></div>`).join('');
-  relinkLive?.();
+  // Réponse en cours : son cube reprend sa place ; sinon, celui de la dernière réponse tourne doucement
+  if (relinkLive) { setRestCube(null); relinkLive(); } else placeRestCube([...box.querySelectorAll('.msg.bot .bot-ico')].at(-1));
   box.scrollTop = box.scrollHeight;
   refreshAiAura();
 }
@@ -174,6 +176,20 @@ export function newConversation() {
 
 /** Réponse en cours : remet son cube animé dans la conversation réaffichée. */
 let relinkLive = null;
+/** Cube qui tourne doucement au repos (accueil de la conversation ou dernière réponse) : un seul à la fois. */
+let restCube = null;
+function setRestCube(cube) {
+  if (restCube && restCube !== cube) restCube.stop();
+  restCube = cube;
+}
+/** Met un cube au repos dans cet emplacement (dessin fixe si le système demande moins d'animations). */
+function placeRestCube(slot) {
+  if (!slot || matchMedia('(prefers-reduced-motion: reduce)').matches) return setRestCube(null);
+  const cube = makeCube({ rest: true });
+  slot.replaceChildren(cube.el);
+  setRestCube(cube);
+  cube.set('calm');
+}
 const thinking = (s) => `<p class="think-txt">${esc(s || 'Je réfléchis…')}</p>`;
 
 export let lastQuestion = '';
@@ -479,6 +495,7 @@ export async function askAssistant(q) {
     const row = $(`#chat [data-k="${chatLog.indexOf(entry)}"]`);
     if (!row) return;
     bubble = row.querySelector('.bubble');
+    setRestCube(null); // la réponse en cours est la dernière : c'est son cube qui bouge
     row.querySelector('.bot-ico').replaceChildren(cube.el);
     row.classList.add('tc-live');
   };
@@ -551,8 +568,10 @@ export async function askAssistant(q) {
   } finally {
     asstAbort = null;
     if (relinkLive === relink) relinkLive = null;
-    cube.set('idle');
     $(`#chat [data-k="${chatLog.indexOf(entry)}"]`)?.classList.remove('tc-live');
+    // Le cube se résout et se pose, puis laisse la place au cube « au repos » (même dessin), qui tourne doucement
+    cube.set('idle');
+    cube.settled().then(() => { if (cube.el.isConnected && !relinkLive && $$('#chat .msg.bot').at(-1)?.contains(cube.el)) placeRestCube(cube.el.parentElement); });
     setChatBusy(false);
   }
 }

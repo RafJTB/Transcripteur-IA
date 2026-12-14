@@ -258,6 +258,9 @@ test('Accueil : les animations de l’en-tête ne sollicitent pas le processeur 
   await page.setViewportSize({ width: 1650, height: 900 });
   await boot(page);
   await page.mouse.move(800, 895);
+  // On mesure le repos, pas le démarrage : sur une machine lente (CI), le verre liquide du menu prépare encore
+  // ses images quelques secondes après l'arrivée, et ces recalculs passaient dans la mesure.
+  await expect(page.locator('#nav > .lg-pill')).toHaveClass(/lg-gl/, { timeout: 15_000 });
   await page.waitForTimeout(1500);
   const cdp = await context.newCDPSession(page);
   await cdp.send('Performance.enable');

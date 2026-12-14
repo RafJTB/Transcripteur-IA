@@ -1,4 +1,6 @@
 // Assistant : recherche simple, Claude (serveur simulé), périmètre (dossier ou réunion).
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { test, expect, boot, seedMeetings, fakeClaude } from './helpers.js';
 
 async function ask(page, q) {
@@ -289,4 +291,92 @@ test('Échap arrête la réponse en cours', async ({ page }) => {
   await expect(page.locator('#chat-form')).toHaveClass(/busy/);
   await page.press('#chat-input', 'Escape');
   await expect(page.locator('#chat-form')).not.toHaveClass(/busy/, { timeout: 3000 });
+});
+
+const FORMATTED = '## Points clés\n1. Scan 3D *validé* [R1]\n2. Revit\n   - export `IFC`\n\n| Lot | Responsable |\n|---|---|\n| CVC | BET fluides [R1] |';
+
+test('réponse mise en forme (titre, liste numérotée, tableau) ; « Copier » donne un texte propre', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await claudeOn(page);
+  await fakeClaude(page, [FORMATTED]);
+  await boot(page);
+  await seedMeetings(page);
+  const bubble = await ask(page, 'Fais le point');
+  await expect(bubble.locator('h4')).toHaveText('Points clés');
+  await expect(bubble.locator('ol > li')).toHaveCount(2);
+  await expect(bubble.locator('ol > li').first().locator('i')).toHaveText('validé');
+  await expect(bubble.locator('ol li ul li')).toHaveText('export IFC');
+  await expect(bubble.locator('ol li code')).toHaveText('IFC');
+  await expect(bubble.locator('table th')).toHaveText(['Lot', 'Responsable']);
+  await expect(bubble.locator('table td').nth(1).locator('.src')).toHaveText('1');
+  await expect(bubble).not.toContainText('##');
+  await expect(bubble).not.toContainText('|');
+  await bubble.getByRole('button', { name: 'Copier la réponse' }).click();
+  await expect(page.locator('#toasts')).toContainText('Réponse copiée');
+  const clip = await page.evaluate(async () => {
+    const [it] = await navigator.clipboard.read();
+    return { plain: await (await it.getType('text/plain')).text(), html: await (await it.getType('text/html')).text() };
+  });
+  expect(clip.plain).toBe('Points clés\n1. Scan 3D validé\n2. Revit\n  - export IFC\n\nLot\tResponsable\nCVC\tBET fluides');
+  expect(clip.html).toContain('<table border="1"');
+  expect(clip.html).not.toContain('class="src"');
+});
+
+test('nouvelle conversation : on repart de zéro, « Annuler » remet la conversation et sa suite', async ({ page }) => {
+  await claudeOn(page);
+  const bodies = await fakeClaude(page, ['Première réponse [R1].', 'Deuxième réponse.']);
+  await boot(page);
+  await seedMeetings(page);
+  await expect(page.locator('#chat-new')).toBeHidden(); // rien à effacer
+  await ask(page, 'Quelles décisions cette semaine ?');
+  await page.getByRole('button', { name: 'Nouvelle conversation' }).click();
+  await expect(page.locator('#chat .chat-hello')).toBeVisible();
+  await expect(page.locator('#chat-new')).toBeHidden();
+  await expect(page.locator('#chat-input')).toBeFocused();
+  await page.locator('#toasts .t-act').click(); // Annuler
+  await expect(page.locator('#chat .msg.bot .bubble')).toContainText('Première réponse');
+  // La conversation remise continue avec son historique…
+  await ask(page, 'Et pour le lot CVC ?');
+  expect(bodies[1].messages.length).toBe(3);
+  // … une nouvelle conversation part sans
+  await page.locator('#chat-new').click();
+  await ask(page, 'Et pour le lot CVC ?');
+  expect(bodies[2].messages.length).toBe(1);
+  await expect(page.locator('#chat .msg.me')).toHaveCount(1);
+});
+
+test('nouvelle conversation pendant une réponse : la réponse s’arrête', async ({ page }) => {
+  await claudeOn(page);
+  await streamClaude(page, 'Une réponse qui n’arrivera jamais.', { thinkMs: 20000 });
+  await boot(page);
+  await seedMeetings(page);
+  await page.fill('#chat-input', 'Quelles décisions ?');
+  await page.press('#chat-input', 'Enter');
+  await expect(page.locator('#chat-form')).toHaveClass(/busy/);
+  await page.locator('#chat-new').click();
+  await expect(page.locator('#chat-form')).not.toHaveClass(/busy/, { timeout: 3000 });
+  await expect(page.locator('#chat .chat-hello')).toBeVisible();
+});
+
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+test.describe('accessibilité', () => {
+  test.use({ bypassCSP: true }); // le navigateur de test seulement : pour injecter axe
+  for (const theme of ['dark', 'light']) {
+    test(`réponse mise en forme : aucune violation WCAG (thème ${theme === 'dark' ? 'sombre' : 'clair'})`, async ({ page }) => {
+      await page.addInitScript((t) => localStorage.setItem('transcripteur.theme', t), theme);
+      await claudeOn(page);
+      await fakeClaude(page, [`${FORMATTED}\n| Élec | Bureau d’études électricité, avec une très longue remarque qui oblige le tableau à défiler dans la bulle |`]);
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      await boot(page);
+      await seedMeetings(page);
+      await ask(page, 'Fais le point');
+      await page.addStyleTag({ content: '.view.active, .view.active > * { animation: none !important; } .hover-glow { display: none !important; }' });
+      await page.mouse.move(1599, 999);
+      await page.waitForTimeout(400);
+      await page.evaluate((s) => { if (!window.axe) (0, eval)(s); }, AXE);
+      const v = await page.evaluate(async () => (await window.axe.run('.pcard.assistant', { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'], resultTypes: ['violations'] }))
+        .violations.map((x) => `${x.id} (${x.nodes.length}) : ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`));
+      expect(v).toEqual([]);
+    });
+  }
 });

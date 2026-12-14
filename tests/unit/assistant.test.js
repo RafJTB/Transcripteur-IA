@@ -1,7 +1,7 @@
 // Assistant : type de demande, choix des extraits, messages pour le modèle, mise en forme de la réponse.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { taskOf, isFollowUp, buildContext, buildMessages, renderAnswer, citedRefs, SYSTEM_PROMPT, TASKS } from '../../js/assistant.js';
+import { taskOf, isFollowUp, buildContext, buildMessages, renderAnswer, answerPlainText, citedRefs, SYSTEM_PROMPT, TASKS } from '../../js/assistant.js';
 
 const DAY = 86400000;
 const NOW = new Date('2026-11-20T10:00:00').getTime();
@@ -133,4 +133,40 @@ test('citedRefs : sources citées, ou repli', () => {
   assert.deepEqual(citedRefs('Voir [R3] et [Source R2]', refs).map((r) => r.n), [3, 2]);
   assert.deepEqual(citedRefs('Sans source', refs).map((r) => r.n), [1, 2]);
   assert.deepEqual(citedRefs('Sans source', refs, 4, false), [], 'quiz : pas de repli');
+});
+
+test('renderAnswer : titres, listes numérotées et imbriquées, italique, code', () => {
+  const html = renderAnswer('## Synthèse du lot\nLe *planning* est **validé**, voir `IFC 4`.\n1. Scan 3D\n2. Revit\n   - export IFC\n   - contrôle\n\n3. Navisworks\n---\n4) Fin', []);
+  assert.match(html, /^<h4>Synthèse du lot<\/h4>/, 'titre Markdown → titre');
+  assert.match(html, /<i>planning<\/i>/);
+  assert.match(html, /<b>validé<\/b>/);
+  assert.match(html, /<code>IFC 4<\/code>/);
+  assert.match(html, /<ol><li>Scan 3D<\/li><li>Revit<ul><li>export IFC<\/li><li>contrôle<\/li><\/ul><\/li><li>Navisworks<\/li><\/ol>/, 'une ligne vide ne coupe pas la liste, sous-liste en retrait');
+  assert.match(html, /<ol start="4"><li>Fin<\/li><\/ol>/, 'la numérotation reprend où elle en était');
+  assert.ok(!html.includes('---'), 'trait de séparation retiré');
+  assert.equal(renderAnswer('5 * 3 = 15 * 1', []), '<p>5 * 3 = 15 * 1</p>', 'une multiplication n’est pas de l’italique');
+});
+
+test('renderAnswer : tableau (en-tête, sources, texte échappé), même incomplet pendant l’écriture', () => {
+  const refs = [{ n: 1, doc: { id: 'd1', title: 'Réunion' }, i: 2, start: 65, text: 't' }];
+  const html = renderAnswer('Répartition :\n| Lot | Responsable |\n|---|:---:|\n| CVC | BET fluides [R1] |\n| Élec | <b>Dupont</b> |\nFin.', refs);
+  assert.match(html, /<div class="ans-table" tabindex="0" role="region" aria-label="Tableau"><table><thead><tr><th>Lot<\/th><th>Responsable<\/th><\/tr><\/thead><tbody><tr><td>CVC<\/td><td>BET fluides<span class="refs"> <button[^>]*class="src"[^>]*>1<\/button><\/span><\/td><\/tr>/);
+  assert.match(html, /<td>&lt;b&gt;Dupont&lt;\/b&gt;<\/td>/, 'texte échappé dans les cellules');
+  assert.match(html, /<\/table><\/div><p>Fin\.<\/p>$/);
+  for (const partial of ['| Lot | Resp', '| Lot | Resp |\n| -', '| Lot | Resp |\n|---|---|\n| CV']) {
+    const h = renderAnswer(partial, []);
+    assert.match(h, /^<div class="ans-table"[^>]*><table>.*<\/table><\/div>$/, `tableau en cours d’écriture : ${h}`);
+    assert.ok(!h.includes('<td>-</td>'), 'séparation incomplète non affichée comme une ligne');
+  }
+});
+
+test('answerPlainText : texte à coller dans un mail, sans renvois ni symboles Markdown', () => {
+  const t = '## Synthèse\nLe *planning* est **validé** [R1].\n- Scan 3D [R1, R2]\n  * export `IFC`\n2. Revit\n\n\n| Lot | Resp |\n|---|---|\n| CVC | **BET** [R2] |\n---\n> À confirmer';
+  assert.equal(answerPlainText(t), 'Synthèse\nLe planning est validé.\n- Scan 3D\n  - export IFC\n2. Revit\n\nLot\tResp\nCVC\tBET\nÀ confirmer');
+});
+
+test('renderAnswer : une source reste collée au mot et à la ponctuation (pas de point seul en début de ligne)', () => {
+  const refs = [{ n: 1, doc: { id: 'd1', title: 'Réunion' }, i: 2, start: 65, text: 't' }];
+  assert.match(renderAnswer('Le scan est validé [R1].', refs), /validé<span class="refs"> <button[^>]*>1<\/button>\.<\/span><\/p>$/);
+  assert.equal(renderAnswer('Rien ici [R9].', refs), '<p>Rien ici.</p>', 'source inconnue retirée sans laisser d’espace');
 });

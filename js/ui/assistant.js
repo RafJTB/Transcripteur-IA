@@ -3,7 +3,7 @@
 import { Folders } from '../cloud.js';
 import { LLM_MODELS } from '../config.js';
 import { CLOUD, PROVIDERS, listModels, pickDefault, streamChat } from '../ai-providers.js';
-import { buildContext, buildMessages, citedRefs, isFollowUp, renderAnswer, taskOf } from '../assistant.js';
+import { answerPlainText, buildContext, buildMessages, citedRefs, isFollowUp, renderAnswer, stripRefs, taskOf } from '../assistant.js';
 import { fmtClock, toTxt } from '../exporters.js';
 import { searchMeetings } from '../insights.js';
 import { aiStart, aiStop } from './ai-aura.js';
@@ -11,6 +11,7 @@ import { $, $$, AI_LOGO, CLAUDE_ICON, ask, caps, esc, fmtMB, fmtShortDur, fold, 
 import { STAT_ICONS, actionSources, docIcon } from './dashboard.js';
 import { openInClaude } from './doc.js';
 import { myDocs } from './transcription.js';
+import { actionToast } from './undo.js';
 
 // ---------- Assistant (recherche locale + Claude) ----------
 const chatLog = [];
@@ -121,6 +122,8 @@ export function bindScope() {
 
 export function renderChat() {
   const box = $('#chat');
+  const clear = $('#chat-new');
+  if (clear) clear.hidden = !chatLog.length;
   if (!chatLog.length) {
     box.innerHTML = `<div class="chat-hello"><span class="bot-ico">${'<svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>'}</span><div><p>Pose une question sur tes réunions : je lis tes transcriptions et je te réponds en citant mes sources.</p>
       <div class="chat-sugg"><button type="button" data-q="Quelles décisions cette semaine ?">Décisions de la semaine</button><button type="button" data-q="Quelles actions restent à faire ?">Actions à faire</button><button type="button" data-q="Questionne-moi sur ces réunions">Me questionner</button></div></div></div>`;
@@ -128,6 +131,41 @@ export function renderChat() {
   }
   box.innerHTML = chatLog.map((m, k) => m.role === 'sys' ? `<p class="msg-sys" data-k="${k}">${m.html}</p>` : `<div class="msg ${m.role}" data-k="${k}">${m.role === 'bot' ? '<span class="bot-ico"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></span>' : ''}<div class="bubble">${m.html}</div></div>`).join('');
   box.scrollTop = box.scrollHeight;
+}
+
+const COPY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
+
+/** Copie une réponse, mise en forme pour un mail ou un document (et en texte simple), sans les renvois [R1]. */
+export async function copyAnswer(btn) {
+  const text = chatLog[Number(btn.closest('[data-k]')?.dataset.k)]?.text;
+  if (!text) return;
+  const plain = answerPlainText(text);
+  let ok = true;
+  try {
+    const blob = (s, type) => new Blob([s], { type });
+    // Version mise en forme (mail, Word) : tableaux avec bordures, sans le cadre défilant de la bulle
+    const html = renderAnswer(stripRefs(text), []).replace(/<div class="ans-table"[^>]*>|<\/div>/g, '').replace(/<table>/g, '<table border="1" cellpadding="6" style="border-collapse:collapse">');
+    await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob(plain, 'text/plain'), 'text/html': blob(html, 'text/html') })]);
+  } catch {
+    ok = await writeClipboard(plain);
+  }
+  toast(ok ? 'Réponse copiée : colle-la dans un mail ou un document.' : 'Copie impossible (presse-papiers bloqué par le navigateur).', ok ? 'ok' : 'err', 3000);
+}
+
+/** Repart d'une conversation vide (le périmètre choisi reste). « Annuler » la remet pendant quelques secondes. */
+export function newConversation() {
+  if (!chatLog.length) return;
+  if (asstBusy) asstAbort?.();
+  const saved = { log: chatLog.splice(0), conv };
+  conv = null;
+  renderChat();
+  $('#chat-input')?.focus();
+  actionToast('Nouvelle conversation.', 'Annuler', () => {
+    if (chatLog.length) return; // une nouvelle question a déjà été posée
+    chatLog.push(...saved.log);
+    conv = saved.conv;
+    renderChat();
+  });
 }
 
 export let lastQuestion = '';
@@ -466,8 +504,10 @@ export async function askAssistant(q) {
     bubble.innerHTML = renderAnswer(text, refs)
       + (src.length ? `<ul class="chat-src">${src.map((r) => `<li><button type="button" data-open="${esc(r.doc.id)}" data-i="${r.i}"><b>${r.n}</b><span>« ${esc(r.text.length > 110 ? r.text.slice(0, 109) + '…' : r.text)} »<small>${esc(r.doc.title)} · ${relDay(r.doc.createdAt)} · ${fmtClock(r.start)}</small></span></button></li>`).join('')}</ul>` : '')
       + (note ? `<p class="chat-note warn">${esc(note)}</p>` : '')
-      + `<p class="chat-note">${esc(engineLabel)} · à vérifier dans les sources.${claude ? '' : ` <button class="chat-claude" type="button" data-claude>${CLAUDE_ICON}Demander à Claude</button>`}</p>`;
+      + `<p class="chat-note chat-foot"><span>${esc(engineLabel)} · à vérifier dans les sources.${claude ? '' : ` <button class="chat-claude" type="button" data-claude>${CLAUDE_ICON}Demander à Claude</button>`}</span>`
+      + `<button class="chat-copy" type="button" data-copy aria-label="Copier la réponse">${COPY_SVG}Copier</button></p>`;
     box.scrollTop = keep;
+    entry.text = text;
     cv.turns.push({ q, a: text });
     cv.task = task;
     entry.html = bubble.innerHTML;

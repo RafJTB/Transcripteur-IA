@@ -176,3 +176,117 @@ test('ChatGPT : clé refusée → message clair ; « Local » ramène l’assist
   await expect(page.locator('#ai-badge')).toHaveText('Local');
   expect(await page.evaluate(() => localStorage.getItem('assistant.engine'))).toBe('auto');
 });
+
+/**
+ * Faux Claude qui écrit mot à mot, au rythme voulu : `thinkMs` avant le premier mot, puis un mot tous les `wordMs`.
+ * Remplace fetch dans la page (page.route rend la réponse d'un seul bloc). « Arrêter » coupe le flux.
+ */
+async function streamClaude(page, text, { thinkMs = 300, wordMs = 20 } = {}) {
+  await page.addInitScript(([text, thinkMs, wordMs]) => {
+    const realFetch = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = String(typeof input === 'string' ? input : input.url);
+      if (!url.startsWith('https://api.anthropic.com')) return realFetch(input, init);
+      const enc = new TextEncoder();
+      const ev = (t, d) => enc.encode(`event: ${t}\ndata: ${JSON.stringify({ type: t, ...d })}\n\n`);
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      let stop = false;
+      const body = new ReadableStream({
+        async start(c) {
+          init?.signal?.addEventListener('abort', () => { stop = true; try { c.error(new DOMException('Arrêté', 'AbortError')); } catch { /* déjà fermé */ } });
+          c.enqueue(ev('message_start', { message: { id: 'm1', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content: [], stop_reason: null, usage: { input_tokens: 1, output_tokens: 0 } } }));
+          c.enqueue(ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } }));
+          await sleep(thinkMs);
+          for (const w of text.match(/\S+\s*/g)) { if (stop) return; c.enqueue(ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: w } })); await sleep(wordMs); }
+          if (stop) return;
+          c.enqueue(ev('content_block_stop', { index: 0 }));
+          c.enqueue(ev('message_delta', { delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 9 } }));
+          c.enqueue(ev('message_stop', {}));
+          c.close();
+        },
+      });
+      return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream', 'request-id': 'req_1' } });
+    };
+  }, [text, thinkMs, wordMs]);
+}
+const claudeOn = (page) => page.addInitScript(() => { localStorage.setItem('assistant.engine', 'claude'); localStorage.setItem('assistant.key', 'sk-ant-test'); });
+
+test('question longue : envoyée en entier ; Maj + Entrée va à la ligne, la zone grandit puis se vide', async ({ page }) => {
+  await claudeOn(page);
+  const bodies = await fakeClaude(page, ['Voici le mail.']);
+  await boot(page);
+  await seedMeetings(page);
+  const input = page.locator('#chat-input');
+  const long = `Rédige un mail au BET fluides pour le projet Ledona. ${'Rappelle les diamètres des réseaux à confirmer, le planning du lot et la date de la prochaine réunion de synthèse. '.repeat(4)}`;
+  expect(long.length).toBeGreaterThan(300); // l'ancienne limite
+  const h0 = await input.evaluate((e) => e.offsetHeight);
+  await input.fill(long);
+  await input.press('Shift+Enter');
+  await input.pressSequentially('Signé Raf');
+  await expect(page.locator('#chat .msg.me')).toHaveCount(0); // Maj + Entrée n'envoie pas
+  expect(await input.evaluate((e) => e.offsetHeight)).toBeGreaterThan(h0 + 20);
+  await input.press('Enter');
+  await expect(page.locator('#chat .msg.bot .bubble').last()).toContainText('Voici le mail.');
+  expect(bodies[0].messages.at(-1).content).toContain(`${long}\nSigné Raf`);
+  await expect(input).toHaveValue('');
+  expect(await input.evaluate((e) => e.offsetHeight)).toBeLessThanOrEqual(h0 + 1);
+});
+
+test('changer de projet pendant une réponse : la réponse arrive dans sa bulle, le message du projet reste', async ({ page }) => {
+  await claudeOn(page);
+  await streamClaude(page, 'Le scan 3D intérieur est validé [R1].', { thinkMs: 1500 });
+  await boot(page);
+  await seedMeetings(page);
+  await page.fill('#chat-input', 'Quelles décisions cette semaine ?');
+  await page.press('#chat-input', 'Enter');
+  await expect(page.locator('#chat-form')).toHaveClass(/busy/);
+  await expect(page.locator('#chat')).toHaveAttribute('aria-busy', 'true'); // lecteurs d'écran : lu une fois fini
+  await page.locator('#asst-scope').click();
+  await page.locator('#sp-list [data-scope="doc"]').first().click();
+  await expect(page.locator('#chat .msg-sys')).toContainText('Je réponds maintenant sur');
+  await expect(page.locator('#chat-form')).not.toHaveClass(/busy/);
+  await expect(page.locator('#chat')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#chat .msg.bot .bubble').last()).toContainText('Le scan 3D intérieur est validé');
+  await expect(page.locator('#chat .msg-sys')).toContainText('Je réponds maintenant sur');
+  await expect(page.locator('#chat .chat-err')).toHaveCount(0);
+});
+
+test('défilement : remonter lire n’est pas interrompu par la réponse, et la fin ne fait pas sauter la conversation', async ({ page }) => {
+  await claudeOn(page);
+  const answer = `Voici le point sur la semaine [R1].\n${Array.from({ length: 14 }, (_, i) => `- Point ${i + 1} : une décision ou une action à suivre sur le chantier [R1].`).join('\n')}\nC’est tout pour cette semaine.`;
+  await streamClaude(page, answer, { thinkMs: 200, wordMs: 25 });
+  await boot(page);
+  await seedMeetings(page);
+  const box = page.locator('#chat');
+  const gap = () => box.evaluate((b) => b.scrollHeight - b.scrollTop - b.clientHeight);
+  // 1. On reste en bas pendant l'écriture : la conversation suit le texte
+  await page.fill('#chat-input', 'Fais le point');
+  await page.press('#chat-input', 'Enter');
+  await expect(page.locator('#chat .msg.bot .bubble').last()).toContainText('Point 6');
+  expect(await gap()).toBeLessThan(40);
+  await expect(page.locator('#chat-form')).not.toHaveClass(/busy/);
+  // À la fin, les sources s'ajoutent sous la réponse sans faire défiler : on voit toujours la fin du texte
+  await expect(page.locator('#chat .chat-src')).toBeVisible();
+  expect(await gap()).toBeGreaterThan(20);
+  // 2. On remonte lire pendant l'écriture : la conversation ne redescend pas
+  await page.fill('#chat-input', 'Et la semaine prochaine ?');
+  await page.press('#chat-input', 'Enter');
+  await expect(page.locator('#chat .msg.bot .bubble').last()).toContainText('Point 3');
+  await box.evaluate((b) => { b.scrollTop = 0; });
+  await expect(page.locator('#chat .msg.bot .bubble').last()).toContainText('Point 12');
+  expect(await box.evaluate((b) => b.scrollTop)).toBe(0);
+  await expect(page.locator('#chat-form')).not.toHaveClass(/busy/);
+  expect(await box.evaluate((b) => b.scrollTop)).toBe(0);
+});
+
+test('Échap arrête la réponse en cours', async ({ page }) => {
+  await claudeOn(page);
+  await streamClaude(page, 'Une réponse qui n’arrivera jamais.', { thinkMs: 20000 });
+  await boot(page);
+  await seedMeetings(page);
+  await page.fill('#chat-input', 'Quelles décisions ?');
+  await page.press('#chat-input', 'Enter');
+  await expect(page.locator('#chat-form')).toHaveClass(/busy/);
+  await page.press('#chat-input', 'Escape');
+  await expect(page.locator('#chat-form')).not.toHaveClass(/busy/, { timeout: 3000 });
+});

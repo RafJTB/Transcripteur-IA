@@ -146,6 +146,14 @@ export const AI_LOGO = {
 
 export const lsGet = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 export const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* stockage indisponible */ } };
+/**
+ * Zone de saisie qui grandit avec le texte (jusqu'à `max` pixels, puis défile).
+ * Vide : hauteur d'une ligne (Chrome compterait sinon le texte indicatif replié sur plusieurs lignes).
+ */
+export const autosize = (ta, max = 160) => {
+  ta.style.height = 'auto';
+  if (ta.value) ta.style.height = `${Math.min(ta.scrollHeight, max)}px`;
+};
 
 // ======================================================================
 // Tableau de bord (accueil), analyses, modèles, assistant

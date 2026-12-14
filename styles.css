@@ -1655,6 +1655,27 @@ body[data-page='record'] .panel-dash, body[data-page='doc'] .panel-dash { displa
 .asst-claude { display: flex; flex-direction: column; gap: 8px; }
 .asst-claude .label { margin: 4px 0 0; }
 
+/* ---------- Assistant : Rubik's cube à côté de la réponse (js/ui/think-cube.js) ---------- */
+.bot-ico.cube { position: relative; background: none; box-shadow: none; }
+.bot-ico.cube::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--sel-b) / 0.55), transparent); filter: blur(7px); opacity: 0.4; transition: opacity 0.4s; }
+.msg.tc-live .bot-ico.cube::before { opacity: 1; }
+/* Icône fixe (SVG) : le même cube vu de la même façon */
+.bot-ico .tc-svg { width: 37px; height: 37px; overflow: visible; }
+.tc-body { fill: #1c1631; stroke: #1c1631; stroke-width: 1; stroke-linejoin: round; }
+.tc-f { fill: rgb(var(--c)); filter: brightness(calc(1 + var(--s))); stroke: rgb(0 0 0 / 0.18); stroke-width: 0.4; stroke-linejoin: round; }
+/* Cube en 3D : 26 petits cubes, faces intérieures sombres comme le plastique */
+.tcube { position: relative; width: 38px; height: 38px; display: grid; place-items: center; }
+.tc-view { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(-28deg) rotateY(-40deg); }
+.tc-cb { position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; transform-style: preserve-3d; }
+.tc-cb i { position: absolute; inset: 0; border-radius: 1.3px; background: rgb(var(--c)); box-shadow: inset 0 0 0 0.4px rgb(0 0 0 / 0.2); backface-visibility: hidden; }
+.tc-cb i.in { background: #1c1631; }
+.tc-cb i.f-ny:not(.in) { filter: brightness(1.18); }
+.tc-cb i.f-px:not(.in) { filter: brightness(0.84); }
+/* Texte « Je réfléchis… » qui brille en attendant les premiers mots */
+.think-txt { margin: 0 !important; font-size: 13px; color: transparent; background: linear-gradient(100deg, var(--text-3) 0 40%, var(--text) 50%, var(--text-3) 60% 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; animation: tcShimmer 1.9s linear infinite; }
+@keyframes tcShimmer { from { background-position: 120% 0; } to { background-position: -130% 0; } }
+@media (prefers-reduced-motion: reduce) { .think-txt { animation: none; color: var(--text-3); background: none; } }
+
 /* ---------- Aide ---------- */
 .help-list { display: flex; flex-direction: column; gap: 10px; max-width: 900px; }
 .help-item { padding: 0; }

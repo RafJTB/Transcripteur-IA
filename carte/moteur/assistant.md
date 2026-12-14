@@ -2,7 +2,7 @@
 
 Assistant : prépare les extraits des réunions donnés au modèle de langage (RAG), la consigne, et met en forme la réponse. Fonctions pures, testables seules.
 
-Fichier : `js/assistant.js` (301 lignes)
+Fichier : `js/assistant.js` (325 lignes)
 
 ## Utilise
 - [[html]]

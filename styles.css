@@ -1455,6 +1455,9 @@ body[data-page='record'] .panel-dash, body[data-page='doc'] .panel-dash { displa
 .chat-sugg { display: flex; flex-wrap: wrap; gap: 6px; }
 .chat-sugg button { border: 1px solid var(--line-2); background: rgb(var(--ov) / 0.06); color: var(--text); border-radius: 99px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; }
 .chat-sugg button:hover { background: rgb(var(--ov) / 0.12); }
+.chat-next { margin-top: 10px; }
+.chat-next button { text-align: left; }
+#chat .msg:not(:last-of-type) .chat-next { display: none; }
 .msg { display: flex; gap: 10px; align-items: flex-start; }
 .msg.me { justify-content: flex-end; }
 .msg .bubble { max-width: 100%; min-width: 0; padding: 10px 13px; border-radius: 16px; font-size: 13.5px; line-height: 1.5; background: rgb(var(--ov) / 0.07); border: 1px solid var(--line); }

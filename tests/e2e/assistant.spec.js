@@ -380,3 +380,22 @@ test.describe('accessibilité', () => {
     });
   }
 });
+
+test('questions de suite : proposées sous la dernière réponse, un clic les pose', async ({ page }) => {
+  await claudeOn(page);
+  const bodies = await fakeClaude(page, ['Le scan 3D intérieur est validé [R1].\nSuites : Qui valide la maquette ? | Pour quand est le rendu ?', 'Julie valide la maquette [R1].\nSuites : Et le planning ?']);
+  await boot(page);
+  await seedMeetings(page);
+  const bubble = await ask(page, 'Quelles décisions cette semaine ?');
+  expect(bodies[0].messages.at(-1).content).toContain('Suites :'); // demandé à Claude
+  await expect(bubble).not.toContainText('Suites');
+  const next = bubble.getByRole('group', { name: 'Questions de suite' }).getByRole('button');
+  await expect(next).toHaveText(['Qui valide la maquette ?', 'Pour quand est le rendu ?']);
+  await next.first().click();
+  await expect(page.locator('#chat .msg.me').last()).toHaveText('Qui valide la maquette ?');
+  await expect(page.locator('#chat .msg.bot .bubble').last()).toContainText('Julie valide la maquette');
+  expect(bodies[1].messages.at(-1).content).toMatch(/^Qui valide la maquette \?/);
+  expect(bodies[1].messages.at(-2).content).toBe('Le scan 3D intérieur est validé [R1].'); // l'historique sans la ligne de suites
+  // Seules les suites de la dernière réponse restent affichées
+  await expect(page.locator('#chat .chat-next:visible button')).toHaveText(['Et le planning ?']);
+});

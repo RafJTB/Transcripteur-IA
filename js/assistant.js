@@ -26,6 +26,28 @@ export const TASKS = {
   qa: '',
 };
 
+/** Consigne ajoutée à la question (IA en ligne, hors quiz) : 2 ou 3 questions de suite sur une dernière ligne. */
+export const FOLLOW_UPS = `Termine par une dernière ligne « Suites : » suivie de 2 ou 3 questions courtes (60 caractères au plus) que je pourrais te poser ensuite sur ces réunions, séparées par « | ».`;
+
+/**
+ * Sépare la réponse de sa dernière ligne « Suites : a | b | c ».
+ * Pendant l'écriture, le début de cette ligne (« Su… ») est déjà caché.
+ * @returns {{ body: string, next: string[] }} réponse sans la ligne, et les questions proposées (3 au plus)
+ */
+export function splitFollowUps(text) {
+  const t = String(text).trimEnd();
+  const i = t.lastIndexOf('\n');
+  const last = t.slice(i + 1).replace(/\*/g, '').trim();
+  const body = t.slice(0, Math.max(i, 0)).trimEnd();
+  const m = last.match(/^Suites?\s*:\s*(.*)$/i);
+  if (m) {
+    const next = m[1].split('|').map((s) => s.replace(/^[\s«"“-]+|[\s»"”]+$/g, '')).filter((s) => s.length > 2).map((s) => (s.length > 90 ? `${s.slice(0, 89)}…` : s));
+    return { body, next: next.slice(0, 3) };
+  }
+  if (last && 'suites :'.startsWith(last.toLowerCase())) return { body, next: [] };
+  return { body: t, next: [] };
+}
+
 const foldQ = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 /** Type de demande : quiz, synthèse, rédaction, liste (décisions / actions) ou question. */
@@ -183,11 +205,12 @@ export const stripRefs = (t) => String(t).replace(/\s*\[(?:Sources?\s*:?\s*)?R\d
  * @param {string} q question
  * @param {string} context extraits (buildContext)
  * @param {{q: string, a: string}[]} history échanges précédents de la conversation (du plus ancien au plus récent)
- * @param {{task?: string, contextInSystem?: boolean, keepRefs?: boolean, maxTurns?: number, maxChars?: number}} o
+ * @param {{task?: string, contextInSystem?: boolean, keepRefs?: boolean, maxTurns?: number, maxChars?: number, followUps?: boolean}} o
  *   contextInSystem : extraits dans la consigne système (Claude : mis en cache d'une question à l'autre) ;
- *   keepRefs : les extraits n'ont pas changé, les anciens renvois [Rn] restent valables.
+ *   keepRefs : les extraits n'ont pas changé, les anciens renvois [Rn] restent valables ;
+ *   followUps : demander des questions de suite (jamais pendant un quiz : elles souffleraient les réponses).
  */
-export function buildMessages(q, context, history = [], { task = taskOf(q), contextInSystem = false, keepRefs = false, maxTurns = 4, maxChars = 900 } = {}) {
+export function buildMessages(q, context, history = [], { task = taskOf(q), contextInSystem = false, keepRefs = false, maxTurns = 4, maxChars = 900, followUps = false } = {}) {
   if (history && !Array.isArray(history)) history = [history];
   const turns = (history || []).filter((h) => h?.q && h?.a).slice(-maxTurns);
   const msgs = [{ role: 'system', content: contextInSystem ? `${SYSTEM_PROMPT}\n\n<extraits>\n${context}\n</extraits>` : SYSTEM_PROMPT }];
@@ -197,7 +220,8 @@ export function buildMessages(q, context, history = [], { task = taskOf(q), cont
     msgs.push({ role: 'assistant', content: a.length > maxChars ? `${a.slice(0, maxChars)}…` : a });
   }
   const t = TASKS[task] ? `${TASKS[task]}\n\n` : '';
-  msgs.push({ role: 'user', content: contextInSystem ? `${t}${q}` : `${context}\n\n${t}Demande de l'utilisateur : ${q}` });
+  const f = followUps && task !== 'quiz' ? `\n\n${FOLLOW_UPS}` : '';
+  msgs.push({ role: 'user', content: contextInSystem ? `${t}${q}${f}` : `${context}\n\n${t}Demande de l'utilisateur : ${q}${f}` });
   return msgs;
 }
 

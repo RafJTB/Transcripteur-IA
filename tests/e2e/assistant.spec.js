@@ -273,9 +273,11 @@ test('défilement : remonter lire n’est pas interrompu par la réponse, et la 
   // 2. On remonte lire pendant l'écriture : la conversation ne redescend pas
   await page.fill('#chat-input', 'Et la semaine prochaine ?');
   await page.press('#chat-input', 'Enter');
-  await expect(page.locator('#chat .msg.bot .bubble').last()).toContainText('Point 3');
+  // La 2e réponse (la 1re contient déjà « Point 3 » : on remonterait avant que la nouvelle bulle n'arrive)
+  const second = page.locator('#chat .msg.bot .bubble').nth(1);
+  await expect(second).toContainText('Point 3');
   await box.evaluate((b) => { b.scrollTop = 0; });
-  await expect(page.locator('#chat .msg.bot .bubble').last()).toContainText('Point 12');
+  await expect(second).toContainText('Point 12');
   expect(await box.evaluate((b) => b.scrollTop)).toBe(0);
   await expect(page.locator('#chat-form')).not.toHaveClass(/busy/);
   expect(await box.evaluate((b) => b.scrollTop)).toBe(0);

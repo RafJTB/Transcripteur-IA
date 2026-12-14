@@ -290,7 +290,7 @@ export async function runJob(doc) {
       const next = fallbackFor(err, model);
       if (!next) {
         const msg = err.kind === 'network'
-          ? 'Téléchargement impossible : vérifie la connexion (huggingface.co doit être accessible pour le premier chargement).'
+          ? 'Téléchargement impossible : vérifie la connexion (huggingface.co et cdn.jsdelivr.net doivent être accessibles pour le premier chargement).'
           : `Erreur : ${err.message}`;
         status(msg, 'err');
         toast(msg, 'err', 8000);
@@ -464,7 +464,7 @@ export function finalizeDoc(doc, newSegments) {
 
 /** Décide du repli : WebGPU → WASM, ou gros modèle → modèle plus léger. */
 function fallbackFor(err, model) {
-  if (err.kind === 'network') return null;
+  if (err.kind === 'network' || err.kind === 'integrity') return null;
   const lighter = lighterModel(model.id);
   if (err.kind === 'memory' && lighter)
     return { model: lighter, reason: `Mémoire insuffisante pour ${model.name}. Bascule automatique sur ${lighter.name}.` };

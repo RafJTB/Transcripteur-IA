@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <!-- Sécurité : ressources autorisées (aucun script intégré, envois seulement vers les services utilisés), pas de référent -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://www.googleapis.com https://oauth2.googleapis.com https://*.supabase.co wss://*.supabase.co https://*.supabase.in wss://*.supabase.in https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://api.groq.com https://api.elevenlabs.io https://api.gladia.io https://login.microsoftonline.com https://graph.microsoft.com; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://www.googleapis.com https://oauth2.googleapis.com https://*.supabase.co wss://*.supabase.co https://*.supabase.in wss://*.supabase.in https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://api.groq.com https://api.elevenlabs.io https://api.gladia.io https://login.microsoftonline.com https://graph.microsoft.com; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Transcripteur IA by RJB</title>
@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-13-6" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-13-6" />
-  <script src="js/boot.js?v=2026-12-13-6"></script>
+  <meta name="app-version" content="2026-12-13-7" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-13-7" />
+  <script src="js/boot.js?v=2026-12-13-7"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -1040,6 +1040,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-13-6"></script>
+  <script type="module" src="js/app.js?v=2026-12-13-7"></script>
 </body>
 </html>

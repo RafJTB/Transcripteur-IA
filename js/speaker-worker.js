@@ -6,7 +6,7 @@
 
 import { TRANSFORMERS_URL } from './config.js';
 
-const { AutoProcessor, AutoModelForAudioFrameClassification, AutoFeatureExtractor, AutoModel, env } = await import(TRANSFORMERS_URL);
+const { engineReady, AutoProcessor, AutoModelForAudioFrameClassification, AutoFeatureExtractor, AutoModel, env } = await import(TRANSFORMERS_URL);
 env.allowLocalModels = false;
 
 export const SEG_REPO = 'onnx-community/pyannote-segmentation-3.0';
@@ -23,6 +23,7 @@ let models = null;
 
 async function load(onProgress) {
   if (models) return models;
+  await engineReady();
   const files = new Map();
   const progress_callback = (p) => {
     if (p.status !== 'progress' || !p.total) return;

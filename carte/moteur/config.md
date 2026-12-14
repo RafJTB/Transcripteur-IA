@@ -5,4 +5,4 @@ Configuration centrale : modèles, langues, paramètres de découpage. Versions 
 Fichier : `js/config.js` (138 lignes)
 
 ## Utilise
-_Aucun autre module._
+- [[transformers-loader]]

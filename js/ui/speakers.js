@@ -35,7 +35,7 @@ function spkEngine() {
       const w = new Worker(SPK_WORKER, { type: 'module' });
       const fail = (msg) => { clearTimeout(t); w.terminate(); reject(new Error(msg)); };
       const t = setTimeout(() => fail('le module ne démarre pas.'), 60000);
-      w.onerror = (e) => { e.preventDefault?.(); fail('impossible de charger le module (cdn.jsdelivr.net et huggingface.co doivent être accessibles au premier lancement).'); };
+      w.onerror = (e) => { e.preventDefault?.(); fail('impossible de charger le module. Recharge la page.'); };
       w.onmessage = ({ data }) => {
         if (data.type !== 'boot') return;
         clearTimeout(t);

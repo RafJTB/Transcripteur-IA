@@ -8,7 +8,7 @@
 
 import { TRANSFORMERS_URL } from './config.js';
 
-const { AutoTokenizer, AutoModelForCausalLM, TextStreamer, InterruptableStoppingCriteria, env, ModelRegistry } = await import(TRANSFORMERS_URL);
+const { engineReady, AutoTokenizer, AutoModelForCausalLM, TextStreamer, InterruptableStoppingCriteria, env, ModelRegistry } = await import(TRANSFORMERS_URL);
 env.allowLocalModels = false;
 
 let tok = null;
@@ -23,6 +23,7 @@ async function load({ repo, device, dtype }) {
   await model?.dispose?.();
   model = tok = null;
   key = null;
+  await engineReady();
   const files = new Map();
   const progress_callback = (p) => {
     if (p.status !== 'progress' || !p.total) return;

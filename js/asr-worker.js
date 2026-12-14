@@ -23,7 +23,7 @@ import { TRANSFORMERS_URL } from './config.js';
 import { VoxtralSession, planSessions, SESSION_SOFT_S, SESSION_HARD_S } from './voxtral-engine.js';
 import { boostForAsr } from './audio.js';
 
-const { pipeline, env, ModelRegistry, VoxtralRealtimeForConditionalGeneration, VoxtralRealtimeProcessor, LogitsProcessor, Tensor } = await import(TRANSFORMERS_URL);
+const { engineReady, pipeline, env, ModelRegistry, VoxtralRealtimeForConditionalGeneration, VoxtralRealtimeProcessor, LogitsProcessor, Tensor } = await import(TRANSFORMERS_URL);
 
 /**
  * Capteur de confiance : à chaque mot (token) généré, mesure la probabilité que le modèle
@@ -109,6 +109,7 @@ async function cacheStatus(models) {
 // ---------- Chargement ----------
 function classifyError(e) {
   const msg = String(e?.message || e || '');
+  if (/refusé par sécurité/.test(msg)) return 'integrity'; // moteur de calcul modifié (transformers-loader.js)
   if (/memory|alloc|OOM|out of range|RangeError|Array buffer|bad_alloc|too large|exceed|Aborted\(\)/i.test(msg))
     return 'memory';
   if (/webgpu|gpu|adapter|device (was )?lost|shader/i.test(msg)) return 'webgpu';
@@ -130,6 +131,7 @@ async function load({ repo, device, dtype, kind }) {
   await unload();
   post({ type: 'load-start', repo, device });
   const t0 = performance.now();
+  await engineReady();
   const progress_callback = (p) => {
     if (p.status === 'progress_total') {
       post({ type: 'load-progress', progress: p.progress, loaded: p.loaded, total: p.total });

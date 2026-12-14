@@ -21,6 +21,36 @@ echo "export * from '@anthropic-ai/sdk'; export { default } from '@anthropic-ai/
 
 Deux compilations donnent des fichiers identiques : on peut vérifier qu'un fichier du dépôt n'a pas été modifié à la main.
 
+`transformers.js` (IA locale : transcription, voix, traduction, assistant) est le fichier `dist/transformers.min.js` du paquet npm, déjà fait d'un seul fichier par Hugging Face : il est copié tel quel, avec une ligne d'en-tête en plus. Il contient la partie JS d'onnxruntime-web, le moteur de calcul. `ort-wasm-simd-threaded.asyncify.js` et `ort-wasm-simd-threaded.js` sont les deux fichiers `.mjs` d'onnxruntime-web qui chargent le `.wasm` du moteur (le second sert aux Safari d'avant la version 26 sans WebGPU, comme le choisit Transformers.js). Ils sont chargés par `js/transformers-loader.js`.
+
+Les fichiers `.wasm` du moteur (27 Mo et 14 Mo) ne sont pas dans le dépôt : ils viennent de jsDelivr, et `js/transformers-loader.js` refuse tout fichier dont l'empreinte SHA-256 n'est pas celle du paquet npm. Pour mettre à jour Transformers.js, il faut donc refaire ces trois fichiers et reporter dans `js/transformers-loader.js` la version d'onnxruntime-web (`ORT_VERSION`) et les empreintes des deux `.wasm` (`ORT_WASM`). Un test vérifie que tout concorde.
+
+Pour les refaire (dans un dossier de travail, hors du dépôt) :
+
+```bash
+npm pack @huggingface/transformers@4.3.2 onnxruntime-web@1.31.0-dev.20260914-8d85527a0
+```
+
+```bash
+mkdir transformers ort
+tar xzf huggingface-transformers-4.3.2.tgz -C transformers --strip-components=1
+tar xzf onnxruntime-web-1.31.0-dev.20260914-8d85527a0.tgz -C ort --strip-components=1
+O=1.31.0-dev.20260914-8d85527a0
+(echo "/*! @huggingface/transformers 4.3.2 (Apache-2.0), avec onnxruntime-web $O (MIT), voir LICENCES.md */"; cat transformers/dist/transformers.min.js) > transformers.js
+for n in ort-wasm-simd-threaded.asyncify ort-wasm-simd-threaded; do (echo "/*! onnxruntime-web $O (MIT), moteur pour $n.wasm, voir LICENCES.md */"; cat ort/dist/$n.mjs) > $n.js; done
+sha256sum ort/dist/*.wasm
+```
+
+Empreintes SHA-256 des fichiers d'origine (identiques sur npm et sur jsDelivr, vérifié le 13/12/2026) :
+
+| Fichier du paquet | SHA-256 |
+|---|---|
+| `transformers/dist/transformers.min.js` | `8b5a3171f8876bab2b1820a7d65eb87628e3d30bb5ea85b9dd398e76eb34decb` |
+| `ort/dist/ort-wasm-simd-threaded.asyncify.mjs` | `0966b6105cd936744498aa60df7a22cbd47af3374dbc64a9ab561c08a71e3611` |
+| `ort/dist/ort-wasm-simd-threaded.mjs` | `c57ca56328877353a575e51bbca6f18450027d6c9bf2307a2cb2c41363b4de9f` |
+| `ort/dist/ort-wasm-simd-threaded.asyncify.wasm` (jsDelivr) | `49871f5a4409519797e127440868a6d1923339d9185907f301a5b2a1d90af082` |
+| `ort/dist/ort-wasm-simd-threaded.wasm` (jsDelivr) | `06ba057753da3847e4c24f02d91ab133455b0817c69a44993a9a53a2146df9e3` |
+
 | Fichier | Paquet | Licence | Source |
 |---|---|---|---|
 | `jpeg-js.js` | jpeg-js 0.4.4 | BSD-3-Clause | https://github.com/jpeg-js/jpeg-js |
@@ -31,3 +61,5 @@ Deux compilations donnent des fichiers identiques : on peut vérifier qu'un fich
 | `supabase.js` | @supabase/supabase-js 2.118.0, avec auth-js, functions-js, postgrest-js, realtime-js, storage-js 2.118.0, @supabase/phoenix 0.4.5, iceberg-js 0.8.1, tslib 2.8.1 | MIT (tslib : 0BSD) | https://github.com/supabase/supabase-js |
 | `docx.js` | docx 9.15.2 | MIT | https://github.com/dolanmiu/docx |
 | `anthropic-sdk.js` | @anthropic-ai/sdk 1.5.0, avec @opentelemetry/api 1.10.0, standardwebhooks 1.4.2 | Apache-2.0 (standardwebhooks : MIT) | https://github.com/anthropics/anthropic-sdk-typescript |
+| `transformers.js` | @huggingface/transformers 4.3.2, avec @huggingface/jinja 0.5.10, @huggingface/tokenizers 0.2.0, onnxruntime-common 1.30.0, onnxruntime-web 1.31.0-dev.20260914-8d85527a0 | Apache-2.0 (jinja et onnxruntime : MIT) | https://github.com/huggingface/transformers.js |
+| `ort-wasm-simd-threaded.asyncify.js`, `ort-wasm-simd-threaded.js` | onnxruntime-web 1.31.0-dev.20260914-8d85527a0 | MIT | https://github.com/microsoft/onnxruntime |

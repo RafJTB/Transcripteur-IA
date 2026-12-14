@@ -21,10 +21,12 @@ function wavB64() {
 function seed(nDocs = 3) {
   const t = Date.now();
   const iso = (ms) => new Date(t - ms).toISOString();
+  // Réunion la plus récente : aujourd'hui à toute heure (« il y a une heure » tombait hier entre minuit et 1 h)
+  const today = Math.min(3600e3, (t - new Date(t).setHours(0, 0, 0, 0)) / 2);
   const docs = Array.from({ length: nDocs }, (_, i) => ({
     id: `d${i}`, space_id: 's1', title: i ? `Réunion de synthèse n°${i}` : 'Point équipe projet Ledona', duration_s: 1500 + i * 60,
     audio_path: i % 2 ? null : `a/${i}.ogg`, audio_bytes: i % 2 ? 0 : 4e6, created_by: i ? 'u-julie' : 'u-raf',
-    author_name: i ? 'Julie Martin' : 'Raf', author_email: i ? JULIE.email : RAF.email, created_at: iso(i * 86400e3 + 3600e3), doc: { title: 'x', segments: [] },
+    author_name: i ? 'Julie Martin' : 'Raf', author_email: i ? JULIE.email : RAF.email, created_at: iso(i * 86400e3 + today), doc: { title: 'x', segments: [] },
   }));
   return {
     spaces: [{ id: 's1', name: 'Projet Ledona', owner: 'u-raf', created_at: iso(9e9) }, { id: 's2', name: 'Équipe de Julie', owner: 'u-julie', created_at: iso(8e9) }],

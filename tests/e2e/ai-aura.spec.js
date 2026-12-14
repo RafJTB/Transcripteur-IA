@@ -62,45 +62,61 @@ const logoLink = (page) => page.evaluate(() => {
   const card = document.querySelector('.pcard.assistant').getBoundingClientRect();
   const cubes = document.querySelectorAll('#chat .bot-ico.cube');
   const cube = mid(document.querySelector('#chat .msg.tc-live .bot-ico.cube') || cubes[cubes.length - 1]);
-  return { ring, dx: d.x - card.left, dy: d.y - cube.y, dstY: d.y, anims: [...document.querySelectorAll('.logo-link *')].flatMap((e) => e.getAnimations()).length };
+  return { ring, dx: d.x - card.left, dy: d.y - cube.y, dstY: d.y, anims: [...document.querySelectorAll('.logo-link *')].flatMap((e) => e.getAnimations()).filter((a) => !(a instanceof CSSTransition)).length };
 });
 const linked = async (page) => { const g = await logoLink(page); return g.ring <= 2 && Math.abs(g.dx) <= 2 && Math.abs(g.dy) <= 2; };
 const ON = /(^|\s)on(\s|$)/;
+/** Opacité du halo de l'Assistant (aura douce au repos, pleine quand il rédige). */
+const halo = (page) => page.locator('.pcard.assistant > .ai-halo').evaluate((e) => +(+getComputedStyle(e).opacity).toFixed(2));
+/** L'impulsion du filament et les lueurs de l'Assistant battent avec l'aura de la barre. */
+const inPhase = (page) => page.evaluate(() => {
+  const ref = document.querySelector('.side-aura .sa-run').getAnimations()[0].currentTime;
+  const ts = [document.querySelector('.logo-link .ll-run'), ...document.querySelectorAll('.pcard.assistant > .ai-ring > .ai-run')].map((r) => r.getAnimations()[0]?.currentTime);
+  return ts.length === 3 && ts.every((t) => { if (t == null) return false; const d = Math.abs((t % 3200) - (ref % 3200)); return Math.min(d, 3200 - d) < 30; });
+});
 
 test('Assistant : relié au logo, des anneaux à la hauteur de son cube ; quand il rédige, le logo l’alimente et la barre reste au vocal', async ({ page }) => {
   await page.addInitScript(() => { localStorage.setItem('assistant.engine', 'claude'); localStorage.setItem('assistant.key', 'sk-ant-test'); });
   await slowClaude(page, 3000);
   await home(page);
   await atVocal(page);
-  // Au repos : un filament discret et immobile part d'un anneau du logo et arrive sur le bord de l'Assistant,
-  // à la hauteur de son cube
+  // Au repos : un filament discret part d'un anneau du logo et arrive sur le bord de l'Assistant, à la hauteur de son
+  // cube. Ses impulsions l'alimentent en permanence : l'Assistant garde une aura douce, qui bat avec celle de la barre
   const ll = page.locator('.logo-link');
   await expect(ll).toBeVisible();
   await expect(ll).not.toHaveClass(ON);
   await expect.poll(() => linked(page)).toBe(true);
-  expect((await logoLink(page)).anims).toBe(0);
-  await page.fill('#chat-input', 'Quelles décisions cette semaine ?');
-  await page.press('#chat-input', 'Enter');
+  expect((await logoLink(page)).anims).toBe(3);
   const card = page.locator('.pcard.assistant');
   await expect(card).toHaveClass(/ai-on/);
+  await expect(card).toHaveClass(/ai-calm/);
+  await expect.poll(() => halo(page)).toBe(0.55);
+  await expect.poll(() => inPhase(page)).toBe(true);
+  // La colonne de droite défile (elle rogne ce qui dépasse) : le halo y rayonne vers l'intérieur, sinon il était invisible
+  expect(await card.locator(':scope > .ai-halo').evaluate((e) => getComputedStyle(e).boxShadow.split(/,(?![^(]*\))/).every((x) => x.includes('inset')))).toBe(true);
+  await page.fill('#chat-input', 'Quelles décisions cette semaine ?');
+  await page.press('#chat-input', 'Enter');
+  // Il rédige : le filament s'illumine, l'aura passe à pleine intensité
+  await expect(card).not.toHaveClass(/ai-calm/);
   await expect(ll).toHaveClass(ON);
+  await expect.poll(() => halo(page)).toBe(1);
   // La barre ne part pas vers l'Assistant : son filament reste sur le vocal, l'en-tête reste alimenté
   await expect(page.locator('.hero')).not.toHaveClass(/ai-away/);
   await atVocal(page);
   // Le filament suit le cube de la réponse en cours ; ses impulsions et les lueurs de l'Assistant battent avec l'aura
   await expect.poll(() => linked(page)).toBe(true);
-  await expect.poll(() => page.evaluate(() => {
-    const ref = document.querySelector('.side-aura .sa-run').getAnimations()[0].currentTime;
-    const ts = [document.querySelector('.logo-link .ll-run'), ...document.querySelectorAll('.pcard.assistant > .ai-ring > .ai-run')].map((r) => r.getAnimations()[0]?.currentTime);
-    return ts.length === 3 && ts.every((t) => { if (t == null) return false; const d = Math.abs((t % 3200) - (ref % 3200)); return Math.min(d, 3200 - d) < 30; });
-  })).toBe(true);
-  // Réponse prête : l'Assistant s'éteint, le filament redevient discret (au cube de la réponse)
+  await expect.poll(() => inPhase(page)).toBe(true);
+  // Réponse prête : l'Assistant revient à son aura douce, le filament redevient discret (au cube de la réponse),
+  // toujours traversé d'impulsions
   await expect(page.locator('#chat-form')).not.toHaveClass(/busy/, { timeout: 15_000 });
-  await expect(card).not.toHaveClass(/ai-on/);
+  await expect(card).toHaveClass(/ai-calm/);
   await expect(ll).not.toHaveClass(ON);
-  await expect(page.locator('.ai-ring, .ai-halo')).toHaveCount(0);
+  await expect.poll(() => halo(page)).toBe(0.55);
+  await expect(page.locator('.ai-ring')).toHaveCount(1);
+  await expect(card.locator(':scope > .ai-ring')).toHaveCount(1);
   await expect.poll(() => linked(page)).toBe(true);
-  expect((await logoLink(page)).anims).toBe(0);
+  expect((await logoLink(page)).anims).toBe(3);
+  await expect.poll(() => inPhase(page)).toBe(true);
   await atVocal(page);
 });
 
@@ -166,7 +182,8 @@ test('transcription lancée : sa ligne de l’Accueil montre l’avancement et r
   await expect.poll(job, { timeout: 30_000 }).toBeNull();
   await nav(page, 'home');
   await expect(page.locator('#dash-recent .recent-row.is-live')).toHaveCount(0);
-  await expect(page.locator('.ai-on')).toHaveCount(0);
+  await expect(page.locator('.ai-on')).toHaveCount(1); // seulement l'Assistant, toujours alimenté par le logo
+  await expect(page.locator('.pcard.assistant')).toHaveClass(/ai-calm/);
   await atVocal(page);
 });
 
@@ -199,6 +216,9 @@ test('mouvements réduits : le filament du logo s’illumine quand l’Assistant
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await home(page, 1650, 900);
   await expect.poll(() => linked(page)).toBe(true);
+  // Au repos : l'aura douce de l'Assistant, fixe
+  await expect(page.locator('.pcard.assistant')).toHaveClass(/ai-calm/);
+  expect((await logoLink(page)).anims).toBe(0);
   await page.evaluate(async () => (await import('/js/ui/ai-aura.js')).aiStart('assistant', () => document.querySelector('.pcard.assistant')));
   await expect(page.locator('.logo-link')).toHaveClass(ON);
   await expect(page.locator('.pcard.assistant')).toHaveClass(/ai-on/);
@@ -226,8 +246,10 @@ test('autre page : le bloc qui travaille garde son aura, sans filament ; mouveme
   // Pas de lueurs en mouvement
   expect(await card.locator('.ai-run').evaluateAll((rs) => rs.flatMap((r) => r.getAnimations()).length)).toBe(0);
   await page.evaluate(async () => (await import('/js/ui/ai-aura.js')).aiStop('assistant'));
-  await expect(card).not.toHaveClass(/ai-on/);
-  await expect(card.locator('.ai-ring')).toHaveCount(0);
+  // Fini : l'Assistant garde son aura douce, toujours alimentée par le logo
+  await expect(card).toHaveClass(/ai-calm/);
+  await expect(card).toHaveClass(/ai-on/);
+  await expect(card.locator('.ai-ring')).toHaveCount(1);
 });
 
 test('téléphone : pas d’aura (il n’y a pas de barre), mais l’avancement de la transcription reste affiché', async ({ page }) => {

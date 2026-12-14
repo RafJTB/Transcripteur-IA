@@ -239,8 +239,10 @@ export function syncAura() {
     const cycle = ref.effect.getTiming().duration;
     const anims = [...($('.hero')?.getAnimations({ subtree: true }) || []), ...($('.aura-link')?.getAnimations({ subtree: true }) || [])]
       .filter((a) => a.effect?.getTiming().duration === cycle);
-    // Une fois les animations de l'en-tête démarrées (sinon elles prendraient du retard), on les met à l'heure de l'aura
-    Promise.all(anims.map((a) => a.ready.catch(() => {}))).then(() => { const t = ref.currentTime; if (t != null) for (const a of anims) a.currentTime = t; });
+    // Une fois les animations de l'en-tête démarrées (sinon elles prendraient du retard), on les met à l'heure de l'aura.
+    // Sauf celles arrêtées entre-temps (Accueil quitté puis réaffiché : le CSS en a créé de nouvelles) : mises à l'heure,
+    // elles reprendraient vie, figées, par-dessus les nouvelles (l'impulsion de l'en-tête restait bloquée, décalée).
+    Promise.all(anims.map((a) => a.ready.catch(() => {}))).then(() => { const t = ref.currentTime; if (t != null) for (const a of anims) if (a.playState !== 'idle') a.currentTime = t; });
   });
 }
 

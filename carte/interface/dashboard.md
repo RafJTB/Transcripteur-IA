@@ -2,7 +2,7 @@
 
 Accueil (tableau de bord) et page Analyses.
 
-Fichier : `js/ui/dashboard.js` (536 lignes)
+Fichier : `js/ui/dashboard.js` (538 lignes)
 
 ## Utilise
 - [[actionboard]]

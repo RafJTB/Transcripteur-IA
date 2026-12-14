@@ -11,7 +11,7 @@ Principes :
 - N'invente jamais un nom, une date, un chiffre ou une décision absents des extraits. S'il manque l'information, dis-le en une phrase et propose ce que tu peux faire à la place.
 - Après chaque information tirée des extraits, cite sa source avec son numéro entre crochets, par exemple [R2].
 - « Ce dossier », « ce projet », « cette réunion » désignent le périmètre indiqué en tête des extraits.
-- Réponds en français, directement, sans introduction ni formule de politesse. Longueur adaptée : courte pour une question simple ; structurée (titres courts, listes à puces) pour une synthèse.`;
+- Réponds en français, directement, sans introduction ni formule de politesse. Longueur adaptée : courte pour une question simple ; structurée (titres courts, listes, tableau simple pour comparer plusieurs éléments) pour une synthèse.`;
 
 /** Consigne propre à chaque type de demande (ajoutée à la question). */
 export const TASKS = {
@@ -176,7 +176,7 @@ export function buildContext(q, sources, { budget = 4000, now = Date.now(), task
 }
 
 /** Retire les renvois [R1] d'une ancienne réponse (les numéros changent d'un contexte à l'autre). */
-const stripRefs = (t) => String(t).replace(/\s*\[(?:Sources?\s*:?\s*)?R\d+(?:\s*[,;]\s*R?\d+)*\]/gi, '');
+export const stripRefs = (t) => String(t).replace(/\s*\[(?:Sources?\s*:?\s*)?R\d+(?:\s*[,;]\s*R?\d+)*\]/gi, '');
 
 /**
  * Messages pour le modèle.
@@ -201,28 +201,95 @@ export function buildMessages(q, context, history = [], { task = taskOf(q), cont
   return msgs;
 }
 
-/** Mise en forme légère de la réponse (gras, listes, sources [R1] cliquables). */
+/** Ligne de tableau Markdown « | a | b | » → cellules. */
+const tableCells = (line) => line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map((c) => c.trim());
+/** Ligne de séparation sous l'en-tête d'un tableau (« |---|:--:| »), même incomplète pendant l'écriture. */
+const isTableSep = (cells) => cells.some((c) => c.includes('-')) && cells.every((c) => /^:?-*:?$/.test(c));
+const LIST_LINE = /^(\s*)([-*•]|\d+[.)])\s+(.*)$/;
+
+/**
+ * Mise en forme légère de la réponse : titres, gras, italique, code, listes à puces ou numérotées
+ * (un niveau d'imbrication), tableaux simples, sources [R1] cliquables. Le texte est échappé.
+ */
 export function renderAnswer(text, refs) {
   const byN = new Map(refs.map((r) => [r.n, r]));
   const inline = (s) => esc(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-    .replace(/(?:\s*\[(?:Sources?\s*:?\s*)?R\d+(?:\s*[,;]\s*R?\d+)*\])+/gi, (m) => ' ' + [...m.matchAll(/R?(\d+)/gi)].map(([, n]) => {
-      const r = byN.get(Number(n));
-      return r ? `<button type="button" class="src" data-open="${esc(r.doc.id)}" data-i="${r.i}" title="${esc(r.doc.title)} · ${fmtTime(r.start)}">${n}</button>` : '';
-    }).join(''));
+    .replace(/(^|[^\w*])\*(?=\S)([^*]*?\S)\*(?![\w*])/g, '$1<i>$2</i>')
+    // Sources collées au mot qui précède et à la ponctuation qui suit : jamais seules en début de ligne
+    .replace(/(?:\s*\[(?:Sources?\s*:?\s*)?R\d+(?:\s*[,;]\s*R?\d+)*\])+([.,;:!?…)]*)/gi, (m, punct) => {
+      const b = [...m.slice(0, m.length - punct.length).matchAll(/R?(\d+)/gi)].map(([, n]) => {
+        const r = byN.get(Number(n));
+        return r ? `<button type="button" class="src" data-open="${esc(r.doc.id)}" data-i="${r.i}" title="${esc(r.doc.title)} · ${fmtTime(r.start)}">${n}</button>` : '';
+      }).join('');
+      return b ? `<span class="refs">\u00a0${b}${punct}</span>` : punct;
+    });
+  const listHtml = (l) => `<${l.tag}${l.start > 1 ? ` start="${l.start}"` : ''}>${l.items.map((it) => `<li>${it.html}${it.sub ? listHtml(it.sub) : ''}</li>`).join('')}</${l.tag}>`;
   const out = [];
   let list = null;
+  let table = null;
+  const flushList = () => { if (list) out.push(listHtml(list)); list = null; };
+  const flushTable = () => {
+    if (!table) return;
+    const head = table.length > 1 && isTableSep(table[1]) ? table[0] : null;
+    const body = table.slice(head ? 2 : 0).filter((r) => !isTableSep(r));
+    const row = (r, tag) => `<tr>${r.map((c) => `<${tag}>${inline(c)}</${tag}>`).join('')}</tr>`;
+    // Un tableau large défile dans la bulle (au clavier aussi)
+    out.push(`<div class="ans-table" tabindex="0" role="region" aria-label="Tableau"><table>${head ? `<thead>${row(head, 'th')}</thead>` : ''}<tbody>${body.map((r) => row(r, 'td')).join('')}</tbody></table></div>`);
+    table = null;
+  };
   for (const raw of String(text).split('\n')) {
     const line = raw.trim();
+    // Ligne vide : une liste continue si l'élément suivant en fait partie
+    if (!line) { flushTable(); continue; }
+    if (line.startsWith('|')) { flushList(); (table ??= []).push(tableCells(line)); continue; }
+    flushTable();
     // Puce dont le texte n'est pas encore arrivé (réponse en cours d'écriture) : rien à afficher
     if (/^(?:[-*•]|\d+[.)])$/.test(line)) continue;
-    const li = line.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/);
-    if (li) { (list ??= []).push(`<li>${inline(li[1])}</li>`); continue; }
-    if (list) { out.push(`<ul>${list.join('')}</ul>`); list = null; }
-    if (line) out.push(`<p>${inline(line.replace(/^#+\s*/, ''))}</p>`);
+    const li = raw.replace(/\t/g, '  ').match(LIST_LINE);
+    if (li && !/^(?:-{3,}|\*{3,})$/.test(line)) {
+      const tag = /\d/.test(li[2]) ? 'ol' : 'ul';
+      const start = tag === 'ol' ? parseInt(li[2], 10) : 1;
+      const item = { html: inline(li[3]), sub: null };
+      if (li[1].length >= 2 && list?.items.length) (list.items.at(-1).sub ??= { tag, start, items: [] }).items.push(item);
+      else {
+        if (list && list.tag !== tag) flushList();
+        (list ??= { tag, start, items: [] }).items.push(item);
+      }
+      continue;
+    }
+    // Texte en retrait sous un élément de liste : il en fait partie
+    if (list && /^\s{2,}/.test(raw)) { const last = list.items.at(-1); (last.sub ? last.sub.items.at(-1) : last).html += `<br>${inline(line)}`; continue; }
+    flushList();
+    if (/^(?:-{3,}|\*{3,}|_{3,})$/.test(line)) continue; // trait de séparation : l'espace entre blocs suffit
+    const h = line.match(/^#{1,6}\s+(.*)$/);
+    if (h) { out.push(`<h4>${inline(h[1].replace(/\s*#+$/, ''))}</h4>`); continue; }
+    out.push(`<p>${inline(line.replace(/^>\s?/, '').replace(/^#+$/, ''))}</p>`);
   }
-  if (list) out.push(`<ul>${list.join('')}</ul>`);
-  return out.join('');
+  flushList();
+  flushTable();
+  return out.join('').replace(/<p><\/p>/g, '');
+}
+
+/**
+ * Réponse en texte simple, à coller dans un mail ou un message : sans renvois [R1] ni symboles Markdown.
+ * Les listes gardent leurs puces (« - ») ou leurs numéros, les tableaux deviennent des colonnes séparées par des tabulations.
+ */
+export function answerPlainText(text) {
+  const lines = [];
+  for (const raw of stripRefs(text).split('\n')) {
+    const line = raw.trim();
+    const cells = line.startsWith('|') && tableCells(line);
+    if (cells && isTableSep(cells)) continue;
+    if (/^(?:-{3,}|\*{3,}|_{3,})$/.test(line)) continue;
+    const li = !cells && raw.replace(/\t/g, '  ').match(LIST_LINE);
+    const t = cells ? cells.join('\t')
+      : li ? `${li[1].length >= 2 ? '  ' : ''}${/\d/.test(li[2]) ? li[2] : '-'} ${li[3]}`
+      : line.replace(/^#{1,6}\s+/, '').replace(/^>\s?/, '');
+    lines.push(t.replace(/\*\*(.+?)\*\*/g, '$1').replace(/(^|[^\w*])\*(?=\S)([^*]*?\S)\*(?![\w*])/g, '$1$2').replace(/`([^`]+)`/g, '$1').replace(/[ \t]+$/, ''));
+  }
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 /** Sources citées dans la réponse (sinon, les premières données au modèle). */

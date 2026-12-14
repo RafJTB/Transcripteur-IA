@@ -7,6 +7,7 @@ import { answerPlainText, buildContext, buildMessages, citedRefs, isFollowUp, re
 import { fmtClock, toTxt } from '../exporters.js';
 import { searchMeetings } from '../insights.js';
 import { aiStart, aiStop } from './ai-aura.js';
+import { cubeIcon, makeCube } from './think-cube.js';
 import { $, $$, AI_LOGO, CLAUDE_ICON, ask, caps, esc, fmtMB, fmtShortDur, fold, lsGet, lsSet, relDay, toast, writeClipboard } from './core.js';
 import { STAT_ICONS, actionSources, docIcon } from './dashboard.js';
 import { openInClaude } from './doc.js';
@@ -125,11 +126,12 @@ export function renderChat() {
   const clear = $('#chat-new');
   if (clear) clear.hidden = !chatLog.length;
   if (!chatLog.length) {
-    box.innerHTML = `<div class="chat-hello"><span class="bot-ico">${'<svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>'}</span><div><p>Pose une question sur tes réunions : je lis tes transcriptions et je te réponds en citant mes sources.</p>
+    box.innerHTML = `<div class="chat-hello"><span class="bot-ico cube">${cubeIcon()}</span><div><p>Pose une question sur tes réunions : je lis tes transcriptions et je te réponds en citant mes sources.</p>
       <div class="chat-sugg"><button type="button" data-q="Quelles décisions cette semaine ?">Décisions de la semaine</button><button type="button" data-q="Quelles actions restent à faire ?">Actions à faire</button><button type="button" data-q="Questionne-moi sur ces réunions">Me questionner</button></div></div></div>`;
     return;
   }
-  box.innerHTML = chatLog.map((m, k) => m.role === 'sys' ? `<p class="msg-sys" data-k="${k}">${m.html}</p>` : `<div class="msg ${m.role}" data-k="${k}">${m.role === 'bot' ? '<span class="bot-ico"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></span>' : ''}<div class="bubble">${m.html}</div></div>`).join('');
+  box.innerHTML = chatLog.map((m, k) => m.role === 'sys' ? `<p class="msg-sys" data-k="${k}">${m.html}</p>` : `<div class="msg ${m.role}" data-k="${k}">${m.role === 'bot' ? `<span class="bot-ico cube">${cubeIcon()}</span>` : ''}<div class="bubble">${m.html}</div></div>`).join('');
+  relinkLive?.();
   box.scrollTop = box.scrollHeight;
 }
 
@@ -167,6 +169,10 @@ export function newConversation() {
     renderChat();
   });
 }
+
+/** Réponse en cours : remet son cube animé dans la conversation réaffichée. */
+let relinkLive = null;
+const thinking = (s) => `<p class="think-txt">${esc(s || 'Je réfléchis…')}</p>`;
 
 export let lastQuestion = '';
 /** Conversation en cours : extraits utilisés, type de demande et échanges (remise à zéro au changement de périmètre). */
@@ -462,10 +468,21 @@ export async function askAssistant(q) {
   /** Réponse sans sa ligne de questions de suite (cachée dès qu'elle commence à s'écrire). */
   const split = (t) => (claude ? splitFollowUps(t) : { body: t, next: [] });
   // Bulle de réponse mise à jour au fil de l'eau
-  const entry = chatAdd('bot', '<p class="typing"><i></i><i></i><i></i></p>');
-  // La conversation peut être réaffichée pendant la réponse (changement de projet…) : on retrouve alors sa bulle
-  const bubbleOf = () => $(`#chat [data-k="${chatLog.indexOf(entry)}"] .bubble`);
-  let bubble = bubbleOf();
+  const entry = chatAdd('bot', thinking());
+  // Cube animé à côté de la réponse : il réfléchit, puis s'active quand les mots arrivent
+  const cube = makeCube();
+  // La conversation peut être réaffichée pendant la réponse (changement de projet…) : on retrouve alors sa bulle, et le cube la suit
+  let bubble = null;
+  const relink = () => {
+    const row = $(`#chat [data-k="${chatLog.indexOf(entry)}"]`);
+    if (!row) return;
+    bubble = row.querySelector('.bubble');
+    row.querySelector('.bot-ico').replaceChildren(cube.el);
+    row.classList.add('tc-live');
+  };
+  relink();
+  relinkLive = relink;
+  cube.set('think');
   const box = $('#chat');
   /** La conversation est-elle en bas ? Sinon, l'utilisateur est remonté lire : on ne la fait pas défiler. */
   const atBottom = () => box.scrollHeight - box.scrollTop - box.clientHeight < 40;
@@ -475,13 +492,17 @@ export async function askAssistant(q) {
   let raf = 0;
   const paint = () => {
     raf = 0;
-    if (!bubble.isConnected) bubble = bubbleOf() || bubble;
+    if (!bubble.isConnected) relink();
     const stick = atBottom();
-    bubble.innerHTML = (text ? renderAnswer(split(text).body, refs) : '<p class="typing"><i></i><i></i><i></i></p>');
-    if (status.textContent) bubble.append(status);
+    // Avant le premier mot : « Je réfléchis… » (ou l'étape en cours : chargement du modèle…)
+    if (!text) bubble.innerHTML = thinking(status.textContent);
+    else {
+      bubble.innerHTML = renderAnswer(split(text).body, refs);
+      if (status.textContent) bubble.append(status);
+    }
     if (stick) box.scrollTop = box.scrollHeight;
   };
-  const onToken = (t) => { text += t; if (!raf) raf = requestAnimationFrame(paint); };
+  const onToken = (t) => { text += t; cube.set('speak'); if (!raf) raf = requestAnimationFrame(paint); };
   const onStatus = (s) => { status.textContent = s; if (!raf) raf = requestAnimationFrame(paint); };
   let note = '';
   const onNote = (n) => { note = n; };
@@ -491,7 +512,7 @@ export async function askAssistant(q) {
     const out = engine === 'claude' ? await answerClaude(messages, { onToken, onStatus })
       : claude ? await answerCloud(engine, messages, { onToken, onStatus })
       : await answerLocal(messages, { onToken, onStatus, onNote, max });
-    if (!bubble.isConnected) bubble = bubbleOf() || bubble;
+    if (!bubble.isConnected) relink();
     if (out == null) { bubble.innerHTML = entry.html = keywordAnswer(q, sources, '<p class="chat-note">Assistant IA non activé : voici une recherche par mots-clés.</p>'); return; }
     const { body, next } = split(out || text);
     text = body;
@@ -521,12 +542,15 @@ export async function askAssistant(q) {
   } catch (e) {
     console.warn(e);
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    if (!bubble.isConnected) bubble = bubbleOf() || bubble;
+    if (!bubble.isConnected) relink();
     bubble.innerHTML = `<p class="chat-err">${esc(e.message || String(e))}</p>${e.detail ? `<details class="chat-detail"><summary>Détail technique</summary><code>${esc(e.detail)}</code></details>` : ''}` + keywordAnswer(q, sources, '');
     entry.html = bubble.innerHTML;
     if (atBottom()) box.scrollTop = box.scrollHeight;
   } finally {
     asstAbort = null;
+    if (relinkLive === relink) relinkLive = null;
+    cube.set('idle');
+    $(`#chat [data-k="${chatLog.indexOf(entry)}"]`)?.classList.remove('tc-live');
     setChatBusy(false);
   }
 }

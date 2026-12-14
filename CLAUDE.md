@@ -11,7 +11,7 @@ Fichier lu automatiquement au début de chaque conversation. Il est court exprè
 ## Façon de travailler avec Raf
 - Français, tutoiement, ton direct. Distinguer ce qui est vérifié de ce qui est supposé.
 - Changement visuel notable : maquettes A / B / C dans la vraie appli **avant** d'intégrer.
-- **Une branche et une PR par changement.** Le texte de la PR contient : problème, cause, changements, tests. Raf fusionne lui-même.
+- **Une branche et une PR par changement.** Le texte de la PR contient : problème, cause, changements, tests. Accord de Raf : Claude fusionne lui-même la PR dès que la CI GitHub est verte.
 - Après chaque PR : envoyer des captures (et une courte vidéo si c'est animé), regardées soi-même avant de les envoyer.
 - Textes de l'interface simples, sans jargon, au tutoiement. Pas de doublons (deux boutons pour la même chose).
 

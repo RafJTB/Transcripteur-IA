@@ -340,9 +340,9 @@ test('verre liquide : la pastille se déplace par transformations (sa taille n�
   await page.setViewportSize({ width: 1180, height: 788 });
   await boot(page);
   await nav(page, 'settings');
-  const anims = await page.locator('#nav > .lg-pill').evaluate((p) => p.getAnimations().filter((a) => !(a instanceof CSSTransition)).map((a) => Object.keys(a.effect.getKeyframes()[0]).filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k))));
-  expect(anims.length).toBe(1);
-  expect(anims[0]).toEqual(['transform']);
+  // La pastille part à l'image qui suit l'affichage de la page (plus ou moins tard selon la charge) : on la guette
+  const moves = () => page.locator('#nav > .lg-pill').evaluate((p) => JSON.stringify(p.getAnimations().filter((a) => !(a instanceof CSSTransition)).map((a) => Object.keys(a.effect.getKeyframes()[0]).filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)))));
+  await expect.poll(moves, { intervals: [30] }).toBe(JSON.stringify([['transform']]));
   expect(await page.locator('#nav > .lg-pill').evaluate((p) => getComputedStyle(p).transitionProperty)).toBe('opacity');
   // Arrivée (fin du déplacement, plus ou moins longue selon la charge de la machine) : posée exactement sur l'onglet choisi
   await expect.poll(() => page.evaluate(() => {

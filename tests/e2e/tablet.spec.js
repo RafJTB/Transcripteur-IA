@@ -302,13 +302,27 @@ test('ordinateur : réduire / ouvrir le menu sans recalculer la page à chaque i
   await expect(page.locator('.hero')).not.toHaveClass(/hs-busy/);
 });
 
-test('iPad : « Cette semaine » sur la même ligne que « Analyse rapide »', async ({ page }) => {
-  await page.setViewportSize({ width: 1180, height: 820 });
-  await boot(page);
-  const h = await page.locator('#quick .dash-head h3').boundingBox(), s = await page.locator('#quick-range').boundingBox();
-  expect(Math.abs(h.y + h.height / 2 - (s.y + s.height / 2))).toBeLessThan(6);
-  expect(s.x).toBeGreaterThan(h.x + h.width - 2);
-});
+for (const [w, h] of [[1650, 900], [1440, 900], [1180, 820], [1133, 720]]) {
+  test(`${w}×${h} : temps de parole dans « Vos insights » (période sur la même ligne, légendes entières), Assistant sur toute la hauteur`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await boot(page);
+    await seedMeetings(page);
+    await page.reload();
+    await page.waitForFunction(() => window.__appBoot && window.__app);
+    await expect(page.locator('.dash-ins #quick .ins-talk-head h4')).toHaveText('Temps de parole');
+    await expect(page.locator('#quick-legend li')).not.toHaveCount(0);
+    const t = await page.locator('#quick .ins-talk-head h4').boundingBox(), s = await page.locator('#quick-range').boundingBox();
+    expect(Math.abs(t.y + t.height / 2 - (s.y + s.height / 2))).toBeLessThan(6);
+    expect(s.x).toBeGreaterThan(t.x + t.width - 2);
+    // Aucune légende coupée (noms de personnes et de sujets)
+    expect(await page.locator('.dash-ins .legend li span').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent))).toEqual([]);
+    // Le panneau ne contient plus que l'Assistant : du haut de l'en-tête au bas des insights
+    await expect(page.locator('.panel-dash > section')).toHaveCount(1);
+    const a = await page.locator('.pcard.assistant').boundingBox(), hero = await page.locator('.hero').boundingBox(), ins = await page.locator('.dash-ins').boundingBox();
+    expect(Math.abs(a.y - hero.y)).toBeLessThan(2);
+    expect(Math.abs(a.y + a.height - (ins.y + ins.height))).toBeLessThan(2);
+  });
+}
 
 for (const [w, h] of [[1180, 788], [1133, 720]]) {
   test(`iPad paysage ${w}×${h} : tous les blocs et tous les onglets visibles sans défiler`, async ({ page }) => {
@@ -321,7 +335,7 @@ for (const [w, h] of [[1180, 788], [1133, 720]]) {
     // Menu : le dernier onglet (Aide) et le compte tiennent dans l'écran
     expect(await bottom('#nav [data-nav="help"]')).toBeLessThanOrEqual(h);
     expect(await bottom('#user-card')).toBeLessThanOrEqual(h);
-    // Accueil : en-tête, tuiles, derniers projets, insights, analyse rapide et assistant sont tous à l'écran
+    // Accueil : en-tête, tuiles, derniers projets, insights (temps de parole compris) et assistant sont tous à l'écran
     for (const s of ['.hero', '#dash-stats', '.dash-recent-card', '.view-dash > :last-child', '#quick', '.assistant']) expect(await bottom(s), s).toBeLessThanOrEqual(h);
     // Les lignes de « Mes derniers projets » gardent leur hauteur (la liste défile si besoin)
     for (const r of await page.locator('#dash-recent .recent-row').all()) expect((await r.boundingBox()).height).toBeGreaterThan(44);

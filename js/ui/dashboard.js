@@ -2,7 +2,7 @@
 
 import { emptyState } from './empty.js';
 import { Auth, Folders } from '../cloud.js';
-import { dailyMinutes, dashStats, periodStart, speakerTotals, topicShares, weeklyMinutes } from '../insights.js';
+import { dashStats, periodStart, speakerTotals, topicShares, weeklyMinutes } from '../insights.js';
 import { extractActions } from '../actions.js';
 import { collectActions } from '../actionboard.js';
 import { SLOGAN_ONLINE, heroLine } from '../hero-line.js';
@@ -86,35 +86,6 @@ function recentRows(docs) {
   }).join('');
 }
 
-/** Courbe lissée (Catmull-Rom → Bézier) pour la mini-courbe. */
-function smoothPath(pts) {
-  if (pts.length < 2) return '';
-  let d = `M${pts[0][0]},${pts[0][1]}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0]},${p2[1].toFixed(1)}`;
-  }
-  return d;
-}
-
-function sparkline(days) {
-  const W = 220, H = 70, pad = 8;
-  const max = Math.max(...days.map((d) => d.minutes), 1);
-  const pts = days.map((d, i) => [Math.round(pad + (i * (W - 2 * pad)) / (days.length - 1)), H - pad - (d.minutes / max) * (H - 2 * pad - 14)]);
-  const line = smoothPath(pts);
-  const peak = days.reduce((b, d, i) => (d.minutes > days[b].minutes ? i : b), 0);
-  const [px, py] = pts[peak];
-  const label = days[peak].minutes ? fmtShortDur(days[peak].minutes * 60) : '';
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
-    <defs><linearGradient id="spk-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
-    <path d="${line} L${pts[pts.length - 1][0]},${H} L${pts[0][0]},${H} Z" fill="url(#spk-fill)" stroke="none"/>
-    <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
-    ${label ? `<line x1="${px}" x2="${px}" y1="${py}" y2="${H}" stroke="var(--accent)" stroke-dasharray="2 3" stroke-opacity=".5" vector-effect="non-scaling-stroke"/><circle cx="${px}" cy="${py}" r="4" fill="var(--card-solid)" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>` : ''}
-  </svg>${label ? `<span class="spark-tip" style="left:${(px / W) * 100}%">${esc(label)}</span>` : ''}`;
-}
-
 const TOPIC_COLORS = ['#8b7cff', '#c4b5fd', '#6d5dfc', '#a5b4fc'];
 
 /** Donut SVG (parts 0..1) */
@@ -140,11 +111,9 @@ export function actionSources(docs) {
   });
 }
 
+/** Carte « Vos insights » : sujets principaux et actions (le temps de parole, à gauche, vient de renderQuick). */
 function insightsHtml(docs) {
   const now = Date.now();
-  const st = dashStats(docs, now);
-  const days = dailyMinutes(docs, 7, now);
-  const delta = st.secondsPrev > 0 ? Math.round(((st.secondsWeek - st.secondsPrev) / st.secondsPrev) * 100) : null;
   const topics = topicShares(docs.slice(0, 40));
   const week = actionSources(docs.filter((d) => d.createdAt >= now - 7 * DAY_MS));
   const prev = actionSources(docs.filter((d) => d.createdAt >= now - 14 * DAY_MS && d.createdAt < now - 7 * DAY_MS));
@@ -153,12 +122,6 @@ function insightsHtml(docs) {
   const nOpen = week.reduce((a, s) => a + s.items.filter((x) => x.type === 'action' && !x.done).length, 0);
   const aDelta = nPrev > 0 ? Math.round(((nAct - nPrev) / nPrev) * 100) : null;
   return `
-    <div class="ins-col">
-      <h4>Temps d’audio traité</h4>
-      <div class="ins-big"><b>${st.secondsWeek ? fmtHours(st.secondsWeek) : '0 min'}</b>${delta != null ? trend(`${Math.abs(delta)} %`, delta >= 0 ? 'up' : 'down') : ''}</div>
-      <small class="ins-sub">${delta != null ? 'vs semaine précédente' : 'ces 7 derniers jours'}</small>
-      <div class="spark-wrap">${sparkline(days)}</div>
-    </div>
     <div class="ins-col">
       <h4>Sujets principaux</h4>
       ${topics.length ? `<div class="ins-topics"><svg class="mini-donut" viewBox="0 0 42 42" aria-hidden="true">${donutSvg(topics.map((t) => t.share), TOPIC_COLORS)}</svg>
@@ -169,7 +132,7 @@ function insightsHtml(docs) {
       <h4>Actions extraites</h4>
       <div class="ins-big"><b>${nAct}</b>${aDelta != null && aDelta !== 0 ? trend(`${Math.abs(aDelta)} %`, aDelta > 0 ? 'up' : 'down') : ''}</div>
       <small class="ins-sub">ces 7 derniers jours${nAct ? ` · ${nOpen} à faire` : ''}</small>
-      <button class="link-btn more-link" type="button" data-nav="actions">Voir les actions en cours<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <button class="link-btn more-link" type="button" data-nav="actions">Voir les actions<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>`;
 }
 
@@ -281,7 +244,7 @@ export function syncAura() {
   });
 }
 
-/** Panneau « Analyse rapide » : temps de parole par personne sur la période. */
+/** « Temps de parole » (carte « Vos insights ») : temps de parole par personne sur la période choisie. */
 export async function renderQuick(docs = null) {
   docs ??= await myDocs();
   const range = $('#quick-range').value;

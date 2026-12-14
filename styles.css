@@ -3921,7 +3921,7 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .dash-ins { container: ins / inline-size; }
 @media (min-width: 761px) {
   @container ins (max-width: 899px) {
-    .ins-row { grid-template-columns: 252px minmax(0, 1fr); }
+    .ins-row { grid-template-columns: max-content minmax(0, 1fr); } /* juste la place du titre et de sa période */
     .insights { grid-template-columns: minmax(220px, 1fr) minmax(0, 1fr); }
     .ins-talk-head { column-gap: 8px; }
     .ins-talk-head .glass-select { padding: 0 20px 0 8px; font-size: 11.5px; background-position: right 5px center; }

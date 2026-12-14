@@ -1659,8 +1659,37 @@ body[data-page='record'] .panel-dash, body[data-page='doc'] .panel-dash { displa
 .chat-copy { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; margin-right: -6px; border-radius: 8px; border: 0; background: none; color: var(--text-2); font: 600 11.5px var(--font); cursor: pointer; }
 .chat-copy:hover { background: rgb(var(--ov) / 0.08); color: var(--text); }
 .chat-copy svg { width: 13px; height: 13px; stroke-width: 2; }
-.pcard.assistant .chat-new { margin-left: auto; width: 28px; height: 28px; }
-.pcard.assistant .chat-new svg { width: 16px; height: 16px; }
+.pcard.assistant .dash-head h3 { margin-right: auto; } /* boutons de l'en-tête serrés à droite */
+.pcard.assistant .chat-new, .pcard.assistant .asst-grow { width: 28px; height: 28px; }
+.pcard.assistant .chat-new svg, .pcard.assistant .asst-grow svg { width: 16px; height: 16px; }
+
+/* ---------- Assistant agrandi (bouton de son en-tête) : sa colonne s'élargit, la page reste à côté ----------
+   Largeur choisie avec la poignée (--asst-w, 720 px par défaut), jamais sous 360 px, et la page garde au moins 600 px.
+   Ordinateur et tablette en paysage seulement ; pas sur l'enregistrement ni sur un document (pas d'Assistant à côté). */
+.asst-grow .i-shrink, .asst-wide .asst-grow .i-grow { display: none; }
+.asst-wide .asst-grow .i-shrink { display: block; }
+.asst-wide .asst-grow { background: var(--accent-soft); color: var(--accent-text); }
+.asst-grip { display: none; }
+@media (max-width: 1023px) { .pcard.assistant .asst-grow { display: none; } }
+@media (min-width: 1024px) {
+  .asst-wide body:not([data-page='record']):not([data-page='doc']) .content { position: relative; grid-template-columns: minmax(0, 1fr) max(360px, min(var(--asst-w, 720px), 100% - 618px)); }
+  .asst-wide body:not([data-page='record']):not([data-page='doc']) .asst-grip { display: block; }
+  .asst-grip {
+    position: absolute; grid-column: 2; grid-row: 1; top: 50%; left: -12px; z-index: 2; width: 6px; height: 56px; margin-top: -28px;
+    border-radius: 6px; background: rgb(var(--ov) / 0.22); cursor: col-resize; touch-action: none; outline: none; transition: background 0.15s;
+  }
+  .asst-grip::before { content: ''; position: absolute; inset: -14px -9px; } /* zone de prise plus large que le trait */
+  .asst-grip:hover, .asst-resizing .asst-grip { background: rgb(var(--accent-rgb) / 0.85); }
+  .asst-grip:focus-visible { background: rgb(var(--accent-rgb) / 0.85); outline: 2px solid var(--accent); outline-offset: 3px; }
+  .asst-resizing, .asst-resizing * { cursor: col-resize !important; user-select: none; -webkit-user-select: none; }
+  /* Pendant l'animation, le filament du logo s'efface : il est recalé sur la nouvelle place de l'Assistant à la fin, puis revient */
+  .logo-link { transition: opacity 0.25s ease; }
+  .asst-moving .logo-link { opacity: 0; transition: none; }
+  /* Page plus étroite : les rangées de quatre chiffres (Accueil, Analyses) passent sur deux lignes, comme sur les petits écrans */
+  .asst-wide .view-dash, .asst-wide .view-page { container: page / inline-size; }
+  @container page (max-width: 900px) { .view .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+}
+@media (min-width: 1024px) and (max-width: 1279px) { .asst-grip { left: -9px; } }
 .bubble .src { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; margin: 0 1px; border-radius: 6px; border: 0; background: var(--accent-soft); color: var(--accent-text); font: 600 10.5px var(--font); vertical-align: 1px; cursor: pointer; }
 .bubble .src:hover { background: var(--accent); color: #fff; }
 .chat-src { list-style: none; margin: 8px 0 6px !important; padding: 8px 0 0 !important; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }

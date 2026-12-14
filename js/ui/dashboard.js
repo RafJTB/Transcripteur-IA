@@ -9,6 +9,7 @@ import { SLOGAN_ONLINE, heroLine } from '../hero-line.js';
 import { calendarEvents } from './calendar-ui.js';
 import { speakerColor } from '../speakers.js';
 import { aiJob, auraRest, refreshAiAura } from './ai-aura.js';
+import { bindAssistantSize } from './assistant-size.js';
 import { askAssistant, askClaudeAbout, asstAbort, asstBusy, bindAssistantSettings, bindConvs, bindScope, copyAnswer, lastQuestion, newConversation, renderChat, setScope } from './assistant.js';
 import { $, $$, CLAUDE_ICON, DAY_MS, autosize, esc, fmtHours, fmtShortDur, modelById, relDay, state, store, toast } from './core.js';
 import { sendToClaude } from './doc.js';
@@ -465,6 +466,7 @@ export function bindDashboard() {
   });
   renderChat();
   bindConvs();
+  bindAssistantSize();
   bindAssistantSettings();
   bindPerso();
   bindScope();

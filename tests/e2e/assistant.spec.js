@@ -414,7 +414,7 @@ test('cube : il réfléchit, s’active quand les mots arrivent, suit la convers
   await boot(page);
   await seedMeetings(page);
   // Au repos : « Pose-moi une question », et le cube tourne doucement, en continu
-  await expect(page.locator('#chat .chat-hello p')).toHaveText('Pose-moi une question');
+  await expect(page.locator('#chat .chat-hello p')).toHaveText('Comment je peux t’aider aujourd’hui\u00a0?');
   await expect(page.locator('#chat .chat-hello .bot-ico.cube .tcube')).toHaveAttribute('data-state', 'calm');
   expect(await chatAnims(page)).toBeGreaterThan(1);
   // Les couches tournent pour de vrai : un petit cube a bougé au bout de quelques secondes

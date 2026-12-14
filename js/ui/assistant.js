@@ -126,7 +126,7 @@ export function renderChat() {
   const clear = $('#chat-new');
   if (clear) clear.hidden = !chatLog.length;
   if (!chatLog.length) {
-    box.innerHTML = `<div class="chat-hello"><span class="bot-ico cube">${cubeIcon()}</span><div><p>Pose-moi une question</p>
+    box.innerHTML = `<div class="chat-hello"><span class="bot-ico cube">${cubeIcon()}</span><div><p>Comment je peux t’aider aujourd’hui ?</p>
       <div class="chat-sugg"><button type="button" data-q="Quelles décisions cette semaine ?">Décisions de la semaine</button><button type="button" data-q="Quelles actions restent à faire ?">Actions à faire</button><button type="button" data-q="Questionne-moi sur ces réunions">Me questionner</button></div></div></div>`;
     placeRestCube(box.querySelector('.chat-hello .bot-ico'));
     refreshAiAura(); // le filament du logo suit le cube

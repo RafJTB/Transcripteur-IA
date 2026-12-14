@@ -2,7 +2,8 @@
 // vocal de l'Accueil. Sur l'Accueil, le filament glisse jusqu'au bloc (par une allée libre entre les cartes) ; partout,
 // deux lueurs font le tour du bloc au rythme de l'aura et se rejoignent en face. Le travail fini, tout revient au vocal.
 // L'Assistant, lui, est relié au logo de l'en-tête : un filament part des anneaux du logo et arrive à la hauteur de son
-// cube ; toujours là sur l'Accueil, il s'illumine et envoie des impulsions quand l'Assistant rédige.
+// cube. Toujours là sur l'Accueil, il envoie ses impulsions en permanence : au repos, l'Assistant garde une aura douce ;
+// quand il rédige, le filament s'illumine et l'aura passe à pleine intensité.
 
 import { $ } from './core.js';
 
@@ -142,6 +143,11 @@ function update() {
 
   // Contour lumineux des blocs (écran large : là où l'aura existe)
   const want = new Map(wide() ? live.map((x) => [x.el, x.el === to ? f : x === asst && logo ? logo.f : 0.5]) : []);
+  // Au repos aussi, l'Assistant garde son aura (plus douce), alimentée par le logo ; gardée hors de l'Accueil : rien à
+  // refaire au retour
+  const card = $('.pcard.assistant');
+  if (wide() && logo && card && !want.has(card)) want.set(card, logo.f);
+  card?.classList.toggle('ai-calm', !asst);
   for (const el of [...rings.keys()]) if (!want.has(el)) unring(el);
   for (const [el, fr] of want) ring(el, fr, (moved && el === to) || (el === asst?.el && !!logo?.fresh));
 }
@@ -183,7 +189,7 @@ function cubeY(card) {
   return Math.min(c.bottom - 12, Math.max(c.top + 12, y));
 }
 
-let llPath = '', llOn = false, llAnims = [];
+let llPath = '', llPts = [], llOn = false, llAnims = [], llRun = null, llLast = null;
 /**
  * Place le filament : départ sur un anneau du logo, arrivée sur le bord de l'Assistant à la hauteur du cube.
  * Tout droit s'il croise un anneau à cette hauteur ; sinon il part du point d'anneau le plus proche et rejoint la
@@ -192,13 +198,15 @@ let llPath = '', llOn = false, llAnims = [];
 function logoLink(home, job) {
   const ll = $('.logo-link'), main = $('.main'), hero = $('.hero'), card = $('.pcard.assistant');
   const tile = hero?.querySelector('.hs-tile');
-  const off = (keep) => {
-    if (!keep) ll?.classList.remove('ready');
-    if (llOn) { ll?.classList.remove('on'); stopLink(); llOn = false; }
+  const off = () => {
+    ll?.classList.remove('ready', 'on');
+    stopLink();
+    llOn = false;
+    llLast = null;
     return null;
   };
   // Autre page : le filament est seulement masqué (par le CSS), prêt pour le retour sur l'Accueil sans rien recalculer
-  if (!home) return off(true);
+  if (!home) return ll?.classList.contains('ready') ? llLast && { ...llLast, fresh: false } : null;
   // Le logo doit être à l'écran (pas défilé hors de la page)
   if (!ll || !main || !hero || !card || !tile || !wide() || !shown(tile)) return off();
   // L'en-tête arrive en montant avec la page : on le mesure à sa place finale (sans ce décalage provisoire)
@@ -224,12 +232,17 @@ function logoLink(home, job) {
   const x0 = Math.min(s.x, e.x) - pad, y0 = Math.min(s.y, e.y) - pad;
   const w = Math.max(s.x, e.x) - x0 + pad, hh = Math.abs(s.y - e.y) + 2 * pad;
   const P = (q) => `${(q.x - x0).toFixed(1)} ${(q.y - y0).toFixed(1)}`;
-  let d;
+  let d, pts = [s, e];
   if (Math.abs(s.y - e.y) < 1) d = `M${P(s)} L${P(e)}`;
   else {
     const gx = (h.right + c.left) / 2, dy = e.y - s.y, k = Math.sign(dy);
     const r = Math.max(0, Math.min(10, Math.abs(dy) / 2, gx - s.x, e.x - gx));
-    d = `M${P(s)} L${P({ x: gx - r, y: s.y })} Q${P({ x: gx, y: s.y })} ${P({ x: gx, y: s.y + k * r })} L${P({ x: gx, y: e.y - k * r })} Q${P({ x: gx, y: e.y })} ${P({ x: gx + r, y: e.y })} L${P(e)}`;
+    const a1 = { x: gx - r, y: s.y }, c1 = { x: gx, y: s.y }, b1 = { x: gx, y: s.y + k * r };
+    const a2 = { x: gx, y: e.y - k * r }, c2 = { x: gx, y: e.y }, b2 = { x: gx + r, y: e.y };
+    d = `M${P(s)} L${P(a1)} Q${P(c1)} ${P(b1)} L${P(a2)} Q${P(c2)} ${P(b2)} L${P(e)}`;
+    // Le même tracé en points (virages découpés), que l'impulsion suit
+    const turn = (a, c, b) => [0.25, 0.5, 0.75, 1].map((t) => ({ x: (1 - t) ** 2 * a.x + 2 * t * (1 - t) * c.x + t * t * b.x, y: (1 - t) ** 2 * a.y + 2 * t * (1 - t) * c.y + t * t * b.y }));
+    pts = [s, a1, ...turn(a1, c1, b1), a2, ...turn(a2, c2, b2), e];
   }
   set(ll, 'left', `${(x0 - m.left).toFixed(1)}px`);
   set(ll, 'top', `${(y0 - m.top + st).toFixed(1)}px`);
@@ -242,7 +255,9 @@ function logoLink(home, job) {
   if (d !== llPath) {
     llPath = d;
     ll.querySelector('.ll-line').setAttribute('d', d);
-    set(ll.querySelector('.ll-run'), 'offset-path', `path("${d}")`);
+    llPts = pts.map((q) => ({ x: q.x - x0, y: q.y - y0 }));
+    llRun?.cancel();
+    llRun = null;
   }
   set(ll, '--ll-sx', `${(s.x - x0).toFixed(1)}px`);
   set(ll, '--ll-sy', `${(s.y - y0).toFixed(1)}px`);
@@ -251,36 +266,62 @@ function logoLink(home, job) {
   ll.classList.add('ready');
   const fresh = !!job && !llOn;
   llOn = !!job;
+  // Le filament s'illumine quand l'Assistant rédige ; ses impulsions, elles, partent tout le temps
   if (ll.classList.contains('on') !== llOn) ll.classList.toggle('on', llOn);
-  if (llOn) startLink(ll); else stopLink();
-  return job ? { f: Math.min(0.95, Math.max(0.05, (yt - c.top) / c.height)), fresh } : null;
+  startLink(ll);
+  llLast = { f: Math.min(0.95, Math.max(0.05, (yt - c.top) / c.height)), fresh };
+  return llLast;
 }
 
 /** Impulsions du logo vers l'Assistant, au rythme de l'aura de la barre (comme le filament du vocal). */
 function startLink(ll) {
-  if (llAnims.length) return;
+  if (llAnims.length && llRun) return;
   const ref = $('.side-aura .sa-run')?.getAnimations()[0];
   if (!ref || ref.currentTime == null || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const T = { duration: ref.effect.getTiming().duration, iterations: Infinity };
-  llAnims = [
-    // L'impulsion part de l'anneau juste avant chaque cycle et arrive sur l'Assistant quand ses lueurs partent
-    ll.querySelector('.ll-run').animate([
-      { offset: 0, offsetDistance: '0%', opacity: 0 }, { offset: 0.88, offsetDistance: '0%', opacity: 0 }, { offset: 0.895, opacity: 1 },
-      { offset: 0.99, opacity: 1 }, { offset: 1, offsetDistance: '100%', opacity: 0 }], T),
+  const fresh = [];
+  // L'impulsion part de l'anneau juste avant chaque cycle et arrive sur l'Assistant quand ses lueurs partent
+  const run = !llRun && runFrames(llPts);
+  if (run) fresh.push(llRun = ll.querySelector('.ll-run').animate(run, T));
+  if (!llAnims.length) fresh.push(...(llAnims = [
     ll.querySelector('.ll-src').animate([
       { offset: 0, transform: 'scale(1)', opacity: 0.75 }, { offset: 0.8, transform: 'scale(1)', opacity: 0.75 },
       { offset: 0.88, transform: 'scale(1.6)', opacity: 1 }, { offset: 1, transform: 'scale(1)', opacity: 0.75 }], T),
     ll.querySelector('.ll-dst i').animate([
       { offset: 0, transform: 'scale(1.7)', opacity: 1 }, { offset: 0.14, transform: 'scale(1)', opacity: 0.75 }, { offset: 1, transform: 'scale(1)', opacity: 0.75 }], T),
-  ];
-  const anims = llAnims;
-  const sync = () => { const t = ref.currentTime; if (t != null) anims.forEach((a) => { a.currentTime = t; }); };
+  ]));
+  const anims = fresh;
+  const sync = () => { const t = ref.currentTime; if (t != null) anims.forEach((a) => { if (a.playState !== 'idle') a.currentTime = t; }); };
   sync();
   Promise.all(anims.map((a) => a.ready)).then(sync, () => {});
 }
 function stopLink() {
-  llAnims.forEach((a) => a.cancel());
+  [...llAnims, llRun].forEach((a) => a?.cancel());
   llAnims = [];
+  llRun = null;
+}
+
+/**
+ * Images clés de l'impulsion le long du tracé (points dans le repère du filament). Elle avance par « transform »
+ * (déplacement et orientation), que la carte graphique anime seule : un tracé « offset-path » ferait recalculer les
+ * styles à chaque image, en permanence puisque le logo alimente l'Assistant même au repos.
+ */
+function runFrames(pts) {
+  const segs = [];
+  let L = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len < 0.01) continue;
+    segs.push({ a, b, at: L, len, deg: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI });
+    L += len;
+  }
+  if (!segs.length) return null;
+  const S = 0.88; // l'impulsion court de 88 % du cycle à la fin
+  const T = (q, deg) => `translate(${(q.x - 6).toFixed(1)}px, ${(q.y - 1.5).toFixed(1)}px) rotate(${deg.toFixed(1)}deg)`;
+  const frames = [{ offset: 0, opacity: 0, transform: T(segs[0].a, segs[0].deg) }, { offset: S, opacity: 0 }, { offset: 0.895, opacity: 1 }, { offset: 0.99, opacity: 1 }, { offset: 1, opacity: 0 }];
+  const at = (d) => Math.min(1, S + ((1 - S) * d) / L);
+  for (const g of segs) frames.push({ offset: at(g.at), transform: T(g.a, g.deg) }, { offset: at(g.at + g.len), transform: T(g.b, g.deg) });
+  return frames.sort((x, y) => x.offset - y.offset);
 }
 
 function set(el, name, value) { if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value); }
@@ -340,6 +381,7 @@ function moveTo(g, animate) {
 function ring(el, f, late) {
   let s = rings.get(el);
   const { width: w, height: h } = el.getBoundingClientRect();
+  if (s && (!w || !h)) return; // bloc masqué (autre page) : son aura l'attend telle quelle
   if (s && Math.abs(s.f - f) < 0.02 && Math.abs(s.w - w) < 2 && Math.abs(s.h - h) < 2) return;
   if (!s) {
     if (getComputedStyle(el).position === 'static') el.classList.add('ai-pos');
@@ -368,7 +410,7 @@ function ring(el, f, late) {
     el.querySelector(':scope > .ai-flash').animate(flash, T),
   ];
   const anims = s.anims;
-  const sync = () => { const t = ref.currentTime; if (t != null) anims.forEach((a) => { a.currentTime = t; }); };
+  const sync = () => { const t = ref.currentTime; if (t != null) anims.forEach((a) => { if (a.playState !== 'idle') a.currentTime = t; }); };
   sync();
   // Une fois démarrées (une image plus tard), on les remet à l'heure exacte de l'aura
   Promise.all(anims.map((a) => a.ready)).then(sync, () => {});

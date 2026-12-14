@@ -528,6 +528,8 @@ test('aura : continue sans repartir de zéro quand on change de page ; l’en-t�
     const a = document.querySelector('.side-aura .sa-run').getAnimations()[0].currentTime, h = document.querySelector('.al-run').getAnimations()[0].currentTime;
     const d = Math.abs((a % 3200) - (h % 3200)); return Math.min(d, 3200 - d);
   })).toBeLessThan(20);
+  // Aucune animation de l'ancien affichage ramenée à la vie (figée, elle passait par-dessus la vraie impulsion)
+  expect(await page.evaluate(() => [...document.querySelectorAll('.hero *, .aura-link *')].filter((e) => e.getAnimations().length > 1).length)).toBe(0);
 });
 
 test('verre liquide : la goutte s’étire en montée exactement comme en descente (déplacement et étirement séparés)', async ({ page }) => {

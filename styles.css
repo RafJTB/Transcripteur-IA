@@ -3709,7 +3709,7 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .logo-link.on .ll-src, .logo-link.on .ll-dst i { opacity: 0.75; box-shadow: 0 0 6px 2px rgb(var(--sel-a) / 0.9), 0 0 14px 4px rgb(var(--sel-a) / 0.45); }
   /* Impulsion : un trait lumineux qui suit le tracé */
   .ll-run { position: absolute; left: 0; top: 0; width: 12px; height: 3px; border-radius: 3px; background: #fff; opacity: 0;
-    offset-anchor: center; box-shadow: 0 0 5px rgb(var(--sel-a)), 0 0 10px 1px rgb(var(--sel-a) / 0.7); }
+    box-shadow: 0 0 5px rgb(var(--sel-a)), 0 0 10px 1px rgb(var(--sel-a) / 0.7); }
   :root[data-theme='light'] .logo-link svg { opacity: 0.7; }
   :root[data-theme='light'] .logo-link.on svg { opacity: 1; }
 }
@@ -3730,7 +3730,15 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .ai-halo { transition: opacity 0.6s ease; box-shadow: 0 0 0 1.5px rgb(var(--sel-a) / 0.75), 0 0 24px 2px rgb(var(--sel-a) / 0.5), inset 0 0 26px -6px rgb(var(--sel-a) / 0.45); }
   :root[data-theme='light'] .ai-halo { box-shadow: 0 0 0 1.5px rgb(var(--sel-a) / 0.7), 0 0 20px 0 rgb(var(--sel-a) / 0.35), inset 0 0 22px -8px rgb(var(--sel-a) / 0.3); }
   .ai-flash { box-shadow: 0 0 26px 2px rgb(var(--sel-a) / 0.55); }
+  /* Colonne de droite (elle défile, donc rogne ce qui dépasse) : le halo et l'éclair rayonnent vers l'intérieur */
+  .panel .ai-halo, .panel .ai-flash { inset: 0; }
+  .panel .ai-halo { box-shadow: inset 0 0 0 1.5px rgb(var(--sel-a) / 0.8), inset 0 0 30px -6px rgb(var(--sel-a) / 0.55); }
+  :root[data-theme='light'] .panel .ai-halo { box-shadow: inset 0 0 0 1.5px rgb(var(--sel-a) / 0.75), inset 0 0 26px -8px rgb(var(--sel-a) / 0.45); }
+  .panel .ai-flash { box-shadow: inset 0 0 36px 0 rgb(var(--sel-a) / 0.55); }
   .ai-on > .ai-ring, .ai-on > .ai-halo { opacity: 1; }
+  /* Assistant au repos : son aura, alimentée par le logo, reste allumée, plus douce que quand il rédige */
+  .ai-calm.ai-on > .ai-halo { opacity: 0.55; }
+  .ai-calm.ai-on > .ai-ring { opacity: 0.5; }
 }
 /* Ligne de l'Accueil dont la transcription tourne : avancement à la place des infos */
 .recent-row.is-live .r-main { position: relative; }

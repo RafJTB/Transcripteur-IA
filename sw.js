@@ -8,7 +8,7 @@
 //   Les modèles d'IA sont gardés par la bibliothèque elle-même.
 // - Workers (IA locale) : la CSP de index.html, écrite dans une balise meta, ne s'applique pas à eux.
 //   Leur script reçoit ici la sienne (WORKER_CSP).
-// Version : 2026-12-14-8
+// Version : 2026-12-14-9
 const APP_CACHE = 'rjb-app';
 const CDN_CACHE = 'rjb-cdn';
 
@@ -23,7 +23,7 @@ const APP_FILES = [
     'claude-export', 'cloud-asr', 'cloud', 'config', 'conversations', 'exporters', 'hero-line', 'history', 'html', 'insights', 'langid', 'lexicon', 'live',
     'llm-worker', 'monitor', 'opus-ogg', 'outlook', 'pcm-worklet', 'perso', 'photo', 'player', 'presentation', 'projects', 'report', 'spaces',
     'speaker-worker', 'speakers', 'transformers-loader', 'translate-worker', 'translate', 'verify', 'voices', 'voxtral-engine'].map((n) => `js/${n}.js`),
-  ...['account', 'actions-board', 'ai-aura', 'assistant', 'calendar-ui', 'cloud-engine', 'compare', 'core', 'dashboard', 'diagnostic',
+  ...['account', 'actions-board', 'ai-aura', 'assistant', 'assistant-size', 'calendar-ui', 'cloud-engine', 'compare', 'core', 'dashboard', 'diagnostic',
     'doc-tabs', 'doc', 'empty', 'engine', 'fluidity', 'history', 'glass-gl', 'hover-glow', 'liquid-tabs', 'notifs', 'onboarding', 'pages',
     'recording', 'report-ui', 'settings-ui', 'sound', 'space-chat', 'spaces', 'speakers', 'storage-ui', 'think-cube', 'transcription',
     'translation', 'undo', 'verify-ui', 'views'].map((n) => `js/ui/${n}.js`),

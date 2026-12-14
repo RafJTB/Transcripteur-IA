@@ -1,7 +1,7 @@
 // Assistant : type de demande, choix des extraits, messages pour le modèle, mise en forme de la réponse.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { taskOf, isFollowUp, buildContext, buildMessages, renderAnswer, answerPlainText, citedRefs, SYSTEM_PROMPT, TASKS } from '../../js/assistant.js';
+import { taskOf, isFollowUp, buildContext, buildMessages, renderAnswer, answerPlainText, citedRefs, splitFollowUps, FOLLOW_UPS, SYSTEM_PROMPT, TASKS } from '../../js/assistant.js';
 
 const DAY = 86400000;
 const NOW = new Date('2026-11-20T10:00:00').getTime();
@@ -169,4 +169,19 @@ test('renderAnswer : une source reste collée au mot et à la ponctuation (pas d
   const refs = [{ n: 1, doc: { id: 'd1', title: 'Réunion' }, i: 2, start: 65, text: 't' }];
   assert.match(renderAnswer('Le scan est validé [R1].', refs), /validé<span class="refs"> <button[^>]*>1<\/button>\.<\/span><\/p>$/);
   assert.equal(renderAnswer('Rien ici [R9].', refs), '<p>Rien ici.</p>', 'source inconnue retirée sans laisser d’espace');
+});
+
+test('questions de suite : demandées aux IA en ligne, jamais pendant un quiz', () => {
+  assert.ok(buildMessages('Quelles décisions ?', 'X', [], { contextInSystem: true, followUps: true }).at(-1).content.endsWith(FOLLOW_UPS));
+  assert.ok(buildMessages('Quelles décisions ?', 'X', [], { followUps: true }).at(-1).content.endsWith(FOLLOW_UPS), 'aussi quand les extraits sont dans la question');
+  assert.ok(!buildMessages('Quelles décisions ?', 'X', []).at(-1).content.includes('Suites'), 'pas demandées par défaut (modèles locaux)');
+  assert.ok(!buildMessages('Questionne-moi sur ces réunions', 'X', [], { followUps: true }).at(-1).content.includes('Suites'), 'pas pendant un quiz');
+});
+
+test('questions de suite : séparées de la réponse, y compris pendant l’écriture', () => {
+  assert.deepEqual(splitFollowUps('Le scan est validé [R1].\nSuites : Qui est responsable ? | « Pour quand ? » | Et le lot CVC ?'),
+    { body: 'Le scan est validé [R1].', next: ['Qui est responsable ?', 'Pour quand ?', 'Et le lot CVC ?'] });
+  assert.deepEqual(splitFollowUps('Réponse.\n\n**Suites :** Une | Deux | Trois | Quatre\n'), { body: 'Réponse.', next: ['Une', 'Deux', 'Trois'] }, 'gras et retour à la ligne final tolérés, 3 au plus');
+  for (const partial of ['Réponse.\nS', 'Réponse.\nSuit', 'Réponse.\nSuites : Qui est']) assert.equal(splitFollowUps(partial).body, 'Réponse.', `ligne en cours d’écriture cachée : ${JSON.stringify(partial)}`);
+  assert.deepEqual(splitFollowUps('Réponse.\nSinon, rien.'), { body: 'Réponse.\nSinon, rien.', next: [] }, 'une ligne ordinaire reste');
 });

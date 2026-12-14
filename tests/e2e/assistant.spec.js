@@ -273,9 +273,11 @@ test('défilement : remonter lire n’est pas interrompu par la réponse, et la 
   // 2. On remonte lire pendant l'écriture : la conversation ne redescend pas
   await page.fill('#chat-input', 'Et la semaine prochaine ?');
   await page.press('#chat-input', 'Enter');
-  await expect(page.locator('#chat .msg.bot .bubble').last()).toContainText('Point 3');
+  // La 2e réponse (la 1re contient déjà « Point 3 » : on remonterait avant que la nouvelle bulle n'arrive)
+  const second = page.locator('#chat .msg.bot .bubble').nth(1);
+  await expect(second).toContainText('Point 3');
   await box.evaluate((b) => { b.scrollTop = 0; });
-  await expect(page.locator('#chat .msg.bot .bubble').last()).toContainText('Point 12');
+  await expect(second).toContainText('Point 12');
   expect(await box.evaluate((b) => b.scrollTop)).toBe(0);
   await expect(page.locator('#chat-form')).not.toHaveClass(/busy/);
   expect(await box.evaluate((b) => b.scrollTop)).toBe(0);
@@ -379,4 +381,23 @@ test.describe('accessibilité', () => {
       expect(v).toEqual([]);
     });
   }
+});
+
+test('questions de suite : proposées sous la dernière réponse, un clic les pose', async ({ page }) => {
+  await claudeOn(page);
+  const bodies = await fakeClaude(page, ['Le scan 3D intérieur est validé [R1].\nSuites : Qui valide la maquette ? | Pour quand est le rendu ?', 'Julie valide la maquette [R1].\nSuites : Et le planning ?']);
+  await boot(page);
+  await seedMeetings(page);
+  const bubble = await ask(page, 'Quelles décisions cette semaine ?');
+  expect(bodies[0].messages.at(-1).content).toContain('Suites :'); // demandé à Claude
+  await expect(bubble).not.toContainText('Suites');
+  const next = bubble.getByRole('group', { name: 'Questions de suite' }).getByRole('button');
+  await expect(next).toHaveText(['Qui valide la maquette ?', 'Pour quand est le rendu ?']);
+  await next.first().click();
+  await expect(page.locator('#chat .msg.me').last()).toHaveText('Qui valide la maquette ?');
+  await expect(page.locator('#chat .msg.bot .bubble').last()).toContainText('Julie valide la maquette');
+  expect(bodies[1].messages.at(-1).content).toMatch(/^Qui valide la maquette \?/);
+  expect(bodies[1].messages.at(-2).content).toBe('Le scan 3D intérieur est validé [R1].'); // l'historique sans la ligne de suites
+  // Seules les suites de la dernière réponse restent affichées
+  await expect(page.locator('#chat .chat-next:visible button')).toHaveText(['Et le planning ?']);
 });

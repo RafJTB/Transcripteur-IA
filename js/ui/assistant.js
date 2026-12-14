@@ -3,7 +3,7 @@
 import { Folders } from '../cloud.js';
 import { LLM_MODELS } from '../config.js';
 import { CLOUD, PROVIDERS, listModels, pickDefault, streamChat } from '../ai-providers.js';
-import { answerPlainText, buildContext, buildMessages, citedRefs, isFollowUp, renderAnswer, stripRefs, taskOf } from '../assistant.js';
+import { answerPlainText, buildContext, buildMessages, citedRefs, isFollowUp, renderAnswer, splitFollowUps, stripRefs, taskOf } from '../assistant.js';
 import { fmtClock, toTxt } from '../exporters.js';
 import { searchMeetings } from '../insights.js';
 import { aiStart, aiStop } from './ai-aura.js';
@@ -456,7 +456,11 @@ export async function askAssistant(q) {
     keepRefs: true,
     maxTurns: claude ? 12 : local.light ? 1 : 3,
     maxChars: claude ? 4000 : local.light ? 400 : 900,
+    // Questions de suite : IA en ligne seulement (un petit modèle local s'y perdrait)
+    followUps: claude,
   });
+  /** Réponse sans sa ligne de questions de suite (cachée dès qu'elle commence à s'écrire). */
+  const split = (t) => (claude ? splitFollowUps(t) : { body: t, next: [] });
   // Bulle de réponse mise à jour au fil de l'eau
   const entry = chatAdd('bot', '<p class="typing"><i></i><i></i><i></i></p>');
   // La conversation peut être réaffichée pendant la réponse (changement de projet…) : on retrouve alors sa bulle
@@ -473,7 +477,7 @@ export async function askAssistant(q) {
     raf = 0;
     if (!bubble.isConnected) bubble = bubbleOf() || bubble;
     const stick = atBottom();
-    bubble.innerHTML = (text ? renderAnswer(text, refs) : '<p class="typing"><i></i><i></i><i></i></p>');
+    bubble.innerHTML = (text ? renderAnswer(split(text).body, refs) : '<p class="typing"><i></i><i></i><i></i></p>');
     if (status.textContent) bubble.append(status);
     if (stick) box.scrollTop = box.scrollHeight;
   };
@@ -489,7 +493,8 @@ export async function askAssistant(q) {
       : await answerLocal(messages, { onToken, onStatus, onNote, max });
     if (!bubble.isConnected) bubble = bubbleOf() || bubble;
     if (out == null) { bubble.innerHTML = entry.html = keywordAnswer(q, sources, '<p class="chat-note">Assistant IA non activé : voici une recherche par mots-clés.</p>'); return; }
-    text = out || text;
+    const { body, next } = split(out || text);
+    text = body;
     // Un affichage « au fil de l'eau » encore en attente effacerait les sources ajoutées ci-dessous
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     if (!claude && localLlm().light && task !== 'qa' && task !== 'list' && !note) note = `Le modèle léger (0,6B) n’est pas assez puissant pour ${task === 'quiz' ? 'un quiz' : task === 'draft' ? 'rédiger un texte' : 'une synthèse'} : le résultat est souvent confus. Choisis Claude (le plus fiable) ou un modèle local plus gros dans Paramètres → Assistant IA.`;
@@ -505,7 +510,9 @@ export async function askAssistant(q) {
       + (src.length ? `<ul class="chat-src">${src.map((r) => `<li><button type="button" data-open="${esc(r.doc.id)}" data-i="${r.i}"><b>${r.n}</b><span>« ${esc(r.text.length > 110 ? r.text.slice(0, 109) + '…' : r.text)} »<small>${esc(r.doc.title)} · ${relDay(r.doc.createdAt)} · ${fmtClock(r.start)}</small></span></button></li>`).join('')}</ul>` : '')
       + (note ? `<p class="chat-note warn">${esc(note)}</p>` : '')
       + `<p class="chat-note chat-foot"><span>${esc(engineLabel)} · à vérifier dans les sources.${claude ? '' : ` <button class="chat-claude" type="button" data-claude>${CLAUDE_ICON}Demander à Claude</button>`}</span>`
-      + `<button class="chat-copy" type="button" data-copy aria-label="Copier la réponse">${COPY_SVG}Copier</button></p>`;
+      + `<button class="chat-copy" type="button" data-copy aria-label="Copier la réponse">${COPY_SVG}Copier</button></p>`
+      // Questions de suite : un clic les pose (seules celles de la dernière réponse restent affichées)
+      + (next.length ? `<div class="chat-sugg chat-next" role="group" aria-label="Questions de suite">${next.map((s) => `<button type="button" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : '');
     box.scrollTop = keep;
     entry.text = text;
     cv.turns.push({ q, a: text });

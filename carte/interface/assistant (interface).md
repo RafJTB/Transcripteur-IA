@@ -1,8 +1,8 @@
 <!-- Note générée par node tools/carte.mjs : ne pas modifier à la main. -->
 
-Assistant IA : conversation, périmètre, moteurs (local, Claude, ChatGPT, Gemini) et « Brancher une IA ».
+Assistant IA : conversation, historique des conversations, périmètre, moteurs (local, Claude, ChatGPT, Gemini) et « Brancher une IA ».
 
-Fichier : `js/ui/assistant.js` (797 lignes)
+Fichier : `js/ui/assistant.js` (957 lignes)
 
 ## Utilise
 - [[ai-aura]]
@@ -11,10 +11,13 @@ Fichier : `js/ui/assistant.js` (797 lignes)
 - [[assistant]]
 - [[cloud]]
 - [[config]]
+- [[conversations]]
 - [[core]]
 - [[dashboard]]
 - [[doc]]
 - [[exporters]]
+- [[history]]
+- [[hover-glow]]
 - [[insights]]
 - [[llm-worker]]
 - [[think-cube]]

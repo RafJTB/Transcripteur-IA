@@ -1,17 +1,21 @@
-// Assistant IA : conversation, périmètre, moteurs (local, Claude, ChatGPT, Gemini) et « Brancher une IA ».
+// Assistant IA : conversation, historique des conversations, périmètre, moteurs (local, Claude, ChatGPT, Gemini) et
+// « Brancher une IA ».
 
-import { Folders } from '../cloud.js';
+import { Auth, Folders } from '../cloud.js';
 import { LLM_MODELS } from '../config.js';
 import { CLOUD, PROVIDERS, listModels, pickDefault, streamChat } from '../ai-providers.js';
 import { answerPlainText, buildContext, buildMessages, citedRefs, isFollowUp, renderAnswer, splitFollowUps, stripRefs, taskOf } from '../assistant.js';
+import { Convs, LOG_MAX, convMatch, convWhen, dayGroup, packConv, sortConvs } from '../conversations.js';
 import { fmtClock, toTxt } from '../exporters.js';
+import { newId } from '../history.js';
 import { searchMeetings } from '../insights.js';
 import { aiStart, aiStop, refreshAiAura } from './ai-aura.js';
+import { refreshHoverGlow } from './hover-glow.js';
 import { cubeIcon, makeCube } from './think-cube.js';
 import { $, $$, AI_LOGO, CLAUDE_ICON, ask, caps, esc, fmtMB, fmtShortDur, fold, lsGet, lsSet, relDay, toast, writeClipboard } from './core.js';
 import { STAT_ICONS, actionSources, docIcon } from './dashboard.js';
 import { openInClaude } from './doc.js';
-import { myDocs } from './transcription.js';
+import { isMine, myDocs } from './transcription.js';
 import { actionToast } from './undo.js';
 
 // ---------- Assistant (recherche locale + Claude) ----------
@@ -19,7 +23,8 @@ const chatLog = [];
 function chatAdd(role, html) {
   const entry = { role, html };
   chatLog.push(entry);
-  if (chatLog.length > 12) chatLog.shift();
+  if (chatLog.length > LOG_MAX) chatLog.shift();
+  histView = false;
   renderChat();
   return entry;
 }
@@ -125,10 +130,18 @@ export function renderChat() {
   const box = $('#chat');
   const clear = $('#chat-new');
   if (clear) clear.hidden = !chatLog.length;
+  if (!chatLog.length && histView) {
+    setRestCube(null);
+    renderConvList(box);
+    refreshAiAura();
+    return;
+  }
   if (!chatLog.length) {
     box.innerHTML = `<div class="chat-hello"><span class="bot-ico cube">${cubeIcon()}</span><div><p>Comment je peux t’aider aujourd’hui ?</p>
-      <div class="chat-sugg"><button type="button" data-q="Quelles décisions cette semaine ?">Décisions de la semaine</button><button type="button" data-q="Quelles actions restent à faire ?">Actions à faire</button><button type="button" data-q="Questionne-moi sur ces réunions">Me questionner</button></div></div></div>`;
+      <div class="chat-sugg"><button type="button" data-q="Quelles décisions cette semaine ?">Décisions de la semaine</button><button type="button" data-q="Quelles actions restent à faire ?">Actions à faire</button><button type="button" data-q="Questionne-moi sur ces réunions">Me questionner</button></div></div></div>
+      <section class="hx-recent" aria-labelledby="hx-recent-t" hidden></section>`;
     placeRestCube(box.querySelector('.chat-hello .bot-ico'));
+    fillRecent(box);
     refreshAiAura(); // le filament du logo suit le cube
     return;
   }
@@ -162,15 +175,158 @@ export async function copyAnswer(btn) {
 export function newConversation() {
   if (!chatLog.length) return;
   if (asstBusy) asstAbort?.();
-  const saved = { log: chatLog.splice(0), conv };
+  const saved = { log: chatLog.splice(0), conv, convId, convCreated };
   conv = null;
+  convId = null;
   renderChat();
   $('#chat-input')?.focus();
   actionToast('Nouvelle conversation.', 'Annuler', () => {
     if (chatLog.length) return; // une nouvelle question a déjà été posée
     chatLog.push(...saved.log);
-    conv = saved.conv;
+    ({ conv, convId, convCreated } = saved);
+    histView = false;
     renderChat();
+  });
+}
+
+/** Vide l'Assistant (déconnexion : la conversation affichée appartient au compte qui s'en va). */
+export function resetAssistant() {
+  if (asstBusy) asstAbort?.();
+  chatLog.splice(0);
+  conv = null;
+  convId = null;
+  histView = false;
+  renderChat();
+}
+
+// ---------- Historique des conversations (rangées dans ce navigateur, par compte) ----------
+/** Conversation affichée : son identifiant dans l'historique (null tant qu'aucune réponse n'est rangée). */
+let convId = null, convCreated = 0;
+/** Liste complète affichée (« Tout voir ») et sa recherche. */
+let histView = false, histQuery = '';
+const BUBBLE_SVG = '<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
+const TRASH_SVG = '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+
+/** Conversations du compte connecté (ou, sans compte, celles faites sans compte), les plus récentes d'abord. */
+async function myConvs() {
+  try { return sortConvs((await Convs.list()).filter(isMine), Infinity).keep; } catch { return []; }
+}
+
+/** Range la conversation affichée (après chaque réponse) ; au-delà de 50, les plus anciennes du compte partent. */
+async function saveConv() {
+  if (!chatLog.some((m) => m.role === 'me')) return;
+  convId ??= newId();
+  convCreated ||= Date.now();
+  const rec = packConv({ id: convId, owner: Auth.user()?.email, created: convCreated, now: Date.now(), scope: asstScope, log: chatLog, conv });
+  try {
+    await Convs.put(rec);
+    for (const c of sortConvs(await myConvs()).drop) await Convs.remove(c.id);
+  } catch (e) { console.warn('Historique des conversations indisponible', e); }
+}
+
+const scopeName = (c) => (c.scope?.type && c.scope.type !== 'all' ? c.scope.label : 'Toutes les réunions');
+const convRow = (c) => `<div class="hx-row"><button type="button" class="hx-open" data-conv="${esc(c.id)}"><span class="sp-ico">${BUBBLE_SVG}</span><span class="sp-txt"><b>${esc(c.title)}</b><small>${esc(scopeName(c))} · ${esc(convWhen(c.updated))}</small></span></button>`
+  + `<button type="button" class="icon-btn hx-del" data-conv-del="${esc(c.id)}" aria-label="Supprimer la conversation « ${esc(c.title)} »" title="Supprimer">${TRASH_SVG}</button></div>`;
+
+/** Accueil de l'Assistant : ses 4 dernières conversations, sous les suggestions (et « Tout voir » s'il y en a plus). */
+async function fillRecent(box) {
+  const list = await myConvs();
+  const el = box.querySelector('.hx-recent');
+  if (!el?.isConnected || chatLog.length || histView || !list.length) return;
+  el.innerHTML = `<div class="hx-top"><h4 class="sp-label" id="hx-recent-t">Conversations récentes</h4>${list.length > 4 ? `<button type="button" class="hx-all" data-conv-all>Tout voir (${list.length})</button>` : ''}</div>${list.slice(0, 4).map(convRow).join('')}`;
+  el.hidden = false;
+  refreshHoverGlow(); // la liste a bougé sous la souris immobile : la lueur suit
+}
+
+/** Toutes les conversations, par date, avec une recherche. */
+function renderConvList(box) {
+  box.innerHTML = `<div class="hx-head"><button type="button" class="icon-btn hx-back" data-conv-back aria-label="Revenir à l’accueil de l’Assistant" title="Retour"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><h4>Conversations</h4></div>
+    <label class="hx-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="hx-q" placeholder="Chercher dans tes conversations…" aria-label="Chercher dans tes conversations" autocomplete="off" value="${esc(histQuery)}" /></label>
+    <div class="hx-list" id="hx-list"></div>`;
+  fillConvList();
+}
+async function fillConvList() {
+  const all = await myConvs();
+  const el = $('#hx-list');
+  if (!el) return;
+  const list = all.filter((c) => convMatch(c, histQuery));
+  let group = '';
+  el.innerHTML = list.map((c) => {
+    const g = dayGroup(c.updated);
+    const head = g !== group ? `<p class="sp-label">${g}</p>` : '';
+    group = g;
+    return head + convRow(c);
+  }).join('') || `<p class="sp-empty">${histQuery.trim() ? 'Aucune conversation ne contient ces mots.' : 'Pas encore de conversation.'}</p>`;
+  refreshHoverGlow();
+}
+
+/** Rouvre une conversation rangée, sur le même projet : on peut la continuer. */
+async function openConv(id) {
+  const c = await Convs.get(id).catch(() => null);
+  if (!c || !isMine(c) || asstBusy) return;
+  setScope(c.scope || { type: 'all' }, { quiet: true });
+  chatLog.splice(0, chatLog.length, ...c.log.map((m) => ({ ...m })));
+  conv = c.conv ? { ...c.conv, turns: c.conv.turns.map((t) => ({ ...t })) } : null;
+  convId = c.id;
+  convCreated = c.created;
+  histView = false;
+  renderChat();
+  await checkScope(); // projet supprimé depuis : retour sur toutes les réunions
+  $('#chat-input')?.focus();
+}
+
+/** Supprime une conversation ; « Annuler » la remet pendant quelques secondes. */
+async function deleteConv(id) {
+  const c = await Convs.get(id).catch(() => null);
+  if (!c || !isMine(c)) return;
+  await Convs.remove(id).catch(() => {});
+  if (convId === id) convId = null;
+  await refreshConvs();
+  actionToast('Conversation supprimée.', 'Annuler', () => Convs.put(c).then(refreshConvs, () => {}));
+}
+/** Réaffiche la liste à jour (accueil ou liste complète), sans toucher à une conversation en cours. */
+async function refreshConvs() {
+  if (chatLog.length) return;
+  if (histView) return fillConvList();
+  renderChat();
+  await fillRecent($('#chat'));
+}
+
+/** Clics et recherche de l'historique, dans la zone de conversation. */
+export function bindConvs() {
+  const box = $('#chat');
+  const back = () => {
+    histView = false;
+    renderChat();
+    (box.querySelector('[data-conv-all]') || $('#chat-input'))?.focus();
+  };
+  box.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-conv], [data-conv-del], [data-conv-all], [data-conv-back]');
+    if (!t) return;
+    if (t.dataset.conv) return openConv(t.dataset.conv);
+    if (t.dataset.convDel) {
+      // Le bouton supprimé disparaît : le focus passe à la conversation voisine (sinon à la zone de saisie)
+      const row = t.closest('.hx-row');
+      const near = [row.nextElementSibling, row.previousElementSibling].find((x) => x?.matches('.hx-row'))?.querySelector('.hx-open')?.dataset.conv;
+      await deleteConv(t.dataset.convDel);
+      return (near && box.querySelector(`[data-conv="${CSS.escape(near)}"]`) || $('#chat-input'))?.focus();
+    }
+    if (t.matches('[data-conv-back]')) return back();
+    histView = true;
+    histQuery = '';
+    renderChat();
+    $('#hx-q')?.focus();
+  });
+  box.addEventListener('input', (e) => {
+    if (e.target.id !== 'hx-q') return;
+    histQuery = e.target.value;
+    fillConvList();
+  });
+  // Échap dans la liste complète : retour à l'accueil de l'Assistant
+  box.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !histView) return;
+    e.preventDefault();
+    back();
   });
 }
 
@@ -445,17 +601,19 @@ export async function askAssistant(q) {
   q = q.trim();
   if (!q || asstBusy) return;
   lastQuestion = q;
-  chatAdd('me', esc(q));
+  chatAdd('me', esc(q)).text = q;
+  // Réponse immédiate (sans IA) : rangée aussitôt dans l'historique
+  const reply = (html) => { const e = chatAdd('bot', html); saveConv(); return e; };
   await checkScope();
   const all = (await myDocs()).filter((d) => d.status !== 'running' && d.status !== 'live' && d.segments?.length);
-  if (!all.length) return chatAdd('bot', '<p>Tu n’as encore aucune transcription : enregistre une réunion et je pourrai répondre à tes questions.</p>');
+  if (!all.length) return reply('<p>Tu n’as encore aucune transcription : enregistre une réunion et je pourrai répondre à tes questions.</p>');
   const docs = scopeDocs(all);
-  if (!docs.length) return chatAdd('bot', `<p>« ${esc(asstScope.label)} » ne contient aucune transcription. Choisis un autre projet avec la pastille « Sur : … » sous la conversation.</p>`);
+  if (!docs.length) return reply(`<p>« ${esc(asstScope.label)} » ne contient aucune transcription. Choisis un autre projet avec la pastille « Sur : … » sous la conversation.</p>`);
   const sources = actionSources(docs);
   const engine = asstEngine();
-  if (engine === 'search') return chatAdd('bot', keywordAnswer(q, sources));
+  if (engine === 'search') return reply(keywordAnswer(q, sources));
   if (engine === 'auto' && (!caps().webgpu || !localCandidates().length))
-    return chatAdd('bot', keywordAnswer(q, sources, '<p class="chat-note">Sans carte graphique compatible, je fais une recherche dans tes réunions. Pour des réponses rédigées : Claude (clé API) ou le modèle léger, dans Paramètres → Assistant IA.</p>'));
+    return reply(keywordAnswer(q, sources, '<p class="chat-note">Sans carte graphique compatible, je fais une recherche dans tes réunions. Pour des réponses rédigées : Claude (clé API) ou le modèle léger, dans Paramètres → Assistant IA.</p>'));
   // IA en ligne (Claude, ChatGPT, Gemini) : extraits plus longs, historique complet
   const claude = CLOUD.includes(engine);
   const local = !claude && localLlm();
@@ -573,6 +731,8 @@ export async function askAssistant(q) {
     cube.set('idle');
     cube.settled().then(() => { if (cube.el.isConnected && !relinkLive && $$('#chat .msg.bot').at(-1)?.contains(cube.el)) placeRestCube(cube.el.parentElement); });
     setChatBusy(false);
+    // Conversation rangée dans l'historique (sauf si elle a été vidée entre-temps : « Nouvelle conversation »)
+    if (chatLog.includes(entry)) saveConv();
   }
 }
 

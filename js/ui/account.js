@@ -137,16 +137,21 @@ async function signOut() {
   const u = Auth.user();
   if (!u) return;
   const r = await ask('Se déconnecter ?', `Tes transcriptions restent dans ton Google Drive. Sur ce navigateur, elles seront masquées jusqu’à ta prochaine connexion. Tu seras aussi déconnecté(e) des espaces partagés.`, 'Se déconnecter',
-    { checkbox: 'Les effacer aussi de ce navigateur (conseillé sur un PC partagé)', checked: false });
+    { checkbox: 'Les effacer aussi de ce navigateur, avec tes conversations avec l’Assistant (conseillé sur un PC partagé)', checked: false });
   if (!r) return;
   if (r.checked) {
     for (const d of (await History.list()).filter((x) => x.owner === u.email)) {
       await History.remove(d.id);
       if (d.audioId && !(await History.list()).some((x) => x.audioId === d.audioId)) await Audios.remove(d.audioId).catch(() => {});
     }
+    // Ses conversations avec l'Assistant aussi
+    const { Convs } = await import('../conversations.js');
+    for (const c of (await Convs.list().catch(() => [])).filter((x) => x.owner === u.email)) await Convs.remove(c.id).catch(() => {});
   }
   await Auth.signOut();
   await (await import('./spaces.js')).signOutSpaces().catch(() => {});
+  // La conversation affichée appartient au compte qui s'en va
+  (await import('./assistant.js')).resetAssistant();
   if (state.doc?.owner === u.email) { clearResult(); clearAudio(); }
   state.folder = 'all';
   Sync._set('off');

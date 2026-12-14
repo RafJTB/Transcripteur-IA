@@ -360,6 +360,99 @@ test('nouvelle conversation pendant une réponse : la réponse s’arrête', asy
   await expect(page.locator('#chat .chat-hello')).toBeVisible();
 });
 
+/** Nouvelle conversation, et attend que l'accueil ait affiché ses conversations récentes. */
+async function newConv(page, n) {
+  await page.locator('#chat-new').click();
+  await expect(page.locator('#chat .hx-recent .hx-open')).toHaveCount(n);
+}
+
+test('historique : rangé après chaque réponse, gardé au rechargement, rouvert et continué ; « Tout voir », recherche, suppression', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('assistant.engine', 'search'));
+  await boot(page);
+  await seedMeetings(page);
+  const recent = page.locator('#chat .hx-recent');
+  await expect(page.locator('#chat .chat-hello')).toBeVisible();
+  await expect(recent).toBeHidden(); // pas encore de conversation
+  await ask(page, 'Qui doit intégrer le scan dans Revit ?');
+  await ask(page, 'Et pour les menuiseries ?');
+  await newConv(page, 1);
+  await expect(recent.getByRole('heading', { name: 'Conversations récentes' })).toBeVisible();
+  await expect(recent.locator('.hx-open b')).toHaveText('Qui doit intégrer le scan dans Revit ?');
+  await expect(recent.locator('.hx-open small')).toHaveText(/^Toutes les réunions · \d\d:\d\d$/);
+  await expect(recent.locator('[data-conv-all]')).toHaveCount(0); // tout est déjà affiché
+  // Gardée dans ce navigateur : toujours là après un rechargement
+  await page.reload();
+  await page.waitForFunction(() => window.__appBoot && window.__app);
+  await expect(recent.locator('.hx-open')).toHaveCount(1);
+  // Rouverte : ses échanges reviennent ; une nouvelle question la continue (pas de deuxième conversation)
+  await recent.locator('.hx-open').click();
+  await expect(page.locator('#chat .msg.me')).toHaveCount(2);
+  await expect(page.locator('#chat .msg.bot')).toHaveCount(2);
+  await expect(page.locator('#chat-input')).toBeFocused();
+  await ask(page, 'Qui relance le BET fluides ?');
+  await newConv(page, 1);
+  // Cinq conversations : les 4 dernières sur l'accueil, la plus récente en haut, et « Tout voir (5) »
+  for (const [i, q] of ['Décisions sur le scan', 'Actions de Marc', 'Planning du chantier', 'Familles BIM'].entries()) {
+    await ask(page, q);
+    await newConv(page, Math.min(4, i + 2));
+  }
+  await expect(recent.locator('.hx-open b').first()).toHaveText('Familles BIM');
+  await expect(recent.locator('[data-conv-all]')).toHaveText('Tout voir (5)');
+  await recent.locator('[data-conv-all]').click();
+  const list = page.locator('#hx-list');
+  await expect(list.locator('.hx-open')).toHaveCount(5);
+  await expect(list.locator('.sp-label')).toHaveText(['Aujourd’hui']);
+  await expect(page.locator('#hx-q')).toBeFocused();
+  // Recherche : tous les mots, questions et réponses comprises, sans tenir compte des accents
+  // (« Actions de Marc » : sa réponse cite « Marc relance le BET fluides »)
+  await page.fill('#hx-q', 'bet FLUIDES');
+  await expect(list.locator('.hx-open b')).toHaveText(['Actions de Marc', 'Qui doit intégrer le scan dans Revit ?']);
+  await page.fill('#hx-q', 'planning zzz');
+  await expect(list).toHaveText('Aucune conversation ne contient ces mots.');
+  await page.fill('#hx-q', '');
+  await expect(list.locator('.hx-open')).toHaveCount(5);
+  // Supprimer (la corbeille apparaît au survol), puis « Annuler » la remet
+  const first = list.locator('.hx-row').first();
+  await page.mouse.move(0, 0);
+  await expect(first.locator('.hx-del')).toHaveCSS('opacity', '0');
+  await first.hover();
+  await first.getByRole('button', { name: 'Supprimer la conversation « Familles BIM »' }).click();
+  await expect(list.locator('.hx-open')).toHaveCount(4);
+  await expect(list.locator('.hx-open').first()).toBeFocused(); // le focus passe à la voisine
+  await page.locator('#toasts .toast', { hasText: 'Conversation supprimée.' }).locator('.t-act').click(); // Annuler
+  await expect(list.locator('.hx-open')).toHaveCount(5);
+  // Échap : retour à l'accueil de l'Assistant
+  await page.locator('#hx-q').press('Escape');
+  await expect(page.locator('#chat .chat-hello')).toBeVisible();
+  await expect(recent.locator('.hx-open')).toHaveCount(4);
+  // Une question posée depuis la liste complète la referme
+  await recent.locator('[data-conv-all]').click();
+  await ask(page, 'Qui valide les familles BIM ?');
+  await expect(page.locator('#hx-list')).toHaveCount(0);
+});
+
+test('historique : rouvrir une conversation remet son projet ; celles d’un autre compte n’apparaissent pas', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('assistant.engine', 'search'));
+  await boot(page);
+  await seedMeetings(page);
+  await page.evaluate(async () => {
+    const { Convs, packConv } = await import('/js/conversations.js');
+    const now = Date.now();
+    const log = (q) => [{ role: 'me', html: q, text: q }, { role: 'bot', html: '<p>Réponse rangée.</p>' }];
+    await Convs.put(packConv({ id: 'c-doc', created: now - 3e5, now: now - 3e5, scope: { type: 'doc', id: 'd1', label: 'Point équipe projet Ledona' }, log: log('Où en est le scan ?'), conv: null }));
+    await Convs.put(packConv({ id: 'c-autre', owner: 'autre@exemple.fr', created: now, now, scope: { type: 'all' }, log: log('Question d’un autre compte'), conv: null }));
+  });
+  await page.reload();
+  await page.waitForFunction(() => window.__appBoot && window.__app);
+  const recent = page.locator('#chat .hx-recent');
+  await expect(recent.locator('.hx-open')).toHaveCount(1);
+  await expect(recent.locator('.hx-open b')).toHaveText('Où en est le scan ?');
+  await expect(recent.locator('.hx-open small')).toContainText('Point équipe projet Ledona · ');
+  await recent.locator('.hx-open').click();
+  await expect(page.locator('#chat .msg.bot .bubble')).toHaveText('Réponse rangée.');
+  await expect(page.locator('#asst-scope')).toContainText('Point équipe projet Ledona');
+});
+
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 test.describe('accessibilité', () => {
   test.use({ bypassCSP: true }); // le navigateur de test seulement : pour injecter axe
@@ -379,6 +472,25 @@ test.describe('accessibilité', () => {
       const v = await page.evaluate(async () => (await window.axe.run('.pcard.assistant', { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'], resultTypes: ['violations'] }))
         .violations.map((x) => `${x.id} (${x.nodes.length}) : ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`));
       expect(v).toEqual([]);
+    });
+    test(`historique (accueil et liste complète) : aucune violation WCAG (thème ${theme === 'dark' ? 'sombre' : 'clair'})`, async ({ page }) => {
+      await page.addInitScript((t) => { localStorage.setItem('transcripteur.theme', t); localStorage.setItem('assistant.engine', 'search'); }, theme);
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      await boot(page);
+      await seedMeetings(page);
+      for (const [i, q] of ['Qui doit intégrer le scan dans Revit ?', 'Actions de Marc', 'Planning du chantier', 'Familles BIM', 'Décisions'].entries()) { await ask(page, q); await newConv(page, Math.min(4, i + 1)); }
+      await page.addStyleTag({ content: '.view.active, .view.active > * { animation: none !important; } .hover-glow { display: none !important; }' });
+      await page.evaluate((s) => { if (!window.axe) (0, eval)(s); }, AXE);
+      const run = () => page.evaluate(async () => (await window.axe.run('.pcard.assistant', { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'], resultTypes: ['violations'] }))
+        .violations.map((x) => `${x.id} (${x.nodes.length}) : ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`));
+      await page.locator('#chat .hx-row').first().hover(); // corbeille visible
+      await page.waitForTimeout(300);
+      expect(await run()).toEqual([]);
+      await page.locator('[data-conv-all]').click();
+      await expect(page.locator('#hx-list .hx-open')).toHaveCount(5);
+      await page.locator('#hx-list .hx-row').nth(1).hover();
+      await page.waitForTimeout(300);
+      expect(await run()).toEqual([]);
     });
   }
 });

@@ -1459,6 +1459,27 @@ body[data-page='record'] .panel-dash, body[data-page='doc'] .panel-dash { displa
 .chat-sugg { display: flex; flex-wrap: wrap; gap: 6px; }
 .chat-sugg button { border: 1px solid var(--line-2); background: rgb(var(--ov) / 0.06); color: var(--text); border-radius: 99px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; }
 .chat-sugg button:hover { background: rgb(var(--ov) / 0.12); }
+/* Historique des conversations : les récentes sous l'accueil de l'Assistant, et la liste complète avec une recherche */
+.hx-recent { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.hx-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 8px 2px; }
+.hx-top .sp-label { margin: 0; }
+.hx-all { border: 0; background: none; padding: 2px 0; color: var(--accent-text); font: 600 12.5px var(--font); cursor: pointer; }
+.hx-all:hover { text-decoration: underline; }
+.hx-row { display: flex; align-items: center; gap: 4px; border-radius: 10px; }
+.hx-row:hover, .hx-row:focus-within { background: rgb(var(--ov) / 0.08); }
+.hx-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.hx-del { width: 28px; height: 28px; flex: none; margin-right: 4px; opacity: 0; }
+.hx-row:hover .hx-del, .hx-row:focus-within .hx-del { opacity: 1; }
+@media (hover: none) { .hx-del { opacity: 0.75; } } /* écran tactile : pas de survol, la corbeille reste visible */
+.hx-del svg, .hx-back svg { width: 16px; height: 16px; }
+.hx-head { display: flex; align-items: center; gap: 6px; }
+.hx-head h4 { margin: 0; flex: 1; font-size: 14px; font-weight: 600; }
+.hx-back { width: 28px; height: 28px; }
+.hx-search { display: flex; align-items: center; gap: 8px; padding: 0 11px; border: 1px solid var(--line-2); border-radius: 12px; background: rgb(var(--ov) / 0.05); }
+.hx-search:focus-within { border-color: rgb(var(--accent-rgb) / 0.6); }
+.hx-search svg { width: 15px; height: 15px; flex: none; color: var(--text-3); }
+.hx-search input { flex: 1; min-width: 0; height: 36px; border: 0; outline: none; background: none; color: var(--text); font: inherit; font-size: 13.5px; }
+.hx-list { display: flex; flex-direction: column; }
 .chat-next { margin-top: 10px; }
 .chat-next button { text-align: left; }
 #chat .msg:not(:last-of-type) .chat-next { display: none; }

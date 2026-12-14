@@ -9,7 +9,7 @@ import { SLOGAN_ONLINE, heroLine } from '../hero-line.js';
 import { calendarEvents } from './calendar-ui.js';
 import { speakerColor } from '../speakers.js';
 import { aiJob, auraRest, refreshAiAura } from './ai-aura.js';
-import { askAssistant, askClaudeAbout, asstAbort, asstBusy, bindAssistantSettings, bindScope, copyAnswer, lastQuestion, newConversation, renderChat, setScope } from './assistant.js';
+import { askAssistant, askClaudeAbout, asstAbort, asstBusy, bindAssistantSettings, bindConvs, bindScope, copyAnswer, lastQuestion, newConversation, renderChat, setScope } from './assistant.js';
 import { $, $$, CLAUDE_ICON, DAY_MS, autosize, esc, fmtHours, fmtShortDur, modelById, relDay, state, store, toast } from './core.js';
 import { sendToClaude } from './doc.js';
 import { editDocPhoto, openDoc } from './history.js';
@@ -464,6 +464,7 @@ export function bindDashboard() {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#hist-search').focus(); }
   });
   renderChat();
+  bindConvs();
   bindAssistantSettings();
   bindPerso();
   bindScope();

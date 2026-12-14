@@ -190,6 +190,38 @@ test('téléphone : « Transcrire » en bouton flottant au-dessus de la barre du
   await ctx.close();
 });
 
+test('Accueil : sur grand écran, la forme d’onde s’allonge jusqu’aux ondes, et se raccourcit si la fenêtre rétrécit', async ({ page }) => {
+  const measure = () => page.evaluate(() => {
+    const bars = [...document.querySelectorAll('.hero-eq i')];
+    const f = document.querySelector('.hero-flow').getBoundingClientRect(), ring = document.querySelector('.hs-front .r0').getBoundingClientRect();
+    return {
+      n: bars.length, last: bars.at(-1).getBoundingClientRect().right, flowX: f.left, flowW: f.width, flowR: f.right, ring: ring.left,
+      idx: bars.map((e) => Number(getComputedStyle(e).getPropertyValue('--i'))),
+      delays: bars.map((e) => parseFloat(getComputedStyle(e, '::after').animationDelay)),
+    };
+  });
+  // Grand écran (celui de Raf) : bien plus de barres, et les ondes gardent ~160 px pour aller frapper les anneaux
+  await page.setViewportSize({ width: 1869, height: 1000 });
+  await boot(page);
+  await expect.poll(async () => (await measure()).n).toBeGreaterThan(100);
+  const wide = await measure();
+  expect(wide.flowW).toBeGreaterThanOrEqual(150);
+  expect(wide.flowW).toBeLessThan(170);
+  expect(Math.abs(wide.flowX - wide.last)).toBeLessThan(8);
+  expect(Math.abs(wide.flowR - wide.ring)).toBeLessThan(12);
+  expect(wide.idx).toEqual(wide.idx.map((_, i) => i));
+  // Tête de lecture : de gauche à droite, sur le même temps (38 % du cycle de 3,2 s) quel que soit le nombre de barres
+  expect(wide.delays[0]).toBe(0);
+  expect(wide.delays.every((d, i) => !i || d > wide.delays[i - 1])).toBe(true);
+  expect(wide.delays.at(-1)).toBeCloseTo((3.2 * 0.38 * (wide.n - 1)) / wide.n, 2);
+  // Fenêtre plus petite : on revient aux 56 barres d'origine, les ondes partent toujours du bout
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(async () => (await measure()).n).toBe(56);
+  const narrow = await measure();
+  expect(Math.abs(narrow.flowX - narrow.last)).toBeLessThan(8);
+  expect(narrow.flowW).toBeGreaterThan(100);
+});
+
 test('Accueil : logo 3D en orbite ; les ondes partent de la forme d’onde et frappent les anneaux', async ({ browser }) => {
   for (const [w, reducedMotion] of [[1650, 'no-preference'], [1440, 'no-preference'], [1650, 'reduce']]) {
     const ctx = await browser.newContext({ reducedMotion, viewport: { width: w, height: 900 } });

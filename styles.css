@@ -1453,7 +1453,7 @@ body[data-page='record'] .panel-dash, body[data-page='doc'] .panel-dash { displa
 .assistant { display: flex; flex-direction: column; min-height: 300px; flex: 1; }
 .chat { flex: 1 1 0; min-height: 140px; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 2px 2px 10px; }
 .chat-hello { display: flex; gap: 12px; align-items: flex-start; }
-.chat-hello p { margin: 0 0 10px; font-size: 13.5px; color: var(--text-2); line-height: 1.5; }
+.chat-hello p { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--text); line-height: 30px; } /* à la hauteur du cube */
 .bot-ico { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, rgb(var(--sel-a)), rgb(var(--sel-b))); box-shadow: 0 8px 20px -8px rgb(var(--sel-b)); }
 .bot-ico svg { width: 18px; height: 18px; }
 .chat-sugg { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1677,6 +1677,10 @@ body[data-page='record'] .panel-dash, body[data-page='doc'] .panel-dash { displa
 .tc-cb { position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; transform-style: preserve-3d; }
 .tc-cb i { position: absolute; inset: 0; border-radius: 1.3px; background: rgb(var(--c)); box-shadow: inset 0 0 0 0.4px rgb(40 36 70 / 0.14); backface-visibility: hidden; }
 .tc-cb i.in { background: var(--tc-joint); }
+/* Cube au repos (think-cube.js) : chaque face couvre toute la case, joint compris (et déborde un peu sur ses voisines,
+   pour que leurs bords lissés ne laissent pas voir le fond pendant qu'il tourne) ; la case blanche est dessinée dessus */
+.tcube.rest .tc-cb i { inset: -0.8px; border-radius: 0; background: var(--tc-joint); box-shadow: none; }
+.tcube.rest .tc-cb i:not(.in)::before { content: ''; position: absolute; inset: 0.8px; border-radius: 1.3px; background: rgb(var(--c)); box-shadow: inset 0 0 0 0.4px rgb(40 36 70 / 0.14); }
 /* Texte « Je réfléchis… » qui brille en attendant les premiers mots */
 .think-txt { margin: 0 !important; font-size: 13px; color: transparent; background: linear-gradient(100deg, var(--text-3) 0 40%, var(--text) 50%, var(--text-3) 60% 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; animation: tcShimmer 1.9s linear infinite; }
 @keyframes tcShimmer { from { background-position: 120% 0; } to { background-position: -130% 0; } }
@@ -3254,7 +3258,8 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 /* =====================================================================
    En-tête de l'Accueil : forme d'onde animée en continu (à la place des boutons)
    ===================================================================== */
-.hero-eq { --n: 56; --step: 6px; position: relative; display: flex; align-items: center; gap: 3px; width: max-content; max-width: 100%; height: 46px; margin-top: 18px; overflow: visible; }
+/* barres ajoutées sur grand écran (dashboard.js, --n) : la marge négative les laisse déborder sans élargir le bloc de texte */
+.hero-eq { --n: 56; --step: 6px; position: relative; display: flex; align-items: center; gap: 3px; width: max-content; max-width: 100%; height: 46px; margin-top: 18px; margin-right: calc((56 - var(--n)) * var(--step)); overflow: visible; }
 .hero-eq i {
   flex: none; width: 3px; height: calc(var(--h) * 46px); border-radius: 3px;
   background: linear-gradient(90deg, rgb(var(--sel-a)), #a855f7 55%, #60a5fa);
@@ -3452,7 +3457,7 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .hero-eq i { position: relative; }
 .hero-eq i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
   background: #fff; box-shadow: 0 0 8px 1px rgb(255 255 255 / 0.9), 0 0 16px 3px rgb(var(--sel-a) / 0.55);
-  animation: eq-lit var(--cycle) linear calc(var(--i) * var(--cycle) * 0.38 / 56) infinite; }
+  animation: eq-lit var(--cycle) linear calc(var(--i) * var(--cycle) * 0.38 / var(--n)) infinite; }
 /* une barre pleinement blanche à la fois (une barre = 0,68 % du cycle), puis une courte traînée */
 @keyframes eq-lit { 0%, 0.7% { opacity: 1; } 1.4% { opacity: 0.45; } 3%, 100% { opacity: 0; } }
 :root[data-theme='light'] .hero-eq i::after { background: #1e1b4b; box-shadow: none; }

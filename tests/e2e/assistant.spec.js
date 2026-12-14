@@ -405,15 +405,22 @@ test('questions de suite : proposées sous la dernière réponse, un clic les po
 // ---------- Cube animé à côté de la réponse ----------
 /** Mouvements en cours dans la conversation (Web Animations et animations CSS ; le fondu du halo, une transition, n'en est pas un). */
 const chatAnims = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && !(a instanceof CSSTransition) && document.querySelector('#chat').contains(a.effect?.target)).length);
+/** Animations qui tournent encore sur un élément retiré de la page (fuite). */
+const lostAnims = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target && !a.effect.target.isConnected).length);
 
-test('cube : il réfléchit, s’active quand les mots arrivent, suit la conversation réaffichée, puis s’arrête', async ({ page }) => {
+test('cube : il réfléchit, s’active quand les mots arrivent, suit la conversation réaffichée, puis tourne doucement', async ({ page }) => {
   await claudeOn(page);
   await streamClaude(page, Array.from({ length: 40 }, (_, i) => `mot${i}`).join(' '), { thinkMs: 1500, wordMs: 60 });
   await boot(page);
   await seedMeetings(page);
-  // Au repos : le cube est dessiné, immobile
-  await expect(page.locator('#chat .chat-hello .bot-ico.cube .tc-svg')).toHaveCount(1);
-  expect(await chatAnims(page)).toBe(0);
+  // Au repos : « Pose-moi une question », et le cube tourne doucement, en continu
+  await expect(page.locator('#chat .chat-hello p')).toHaveText('Pose-moi une question');
+  await expect(page.locator('#chat .chat-hello .bot-ico.cube .tcube')).toHaveAttribute('data-state', 'calm');
+  expect(await chatAnims(page)).toBeGreaterThan(1);
+  // Les couches tournent pour de vrai : un petit cube a bougé au bout de quelques secondes
+  const pose = () => page.locator('#chat .chat-hello .tc-cb').evaluateAll((els) => els.map((e) => getComputedStyle(e).transform).join('|'));
+  const p0 = await pose();
+  await expect.poll(pose, { timeout: 6000 }).not.toBe(p0);
   await page.fill('#chat-input', 'Quelles décisions ?');
   await page.press('#chat-input', 'Enter');
   const live = page.locator('#chat .msg.tc-live .bot-ico .tcube');
@@ -428,9 +435,20 @@ test('cube : il réfléchit, s’active quand les mots arrivent, suit la convers
   await expect(live).toHaveAttribute('data-state', 'speak');
   await expect(page.locator('#chat-form')).not.toHaveClass(/busy/);
   await expect(page.locator('#chat .msg.tc-live')).toHaveCount(0);
-  await expect(page.locator('#chat .msg.bot .tcube[data-state="idle"]')).toHaveCount(1);
-  // Le cube se pose : plus aucune animation dans la conversation
-  await expect.poll(() => chatAnims(page), { timeout: 8000 }).toBe(0);
+  // Le cube se résout, se pose, puis continue de tourner doucement à côté de la dernière réponse (un seul cube animé)
+  await expect(page.locator('#chat .msg.bot .tcube[data-state="calm"]')).toHaveCount(1, { timeout: 8000 });
+  await expect(page.locator('#chat .tcube')).toHaveCount(1);
+  expect(await chatAnims(page)).toBeGreaterThan(1);
+  expect(await lostAnims(page)).toBe(0);
+  // Nouvelle question : l'ancien cube redevient un dessin fixe, rien ne continue de tourner hors de la page
+  await page.fill('#chat-input', 'Et ensuite ?');
+  await page.press('#chat-input', 'Enter');
+  await expect(page.locator('#chat .msg.tc-live .tcube')).toHaveCount(1);
+  await expect(page.locator('#chat .tcube')).toHaveCount(1);
+  expect(await lostAnims(page)).toBe(0);
+  await expect(page.locator('#chat .msg.bot .tcube[data-state="calm"]')).toHaveCount(1, { timeout: 15000 });
+  await expect(page.locator('#chat .msg.bot .bot-ico .tc-svg')).toHaveCount(1);
+  expect(await lostAnims(page)).toBe(0);
 });
 
 test('cube : rien ne bouge quand le système demande de réduire les animations', async ({ page }) => {
@@ -439,6 +457,9 @@ test('cube : rien ne bouge quand le système demande de réduire les animations'
   await streamClaude(page, Array.from({ length: 30 }, (_, i) => `mot${i}`).join(' '), { thinkMs: 800, wordMs: 60 });
   await boot(page);
   await seedMeetings(page);
+  // Au repos : le cube dessiné, immobile
+  await expect(page.locator('#chat .chat-hello .bot-ico.cube .tc-svg')).toHaveCount(1);
+  expect(await chatAnims(page)).toBe(0);
   await page.fill('#chat-input', 'Quelles décisions ?');
   await page.press('#chat-input', 'Enter');
   await expect(page.locator('#chat .msg.tc-live .tcube')).toHaveAttribute('data-state', 'think');
@@ -446,4 +467,6 @@ test('cube : rien ne bouge quand le système demande de réduire les animations'
   await expect(page.locator('#chat .msg.tc-live .tcube')).toHaveAttribute('data-state', 'speak');
   expect(await chatAnims(page)).toBe(0);
   await expect(page.locator('#chat-form')).not.toHaveClass(/busy/);
+  await page.waitForTimeout(1500);
+  expect(await chatAnims(page)).toBe(0);
 });

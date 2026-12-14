@@ -1,6 +1,6 @@
 // Bibliothèques copiées dans le site (js/vendor/) : Claude, Supabase et l'IA locale marchent sans
 // script de jsDelivr. (Word : voir report.spec.) Seul le .wasm du moteur de calcul vient encore de
-// jsDelivr, et il n'est utilisé que si son empreinte est la bonne.
+// jsDelivr, et il n'est utilisé que si son empreinte est la bonne. Les workers ont leur propre CSP (sw.js).
 import { test, expect, boot, seedMeetings, fakeClaude } from './helpers.js';
 
 /** jsDelivr injoignable pour tout le navigateur (service worker compris) : on note ce qui lui est demandé. */
@@ -72,4 +72,45 @@ test('IA locale sans script de jsDelivr : Transformers.js vient du site, un mote
   // Demandés à jsDelivr : le .wasm seulement (aucun script), une fois par essai
   expect(asked).toHaveLength(2);
   for (const u of asked) expect(u).toMatch(/^https:\/\/cdn\.jsdelivr\.net\/npm\/onnxruntime-web@[^/]+\/dist\/ort-wasm-simd-threaded\.asyncify\.wasm$/);
+});
+
+// Worker de test : ce qu'un script piraté tenterait (code d'un autre site, code fabriqué à partir de texte),
+// et ce qu'un vrai worker de l'appli fait (charger un module du site).
+const SONDE = `const out = {};
+try { await import('https://cdn.jsdelivr.net/npm/sonde@1.0.0/index.js'); out.cdn = 'chargé'; } catch { out.cdn = 'refusé'; }
+try { new Function('return 1')(); out.texte = 'exécuté'; } catch { out.texte = 'refusé'; }
+try { await import('/js/config.js'); out.site = 'chargé'; } catch { out.site = 'refusé'; }
+postMessage(out);`;
+
+test('workers : leur propre politique de sécurité (la CSP de la page ne les protège pas), ajoutée par le service worker', async ({ browser }) => {
+  // Contexte à part : les refus provoqués exprès ne doivent pas déclencher le gardien de la CSP des autres tests
+  const ctx = await browser.newContext();
+  // Sans la politique, ce module se chargerait : jsDelivr répond, avec les bons en-têtes
+  await ctx.route(/cdn\.jsdelivr\.net/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' }, body: 'export const x = 1;' }));
+  await ctx.route(/\/__sonde-worker\.js$/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: SONDE }));
+  const page = await ctx.newPage();
+  await boot(page);
+  expect(await page.evaluate(() => !!navigator.serviceWorker.controller), 'page tenue par le service worker').toBe(true);
+  const res = await page.evaluate(() => new Promise((resolve) => {
+    const w = new Worker('/__sonde-worker.js', { type: 'module' });
+    w.onmessage = (e) => resolve(e.data);
+    w.onerror = (e) => resolve({ erreur: e.message });
+  }));
+  expect(res).toEqual({ cdn: 'refusé', texte: 'refusé', site: 'chargé' });
+  await ctx.close();
+});
+
+test('workers : les 4 workers de l’IA locale démarrent sous leur politique de sécurité', async ({ page, context }) => {
+  await context.route(/huggingface\.co|hf\.co|cdn\.jsdelivr\.net/, (r) => r.abort()); // aucun modèle : on vérifie seulement le chargement de leur code
+  await boot(page);
+  const res = await page.evaluate(() => Promise.all(['asr', 'speaker', 'translate', 'llm'].map((name) => new Promise((resolve) => {
+    const w = new Worker(new URL(`js/${name}-worker.js`, location.href), { type: 'module' });
+    // L'assistant local n'annonce pas son démarrage : il répond à « dispose » une fois son code chargé
+    const ping = name === 'llm' ? setInterval(() => w.postMessage({ type: 'dispose', id: 1 }), 200) : null;
+    const end = (r) => { clearInterval(ping); w.terminate(); resolve(`${name} : ${r}`); };
+    w.onmessage = ({ data }) => { if (data.type === 'boot' || data.type === 'disposed') end('prêt'); };
+    w.onerror = (e) => end(`erreur ${e.message}`);
+    setTimeout(() => end('pas de réponse'), 30000);
+  }))));
+  expect(res).toEqual(['asr : prêt', 'speaker : prêt', 'translate : prêt', 'llm : prêt']);
 });

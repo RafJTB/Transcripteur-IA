@@ -126,6 +126,13 @@ test('page : politique de sécurité stricte, aucun script intégré', () => {
   assert.match(html, /<meta name="referrer" content="no-referrer"/);
 });
 
+test('workers : leur propre politique de sécurité, ajoutée par le service worker (la balise meta ne les couvre pas)', () => {
+  const sw = readFileSync(new URL('../../sw.js', import.meta.url), 'utf8');
+  const csp = sw.match(/const WORKER_CSP = "([^"]+)";/)?.[1];
+  assert.equal(csp, "script-src 'self' 'wasm-unsafe-eval'", 'code du site seulement, WebAssembly permis, pas d’eval');
+  assert.match(sw, /if \(req\.destination === 'worker' \|\| req\.destination === 'sharedworker'\) headers\.set\('Content-Security-Policy', WORKER_CSP\);/);
+});
+
 test('adresse Supabase : celle de l’API (/rest/v1/) ou avec « / » final est ramenée à la racine du projet', async () => {
   const { normalizeUrl } = await import('../../js/spaces.js');
   assert.equal(normalizeUrl(' https://AbCd.supabase.co/rest/v1/ '), 'https://abcd.supabase.co');

@@ -6,7 +6,9 @@
 // - Fichiers du CDN (adresses avec un numéro de version, donc qui ne changent jamais) : copie gardée
 //   d'abord, réseau sinon. Il ne reste que le .wasm du moteur de calcul, vérifié par transformers-loader.js.
 //   Les modèles d'IA sont gardés par la bibliothèque elle-même.
-// Version : 2026-12-13-7
+// - Workers (IA locale) : la CSP de index.html, écrite dans une balise meta, ne s'applique pas à eux.
+//   Leur script reçoit ici la sienne (WORKER_CSP).
+// Version : 2026-12-13-8
 const APP_CACHE = 'rjb-app';
 const CDN_CACHE = 'rjb-cdn';
 
@@ -42,6 +44,10 @@ self.addEventListener('install', (event) => {
 });
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
+// Workers : seulement le code du site (aucun import d'un autre site, aucun code fabriqué à partir de texte),
+// plus la compilation du WebAssembly du moteur de calcul. Vérifié avec Whisper, sur processeur et en WebGPU.
+const WORKER_CSP = "script-src 'self' 'wasm-unsafe-eval'";
+
 function secure(res, req) {
   if (res.status === 0) return res;
   const headers = new Headers(res.headers);
@@ -52,6 +58,7 @@ function secure(res, req) {
   // pas de référent, et pour la page elle-même : jamais affichée dans le cadre d'un autre site, accès limités.
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Referrer-Policy', 'no-referrer');
+  if (req.destination === 'worker' || req.destination === 'sharedworker') headers.set('Content-Security-Policy', WORKER_CSP);
   if (req.mode === 'navigate') {
     headers.set('X-Frame-Options', 'SAMEORIGIN');
     headers.set('Content-Security-Policy', "frame-ancestors 'self'");

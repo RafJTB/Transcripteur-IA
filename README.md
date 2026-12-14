@@ -32,7 +32,7 @@ Le fichier `.nojekyll` évite tout traitement Jekyll.
 ```
 index.html          Interface (3 zones : source → transcription → résultat)
 styles.css          Design sombre
-sw.js               Service worker : en-têtes COOP/COEP (WASM multithread) et mode hors connexion
+sw.js               Service worker : en-têtes COOP/COEP (WASM multithread), CSP des workers, mode hors connexion
 js/config.js        Modèles, variantes WebGPU/WASM, langues, découpage, réglages V2
 js/asr-worker.js    Web Worker : chargement Whisper, découpage 30 s / chevauchement 5 s, fusion, progression
 js/app.js           Point d'entrée : branche l'interface et démarre l'appli (init)

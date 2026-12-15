@@ -34,7 +34,13 @@ for (const theme of ['dark', 'light']) {
         await page.locator('.mcar-glabel', { hasText: 'En ligne' }).click();
         await expect(page.locator('.mcar-card.is-center .eng-key[data-p="gemini"]')).toBeVisible();
       }
-      else if (p === 'compare') await page.locator('.mdl-cmp').click(); // fiche « Comparer » ouverte
+      else if (p === 'compare') {
+        // Fiche « Comparer » ouverte depuis « Transcrire avec »
+        await nav(page, 'home'); await page.locator('#nav-rec').click();
+        await page.locator('#model-pick').evaluate((d) => { d.open = true; });
+        await page.locator('#models [data-compare]').click();
+        await expect(page.locator('#cmp')).toBeVisible();
+      }
       else if (p === 'custom') { await page.keyboard.press('Escape'); await nav(page, p); }
       else if (p === 'doc') { await nav(page, 'projects'); await page.locator('.proj-row').first().click(); }
       else await nav(page, p);
@@ -44,8 +50,9 @@ for (const theme of ['dark', 'light']) {
       // Mesurer une fois les fondus d'apparition terminés (un texte en plein fondu paraît pâle) ; les animations en boucle sont ignorées
       await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
       await page.evaluate((s) => { if (!window.axe) (0, eval)(s); }, AXE);
-      const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'], resultTypes: ['violations'] }))
-        .violations.map((x) => `${x.id} (${x.nodes.length}) : ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`));
+      // Fiche « Comparer » : mesurée seule (la liste « Transcrire avec », ouverte dessous et voilée, est mesurée à l'étape engine)
+      const v = await page.evaluate(async (only) => (await window.axe.run(only || document, { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'], resultTypes: ['violations'] }))
+        .violations.map((x) => `${x.id} (${x.nodes.length}) : ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`), p === 'compare' ? '#cmp' : null);
       found.push(...v.map((x) => `${p} → ${x}`));
     }
     expect(found).toEqual([]);

@@ -1,14 +1,12 @@
 // Fiche « Comparer » : tous les moteurs de transcription côte à côte, avec des informations vérifiées
 // ou calculées par l'appli (prix pour ce fichier, prix à l'heure, lexique, à qui part l'audio).
-// Ouverte depuis « Transcrire avec » ou la page Modèles ; « Choisir » fait la même chose que la liste.
+// Ouverte depuis « Transcrire avec » ; « Choisir » fait la même chose que la liste.
 
 import { $, AI_LOGO, esc, fmtShortDur, modelById, state, toast } from './core.js';
 import { ASR_CLOUD, ASR_IDS, costFor, fmtRate } from '../cloud-asr.js';
 import { cloudEngine, cloudKey, lexiconTerms, priceFor } from './cloud-engine.js';
-import { showModel } from './pages.js';
 
 const LOCAL_C = '139 92 246';
-let origin = 'pick'; // d'où la fiche a été ouverte : « Transcrire avec » (pick) ou page Modèles (models)
 let opener = null;
 
 const logo = (p) => `<span class="cmp-logo${p === 'gemini' ? ' fill' : ''}" style="--c:${p === 'local' ? LOCAL_C : ASR_CLOUD[p].color}" aria-hidden="true">${AI_LOGO[p]}</span>`;
@@ -58,8 +56,7 @@ function render() {
     <tbody>${rows.join('')}</tbody></table>`;
 }
 
-export function openCompare(from = 'pick') {
-  origin = from;
+export function openCompare() {
   opener = document.activeElement;
   render();
   $('#cmp').hidden = false;
@@ -78,21 +75,19 @@ function choose(p) {
   const v = p === 'local' ? state.modelId : `cloud:${p}`;
   const noKey = p !== 'local' && !cloudKey(p);
   closeCompare();
-  if (noKey && origin === 'models') return showModel(`cloud:${p}`, { key: true });
   if (noKey) $('#model-pick').open = true;
   const r = $(`#models input[value="${v}"]`);
   if (!r || r.disabled) return;
   r.checked = true;
   r.dispatchEvent(new Event('change', { bubbles: true }));
   if (noKey) return;
-  if (state.page === 'models') showModel(v);
   toast(p === 'local' ? 'Transcription sur ton PC : rien n’est envoyé.' : `${ASR_CLOUD[p].label} choisi : les prochaines transcriptions se feront en ligne.`, 'ok', 3500);
 }
 
 export function bindCompare() {
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-compare]');
-    if (b) { e.preventDefault(); openCompare(b.closest('#models') ? 'pick' : 'models'); }
+    if (b) { e.preventDefault(); openCompare(); }
   });
   $('#cmp').addEventListener('click', (e) => {
     if (e.target === $('#cmp') || e.target.closest('#cmp-close')) return closeCompare();

@@ -332,11 +332,16 @@ test('fiche « Comparer » depuis « Transcrire avec » : prix pour ce fichier, 
   expect(await page.evaluate(() => localStorage.getItem('transcripteur.asr.cloud'))).toBeNull();
 });
 
-test('fiche « Comparer » depuis la page Modèles : prix à l’heure sans fichier, clé demandée dans la carte, fermeture au clic dehors', async ({ page }) => {
+test('fiche « Comparer » sans fichier : prix à l’heure, fermeture au clic dehors ; clé demandée dans la liste ; plus de bouton sur la page Modèles', async ({ page }) => {
   await blockModels(page);
   await boot(page);
   await nav(page, 'models');
-  await page.locator('.mdl-cmp').click();
+  await expect(page.locator('.view.active').getByRole('button', { name: /Comparer/ })).toHaveCount(0);
+  await nav(page, 'home');
+  await page.locator('#nav-rec').click();
+  await page.locator('#model-pick summary').click();
+  const link = page.locator('#models [data-compare]');
+  await link.click();
   const box = page.locator('#cmp');
   await expect(page.locator('#cmp-lead')).toHaveText('Prix publics de décembre 2026 pour 1 heure d’audio, payés au service avec ta clé.');
   await expect(box.locator('thead th')).toHaveText(['Moteur', 'Pour 1 h', 'Ton lexique', 'Audio envoyé à', 'Choix']);
@@ -344,9 +349,10 @@ test('fiche « Comparer » depuis la page Modèles : prix à l’heure sans fich
   // Clic à côté de la fiche : fermée
   await page.mouse.click(5, 5);
   await expect(box).toBeHidden();
-  await page.locator('.mdl-cmp').click();
+  await page.locator('#model-pick').evaluate((d) => { d.open = true; });
+  await link.click();
   await box.locator('tbody tr', { hasText: 'Gladia' }).locator('.cmp-use').click();
   await expect(box).toBeHidden();
-  await expect(page.locator('#models-page .mcar-card.is-center h3')).toHaveText('Gladia');
-  await expect(page.locator('#models-page .eng-key[data-p="gladia"] input')).toBeFocused();
+  await expect(page.locator('#model-pick')).toHaveAttribute('open', '');
+  await expect(page.locator('#models .eng-key[data-p="gladia"] input')).toBeFocused();
 });

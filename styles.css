@@ -3998,9 +3998,10 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .mcar-stage.moving > .mcar-card { will-change: transform, opacity; } /* seulement pendant le mouvement : au repos, le texte est redessiné net */
 .mcar-stage.dragging, .mcar-stage.dragging * { cursor: grabbing; }
 @media (prefers-reduced-motion: reduce) { .mcar-stage > .mcar-card, .mcar-stage > .mcar-card.is-gone { transition: opacity 0.2s ease, visibility 0s; } }
-.mcar-card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 24px 24px 22px; border-radius: 26px; cursor: pointer; text-align: left; }
-.mcar-card.is-center { cursor: default; border-color: rgb(var(--accent-rgb) / 0.6); background-image: linear-gradient(180deg, rgb(var(--accent-rgb) / 0.13), rgb(var(--accent-rgb) / 0.02) 38%, rgb(var(--accent-rgb) / 0) 62%, rgb(var(--accent-rgb) / 0.1)); box-shadow: 0 0 0 1.5px rgb(var(--accent-rgb) / 0.4), 0 0 38px -6px rgb(var(--accent-rgb) / 0.55), 0 34px 60px -34px rgb(var(--accent-rgb) / 0.7); }
-.mcar-card.is-side:hover { box-shadow: var(--shadow), 0 0 0 1px rgb(var(--accent-rgb) / 0.3); }
+.mcar-card { --k: var(--c, var(--accent-rgb)); position: relative; display: flex; flex-direction: column; gap: 8px; padding: 24px 24px 22px; border-radius: 26px; cursor: pointer; text-align: left; }
+/* --k : la couleur du logo de la carte (marque de l'IA en ligne, sinon la couleur d'accent) */
+.mcar-card.is-center { cursor: default; border-color: rgb(var(--k) / 0.6); background-image: linear-gradient(180deg, rgb(var(--k) / 0.13), rgb(var(--k) / 0.02) 38%, rgb(var(--k) / 0) 62%, rgb(var(--k) / 0.1)); box-shadow: 0 0 0 1.5px rgb(var(--k) / 0.4), 0 0 38px -6px rgb(var(--k) / 0.55), 0 34px 60px -34px rgb(var(--k) / 0.7); }
+.mcar-card.is-side:hover { box-shadow: var(--shadow), 0 0 0 1px rgb(var(--k) / 0.3); }
 .mcar-badges { position: absolute; top: 18px; right: 18px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .mcar-reco, .mcar-cur { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 9px; border-radius: 99px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .mcar-reco { background: rgb(var(--accent-rgb) / 0.14); color: var(--accent-text); box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.22); }
@@ -4024,7 +4025,9 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .mcar-act { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 10px; }
 .mcar-act .mcar-go { width: 100%; min-height: 50px; justify-content: center; gap: 8px; border-radius: 15px; font-size: 16px; font-weight: 600; }
 .mcar-go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.mcar-card.is-center .mcar-go.primary:not(:disabled) { box-shadow: 0 14px 26px -12px rgb(var(--accent-rgb) / 0.9); }
+.mcar-card.is-center .mcar-go.primary:not(:disabled) { box-shadow: 0 14px 26px -12px rgb(var(--k) / 0.9); }
+/* Boutons de la carte d'une IA en ligne : sa couleur, assombrie juste ce qu'il faut pour un texte blanc lisible (--kb) */
+.mcar-card.tinted.is-center .btn.primary:not(:disabled) { color: #fff; background: linear-gradient(100deg, rgb(var(--kb)), color-mix(in srgb, rgb(var(--kb)) 82%, #000)); }
 .mcar-card.is-side .mcar-go.primary { background: rgb(var(--ov) / 0.06); color: var(--text); border: 1px solid rgb(var(--ov) / 0.2); box-shadow: none; }
 .mcar-act .mcar-go.is-cur, .mcar-act .mcar-go.is-cur:disabled { opacity: 1; color: var(--ok); background: rgb(var(--ok-rgb) / 0.12); border: 1px solid rgb(var(--ok-rgb) / 0.32); box-shadow: none; }
 :root[data-theme='light'] .mcar-act .mcar-go.is-cur { color: #166534; }

@@ -260,9 +260,21 @@ const CLOUD_TAGS = {
   gladia: [['flag', 'Entreprise française'], ['book', 'Lexique inclus']],
 };
 
+/** Couleur de bouton à texte blanc lisible (contraste ≥ 4,6:1) : celle du logo, assombrie s'il le faut. */
+function ink(rgb) {
+  const lin = (c) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const base = String(rgb).trim().split(/\s+/).map(Number);
+  for (let f = 1; f > 0.3; f -= 0.04) {
+    const [r, g, b] = base.map((c) => Math.round(c * f));
+    if (1.05 / (0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) + 0.05) >= 4.6) return `${r} ${g} ${b}`;
+  }
+  return '0 0 0';
+}
+
 function card(it) {
   const badges = `${it.current ? `<span class="mcar-cur">${svg('check')}Utilisé</span>` : ''}${it.reco ? `<span class="mcar-reco">${svg('star')}Recommandé</span>` : ''}`;
-  return `<section class="glass mcar-card${it.current ? ' current' : ''}${it.off ? ' off' : ''}" data-id="${it.id}" data-group="${it.group}" data-name="${esc(it.name)}" data-note="${esc(it.note)}" role="group" aria-roledescription="diapositive" aria-label="${esc(it.name)}"${it.color ? ` style="--c:${it.color}"` : ''}>
+  // Carte d'une IA en ligne : aux couleurs de son logo (les modèles de l'appareil gardent la couleur d'accent, celle de leur logo)
+  return `<section class="glass mcar-card${it.color ? ' tinted' : ''}${it.current ? ' current' : ''}${it.off ? ' off' : ''}" data-id="${it.id}" data-group="${it.group}" data-name="${esc(it.name)}" data-note="${esc(it.note)}" role="group" aria-roledescription="diapositive" aria-label="${esc(it.name)}"${it.color ? ` style="--c:${it.color};--kb:${ink(it.color)}"` : ''}>
     ${badges ? `<div class="mcar-badges">${badges}</div>` : ''}
     <span class="mcar-logo mc-ico${it.brand ? ` brand${it.fill ? ' fill' : ''}` : ''}">${it.logo}</span>
     <h3>${esc(it.name)}</h3>

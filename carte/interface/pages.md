@@ -2,7 +2,7 @@
 
 Pages Personnalisation et Modèles.
 
-Fichier : `js/ui/pages.js` (366 lignes)
+Fichier : `js/ui/pages.js` (378 lignes)
 
 ## Utilise
 - [[ai-providers]]

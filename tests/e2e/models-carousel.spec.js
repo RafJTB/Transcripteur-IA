@@ -118,8 +118,11 @@ test('carrousel : 2 voisines de chaque côté sur grand écran, 1 sur portable, 
   await expect.poll(() => shown(page)).toEqual(['Équilibré', 'Précis', 'Temps réel', 'Gemini', 'ChatGPT']);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect.poll(() => shown(page)).toEqual(['Précis', 'Temps réel', 'Gemini']);
-  // Tout tient à l'écran : l'astuce sous le carrousel est visible sans défiler
+  // Tout tient à l'écran, note comprise : la page ne défile pas (sinon un clic sur un point la décale)
   await expect(page.locator('.mcar-tip .tip-key')).toBeInViewport();
+  await page.locator('.mcar-dot[aria-label="ChatGPT"]').click(); // note sur deux lignes
+  await expect.poll(() => page.evaluate(() => { const v = document.querySelector('.view.active'); return v.scrollHeight - v.clientHeight; })).toBeLessThanOrEqual(0);
+  await page.locator('.mcar-dot[aria-label="Temps réel"]').click();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => shown(page)).toEqual(['Temps réel']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

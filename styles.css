@@ -3991,13 +3991,12 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .mdl-head .mdl-cmp svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .mcar { position: relative; border-radius: 28px; outline: none; }
 .mcar:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.mcar-stage { --mcar-ease: cubic-bezier(0.2, 0.8, 0.2, 1); display: grid; perspective: 1600px; padding: 18px 0 20px; overflow-x: clip; overflow-clip-margin: 4px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
-.mcar-stage > .mcar-card { grid-area: 1 / 1; justify-self: center; align-self: stretch; width: var(--cw, 300px); background-color: rgb(var(--card-solid-rgb) / 0.94); transition: transform 0.55s var(--mcar-ease), opacity 0.45s ease, box-shadow 0.3s ease, visibility 0s; will-change: transform; }
+.mcar-stage { --mcar-ease: cubic-bezier(0.2, 0.8, 0.2, 1); display: grid; perspective: 1600px; padding: 6px 0 14px; overflow-x: clip; overflow-clip-margin: 4px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.mcar-stage > .mcar-card { grid-area: 1 / 1; justify-self: center; align-self: stretch; width: var(--cw, 300px); background-color: rgb(var(--card-solid-rgb)); /* opaque : on ne voit pas une carte à travers sa voisine */ transition: transform 0.55s var(--mcar-ease), opacity 0.45s ease, box-shadow 0.3s ease, visibility 0s; will-change: transform; }
 .mcar-stage > .mcar-card.is-gone { visibility: hidden; pointer-events: none; transition: transform 0.55s var(--mcar-ease), opacity 0.45s ease, visibility 0s 0.45s; }
 .mcar-stage.still > .mcar-card { transition: none; }
-.mcar-stage > .mcar-card.is-center { background-color: rgb(var(--card-solid-rgb)); } /* opaque : on ne voit pas les voisines à travers */
 @media (prefers-reduced-motion: reduce) { .mcar-stage > .mcar-card, .mcar-stage > .mcar-card.is-gone { transition: opacity 0.2s ease, visibility 0s; } }
-.mcar-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 28px 24px 24px; border-radius: 26px; cursor: pointer; text-align: left; }
+.mcar-card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 24px 24px 22px; border-radius: 26px; cursor: pointer; text-align: left; }
 .mcar-card.is-center { cursor: default; border-color: rgb(var(--accent-rgb) / 0.6); background-image: linear-gradient(180deg, rgb(var(--accent-rgb) / 0.13), rgb(var(--accent-rgb) / 0.02) 38%, rgb(var(--accent-rgb) / 0) 62%, rgb(var(--accent-rgb) / 0.1)); box-shadow: 0 0 0 1.5px rgb(var(--accent-rgb) / 0.4), 0 0 38px -6px rgb(var(--accent-rgb) / 0.55), 0 34px 60px -34px rgb(var(--accent-rgb) / 0.7); }
 .mcar-card.is-side:hover { box-shadow: var(--shadow), 0 0 0 1px rgb(var(--accent-rgb) / 0.3); }
 .mcar-badges { position: absolute; top: 18px; right: 18px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
@@ -4006,7 +4005,7 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .mcar-reco svg { width: 17px; height: 17px; fill: var(--accent); stroke: #fff; stroke-width: 1.2; stroke-linejoin: round; }
 .mcar-cur { background: rgb(var(--ok-rgb) / 0.15); color: var(--ok); }
 .mcar-cur svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.mcar-logo.mc-ico { width: 60px; height: 60px; border-radius: 18px; margin-bottom: 8px; }
+.mcar-logo.mc-ico { width: 56px; height: 56px; border-radius: 17px; margin-bottom: 6px; }
 .mcar-logo.mc-ico svg { width: 30px; height: 30px; }
 .mcar-card h3 { margin: 2px 0 0; font: 700 30px/1.1 var(--font-display); letter-spacing: -0.02em; color: var(--text); }
 .mcar-sub { color: var(--text-3); font-size: 15px; margin-top: -2px; }
@@ -4042,7 +4041,7 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .mcar-grp.on { background: rgb(var(--ov) / 0.07); }
 .mcar-glabel { border: 0; background: none; padding: 5px 8px 5px 10px; font-size: 13px; font-weight: 600; color: var(--text-3); cursor: pointer; border-radius: 99px; }
 .mcar-grp.on .mcar-glabel { color: var(--accent-text); }
-.mcar-tip { display: flex; align-items: center; gap: 12px; width: max-content; max-width: 100%; margin: 22px auto 0; padding: 12px 24px 12px 18px; border-radius: 99px; font-size: 15px; color: var(--text-2); }
+.mcar-tip { display: flex; align-items: center; gap: 12px; width: max-content; max-width: 100%; margin: 16px auto 0; padding: 11px 24px 11px 18px; border-radius: 99px; font-size: 15px; color: var(--text-2); }
 .mcar-tip b { color: var(--text); font-weight: 700; }
 .mcar-tip svg { width: 24px; height: 24px; flex: none; fill: rgb(245 179 0 / 0.18); stroke: #e8a800; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .tip-touch { display: none; }

@@ -64,7 +64,9 @@ export async function renderHistory() {
   if (state.folder !== 'all') items = items.filter((it) => (state.folder === 'none' ? !Folders.get(it.folderId) : it.folderId === state.folder));
   const total = items.reduce((a, it) => a + (it.durationS || 0), 0);
   const acts = items.reduce((a, it) => a + openActionCount(it), 0);
-  $('#hist-count').innerHTML = items.length ? `<b>${items.length} réunion${items.length > 1 ? 's' : ''}</b>${total ? ` · ${fmtHours(total)} d’audio` : ''}${acts ? ` · <b>${acts} action${acts > 1 ? 's' : ''}</b> à faire` : ''}` : '';
+  // (en morceaux insécables : s'il passe sur deux lignes, il se coupe entre deux chiffres, pas au milieu de l'un)
+  const parts = [`<b>${items.length} réunion${items.length > 1 ? 's' : ''}</b>`, total ? `${fmtHours(total)} d’audio` : '', acts ? `<b>${acts} action${acts > 1 ? 's' : ''}</b> à faire` : ''].filter(Boolean);
+  $('#hist-count').innerHTML = items.length ? parts.map((p, i) => `<span>${p}${i < parts.length - 1 ? ' ·' : ''}</span>`).join(' ') : '';
   renderProjStorage(sizes);
   if (!items.length) {
     list.innerHTML = state.folder === 'all'

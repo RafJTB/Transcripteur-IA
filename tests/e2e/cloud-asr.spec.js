@@ -175,36 +175,42 @@ test('choix du moteur : sans clé, le champ s’ouvre ; clé refusée → messag
   expect(await page.evaluate(() => localStorage.getItem('transcripteur.asr.cloud'))).toBeNull();
 });
 
-test('page Modèles : onglets « Sur ton appareil » / « IA en ligne », même réglage que la carte Transcription', async ({ page }) => {
+test('page Modèles : carrousel de toutes les IA, même réglage que la carte Transcription', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('assistant.key.openai', 'sk-test'));
   await blockModels(page);
   await page.route('https://api.openai.com/v1/models', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'gpt-transcribe' }] }) }));
   await boot(page);
   await nav(page, 'models');
-  await expect(page.locator('#mtab-local')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#models-page .model-card')).toHaveCount(4);
-  await page.locator('#mtab-cloud').click();
-  await expect(page.locator('#mtab-cloud')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#models-page')).toHaveAttribute('aria-labelledby', 'mtab-cloud');
-  const cards = page.locator('#models-page .model-card');
-  await expect(cards.locator('h3')).toHaveText(['Gemini', 'ChatGPT', 'Groq', 'ElevenLabs', 'Gladia', 'Claude']);
-  await expect(cards.nth(1)).toContainText('Clé ajoutée');
-  await expect(cards.nth(5)).toContainText('n’écoute pas l’audio');
+  const cards = page.locator('#models-page .mcar-card');
+  const center = page.locator('#models-page .mcar-card.is-center');
+  // Sur ton appareil, puis en ligne, puis Claude ; le moteur utilisé au centre
+  await expect(cards.locator('h3')).toHaveText(['Rapide', 'Équilibré', 'Précis', 'Temps réel', 'Gemini', 'ChatGPT', 'Groq', 'ElevenLabs', 'Gladia', 'Claude']);
+  await expect(center.locator('h3')).toHaveText('Équilibré');
+  await expect(center.locator('.mcar-cur')).toHaveText('Utilisé');
+  // « En ligne » sous les cartes : la première IA en ligne vient au centre
+  await page.locator('.mcar-glabel', { hasText: 'En ligne' }).click();
+  await expect(center.locator('h3')).toHaveText('Gemini');
+  await expect(page.locator('.mcar-grp[data-grp="cloud"]')).toHaveClass(/on/);
   // Gemini sans clé : le champ s'ouvre dans la carte
-  await cards.nth(0).locator('[data-use]').click();
-  await expect(cards.nth(0).locator('.eng-key input')).toBeFocused();
+  await expect(center.locator('[data-use]')).toHaveText('Ajouter ma clé');
+  await center.locator('[data-use]').click();
+  await expect(center.locator('.eng-key input')).toBeFocused();
   // ChatGPT a sa clé : choisi tout de suite, et la carte Transcription suit
-  await cards.nth(1).locator('[data-use]').click();
-  await expect(cards.nth(1)).toHaveClass(/current/);
-  await expect(cards.nth(1).locator('.mc-cur')).toHaveText('Utilisé');
+  await page.locator('.mcar-arrow.next').click();
+  await expect(center.locator('h3')).toHaveText('ChatGPT');
+  await expect(center).toContainText('Toutes les langues');
+  await center.locator('[data-use]').click();
+  await expect(center).toHaveClass(/current/);
+  await expect(center.locator('.mcar-cur')).toHaveText('Utilisé');
+  await expect(center.locator('.mcar-go')).toHaveText('Modèle actuel');
   await expect(page.locator('#pk-label')).toHaveText('ChatGPT');
   await expect(page.locator('.local-pill')).toContainText('En ligne · ChatGPT');
-  // Flèches du clavier entre les onglets
-  await page.locator('#mtab-cloud').focus();
-  await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('#mtab-local')).toBeFocused();
-  await expect(page.locator('#mtab-local')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#models-page .model-card.current')).toHaveCount(0); // aucun modèle local utilisé
+  await expect(cards.filter({ hasText: 'Whisper Small' })).not.toHaveClass(/current/); // aucun modèle local utilisé
+  // Claude : il ne transcrit pas, sa carte mène aux réglages de l'Assistant
+  await page.locator('.mcar-dot[aria-label="Claude"]').click();
+  await expect(center.locator('h3')).toHaveText('Claude');
+  await expect(center).toContainText('n’écoute pas l’audio');
+  await expect(center.locator('[data-asst-settings]')).toBeVisible();
 });
 
 test.describe('enregistrement au micro', () => {

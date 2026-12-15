@@ -15,7 +15,7 @@ import { $, $$, CLAUDE_ICON, DAY_MS, autosize, esc, fmtHours, fmtShortDur, model
 import { sendToClaude } from './doc.js';
 import { editDocPhoto, openDoc } from './history.js';
 import { photoImg, safePhoto } from '../photo.js';
-import { bindPerso, renderModelsPage, setModelsTab } from './pages.js';
+import { bindPerso, renderModelsPage, showModel } from './pages.js';
 import { ASR_CLOUD } from '../cloud-asr.js';
 import { cloudEngine, cloudKey, setCloudEngine } from './cloud-engine.js';
 import { renderModels } from './engine.js';
@@ -444,7 +444,7 @@ export function bindDashboard() {
     if (!b) return;
     if (b.dataset.use.startsWith('cloud:')) {
       const p = b.dataset.use.slice(6);
-      if (!cloudKey(p)) return setModelsTab('cloud', { key: p }); // la clé d'abord, dans la carte
+      if (!cloudKey(p)) return showModel(`cloud:${p}`, { key: true }); // la clé d'abord, dans la carte
       setCloudEngine(p);
       renderModels();
       toast(`${ASR_CLOUD[p].label} choisi : les prochaines transcriptions se feront en ligne.`, 'ok', 3500);

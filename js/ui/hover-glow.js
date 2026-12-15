@@ -3,7 +3,7 @@
 // Couleur : --hover-rgb (couleur d'accent par défaut). Blocs concernés : <html data-hover="all|click|off">.
 
 const BLOCKS = [
-  '.proj-row', '.proj-side .fchip', '#set-nav [data-set]', '.proj-side', '.card', '.glass', '.settings-card', '.set-card', '.hero-tile', '.audio-card', '.stat-tile', '.proj-card', '.model-card',
+  '.proj-row', '.proj-side .fchip', '#set-nav [data-set]', '.proj-side', '.card', '.glass', '.settings-card', '.set-card', '.hero-tile', '.audio-card', '.stat-tile', '.proj-card',
   '.bg-tile', '.spc-item', '.spc-doc', '.cal-ev', '.capture-tiles > button', '.opt-row', '.recent-row', '.picker',
 ].join(', ');
 const SKIP = '.glass-btn, .glass-select, .btn, .view, .modal, .toasts, input, textarea, select';

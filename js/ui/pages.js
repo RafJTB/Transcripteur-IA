@@ -13,6 +13,8 @@ import { monitor, player } from './recording.js';
 import { initHoverGlow, refreshHoverGlow } from './hover-glow.js';
 import { initLiquidTabs } from './liquid-tabs.js';
 import { initGlassGL } from './glass-gl.js';
+import { autoModelFor } from './sound.js';
+import { carouselIndex, mountCarousel } from './model-carousel.js';
 
 // ---------- Page Personnalisation ----------
 let bgCat = 'all'; // famille affichée dans le catalogue de fonds
@@ -202,81 +204,155 @@ export function bindPerso() {
 }
 
 // ---------- Page Modèles ----------
-let modelsTab = null; // 'local' | 'cloud' (au premier affichage : celui du moteur utilisé)
+// Un carrousel : le moteur utilisé au centre, les autres de chaque côté (sur ton appareil, puis en ligne, puis Claude).
 let keyOpen = null; // carte en ligne dont le champ de clé est ouvert
+let want = null; // carte à mettre au centre au prochain rendu
+let shownIds = []; // cartes du dernier rendu, dans l'ordre
 
-export function setModelsTab(tab, { key = null } = {}) {
-  modelsTab = tab;
-  keyOpen = key;
+/** Met une carte au centre (« small », « cloud:gemini »…), avec son champ de clé ouvert si demandé. */
+export function showModel(id, { key = false } = {}) {
+  keyOpen = key && id.startsWith('cloud:') ? id.slice(6) : null;
+  want = id;
   renderModelsPage();
+}
+
+const I = {
+  bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+  disk: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
+  check: '<path d="m5 12 5 5 9-10"/>',
+  scale: '<path d="M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0z"/>',
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+  wave: '<path d="M3 12h3l2-6 4 12 3-9 2 3h4"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>',
+  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.8 7L4 20.5l1.5-4.6A8 8 0 1 1 21 12z"/>',
+  text: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>',
+  warn: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1-4.5-4.3 6.1-.8z"/>',
+  chev: '<path d="m9 6 6 6-6 6"/>',
+};
+const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+const chip = (icon, text, cls = '') => `<span class="mcar-chip${cls ? ` ${cls}` : ''}">${svg(icon)}<span>${text}</span></span>`;
+
+const MODEL_ICONS = [
+  '<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0z"/></svg>',
+  '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>',
+];
+// Deux points forts par moteur (le 3e est la taille, ou le prix)
+const LOCAL_CHIPS = {
+  base: [['bolt', 'Très rapide'], ['lock', 'Reste sur ton appareil']],
+  small: [['scale', 'Bon en français'], ['lock', 'Reste sur ton appareil']],
+  turbo: [['target', 'Le plus précis'], ['lock', 'Reste sur ton appareil']],
+  voxtral: [['wave', 'Vrai temps réel'], ['globe', 'Langue détectée seule']],
+};
+const CLOUD_TAGS = {
+  gemini: [['book', 'Tient compte du lexique'], ['clock', 'Mots horodatés']],
+  openai: [['globe', 'Toutes les langues'], ['book', 'Tient compte du lexique']],
+  groq: [['tag', 'Le moins cher'], ['bolt', 'Très rapide']],
+  elevenlabs: [['target', 'Très précis'], ['book', 'Lexique : +20 %']],
+  gladia: [['flag', 'Entreprise française'], ['book', 'Lexique inclus']],
+};
+
+function card(it) {
+  const badges = `${it.current ? `<span class="mcar-cur">${svg('check')}Utilisé</span>` : ''}${it.reco ? `<span class="mcar-reco">${svg('star')}Recommandé</span>` : ''}`;
+  return `<section class="glass mcar-card${it.current ? ' current' : ''}${it.off ? ' off' : ''}" data-id="${it.id}" data-group="${it.group}" data-name="${esc(it.name)}" data-note="${esc(it.note)}" role="group" aria-roledescription="diapositive" aria-label="${esc(it.name)}"${it.color ? ` style="--c:${it.color}"` : ''}>
+    ${badges ? `<div class="mcar-badges">${badges}</div>` : ''}
+    <span class="mcar-logo mc-ico${it.brand ? ` brand${it.fill ? ' fill' : ''}` : ''}">${it.logo}</span>
+    <h3>${esc(it.name)}</h3>
+    <small class="mcar-sub">${esc(it.sub)}</small>
+    <p>${esc(it.desc)}</p>
+    <div class="mcar-chips">${it.chips}</div>
+    <div class="mcar-act">${it.act}</div>
+  </section>`;
+}
+
+/** Bouton principal : « Sélectionner », ou l'état du moteur quand il ne peut pas l'être. */
+const goBtn = (use, { current = false, off = false, label = 'Sélectionner' } = {}) => current
+  ? `<button class="btn mcar-go is-cur" type="button" disabled>${svg('check')}Modèle actuel</button>`
+  : `<button class="btn primary mcar-go" type="button" data-use="${use}"${off ? ' disabled' : ''}>${label}${svg('chev')}</button>`;
+
+function modelItems() {
+  const auto = state.autoTune && store.get('model.manual') !== '1';
+  const cloud = cloudEngine();
+  const reco = state.caps ? autoModelFor(caps()).id : null;
+  const local = MODELS.map((m, mi) => {
+    const v = state.caps ? pickVariant(m, caps()) : m.variants.webgpu;
+    const off = !!state.caps && !v;
+    const current = !cloud && m.id === state.modelId;
+    const cached = state.cache[m.id];
+    const slow = m.heavy && state.caps && !caps().webgpu && !off;
+    const chips = LOCAL_CHIPS[m.id].map(([i, t]) => chip(i, t)).join('')
+      + (cached ? chip('check', 'Déjà téléchargé', 'ok') : chip('disk', `${fmtMB((v || m.variants.webgpu).sizeMB)} à télécharger`))
+      + (slow ? chip('warn', 'Lent sans carte graphique', 'warn') : '') + (off ? chip('warn', 'Carte graphique requise', 'warn') : '');
+    return {
+      id: m.id, group: 'local', name: m.label, sub: `${m.name} · gratuit`, logo: MODEL_ICONS[mi % MODEL_ICONS.length],
+      desc: m.description, chips, current, off, reco: m.id === reco,
+      act: goBtn(m.id, { current, off }) + (cached && !off ? `<button class="mc-clear" type="button" data-clear="${m.id}">Supprimer du cache</button>` : ''),
+      note: `Ton audio reste sur ton appareil.${state.autoTune ? ` Le réglage automatique choisit le modèle selon ton appareil${auto ? '' : ' (ici, c’est ton choix qui compte)'} ; en choisir un le remplace jusqu’à ce que tu le réactives.` : ''}`,
+    };
+  });
+  const online = ASR_IDS.map((p) => {
+    const c = ASR_CLOUD[p];
+    const current = cloud === p;
+    const key = !!cloudKey(p);
+    const open = keyOpen === p || (current && !key);
+    const chips = chip('tag', `≈ ${fmtRate(p).replace(' / h', ' l’heure')}`, 'mc-price') + CLOUD_TAGS[p].map(([i, t]) => chip(i, t)).join('');
+    return {
+      id: `cloud:${p}`, group: 'cloud', name: c.label, sub: `${c.sub} · en ligne`, logo: AI_LOGO[p], brand: true, fill: p === 'gemini', color: c.color,
+      desc: c.description, chips, current,
+      act: open && !key ? keyForm(p, { id: `mc-key-${p}` }) : goBtn(`cloud:${p}`, { current, label: key ? 'Sélectionner' : 'Ajouter ma clé' }) + (key ? `<button class="mc-clear" type="button" data-forget="${p}">Retirer la clé</button>` : ''),
+      note: `Ton audio part directement chez ${c.company}, avec ta clé : il ne passe par aucun serveur de l’appli.${c.erased ? ' L’appli demande l’effacement de l’audio et du texte dès la transcription reçue.' : ''} Prix public indicatif, facturé par ${c.company} sur ton compte.`,
+    };
+  });
+  const claude = {
+    id: 'claude', group: 'cloud', name: 'Claude', sub: 'Anthropic · pour l’Assistant', logo: AI_LOGO.claude, brand: true, color: PROVIDERS.claude.color,
+    desc: 'Claude n’écoute pas l’audio : il ne transcrit pas. Il lit le texte une fois la transcription faite, dans l’Assistant, pour répondre à tes questions sur tes réunions.',
+    chips: chip('chat', 'Dans l’Assistant') + chip('text', 'Lit le texte') + (cloudKey('claude') ? chip('check', 'Clé ajoutée', 'ok') : chip('key', 'Clé à ajouter')),
+    act: '<button class="btn mcar-go" type="button" data-asst-settings>Réglages de l’Assistant</button>',
+    note: 'Les clés de Gemini et de ChatGPT servent aussi à l’Assistant.',
+  };
+  return [...local, ...online, claude];
 }
 
 export function renderModelsPage() {
   const box = $('#models-page');
   if (!box) return;
-  modelsTab ??= cloudEngine() ? 'cloud' : 'local';
-  $$('#mdl-tabs [data-mtab]').forEach((b) => {
-    b.setAttribute('aria-selected', String(b.dataset.mtab === modelsTab));
-    b.tabIndex = b.dataset.mtab === modelsTab ? 0 : -1;
-    if (b.dataset.mtab === modelsTab) box.setAttribute('aria-labelledby', b.id);
-  });
-  const n = $('#mtab-cloud i');
-  if (n) n.textContent = String(ASR_IDS.length);
-  box.innerHTML = modelsTab === 'cloud' ? cloudCards() : localCards();
-  if (keyOpen) box.querySelector(`.eng-key[data-p="${keyOpen}"] input`)?.focus();
-}
-
-function localCards() {
-  const auto = state.autoTune && store.get('model.manual') !== '1';
-  const cloud = cloudEngine();
-  const MODEL_ICONS = [
-    '<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
-    '<svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0z"/></svg>',
-    '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>',
-    '<svg viewBox="0 0 24 24"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>',
-  ];
-  return MODELS.map((m, mi) => {
-    const v = state.caps ? pickVariant(m, caps()) : m.variants.webgpu;
-    const off = !!state.caps && !v;
-    const cur = !cloud && m.id === state.modelId;
-    const cached = state.cache[m.id];
-    return `<section class="glass model-card${cur ? ' current' : ''}${off ? ' off' : ''}">
-      <header><span class="mc-ico">${MODEL_ICONS[mi % MODEL_ICONS.length]}</span><div><h3>${esc(m.label)}</h3><small>${esc(m.name)}</small></div>${cur ? `<span class="mc-cur">${auto ? 'Choisi automatiquement' : 'Utilisé'}</span>` : ''}</header>
-      <p>${esc(m.description)}</p>
-      <div class="mc-tags"><span class="ok">Gratuit</span><span>${fmtMB((v || m.variants.webgpu).sizeMB)}</span><span class="${cached ? 'ok' : ''}">${cached ? 'Déjà téléchargé' : 'À télécharger'}</span>${isStreaming(m) ? '<span class="live">Vrai temps réel</span>' : ''}${m.heavy && state.caps && !caps().webgpu && !off ? '<span class="warn">Lent sans carte graphique</span>' : ''}${off ? '<span class="warn">Carte graphique requise</span>' : ''}</div>
-      <div class="mc-acts"><button class="btn ${cur ? '' : 'primary'} sm" type="button" data-use="${m.id}"${cur || off ? ' disabled' : ''}>${cur ? 'Modèle actuel' : 'Utiliser ce modèle'}</button>${cached && !off ? `<button class="mc-clear" type="button" data-clear="${m.id}">Supprimer du cache</button>` : ''}</div>
-    </section>`;
-  }).join('') + `<p class="an-note">${state.autoTune ? 'Le réglage automatique choisit le modèle selon ton appareil ; en choisir un ici le remplace jusqu’à ce que tu réactives le réglage automatique.' : 'Réglage automatique désactivé : le modèle choisi ici est utilisé pour toutes les transcriptions.'} Moteur : ${esc($('#pill-engine span')?.textContent || '')}</p>`;
-}
-
-const CLOUD_TAGS = {
-  gemini: ['Tient compte du lexique', 'Mots horodatés'],
-  openai: ['Toutes les langues', 'Tient compte du lexique'],
-  groq: ['Le moins cher', 'Très rapide'],
-  elevenlabs: ['Très précis', 'Lexique : +20 %'],
-  gladia: ['Entreprise française', 'Lexique inclus'],
-};
-
-function cloudCards() {
-  const cloud = cloudEngine();
-  return ASR_IDS.map((p) => {
-    const c = ASR_CLOUD[p];
-    const cur = cloud === p;
-    const key = !!cloudKey(p);
-    const open = keyOpen === p || (cur && !key);
-    return `<section class="glass model-card mc-cloud${cur ? ' current' : ''}" style="--c:${c.color}">
-      <header><span class="mc-ico brand${p === 'gemini' ? ' fill' : ''}">${AI_LOGO[p]}</span><div><h3>${c.label}</h3><small>${c.sub} · en ligne</small></div>${cur ? '<span class="mc-cur">Utilisé</span>' : ''}</header>
-      <p>${esc(c.description)}</p>
-      <div class="mc-tags"><span class="mc-price">≈ ${fmtRate(p).replace(' / h', ' l’heure')}</span>${CLOUD_TAGS[p].map((t) => `<span class="live">${t}</span>`).join('')}<span class="${key ? 'ok' : ''}">${key ? 'Clé ajoutée' : 'Clé à ajouter'}</span></div>
-      ${open && !key ? keyForm(p, { id: `mc-key-${p}` }) : `<div class="mc-acts"><button class="btn ${cur ? '' : 'primary'} sm" type="button" data-use="cloud:${p}"${cur ? ' disabled' : ''}>${cur ? 'Modèle actuel' : key ? 'Utiliser ce modèle' : 'Ajouter ma clé'}</button>${key ? `<button class="mc-clear" type="button" data-forget="${p}">Retirer la clé</button>` : ''}</div>`}
-    </section>`;
-  }).join('') + `<section class="glass model-card mc-cloud mc-claude" style="--c:${PROVIDERS.claude.color}">
-      <header><span class="mc-ico brand">${AI_LOGO.claude}</span><div><h3>Claude</h3><small>Anthropic · texte seulement</small></div></header>
-      <p>Claude n’écoute pas l’audio : il ne peut pas transcrire. Il lit le texte une fois la transcription faite, dans l’assistant, pour répondre à tes questions sur tes réunions.</p>
-      <div class="mc-tags"><span>Après la transcription</span><span class="${cloudKey('claude') ? 'ok' : ''}">${cloudKey('claude') ? 'Clé ajoutée' : 'Clé à ajouter'}</span></div>
-      <div class="mc-acts"><button class="btn sm" type="button" data-asst-settings>Réglages de l’assistant</button></div>
-    </section>
-    <p class="an-note">Ton audio part directement chez le service choisi, avec ta clé : il ne passe par aucun serveur de l’appli. Les clés restent dans ce navigateur ; celles de Gemini et ChatGPT servent aussi à l’assistant. Pour Gladia, l’appli demande l’effacement de l’audio et du texte dès la transcription reçue. « Qui parle ? » reste calculé sur ton PC. Prix publics indicatifs, facturés par le service sur ton compte.</p>`;
+  const items = modelItems();
+  // Carte au centre : celle demandée, sinon celle qui y était, sinon le moteur utilisé
+  const curId = items.find((it) => it.current)?.id;
+  const target = want || (shownIds.length ? shownIds[carouselIndex()] : curId);
+  want = null;
+  let active = items.findIndex((it) => it.id === target);
+  if (active < 0) active = Math.max(0, items.findIndex((it) => it.id === curId));
+  shownIds = items.map((it) => it.id);
+  // Points groupés : sur ton appareil (rien n'est envoyé), puis en ligne
+  const dot = (it, i) => `<button class="mcar-dot" type="button" data-go="${i}" aria-label="${esc(it.name)}"></button>`;
+  const nl = items.filter((it) => it.group === 'local').length;
+  const group = (grp, label, from, list) => `<span class="mcar-grp" data-grp="${grp}"><button class="mcar-glabel" type="button" data-group-go="${from}">${label}</button>${list.map((it, i) => dot(it, from + i)).join('')}</span>`;
+  // Clé en cours de saisie : gardée telle quelle si la page se redessine
+  const typing = box.querySelector('.eng-key input');
+  const keep = typing?.value ? { p: typing.closest('.eng-key').dataset.p, v: typing.value } : null;
+  box.innerHTML = `<div class="mcar" role="region" aria-roledescription="carrousel" aria-label="Modèles de transcription" tabindex="0">
+      <div class="mcar-stage">${items.map(card).join('')}</div>
+      <div class="mcar-nav">
+        <button class="mcar-arrow prev glass-btn" type="button" aria-label="Modèle précédent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+        <div class="mcar-dots">${group('local', 'Sur ton appareil', 0, items.slice(0, nl))}${group('cloud', 'En ligne', nl, items.slice(nl))}</div>
+        <button class="mcar-arrow next glass-btn" type="button" aria-label="Modèle suivant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      </div>
+      <p class="mcar-live sr-only" aria-live="polite"></p>
+    </div>
+    <p class="mcar-tip glass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span class="tip-key">Appuie sur la touche <b>Espace</b> pour parcourir les modèles</span><span class="tip-touch">Fais glisser pour parcourir les modèles</span></p>
+    <p class="mcar-note"></p>`;
+  mountCarousel(box, active);
+  if (keep) { const i = box.querySelector(`.eng-key[data-p="${keep.p}"] input`); if (i) i.value = keep.v; }
+  if (keyOpen) box.querySelector(`.mcar-card.is-center .eng-key[data-p="${keyOpen}"] input`)?.focus({ preventScroll: true });
 }
 
 // ======================================================================

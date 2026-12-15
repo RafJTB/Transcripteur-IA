@@ -23,7 +23,7 @@ import { bindActions, bindSpeakers, bindV3 } from './ui/doc-tabs.js';
 import { freeModels, refreshCache, renderEngine, renderLangHint, renderLiveHint, renderModelPick, renderModels, renderStorage, request, signalCrash, startWorker } from './ui/engine.js';
 import { renderHistory, renderLexicon } from './ui/history.js';
 import { bindBell, notifs, notify } from './ui/notifs.js';
-import { applyThemeColors, setModelsTab } from './ui/pages.js';
+import { applyThemeColors, showModel } from './ui/pages.js';
 import { ASR_CLOUD } from './cloud-asr.js';
 import { cloudKey, saveCloudKey, setCloudEngine, submitKeyForm } from './ui/cloud-engine.js';
 import { bindCompare, closeCompare } from './ui/compare.js';
@@ -189,7 +189,7 @@ function bind() {
     if (!f) return;
     e.preventDefault();
     if (!(await submitKeyForm(f))) return;
-    setModelsTab('cloud');
+    showModel(`cloud:${f.dataset.p}`); // la carte reste au centre, avec son bouton « Sélectionner »
     renderModels();
   });
   $('#models-page').addEventListener('click', async (e) => {
@@ -217,20 +217,6 @@ function bind() {
     await refreshCache();
     toast(`${m.name} supprimé du cache.`, 'ok', 2500);
   });
-  // Onglets de la page Modèles (flèches gauche / droite comme des onglets)
-  const mtabs = $('#mdl-tabs');
-  mtabs.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-mtab]');
-    if (b) setModelsTab(b.dataset.mtab);
-  });
-  mtabs.addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    e.preventDefault();
-    const next = $('#mdl-tabs [aria-selected="false"]');
-    setModelsTab(next.dataset.mtab);
-    next.focus();
-  });
-
   const lang = $('#lang');
   lang.innerHTML = [['auto', 'Détection automatique de la langue'], ...LANGUAGES].map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
   $('#toggle-autotr').checked = state.autoTr;

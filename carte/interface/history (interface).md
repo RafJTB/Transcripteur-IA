@@ -2,7 +2,7 @@
 
 Lexique et liste des projets.
 
-Fichier : `js/ui/history.js` (255 lignes)
+Fichier : `js/ui/history.js` (260 lignes)
 
 ## Utilise
 - [[account]]
@@ -12,6 +12,7 @@ Fichier : `js/ui/history.js` (255 lignes)
 - [[doc]]
 - [[empty]]
 - [[engine]]
+- [[folder-carousel]]
 - [[history]]
 - [[lexicon]]
 - [[photo]]

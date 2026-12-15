@@ -1527,7 +1527,7 @@ body[data-page='record'] .panel-dash, body[data-page='doc'] .panel-dash { displa
 .mc-ico svg { width: 20px; height: 20px; }
 
 /* ---------- Mes projets / Historique ---------- */
-.view.hist-card { display: flex; flex-direction: column; gap: 14px; overflow: auto; }
+.view.hist-card { display: flex; flex-direction: column; gap: 14px; overflow: hidden auto; } /* (de côté : les cartes cachées du carrousel des dossiers dépassent) */
 .proj-head { margin: 0; align-items: center; }
 .proj-head > div { display: flex; flex-direction: column; gap: 4px; margin-right: auto; }
 .view.hist-card .proj-head h2 { margin: 0; font: 700 26px/1.15 var(--font-display); letter-spacing: -0.015em; }
@@ -4010,6 +4010,53 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 #step-history > .hero ~ .proj-head > label { margin-left: auto; }
 /* Portable : le décompte au-dessus, les commandes en dessous */
 @container (max-width: 820px) { #step-history > .hero ~ .proj-head > div { flex-basis: 100%; } }
+/* Mes projets (ordinateur, avec l'en-tête) : les dossiers en carrousel, comme Modèles (folder-carousel.js), à la place
+   de la colonne des dossiers (gardée sur téléphone et dans Historique) ; dessous, les réunions du dossier au centre */
+.proj-car, .proj-list-title { display: none; }
+#step-history > .hero ~ .proj-car:not([hidden]) { display: block; }
+/* dernier dans la page (les blocs d'avant gardent leur rang dans l'arrivée en cascade), affiché sous l'en-tête */
+#step-history > .proj-car { order: 1; animation-delay: 0.035s; }
+#step-history > :is(.proj-head, .proj-layout) { order: 2; }
+/* sous le carrousel, la ligne des commandes porte le titre de la liste (le décompte, déjà sur la carte du milieu, s'efface) */
+#step-history:has(> .hero ~ .proj-car:not([hidden])) > .proj-head .proj-list-title { display: flex; }
+#step-history:has(> .hero ~ .proj-car:not([hidden])) > .proj-head .hist-count { display: none; }
+#step-history:has(> .hero ~ .proj-car:not([hidden])) > .proj-head > div:has(> .hist-count:empty) { display: block; }
+#step-history > .hero ~ .proj-layout { grid-template-columns: minmax(0, 1fr); }
+#step-history > .hero ~ .proj-layout > .proj-side { display: none; } /* (compte vide : ni carrousel ni colonne, la page vide suffit) */
+.proj-car .mcar-stage { padding-top: 2px; }
+.proj-car .mcar-card { gap: 6px; padding: 20px 22px 18px; }
+.proj-car .mcar-logo.mc-ico { width: 48px; height: 48px; border-radius: 15px; margin-bottom: 4px; }
+.proj-car .mcar-logo.mc-ico svg { width: 24px; height: 24px; }
+.proj-car .mcar-card h3 { font-size: 25px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-todo { background: rgb(var(--warn-rgb) / 0.14); color: var(--warn); box-shadow: inset 0 0 0 1px rgb(var(--warn-rgb) / 0.28); }
+.pc-todo svg { stroke-width: 2; }
+/* (thème clair : sur une carte teintée, l'orange et le rouge habituels manquent de contraste) */
+[data-theme='light'] .pc-todo { color: #7a4806; }
+.pc-tools .link-btn.danger { color: #ff8593; }
+[data-theme='light'] .pc-tools .link-btn.danger { color: #b0213a; }
+.pc-last { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.4em; }
+.pc-stats { container-type: inline-size; display: grid; grid-template-columns: repeat(3, minmax(min-content, 1fr)); gap: 6px; margin: 8px 0 2px; } /* (« personnes » jamais coupé) */
+.pc-stats div { padding: 9px 8px 9px 10px; border-radius: 14px; background: rgb(var(--ov) / 0.05); border: 1px solid rgb(var(--ov) / 0.09); min-width: 0; }
+.pc-stats b { display: block; font: 700 20px/1.2 var(--font-display); color: var(--text); white-space: nowrap; }
+.pc-stats small { display: block; color: var(--text-2); font-size: 11.5px; white-space: nowrap; }
+@container (max-width: 250px) { .pc-stats b { font-size: 17px; } .pc-stats div { padding-inline: 8px 6px; } } /* (cartes étroites, écrans de 1280 px) */
+.proj-car .mcar-act { margin-top: auto; padding-top: 8px; }
+.pc-tools { display: flex; justify-content: center; gap: 18px; }
+.pc-tools .link-btn { font-size: 13px; font-weight: 600; align-self: auto; }
+.pc-store { align-self: stretch; display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--text-3); }
+.pc-store:empty { display: none; }
+.pc-store .bar { display: block; height: 5px; border-radius: 4px; background: rgb(var(--ov) / 0.1); overflow: hidden; }
+.pc-store .bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
+.pc-nav { max-width: 760px; }
+.pc-nav .mcar-dots { gap: 10px; }
+.pc-new { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 10px; border-radius: 99px; font: 600 13px var(--font); color: var(--text-2); cursor: pointer; white-space: nowrap; }
+.pc-new svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.pc-new:hover { color: var(--text); }
+.pc-pos { padding: 0 6px; font: 600 13px var(--font); color: var(--text-2); }
+.proj-list-title { align-items: center; gap: 10px; margin: 0; font: 650 15px var(--font); color: var(--text); scroll-margin-top: 14px; }
+.proj-list-title i { width: 10px; height: 10px; flex: none; border-radius: 50%; background: rgb(var(--c)); box-shadow: 0 0 0 4px rgb(var(--c) / 0.18); }
+.proj-list-title em { font-style: normal; font-size: 13px; color: var(--text-3); }
+.proj-list-title hr { flex: 1; height: 1px; margin: 0; border: 0; background: rgb(var(--ov) / 0.12); }
 /* Pas de défilement de côté : les cartes cachées du carrousel, rangées de part et d'autre, dépassent de la page (coupées
    par le carrousel, mais certains navigateurs en tenaient compte et affichaient une barre de défilement en bas) */
 .mdl-page { overflow-x: hidden; }

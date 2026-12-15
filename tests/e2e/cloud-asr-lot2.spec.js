@@ -262,14 +262,14 @@ test('page Modèles : 5 IA en ligne avec leur prix (dont l’euro pour Gladia), 
   await boot(page);
   await nav(page, 'models');
   const card = (name) => page.locator('#models-page .mcar-card', { has: page.locator('h3', { hasText: name }) });
-  await expect(page.locator('.mcar-grp[data-grp="cloud"] .mcar-dot')).toHaveCount(6); // 5 IA qui transcrivent, et Claude
+  await expect(page.locator('#models-page .mcar-grp[data-grp="cloud"] .mcar-dot')).toHaveCount(6); // 5 IA qui transcrivent, et Claude
   await expect(card('Groq').locator('.mc-price')).toHaveText('≈ 0,04 $ l’heure');
   await expect(card('Groq')).toContainText('Le moins cher');
   await expect(card('ElevenLabs').locator('.mc-price')).toHaveText('≈ 0,20 $ l’heure');
   await expect(card('ElevenLabs')).toContainText('Lexique : +20 %');
   await expect(card('Gladia').locator('.mc-price')).toHaveText('≈ 0,16 € l’heure');
   await expect(card('ChatGPT')).not.toContainText('Le moins cher');
-  await page.locator('.mcar-dot[aria-label="Groq"]').click();
+  await page.locator('#models-page .mcar-dot[aria-label="Groq"]').click();
   await expect(card('Groq')).toHaveClass(/is-center/);
   await card('Groq').locator('[data-forget]').click();
   await expect(page.locator('#modal-text')).toHaveText('Elle sera effacée de ce navigateur. Tu pourras la remettre quand tu veux.');

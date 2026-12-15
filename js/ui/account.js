@@ -217,6 +217,30 @@ export function renderDocFolder() {
   sel.innerHTML = folderOptions(state.doc.folderId);
 }
 
+// ---------- Dossiers : créer, renommer, supprimer (colonne des dossiers, carrousel de Mes projets) ----------
+export async function newFolder() {
+  const name = await askText('Nouveau dossier', 'Nom du dossier', '');
+  if (!name) return;
+  state.folder = Folders.add(name).id;
+  renderHistory();
+}
+export async function renameFolder(id) {
+  const f = Folders.get(id);
+  if (!f) return;
+  const name = await askText('Renommer le dossier', 'Nom du dossier', f.name, 'Renommer');
+  if (name) { Folders.rename(f.id, name); renderHistory(); renderDocFolder(); }
+}
+export function deleteFolder(id) {
+  const f = Folders.get(id);
+  if (!f) return;
+  // Les réunions du dossier ne sont pas effacées (elles passent dans « Sans dossier ») ; « Annuler » le rétablit
+  removeFolder(f, ({ removed, id: back }) => {
+    state.folder = removed ? 'all' : back;
+    renderHistory();
+    renderDocFolder();
+  });
+}
+
 export function renderFolderBar(items) {
   const bar = $('#folder-bar');
   const fs = Folders.list();
@@ -297,34 +321,15 @@ export function bindAccount(authResult) {
   $('#acc-client').addEventListener('change', (e) => { Auth.setClientId(e.target.value); renderAccount(); toast(e.target.value.trim() ? 'Identifiant client enregistré.' : 'Identifiant client effacé.', 'ok', 2500); });
   $('#acc-copy').onclick = () => writeClipboard(redirectUri()).then(() => toast('Adresse copiée.', 'ok', 2000));
   // Dossiers
-  $('#folder-bar').addEventListener('click', async (e) => {
-    if (e.target.closest('[data-folder-new]')) {
-      const name = await askText('Nouveau dossier', 'Nom du dossier', '');
-      if (!name) return;
-      state.folder = Folders.add(name).id;
-      return renderHistory();
-    }
+  $('#folder-bar').addEventListener('click', (e) => {
+    if (e.target.closest('[data-folder-new]')) return newFolder();
     const b = e.target.closest('[data-folder]');
     if (!b) return;
     state.folder = b.dataset.folder;
     renderHistory();
   });
-  $('#folder-rename').onclick = async () => {
-    const f = Folders.get(state.folder);
-    if (!f) return;
-    const name = await askText('Renommer le dossier', 'Nom du dossier', f.name, 'Renommer');
-    if (name) { Folders.rename(f.id, name); renderHistory(); renderDocFolder(); }
-  };
-  $('#folder-delete').onclick = async () => {
-    const f = Folders.get(state.folder);
-    if (!f) return;
-    // Les réunions du dossier ne sont pas effacées (elles passent dans « Sans dossier ») ; « Annuler » le rétablit
-    removeFolder(f, ({ removed, id }) => {
-      state.folder = removed ? 'all' : id;
-      renderHistory();
-      renderDocFolder();
-    });
-  };
+  $('#folder-rename').onclick = () => renameFolder(state.folder);
+  $('#folder-delete').onclick = () => deleteFolder(state.folder);
   $('#doc-folder').onchange = (e) => { if (state.doc) moveToFolder(state.doc, e.target.value); };
   // Synchronisation régulière
   setInterval(() => { if (document.visibilityState === 'visible' && Sync.enabled() && state.phase === 'idle') syncNow({ quiet: true }); }, 3 * 60 * 1000);

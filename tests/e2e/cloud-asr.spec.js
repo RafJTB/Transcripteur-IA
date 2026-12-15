@@ -188,15 +188,15 @@ test('page Modèles : carrousel de toutes les IA, même réglage que la carte Tr
   await expect(center.locator('h3')).toHaveText('Équilibré');
   await expect(center.locator('.mcar-cur')).toHaveText('Utilisé');
   // « En ligne » sous les cartes : la première IA en ligne vient au centre
-  await page.locator('.mcar-glabel', { hasText: 'En ligne' }).click();
+  await page.locator('#models-page .mcar-glabel', { hasText: 'En ligne' }).click();
   await expect(center.locator('h3')).toHaveText('Gemini');
-  await expect(page.locator('.mcar-grp[data-grp="cloud"]')).toHaveClass(/on/);
+  await expect(page.locator('#models-page .mcar-grp[data-grp="cloud"]')).toHaveClass(/on/);
   // Gemini sans clé : le champ s'ouvre dans la carte
   await expect(center.locator('[data-use]')).toHaveText('Ajouter ma clé');
   await center.locator('[data-use]').click();
   await expect(center.locator('.eng-key input')).toBeFocused();
   // ChatGPT a sa clé : choisi tout de suite, et la carte Transcription suit
-  await page.locator('.mcar-arrow.next').click();
+  await page.locator('#models-page .mcar-arrow.next').click();
   await expect(center.locator('h3')).toHaveText('ChatGPT');
   await expect(center).toContainText('Toutes les langues');
   await center.locator('[data-use]').click();
@@ -207,7 +207,7 @@ test('page Modèles : carrousel de toutes les IA, même réglage que la carte Tr
   await expect(page.locator('.local-pill')).toContainText('En ligne · ChatGPT');
   await expect(cards.filter({ hasText: 'Whisper Small' })).not.toHaveClass(/current/); // aucun modèle local utilisé
   // Claude : il ne transcrit pas, sa carte mène aux réglages de l'Assistant
-  await page.locator('.mcar-dot[aria-label="Claude"]').click();
+  await page.locator('#models-page .mcar-dot[aria-label="Claude"]').click();
   await expect(center.locator('h3')).toHaveText('Claude');
   await expect(center).toContainText('n’écoute pas l’audio');
   await expect(center.locator('[data-asst-settings]')).toBeVisible();

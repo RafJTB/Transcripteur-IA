@@ -64,12 +64,12 @@ test('survol : la lueur marche aussi sur les pages ajoutées après coup (projet
   await boot(page);
   await seedMeetings(page);
   const glow = page.locator('.hover-glow');
-  // Mes projets : une ligne de réunion et la colonne des dossiers
+  // Mes projets : une ligne de réunion et le carrousel des dossiers
   await nav(page, 'projects');
   const [rx, ry] = await center(page.locator('.proj-row').first());
   await page.mouse.move(rx, ry);
   await expect(glow).toHaveClass(/on/);
-  const [sx, sy] = await center(page.locator('.proj-side .side-title'));
+  const [sx, sy] = await center(page.locator('#proj-car .mcar-card.is-center .pc-stats'));
   await page.mouse.move(sx, sy);
   await expect(glow).toHaveClass(/on/);
   // Réunion ouverte : la barre de vérification (bloc détecté automatiquement, sans liste)

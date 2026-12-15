@@ -14,7 +14,7 @@ import { initHoverGlow, refreshHoverGlow } from './hover-glow.js';
 import { initLiquidTabs } from './liquid-tabs.js';
 import { initGlassGL } from './glass-gl.js';
 import { autoModelFor } from './sound.js';
-import { carouselIndex, mountCarousel } from './model-carousel.js';
+import { createCarousel } from './carousel.js';
 
 // ---------- Page Personnalisation ----------
 let bgCat = 'all'; // famille affichée dans le catalogue de fonds
@@ -261,7 +261,7 @@ const CLOUD_TAGS = {
 };
 
 /** Couleur de bouton à texte blanc lisible (contraste ≥ 4,6:1) : celle du logo, assombrie s'il le faut. */
-function ink(rgb) {
+export function ink(rgb) {
   const lin = (c) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const base = String(rgb).trim().split(/\s+/).map(Number);
   for (let f = 1; f > 0.3; f -= 0.04) {
@@ -333,13 +333,15 @@ function modelItems() {
   return [...local, ...online, claude];
 }
 
+let modelCar = null;
 export function renderModelsPage() {
   const box = $('#models-page');
   if (!box) return;
+  modelCar ??= createCarousel(box, { navKey: 'models' });
   const items = modelItems();
   // Carte au centre : celle demandée, sinon celle qui y était, sinon le moteur utilisé
   const curId = items.find((it) => it.current)?.id;
-  const target = want || (shownIds.length ? shownIds[carouselIndex()] : curId);
+  const target = want || (shownIds.length ? shownIds[modelCar.index()] : curId);
   want = null;
   let active = items.findIndex((it) => it.id === target);
   if (active < 0) active = Math.max(0, items.findIndex((it) => it.id === curId));
@@ -362,7 +364,7 @@ export function renderModelsPage() {
     </div>
     <p class="mcar-tip glass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span class="tip-key">Appuie sur la touche <b>Espace</b> pour parcourir les modèles</span><span class="tip-touch">Fais glisser pour parcourir les modèles</span></p>
     <p class="mcar-note"></p>`;
-  mountCarousel(box, active);
+  modelCar.mount(active);
   if (keep) { const i = box.querySelector(`.eng-key[data-p="${keep.p}"] input`); if (i) i.value = keep.v; }
   if (keyOpen) box.querySelector(`.mcar-card.is-center .eng-key[data-p="${keyOpen}"] input`)?.focus({ preventScroll: true });
 }

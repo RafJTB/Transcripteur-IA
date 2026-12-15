@@ -6,6 +6,7 @@ import { saveLexicon } from '../lexicon.js';
 import { speakerColor } from '../speakers.js';
 import { dayGroup, dayLabel, folderColor, meetingPeople, saidBy, speakerShares } from '../projects.js';
 import { folderOptions, moveToFolder, renderFolderBar } from './account.js';
+import { renderFolderCarousel } from './folder-carousel.js';
 import { $, ask, esc, fmtBytes, fmtHours, fmtShortDur, fold, initials, relDay, state, toast } from './core.js';
 import { STAT_ICONS, actionSources, docIcon, renderAnalytics, renderDashboard } from './dashboard.js';
 import { clearResult, showDoc, updateButtons } from './doc.js';
@@ -61,6 +62,7 @@ export async function renderHistory() {
   items = items.filter(isMine);
   list.removeAttribute('aria-busy');
   renderFolderBar(items);
+  renderFolderCarousel(items);
   if (state.folder !== 'all') items = items.filter((it) => (state.folder === 'none' ? !Folders.get(it.folderId) : it.folderId === state.folder));
   const total = items.reduce((a, it) => a + (it.durationS || 0), 0);
   const acts = items.reduce((a, it) => a + openActionCount(it), 0);
@@ -81,6 +83,8 @@ export async function renderHistory() {
   if (who) items = items.filter((it) => saidBy(it, who, rawQ).length);
   const textOf = (it) => [...`${it.title} ${it.segments.map((x) => x.text).join(' ')}`].map(fold).join('');
   if (q && !who) items = items.filter((it) => textOf(it).includes(q));
+  const shownN = $('#proj-list-title em'); // (titre de la liste sous les dossiers : les réunions vraiment montrées)
+  if (shownN) shownN.textContent = items.length;
   if (!items.length) { list.innerHTML = emptyState({ art: 'search', title: who ? `Aucune réunion où ${who} ${rawQ ? `parle de « ${rawQ} »` : 'parle'}` : `Rien trouvé pour « ${rawQ} »`, text: 'Essaie un autre mot, ou vérifie l’orthographe : la recherche ignore les accents et les majuscules.' }); return; }
   list.innerHTML = '';
   const now = Date.now();
@@ -199,19 +203,20 @@ function seekWhenReady(docId, t) {
 }
 
 /** Actions encore à faire dans une réunion (relevées par l'onglet Actions). */
-function openActionCount(d) {
+export function openActionCount(d) {
   try { return actionSources([d])[0].items.filter((x) => x.type === 'action' && !x.done).length; } catch { return 0; }
 }
 
-/** Place occupée sur ce PC (bas de la colonne des dossiers). */
+/** Place occupée sur ce PC (bas de la colonne des dossiers, carte « Tous les projets » du carrousel). */
 async function renderProjStorage(sizes) {
-  const el = $('#proj-storage');
-  if (!el) return;
+  const els = document.querySelectorAll('#proj-storage, #proj-car .pc-store');
+  if (!els.length) return;
   const used = Object.values(sizes || {}).reduce((a, b) => a + (b || 0), 0);
   let quota = 0;
   try { quota = (await navigator.storage?.estimate?.())?.quota || 0; } catch { /* inconnu */ }
   const pct = quota ? Math.min(100, Math.max(1, (used / quota) * 100)) : 0;
-  el.innerHTML = `<span>Audio gardé sur ce PC</span><span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span><small>${fmtBytes(used)}${quota ? ` sur ${fmtBytes(quota)} disponibles` : ''}</small>`;
+  const html = `<span>Audio gardé sur ce PC</span><span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span><small>${fmtBytes(used)}${quota ? ` sur ${fmtBytes(quota)} disponibles` : ''}</small>`;
+  els.forEach((el) => { if (el.innerHTML !== html) el.innerHTML = html; });
 }
 
 export function bindSpeakerPick() {

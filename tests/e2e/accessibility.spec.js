@@ -17,6 +17,8 @@ for (const theme of ['dark', 'light']) {
     await page.setViewportSize({ width: 1600, height: 1000 });
     await boot(page);
     await seedMeetings(page);
+    // Un dossier (cartes du carrousel de Mes projets à sa couleur), avec une réunion
+    await page.evaluate(async () => { const f = window.__app.Folders.add('Ledona'); const d = await window.__app.History.get('d1'); d.folderId = f.id; await window.__app.History.put(d); });
     // Mesure sur le rendu final : sans l'arrivée en fondu des pages ni la lueur au survol (effets passagers)
     await page.addStyleTag({ content: '.view.active, .view.active > * { animation: none !important; } .hover-glow { display: none !important; }' });
     const found = [];
@@ -28,11 +30,11 @@ for (const theme of ['dark', 'light']) {
         await page.locator('#models .eng-row', { hasText: 'Gemini' }).click();
         await expect(page.locator('#models .eng-key')).toBeVisible();
       }
-      else if (p === 'models') { await nav(page, 'models'); await page.locator('.mcar-glabel', { hasText: 'Sur ton appareil' }).click(); }
+      else if (p === 'models') { await nav(page, 'models'); await page.locator('#models-page .mcar-glabel', { hasText: 'Sur ton appareil' }).click(); }
       else if (p === 'models-cloud') {
         // Gemini (choisi plus haut, sans clé) au centre du carrousel : champ de la clé ouvert dans sa carte
-        await page.locator('.mcar-glabel', { hasText: 'En ligne' }).click();
-        await expect(page.locator('.mcar-card.is-center .eng-key[data-p="gemini"]')).toBeVisible();
+        await page.locator('#models-page .mcar-glabel', { hasText: 'En ligne' }).click();
+        await expect(page.locator('#models-page .mcar-card.is-center .eng-key[data-p="gemini"]')).toBeVisible();
       }
       else if (p === 'compare') {
         // Fiche « Comparer » ouverte depuis « Transcrire avec »

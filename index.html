@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-15-8" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-15-8" />
-  <script src="js/boot.js?v=2026-12-15-8"></script>
+  <meta name="app-version" content="2026-12-15-9" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-15-9" />
+  <script src="js/boot.js?v=2026-12-15-9"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -434,7 +434,7 @@
           <!-- ===== MES PROJETS / HISTORIQUE ===== -->
           <section class="view view-page hist-card" data-page="history" id="step-history" aria-labelledby="h-hist" data-hero="projects" data-hero-title="Bienvenue dans Mes projets" data-hero-sub="Retrouve toutes tes réunions, rangées par dossier.">
             <header class="proj-head">
-              <div><h2 id="h-hist">Historique</h2><span class="hist-count" id="hist-count"></span></div>
+              <div><h2 id="h-hist">Historique</h2><span class="hist-count" id="hist-count"></span><h3 class="proj-list-title" id="proj-list-title"></h3></div>
               <span class="grow"></span>
               <label class="proj-spk" title="Ne montrer que les réunions où cette personne parle ; avec la recherche du haut, seulement ce qu’elle a dit">
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
@@ -455,6 +455,7 @@
               </nav>
               <div class="hist-list" id="hist-list" aria-busy="true"><div class="sk-row tall" aria-hidden="true"><span class="sk-when"><i class="sk sk-line w70"></i><i class="sk sk-line w45"></i></span><i class="sk sk-bar"></i><i class="sk sk-ic"></i><span><i class="sk sk-line w60"></i><i class="sk sk-line w40"></i></span><i class="sk sk-pill"></i></div><div class="sk-row tall" aria-hidden="true"><span class="sk-when"><i class="sk sk-line w70"></i><i class="sk sk-line w45"></i></span><i class="sk sk-bar"></i><i class="sk sk-ic"></i><span><i class="sk sk-line w60"></i><i class="sk sk-line w40"></i></span><i class="sk sk-pill"></i></div><div class="sk-row tall" aria-hidden="true"><span class="sk-when"><i class="sk sk-line w70"></i><i class="sk sk-line w45"></i></span><i class="sk sk-bar"></i><i class="sk sk-ic"></i><span><i class="sk sk-line w60"></i><i class="sk sk-line w40"></i></span><i class="sk sk-pill"></i></div><div class="sk-row tall" aria-hidden="true"><span class="sk-when"><i class="sk sk-line w70"></i><i class="sk sk-line w45"></i></span><i class="sk sk-bar"></i><i class="sk sk-ic"></i><span><i class="sk sk-line w60"></i><i class="sk sk-line w40"></i></span><i class="sk sk-pill"></i></div><div class="sk-row tall" aria-hidden="true"><span class="sk-when"><i class="sk sk-line w70"></i><i class="sk sk-line w45"></i></span><i class="sk sk-bar"></i><i class="sk sk-ic"></i><span><i class="sk sk-line w60"></i><i class="sk sk-line w40"></i></span><i class="sk sk-pill"></i></div></div>
             </div>
+            <div class="proj-car" id="proj-car" hidden></div>
           </section>
 
           <!-- ===== SUIVI DES ACTIONS ===== -->
@@ -1041,6 +1042,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-15-8"></script>
+  <script type="module" src="js/app.js?v=2026-12-15-9"></script>
 </body>
 </html>

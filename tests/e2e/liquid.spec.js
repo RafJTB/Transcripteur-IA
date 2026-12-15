@@ -121,3 +121,23 @@ test('verre liquide WebGL : la pastille du menu passe en vrai verre sur ordinate
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(pill).toHaveClass(/lg-gl/, { timeout: 10_000 });
 });
+
+test('verre liquide WebGL : menu réduit puis rouvert, le verre de la rubrique choisie garde le bon fond (pas de bande grise)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await boot(page);
+  await expect(page.locator('#nav > .lg-pill')).toHaveClass(/lg-gl/, { timeout: 15_000 });
+  // Le verre déforme une copie invisible du fond du menu : elle doit avoir la taille réelle du menu,
+  // pas celle du menu étiré pendant l'animation (sinon une bande grise restait à droite de la pastille)
+  const fits = () => page.evaluate(() => {
+    const n = document.getElementById('nav'), c = n.querySelector('.lg-scene'), k = Math.min(2, devicePixelRatio || 1);
+    return Math.abs(c.width - n.offsetWidth * k) <= 1 && Math.abs(c.height - n.offsetHeight * k) <= 1;
+  });
+  await expect.poll(fits).toBe(true);
+  for (const mini of [true, false]) {
+    await page.click('#side-toggle');
+    await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('side-mini'))).toBe(mini);
+    // Une fois l'animation du menu finie
+    await page.waitForFunction(() => !document.querySelector('.sidebar').getAnimations().length);
+    await expect.poll(fits, { timeout: 5_000 }).toBe(true);
+  }
+});

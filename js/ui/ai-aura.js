@@ -18,6 +18,8 @@ let to = null; // bloc vers lequel part le filament (null : le vocal)
 let raf = 0;
 
 const wide = () => matchMedia('(min-width: 761px)').matches;
+/** L'en-tête (vocal, logo) est sur la page affichée : l'Accueil, ou un onglet qui l'accueille (page-hero.js). */
+const heroShown = () => !!$('.hero')?.parentElement?.classList.contains('active');
 
 /** Démarre (ou relance) un travail de l'IA ; `target` renvoie le bloc où il se voit dans la page affichée. */
 export function aiStart(name, target, meta = {}) {
@@ -112,9 +114,9 @@ function update() {
   watch(new Set([...all.map((x) => x.el), $('.hero'), $('.pcard.assistant')].filter(Boolean)));
   const live = all.map((x) => ({ ...x, vis: shown(x.el) })).filter((x) => x.vis);
   for (const [name, j] of jobs) paintProgress(name, j);
-  // L'Assistant est alimenté par le logo de l'en-tête, pas par la barre
+  // L'Assistant est alimenté par le logo de l'en-tête, pas par la barre (Accueil, ou onglet qui accueille l'en-tête)
   const asst = live.find((x) => x.name === 'assistant');
-  const logo = logoLink(home, asst);
+  const logo = logoLink(heroShown(), asst);
 
   // Filament (Accueil, écran large) : vers le bloc le plus récent qu'il peut rejoindre, sinon vers le vocal
   const sidebar = $('.sidebar'), link = $('.aura-link'), main = $('.main');
@@ -195,7 +197,7 @@ let llPath = '', llPts = [], llOn = false, llAnims = [], llRun = null, llLast = 
  * Tout droit s'il croise un anneau à cette hauteur ; sinon il part du point d'anneau le plus proche et rejoint la
  * hauteur du cube par l'allée entre l'en-tête et l'Assistant. Renvoie { f, fresh } quand l'Assistant travaille.
  */
-function logoLink(home, job) {
+function logoLink(withHero, job) {
   const ll = $('.logo-link'), main = $('.main'), hero = $('.hero'), card = $('.pcard.assistant');
   const tile = hero?.querySelector('.hs-tile');
   const off = () => {
@@ -205,8 +207,8 @@ function logoLink(home, job) {
     llLast = null;
     return null;
   };
-  // Autre page : le filament est seulement masqué (par le CSS), prêt pour le retour sur l'Accueil sans rien recalculer
-  if (!home) return ll?.classList.contains('ready') ? llLast && { ...llLast, fresh: false } : null;
+  // Page sans l'en-tête : le filament est seulement masqué (par le CSS), prêt pour le retour sans rien recalculer
+  if (!withHero) return ll?.classList.contains('ready') ? llLast && { ...llLast, fresh: false } : null;
   // Le logo doit être à l'écran (pas défilé hors de la page)
   if (!ll || !main || !hero || !card || !tile || !wide() || !shown(tile)) return off();
   // L'en-tête arrive en montant avec la page : on le mesure à sa place finale (sans ce décalage provisoire)
@@ -433,5 +435,5 @@ function unring(el) {
 export function bindAiAura() {
   addEventListener('resize', refreshAiAura);
   // Défilement (page, conversation) : le filament du logo suit le cube de l'Assistant
-  document.addEventListener('scroll', () => { if (jobs.size || document.body.dataset.page === 'home') refreshAiAura(); }, { capture: true, passive: true });
+  document.addEventListener('scroll', () => { if (jobs.size || heroShown()) refreshAiAura(); }, { capture: true, passive: true });
 }

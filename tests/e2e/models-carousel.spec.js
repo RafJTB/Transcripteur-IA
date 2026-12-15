@@ -306,7 +306,7 @@ test('écran d’ordinateur : le carrousel au milieu de la place libre, la note 
   const geo = () => page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
     const n = document.querySelector('.mcar-note'), v = document.querySelector('.view.active');
-    return { head: r('.mdl-head').bottom, stage: r('.mcar-stage').top, tip: r('.mcar-tip').bottom, note: r('.mcar-note'), view: r('.view.active').bottom, cut: n.scrollWidth > n.clientWidth, scroll: v.scrollHeight - v.clientHeight };
+    return { head: r('.hero').bottom, stage: r('.mcar-stage').top, tip: r('.mcar-tip').bottom, note: r('.mcar-note'), view: r('.view.active').bottom, cut: n.scrollWidth > n.clientWidth, scroll: v.scrollHeight - v.clientHeight };
   });
   for (const name of ['Équilibré', 'Gemini', 'ElevenLabs', 'Gladia', 'Claude']) {
     await page.locator(`.mcar-dot[aria-label="${name}"]`).click();
@@ -314,8 +314,8 @@ test('écran d’ordinateur : le carrousel au milieu de la place libre, la note 
     expect(g.note.height, name).toBeLessThan(24); // une seule ligne
     expect(g.cut, name).toBe(false);
     expect(g.view - g.note.bottom, name).toBeLessThan(20); // tout en bas
-    // Autant de place au-dessus du carrousel qu'en dessous de l'astuce
-    expect(g.stage - g.head).toBeGreaterThan(60);
+    // Sous l'en-tête « Bonjour » (page-hero.spec.js) : autant de place au-dessus du carrousel qu'en dessous de l'astuce
+    expect(g.stage - g.head).toBeGreaterThan(30);
     expect(Math.abs((g.stage - g.head) - (g.note.top - g.tip))).toBeLessThan(30);
     expect(g.scroll).toBeLessThanOrEqual(0);
   }

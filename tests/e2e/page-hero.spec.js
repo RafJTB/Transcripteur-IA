@@ -163,12 +163,12 @@ test('ordinateur : sur Mes projets, l’en-tête de l’Accueil avec « Bienvenu
   expect(near(await box(page, '.hero'), home.hero)).toBe(true);
   expect(near((await box(page, '.hero-pt')).slice(0, 2), home.title.slice(0, 2))).toBe(true);
   expect(await page.locator('.hero-pt').evaluate((e) => getComputedStyle(e).fontSize)).toBe(home.size);
-  // Dessous, les dossiers en carrousel, puis sur une ligne : le titre de la liste, le filtre, « Tout supprimer » et « Nouvelle transcription »
+  // Dessous, les dossiers en carrousel, puis sur une ligne : le titre de la liste, le filtre et « Tout supprimer »
   await expect(page.locator('#proj-list-title')).toContainText('Toutes les réunions');
   expect((await rect(page, '#proj-car')).top).toBeGreaterThan((await rect(page, '.hero')).bottom);
   const mid = async (sel) => { const r = await rect(page, sel); return (r.top + r.bottom) / 2; };
   const y = await mid('#proj-list-title');
-  for (const sel of ['.proj-spk', '#hist-clear', '#proj-new']) expect(Math.abs((await mid(sel)) - y), sel).toBeLessThan(3);
+  for (const sel of ['.proj-spk', '#hist-clear']) expect(Math.abs((await mid(sel)) - y), sel).toBeLessThan(3);
   expect((await rect(page, '.proj-head')).top).toBeGreaterThan((await rect(page, '#proj-car')).bottom);
   // Vocal animé et filaments
   expect(await page.locator('.hero-eq i').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('hero-eq');
@@ -224,11 +224,11 @@ test('portables : sur Mes projets, l’en-tête a la taille de celui de l’Accu
     const tile = await rect(page, '.hs-tile'), t = await rect(page, '.hero-pt');
     expect(t.bottom - t.top, `${w}`).toBeLessThan(45);
     expect(t.right, `${w}`).toBeLessThan(tile.left);
-    // Filtre, « Tout supprimer » et « Nouvelle transcription » sur la même ligne, dans la page
+    // Filtre et « Tout supprimer » sur la même ligne, dans la page
     const view = await rect(page, '#step-history');
-    const tops = await Promise.all(['.proj-spk', '#hist-clear', '#proj-new'].map(async (s) => { const r = await rect(page, s); return (r.top + r.bottom) / 2; }));
+    const tops = await Promise.all(['.proj-spk', '#hist-clear'].map(async (s) => { const r = await rect(page, s); return (r.top + r.bottom) / 2; }));
     expect(Math.max(...tops) - Math.min(...tops), `${w}`).toBeLessThan(3);
-    expect((await rect(page, '#proj-new')).right, `${w}`).toBeLessThanOrEqual(view.right);
+    expect((await rect(page, '#hist-clear')).right, `${w}`).toBeLessThanOrEqual(view.right);
     expect(await page.locator('#step-history').evaluate((v) => v.scrollWidth - v.clientWidth), `${w}`).toBeLessThanOrEqual(0);
   }
 });

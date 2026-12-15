@@ -2591,8 +2591,6 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
 #step-history .proj-head .grow { flex: 1; }
 #step-history .proj-head .hist-count { font-size: 14px; color: var(--text-2); }
 #step-history .proj-head .hist-count b { color: var(--text); font-weight: 650; }
-#step-history .proj-new { height: 40px; padding: 0 16px; border-radius: 12px; }
-#step-history .proj-new svg { width: 16px; height: 16px; }
 .proj-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 18px; align-items: start; min-height: 0; }
 #step-history[data-mode='history'] .proj-layout { grid-template-columns: minmax(0, 1fr); }
 #step-history[data-mode='history'] .proj-side { display: none; }
@@ -4008,8 +4006,8 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .hist-count > span { white-space: nowrap; }
 #step-history > .hero ~ .proj-head > :is(label, button) { flex: none; }
 #step-history > .hero ~ .proj-head > label { margin-left: auto; }
-/* Portable : le décompte au-dessus, les commandes en dessous */
-@container (max-width: 820px) { #step-history > .hero ~ .proj-head > div { flex-basis: 100%; } }
+/* Fenêtre étroite : le titre au-dessus, les commandes en dessous */
+@container (max-width: 560px) { #step-history > .hero ~ .proj-head > div { flex-basis: 100%; } }
 /* Mes projets (ordinateur, avec l'en-tête) : les dossiers en carrousel, comme Modèles (folder-carousel.js), à la place
    de la colonne des dossiers (gardée sur téléphone et dans Historique) ; dessous, les réunions du dossier au centre */
 .proj-car, .proj-list-title { display: none; }
@@ -4055,6 +4053,7 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .pc-pos { padding: 0 6px; font: 600 13px var(--font); color: var(--text-2); }
 .proj-list-title { align-items: center; gap: 10px; margin: 0; font: 650 15px var(--font); color: var(--text); scroll-margin-top: 14px; }
 .proj-list-title i { width: 10px; height: 10px; flex: none; border-radius: 50%; background: rgb(var(--c)); box-shadow: 0 0 0 4px rgb(var(--c) / 0.18); }
+.proj-list-title span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .proj-list-title em { font-style: normal; font-size: 13px; color: var(--text-3); }
 .proj-list-title hr { flex: 1; height: 1px; margin: 0; border: 0; background: rgb(var(--ov) / 0.12); }
 /* Pas de défilement de côté : les cartes cachées du carrousel, rangées de part et d'autre, dépassent de la page (coupées

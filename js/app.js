@@ -355,7 +355,6 @@ function bind() {
     saveLexicon(state.lexicon);
     renderLexicon();
   };
-  $('#proj-new').onclick = () => { setView('record'); selectTab('mic'); };
   $('#hist-clear').onclick = async () => {
     if (state.phase !== 'idle' || micBusy()) return toast('Attends la fin de la transcription ou de l’enregistrement en cours.', 'warn');
     const where = Sync.enabled() ? 'de ce navigateur et de ton Google Drive' : 'de ce navigateur';

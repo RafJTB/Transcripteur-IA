@@ -43,9 +43,10 @@ test('Mes projets : chronologie, dossiers en couleur, ranger, filtrer, supprimer
   // Ouvrir la réunion restante
   await rows.first().click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'doc');
-  // « Nouvelle transcription » depuis la page
+  // Pas de 2e bouton « Nouvelle transcription » sur la page : « Transcrire » (menu) suffit
   await nav(page, 'projects');
-  await page.locator('#proj-new').click();
+  await expect(page.locator('#step-history .proj-head button', { hasText: 'Nouvelle transcription' })).toHaveCount(0);
+  await page.locator('#nav-rec').click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'record');
 });
 

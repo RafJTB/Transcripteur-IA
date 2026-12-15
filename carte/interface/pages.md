@@ -2,7 +2,7 @@
 
 Pages Personnalisation et Modèles.
 
-Fichier : `js/ui/pages.js` (290 lignes)
+Fichier : `js/ui/pages.js` (366 lignes)
 
 ## Utilise
 - [[ai-providers]]
@@ -15,6 +15,8 @@ Fichier : `js/ui/pages.js` (290 lignes)
 - [[glass-gl]]
 - [[hover-glow]]
 - [[liquid-tabs]]
+- [[model-carousel]]
 - [[perso]]
 - [[presentation]]
 - [[recording]]
+- [[sound]]

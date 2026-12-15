@@ -248,7 +248,7 @@ const LAPTOP_MIC = /array|réseau de micro|intégr|internal|built-?in|realtek|co
 const HEADPHONES = /casque|headphone|headset|écouteur|earbud|airpods|buds|bluetooth|hands-?free|mains libres/i;
 
 /** Modèle conseillé pour transcrire en direct sur ce PC. */
-function autoModelFor(c = caps()) {
+export function autoModelFor(c = caps()) {
   const mem = c.memoryGB ?? 8;
   if (c.webgpu && mem >= 4) return { id: 'small', why: 'carte graphique disponible' };
   return { id: 'base', why: c.webgpu ? 'mémoire limitée' : 'pas de carte graphique' };

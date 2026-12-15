@@ -28,8 +28,12 @@ for (const theme of ['dark', 'light']) {
         await page.locator('#models .eng-row', { hasText: 'Gemini' }).click();
         await expect(page.locator('#models .eng-key')).toBeVisible();
       }
-      else if (p === 'models') { await nav(page, 'models'); await page.locator('#mtab-local').click(); }
-      else if (p === 'models-cloud') await page.locator('#mtab-cloud').click();
+      else if (p === 'models') { await nav(page, 'models'); await page.locator('.mcar-glabel', { hasText: 'Sur ton appareil' }).click(); }
+      else if (p === 'models-cloud') {
+        // Gemini (choisi plus haut, sans clé) au centre du carrousel : champ de la clé ouvert dans sa carte
+        await page.locator('.mcar-glabel', { hasText: 'En ligne' }).click();
+        await expect(page.locator('.mcar-card.is-center .eng-key[data-p="gemini"]')).toBeVisible();
+      }
       else if (p === 'compare') await page.locator('.mdl-cmp').click(); // fiche « Comparer » ouverte
       else if (p === 'custom') { await page.keyboard.press('Escape'); await nav(page, p); }
       else if (p === 'doc') { await nav(page, 'projects'); await page.locator('.proj-row').first().click(); }

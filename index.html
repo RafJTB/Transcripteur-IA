@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-15-1" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-15-1" />
-  <script src="js/boot.js?v=2026-12-15-1"></script>
+  <meta name="app-version" content="2026-12-15-2" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-15-2" />
+  <script src="js/boot.js?v=2026-12-15-2"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -557,16 +557,13 @@
           </section>
 
           <!-- ===== MODÈLES ===== -->
-          <section class="view view-page" data-page="models">
-            <div class="home-head"><h2>Modèles</h2></div>
-            <div class="mdl-tabs">
-              <div class="seg" id="mdl-tabs" role="tablist" aria-label="Où se fait la transcription">
-                <button type="button" role="tab" id="mtab-local" data-mtab="local" aria-controls="models-page" aria-selected="true">Sur ton appareil <i>4</i></button>
-                <button type="button" role="tab" id="mtab-cloud" data-mtab="cloud" aria-controls="models-page" aria-selected="false" tabindex="-1">IA en ligne <i>5</i></button>
-              </div>
-              <button class="btn sm mdl-cmp" type="button" data-compare>Comparer les moteurs</button>
+          <section class="view view-page mdl-page" data-page="models">
+            <div class="home-head mdl-head">
+              <span class="mdl-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></span>
+              <div class="mdl-title"><h2>Modèles</h2><p>Choisis le modèle d’IA qui transcrit tes réunions.</p></div>
+              <button class="btn glass-btn mdl-cmp" type="button" data-compare><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 21h10M5 7h14M12 5l-7 2M12 5l7 2M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0z"/></svg>Comparer les modèles</button>
             </div>
-            <div class="models-page" id="models-page" role="tabpanel" aria-labelledby="mtab-local"></div>
+            <div class="models-page" id="models-page"></div>
           </section>
 
           <!-- ===== PERSONNALISATION ===== -->
@@ -1043,6 +1040,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-15-1"></script>
+  <script type="module" src="js/app.js?v=2026-12-15-2"></script>
 </body>
 </html>

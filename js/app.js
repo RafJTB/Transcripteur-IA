@@ -17,6 +17,7 @@ import { guessLang } from './langid.js';
 import { bindAccount, bindInstall, clearMine, syncNow } from './ui/account.js';
 import { $, $$, ask, caps, fmtMB, modelById, state, status, store, toast } from './ui/core.js';
 import { bindDashboard } from './ui/dashboard.js';
+import { bindPageHero } from './ui/page-hero.js';
 import { tool } from './ui/diagnostic.js';
 import { applyLexiconTo, clearResult, copyText, deleteRecording, exportAs, find, onPlayerTime, renderMeta, renderMonitorState, renderSegments, renderView, saveDoc, sendToClaude, showDoc, shownSegments, updateButtons } from './ui/doc.js';
 import { bindActions, bindSpeakers, bindV3 } from './ui/doc-tabs.js';
@@ -284,6 +285,7 @@ function bind() {
   bindActions();
   bindV3();
   bindDashboard();
+  bindPageHero();
   bindDocVideo();
   $$('#view-switch [data-view]').forEach((b) => (b.onclick = () => {
     state.view = b.dataset.view;

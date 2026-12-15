@@ -6,6 +6,7 @@ import { renderAnalytics, renderDashboard, renderQuick } from './dashboard.js';
 import { renderActions, renderAnalysis, renderInsights, renderSummary } from './doc-tabs.js';
 import { renderHistory } from './history.js';
 import { renderModelsPage, renderPerso } from './pages.js';
+import { placeHero } from './page-hero.js';
 import { freshSource, monitor, player, recorder } from './recording.js';
 import { renderSpaces } from './spaces.js';
 import { renderCalendar } from './calendar-ui.js';
@@ -34,6 +35,7 @@ export function setView(name) {
   if (page === 'record' && state.page !== 'record') freshSource();
   state.page = page;
   document.body.dataset.page = page;
+  placeHero(page); // en-tête « Bonjour » : en tête de l'onglet s'il est marqué data-hero, sinon sur l'Accueil
   $$('.view').forEach((v) => v.classList.toggle('active', v.dataset.page === page));
   const navKey = page === 'doc' ? 'projects' : page === 'record' ? 'home' : name;
   $$('#nav [data-nav]').forEach((b) => b.classList.toggle('active', b.dataset.nav === navKey));

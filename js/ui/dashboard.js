@@ -368,6 +368,9 @@ export function bindDashboard() {
     ro.observe($('.hero-txt')); // la phrase change (données, taille ajustée) : le vocal monte ou descend
     // L'en-tête arrive en glissant (12 px) : on remesure une fois en place
     hero.addEventListener('animationend', (ev) => { if (ev.target === hero) place(); });
+    // Passé sur un autre onglet (page-hero.js) : vocal et filaments remesurés une fois la page affichée, et ses
+    // animations, reparties de zéro, recalées sur l'aura
+    document.addEventListener('hero-placed', () => { requestAnimationFrame(place); syncAura(); });
     place();
     document.fonts?.ready.then(() => { fitHeroLine(true); place(); });
   }

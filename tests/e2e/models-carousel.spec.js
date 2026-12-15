@@ -357,3 +357,20 @@ test('carte du centre aux couleurs de son logo : la marque de l’IA en ligne, l
   l = await look();
   expect(l.button).toContain('rgb(4, 124, 144)');
 });
+
+test('barre sous le carrousel : « Sur ton appareil » et « En ligne » sur une ligne, flèches entières, même sur une page étroite', async ({ page }) => {
+  await page.setViewportSize({ width: 1872, height: 1084 });
+  await boot(page);
+  await nav(page, 'models');
+  for (const [w, h] of [[1872, 1084], [1280, 900], [1024, 768], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await expect.poll(() => page.evaluate(() => {
+      const bar = document.querySelector('.mcar-nav'), mcar = document.querySelector('.mcar').getBoundingClientRect();
+      const labels = [...bar.querySelectorAll('.mcar-glabel')].map((l) => l.getBoundingClientRect().height);
+      const arrows = [...bar.querySelectorAll('.mcar-arrow')].filter((a) => a.offsetWidth).map((a) => a.getBoundingClientRect());
+      const r = bar.getBoundingClientRect();
+      return labels.every((x) => x < 34) && arrows.every((a) => a.width === 48 && a.left >= mcar.left - 0.5 && a.right <= mcar.right + 0.5)
+        && bar.scrollWidth <= bar.clientWidth && r.left >= mcar.left - 0.5 && r.right <= mcar.right + 0.5;
+    }), { message: `${w} × ${h}` }).toBe(true);
+  }
+});

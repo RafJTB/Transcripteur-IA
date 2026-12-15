@@ -3992,9 +3992,11 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .mcar { position: relative; border-radius: 28px; outline: none; }
 .mcar:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .mcar-stage { --mcar-ease: cubic-bezier(0.2, 0.8, 0.2, 1); display: grid; perspective: 1600px; padding: 6px 0 14px; overflow-x: clip; overflow-clip-margin: 4px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
-.mcar-stage > .mcar-card { grid-area: 1 / 1; justify-self: center; align-self: stretch; width: var(--cw, 300px); background-color: rgb(var(--card-solid-rgb)); /* opaque : on ne voit pas une carte à travers sa voisine */ transition: transform 0.55s var(--mcar-ease), opacity 0.45s ease, box-shadow 0.3s ease, visibility 0s; will-change: transform; }
+.mcar-stage > .mcar-card { grid-area: 1 / 1; justify-self: center; align-self: stretch; width: var(--cw, 300px); background-color: rgb(var(--card-solid-rgb)); /* opaque : on ne voit pas une carte à travers sa voisine */ transition: transform 0.55s var(--mcar-ease), opacity 0.45s ease, box-shadow 0.3s ease, visibility 0s; }
 .mcar-stage > .mcar-card.is-gone { visibility: hidden; pointer-events: none; transition: transform 0.55s var(--mcar-ease), opacity 0.45s ease, visibility 0s 0.45s; }
 .mcar-stage.still > .mcar-card { transition: none; }
+.mcar-stage.moving > .mcar-card { will-change: transform, opacity; } /* seulement pendant le mouvement : au repos, le texte est redessiné net */
+.mcar-stage.dragging, .mcar-stage.dragging * { cursor: grabbing; }
 @media (prefers-reduced-motion: reduce) { .mcar-stage > .mcar-card, .mcar-stage > .mcar-card.is-gone { transition: opacity 0.2s ease, visibility 0s; } }
 .mcar-card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 24px 24px 22px; border-radius: 26px; cursor: pointer; text-align: left; }
 .mcar-card.is-center { cursor: default; border-color: rgb(var(--accent-rgb) / 0.6); background-image: linear-gradient(180deg, rgb(var(--accent-rgb) / 0.13), rgb(var(--accent-rgb) / 0.02) 38%, rgb(var(--accent-rgb) / 0) 62%, rgb(var(--accent-rgb) / 0.1)); box-shadow: 0 0 0 1.5px rgb(var(--accent-rgb) / 0.4), 0 0 38px -6px rgb(var(--accent-rgb) / 0.55), 0 34px 60px -34px rgb(var(--accent-rgb) / 0.7); }
@@ -4047,6 +4049,25 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .tip-touch { display: none; }
 @media (hover: none) { .tip-key { display: none; } .tip-touch { display: inline; } }
 .mcar-note { max-width: 640px; min-height: 2.8em; margin: 12px auto 0; text-align: center; color: var(--text-3); font-size: 12.5px; line-height: 1.5; }
+/* Écran d'ordinateur : le carrousel au milieu de la place libre, la note sur une ligne tout en bas */
+@media (min-width: 761px) {
+  .mdl-page .models-page { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .mdl-page .mcar { margin-top: auto; }
+  .mdl-page .mcar-tip { margin-bottom: auto; }
+  .mdl-page .mcar-note { max-width: 100%; min-height: 0; margin: 18px auto 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+/* Écran d'ordinateur peu haut (portable 1536 × 864…) : cartes un peu plus compactes, tout tient sans défiler */
+@media (min-width: 761px) and (max-height: 900px) {
+  .mdl-page .mcar-stage { padding: 4px 0 10px; }
+  .mdl-page .mcar-card { gap: 6px; padding: 20px 22px 18px; }
+  .mdl-page .mcar-logo.mc-ico { width: 48px; height: 48px; border-radius: 15px; margin-bottom: 4px; }
+  .mdl-page .mcar-logo.mc-ico svg { width: 26px; height: 26px; }
+  .mdl-page .mcar-card h3 { font-size: 26px; }
+  .mdl-page .mcar-card p { font-size: 14px; line-height: 1.5; -webkit-line-clamp: 4; line-clamp: 4; }
+  .mdl-page .mcar-act .mcar-go { min-height: 46px; }
+  .mdl-page .mcar-tip { margin-top: 12px; padding-top: 9px; padding-bottom: 9px; }
+  .mdl-page .mcar-note { margin-top: 12px; }
+}
 @media (max-width: 760px) {
   .mdl-head { flex-wrap: wrap; gap: 12px; }
   .mdl-title { flex-basis: calc(100% - 68px); }

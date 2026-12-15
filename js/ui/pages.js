@@ -295,7 +295,7 @@ function modelItems() {
       id: m.id, group: 'local', name: m.label, sub: `${m.name} · gratuit`, logo: MODEL_ICONS[mi % MODEL_ICONS.length],
       desc: m.description, chips, current, off, reco: m.id === reco,
       act: goBtn(m.id, { current, off }) + (cached && !off ? `<button class="mc-clear" type="button" data-clear="${m.id}">Supprimer du cache</button>` : ''),
-      note: `Ton audio reste sur ton appareil.${state.autoTune ? ` Le réglage automatique choisit le modèle selon ton appareil${auto ? '' : ' (ici, c’est ton choix qui compte)'} ; en choisir un le remplace jusqu’à ce que tu le réactives.` : ''}`,
+      note: `Ton audio reste sur ton appareil.${state.autoTune ? (auto ? ' Choisir un modèle met en pause le réglage automatique.' : ' Réglage automatique en pause : c’est ton choix qui compte.') : ''}`,
     };
   });
   const online = ASR_IDS.map((p) => {
@@ -308,7 +308,7 @@ function modelItems() {
       id: `cloud:${p}`, group: 'cloud', name: c.label, sub: `${c.sub} · en ligne`, logo: AI_LOGO[p], brand: true, fill: p === 'gemini', color: c.color,
       desc: c.description, chips, current,
       act: open && !key ? keyForm(p, { id: `mc-key-${p}` }) : goBtn(`cloud:${p}`, { current, label: key ? 'Sélectionner' : 'Ajouter ma clé' }) + (key ? `<button class="mc-clear" type="button" data-forget="${p}">Retirer la clé</button>` : ''),
-      note: `Ton audio part directement chez ${c.company}, avec ta clé : il ne passe par aucun serveur de l’appli.${c.erased ? ' L’appli demande l’effacement de l’audio et du texte dès la transcription reçue.' : ''} Prix public indicatif, facturé par ${c.company} sur ton compte.`,
+      note: `Ton audio part chez ${c.company} avec ta clé, sans passer par l’appli${c.erased ? ', qui l’y fait ensuite effacer.' : `. Facturé par ${c.company}.`}`,
     };
   });
   const claude = {

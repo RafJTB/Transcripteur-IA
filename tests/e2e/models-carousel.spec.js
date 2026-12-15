@@ -84,7 +84,7 @@ test('carrousel : une carte de côté vient au centre d’un clic, sans que son 
   // La note sous le carrousel suit la carte du centre
   await expect(page.locator('.mcar-note')).toContainText('Ton audio reste sur ton appareil.');
   await page.locator('.mcar-dot[aria-label="Groq"]').click();
-  await expect(page.locator('.mcar-note')).toContainText('Ton audio part directement chez Groq');
+  await expect(page.locator('.mcar-note')).toContainText('Ton audio part chez Groq avec ta clé, sans passer par l’appli');
 });
 
 test('carrousel : glisser à la souris change de carte ; la touche Espace écrit dans le champ de la clé', async ({ page }) => {
@@ -161,4 +161,160 @@ test('carrousel : le mouvement ne passe que par la carte graphique (transform, o
   await expect(centerName(page)).toHaveText('Temps réel');
   const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.('.mcar-stage') && a.transitionProperty === 'transform').length);
   expect(moving).toBe(0);
+});
+
+/** Position horizontale (centre) de la carte nommée, à l'écran. */
+const cardX = (page, name) => page.locator(`.mcar-card[data-name="${name}"]`).evaluate((c) => { const r = c.getBoundingClientRect(); return r.left + r.width / 2; });
+/** Glisse lentement (sans lancer) de dx pixels depuis (x, y), sans relâcher. */
+async function slowDrag(page, x, y, dx) {
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  const n = Math.max(3, Math.round(Math.abs(dx) / 10));
+  for (let i = 1; i <= n; i++) { await page.mouse.move(x + (dx * i) / n, y); await page.waitForTimeout(30); }
+}
+
+test('glisser à la souris : les cartes suivent le pointeur en continu, puis la plus proche se pose au centre', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await boot(page);
+  await nav(page, 'models');
+  await expect(page.locator('.mcar-reco')).toHaveCount(1);
+  await settled(page);
+  const h = await center(page).locator('h3').boundingBox();
+  const x0 = await cardX(page, 'Équilibré');
+  // Pendant le geste : la carte suit la souris (pas de saut d'une carte à l'autre)
+  await slowDrag(page, h.x + h.width / 2, h.y + h.height / 2, -90);
+  await expect(page.locator('.mcar-stage')).toHaveClass(/dragging/);
+  const mid = await cardX(page, 'Équilibré');
+  expect(mid).toBeLessThan(x0 - 50);
+  expect(mid).toBeGreaterThan(x0 - 130);
+  await expect(centerName(page)).toHaveText('Équilibré'); // rien n'est posé tant qu'on tient
+  // Pause puis relâcher : pas de lancer, la carte la plus proche (la suivante) se pose
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await expect(centerName(page)).toHaveText('Précis');
+  await expect(page.locator('.mcar-stage')).not.toHaveClass(/dragging/);
+  // Un tout petit glisser : la carte revient au centre
+  await settled(page);
+  const h2 = await center(page).locator('h3').boundingBox();
+  await slowDrag(page, h2.x + h2.width / 2, h2.y + h2.height / 2, -25);
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await settled(page);
+  await expect(centerName(page)).toHaveText('Précis');
+  // Au repos, la carte du centre n'a aucune transformation (texte net) et n'est plus « en mouvement »
+  await expect(center(page)).toHaveCSS('transform', 'none');
+  await expect(page.locator('.mcar-stage')).not.toHaveClass(/moving/);
+  // Lancer rapide : porte plus loin qu'une carte
+  const h3 = await center(page).locator('h3').boundingBox();
+  await page.mouse.move(h3.x + h3.width / 2, h3.y + h3.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(h3.x + h3.width / 2 - 150, h3.y + h3.height / 2, { steps: 3 });
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.mcar-card')].findIndex((c) => c.classList.contains('is-center')))).toBeGreaterThanOrEqual(4);
+});
+
+test('pavé tactile : les cartes suivent les deux doigts, puis la plus proche se pose', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await boot(page);
+  await nav(page, 'models');
+  await expect(page.locator('.mcar-reco')).toHaveCount(1);
+  await settled(page);
+  const h = await center(page).locator('h3').boundingBox();
+  const x0 = await cardX(page, 'Équilibré');
+  // Deux doigts vers la gauche : des petits pas de molette horizontale, toutes les 16 ms (comme un pavé tactile)
+  const swipe = (total, step) => page.evaluate(async ([total, step, x, y]) => {
+    const t = document.elementFromPoint(x, y);
+    for (let d = 0; d < total; d += step) {
+      t.dispatchEvent(new WheelEvent('wheel', { deltaX: step, bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 16));
+    }
+    await new Promise(requestAnimationFrame);
+    const r = document.querySelector('.mcar-card[data-name="Équilibré"]').getBoundingClientRect();
+    return r.left + r.width / 2;
+  }, [total, step, h.x + h.width / 2, h.y + h.height / 2]);
+  // En plein geste : la carte s'est déplacée d'autant (elle suit les doigts), sans encore changer de carte
+  const mid = await swipe(120, 10);
+  expect(mid).toBeLessThan(x0 - 80);
+  expect(mid).toBeGreaterThan(x0 - 160);
+  await expect(centerName(page)).toHaveText('Équilibré');
+  await expect(page.locator('.mcar-stage')).toHaveClass(/dragging/);
+  await expect(centerName(page)).toHaveText('Précis'); // les doigts s'arrêtent : la suivante se pose
+  await expect(page.locator('.mcar-stage')).not.toHaveClass(/dragging/);
+  // Un petit mouvement ne change pas de carte
+  await settled(page);
+  await swipe(20, 5);
+  await page.waitForTimeout(400);
+  await expect(centerName(page)).toHaveText('Précis');
+  await expect(center(page)).toHaveCSS('transform', 'none');
+});
+
+test('lueur au survol : jamais sur une carte de côté (en partie cachée) ni pendant le mouvement', async ({ page }) => {
+  await page.setViewportSize({ width: 1872, height: 1084 });
+  await boot(page);
+  await nav(page, 'models');
+  await page.locator('.mcar-dot[aria-label="ElevenLabs"]').click();
+  await settled(page);
+  await expect(page.locator('.mcar-stage')).not.toHaveClass(/moving/);
+  const glow = page.locator('.hover-glow');
+  const c = await center(page).boundingBox();
+  const g = await page.locator('.mcar-card[data-name="Gladia"]').boundingBox();
+  // Sur la partie visible de la voisine : pas de lueur (son cadre traverserait la carte du centre)
+  await page.mouse.move(c.x + c.width + 30, g.y + g.height / 2);
+  await page.waitForTimeout(120);
+  await expect(glow).not.toHaveClass(/\bon\b/);
+  // Sur la carte du centre, au repos : la lueur, calée sur elle
+  await page.mouse.move(c.x + c.width / 2, c.y + 60);
+  await expect(glow).toHaveClass(/\bon\b/);
+  expect(Math.abs((await glow.boundingBox()).x - c.x)).toBeLessThan(2);
+  // Souris immobile sur la carte du centre, on change de carte au clavier : la lueur s'efface pendant
+  // le mouvement, puis revient d'elle-même, calée sur la nouvelle carte du centre
+  await page.locator('.mcar').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.mcar-stage')).toHaveClass(/moving/);
+  await expect(glow).not.toHaveClass(/\bon\b/);
+  await expect(centerName(page)).toHaveText('Gladia');
+  await expect(page.locator('.mcar-stage')).not.toHaveClass(/moving/);
+  await expect(glow).toHaveClass(/\bon\b/);
+  const c2 = await center(page).boundingBox();
+  expect(Math.abs((await glow.boundingBox()).x - c2.x)).toBeLessThan(2);
+  // Clic sur la voisine : elle vient au centre, sans lueur pendant le mouvement
+  const n = await page.locator('.mcar-card[data-name="Claude"]').boundingBox();
+  await page.mouse.click(c2.x + c2.width + 30, n.y + n.height / 2);
+  await expect(page.locator('.mcar-stage')).toHaveClass(/moving/);
+  await expect(glow).not.toHaveClass(/\bon\b/);
+  await expect(centerName(page)).toHaveText('Claude');
+});
+
+test('écran d’ordinateur : le carrousel au milieu de la place libre, la note sur une ligne tout en bas', async ({ page }) => {
+  await page.setViewportSize({ width: 1872, height: 1084 });
+  await boot(page);
+  await nav(page, 'models');
+  await settled(page);
+  const geo = () => page.evaluate(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const n = document.querySelector('.mcar-note'), v = document.querySelector('.view.active');
+    return { head: r('.mdl-head').bottom, stage: r('.mcar-stage').top, tip: r('.mcar-tip').bottom, note: r('.mcar-note'), view: r('.view.active').bottom, cut: n.scrollWidth > n.clientWidth, scroll: v.scrollHeight - v.clientHeight };
+  });
+  for (const name of ['Équilibré', 'Gemini', 'ElevenLabs', 'Gladia', 'Claude']) {
+    await page.locator(`.mcar-dot[aria-label="${name}"]`).click();
+    const g = await geo();
+    expect(g.note.height, name).toBeLessThan(24); // une seule ligne
+    expect(g.cut, name).toBe(false);
+    expect(g.view - g.note.bottom, name).toBeLessThan(20); // tout en bas
+    // Autant de place au-dessus du carrousel qu'en dessous de l'astuce
+    expect(g.stage - g.head).toBeGreaterThan(60);
+    expect(Math.abs((g.stage - g.head) - (g.note.top - g.tip))).toBeLessThan(30);
+    expect(g.scroll).toBeLessThanOrEqual(0);
+  }
+  // Portable courant (1536 × 864) et petit écran (1280 px de large) : la page tient, la note entière sur une ligne
+  for (const [w, hh] of [[1536, 864], [1280, 900]]) {
+    await page.setViewportSize({ width: w, height: hh });
+    for (const name of ['Rapide', 'ElevenLabs', 'Gladia']) {
+      await page.locator(`.mcar-dot[aria-label="${name}"]`).click();
+      const g = await geo();
+      expect(g.cut, `${w} ${name}`).toBe(false);
+      expect(g.note.height).toBeLessThan(24);
+      expect(g.scroll, `${w}`).toBeLessThanOrEqual(0);
+    }
+  }
 });

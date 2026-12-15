@@ -1,5 +1,6 @@
-// En-tête « Bonjour » sur l'onglet Modèles (ordinateur) : l'en-tête de l'Accueil y passe et porte le titre de l'onglet,
-// avec le vocal animé et ses filaments (barre → vocal, logo → Assistant) ; il revient sur l'Accueil ensuite.
+// En-tête de l'Accueil sur l'onglet Modèles (ordinateur) : même bloc, même taille et même place, avec « Bienvenue dans
+// Modèles » à la place du salut, le vocal animé et ses filaments (barre → vocal, logo → Assistant) ; il revient ensuite
+// sur l'Accueil. La page Modèles n'a plus de bouton « Comparer » et ne défile jamais de côté.
 import { test, expect, boot, nav } from './helpers.js';
 
 const rect = (page, sel) => page.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; });
@@ -41,24 +42,39 @@ const phase = (page) => page.evaluate(() => {
   return Math.max(...anims.map((a) => { const d = Math.abs((ref.currentTime % T) - (a.currentTime % T)); return Math.min(d, T - d); }));
 });
 
-test('ordinateur : sur Modèles, l’en-tête de l’Accueil porte le titre de l’onglet, avec le vocal animé et ses filaments', async ({ page }) => {
+const box = (page, sel) => page.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); });
+const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 1);
+/** Attend la fin de l'arrivée de l'en-tête (fondu et montée de la page). */
+const settled = (page) => page.locator('.hero').evaluate((e) => Promise.all(e.getAnimations().filter((a) => a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+
+test('ordinateur : sur Modèles, l’en-tête de l’Accueil, même taille et même place, avec « Bienvenue dans Modèles » ; vocal animé et filaments', async ({ page }) => {
   await page.setViewportSize({ width: 1872, height: 1084 });
   await boot(page);
+  await settled(page);
+  const home = { hero: await box(page, '.hero'), title: await box(page, '#hero-hello'), size: await page.locator('#hero-hello').evaluate((e) => getComputedStyle(e).fontSize) };
   await nav(page, 'models');
   const hero = page.locator('.hero');
   await expect(page.locator('[data-page="models"] > .hero')).toHaveCount(1);
-  // Le salut en surtitre, puis le titre, la phrase et le bouton de l'onglet (une seule fois dans la page)
-  await expect(page.locator('.hero-hi')).toHaveText(/^(Bonjour|Bonsoir).* ! 👋$/);
+  // Le titre et la phrase de l'onglet à la place du salut et de la phrase de l'Accueil (plus de « Bonjour »)
+  await expect(hero.locator('.hero-pt')).toHaveText('Bienvenue dans Modèles');
+  await expect(hero.locator('.hero-pt')).toBeVisible();
+  await expect(hero.locator('.hero-ps')).toHaveText('Choisis l’IA qui transcrit tes réunions.');
   await expect(page.locator('#hero-hello')).toBeHidden();
   await expect(page.locator('#hero-sub')).toBeHidden();
-  await expect(hero.locator('.mdl-head h2')).toHaveText('Modèles');
-  await expect(hero.locator('.mdl-head p')).toBeVisible();
-  await expect(page.locator('.mdl-head')).toHaveCount(1);
-  await expect(page.locator('[data-compare]:visible')).toHaveCount(1);
-  await expect(hero.getByRole('button', { name: 'Comparer les modèles' })).toBeVisible();
-  // Le texte s'arrête avant le logo
-  expect((await rect(page, '.hero .mdl-cmp')).right).toBeLessThan((await rect(page, '.hs-tile')).left);
-  expect((await rect(page, '.hero .mdl-head p')).right).toBeLessThan((await rect(page, '.hs-tile')).left);
+  await expect(page.locator('.view.active')).not.toContainText('Bonjour', { useInnerText: true });
+  await expect(page.getByRole('heading', { name: 'Modèles', exact: true })).toBeHidden();
+  // Même bloc, même place, même taille ; titre aligné sur le salut de l'Accueil, à la même taille
+  await settled(page);
+  expect(near(await box(page, '.hero'), home.hero)).toBe(true);
+  const t = await box(page, '.hero-pt');
+  expect(near(t.slice(0, 2), home.title.slice(0, 2))).toBe(true);
+  expect(await page.locator('.hero-pt').evaluate((e) => getComputedStyle(e).fontSize)).toBe(home.size);
+  expect((await rect(page, '.hero-pt')).right).toBeLessThan((await rect(page, '.hs-tile')).left);
+  // Plus de bouton « Comparer » sur la page
+  await expect(page.locator('.view.active').getByRole('button', { name: /Comparer/ })).toHaveCount(0);
+  // Pas de défilement de côté (les cartes cachées du carrousel dépassent de la page)
+  expect(await page.locator('.view.active').evaluate((v) => getComputedStyle(v).overflowX)).toBe('hidden');
+  expect(await page.locator('.view.active').evaluate((v) => v.scrollHeight - v.clientHeight)).toBeLessThanOrEqual(0);
   // Le vocal s'anime, et ses filaments le relient à la barre et à l'Assistant
   expect(await page.locator('.hero-eq i').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('hero-eq');
   await expect(page.locator('.aura-link')).toBeVisible();
@@ -67,19 +83,15 @@ test('ordinateur : sur Modèles, l’en-tête de l’Accueil porte le titre de l
   await expect.poll(() => linked(page)).toBe(true);
   // Reparti de zéro en changeant d'onglet, l'en-tête est recalé sur l'aura de la barre
   await expect.poll(() => phase(page)).toBeLessThan(20);
-  // Le bouton de l'onglet marche toujours
-  await hero.getByRole('button', { name: 'Comparer les modèles' }).click();
-  await expect(page.locator('#cmp')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#cmp')).toBeHidden();
 
-  // Retour sur l'Accueil : l'en-tête y revient tel qu'avant, le titre de Modèles retourne sur sa page
+  // Retour sur l'Accueil : l'en-tête y revient tel qu'avant
   await nav(page, 'home');
   await expect(page.locator('[data-page="home"] > .hero')).toHaveCount(1);
-  await expect(page.locator('[data-page="models"] > .mdl-head')).toHaveCount(1);
   await expect(page.locator('#hero-hello')).toBeVisible();
+  await expect(page.locator('#hero-hello')).toHaveText(/^(Bonjour|Bonsoir).* ! 👋$/);
   await expect(page.locator('#hero-sub')).toBeVisible();
-  await expect(page.locator('.hero-hi')).toBeHidden();
+  await expect(page.locator('.hero-pt')).toBeHidden();
+  await expect(page.locator('.hero-ps')).toBeHidden();
   await expect.poll(() => atVocal(page)).toBe(true);
   await expect.poll(() => linked(page)).toBe(true);
 
@@ -88,41 +100,45 @@ test('ordinateur : sur Modèles, l’en-tête de l’Accueil porte le titre de l
   await expect(page.locator('[data-page="models"] > .hero')).toHaveCount(1);
   await nav(page, 'analytics');
   await expect(page.locator('[data-page="home"] > .hero')).toHaveCount(1);
-  await expect(page.locator('[data-page="models"] > .mdl-head')).toHaveCount(1);
   await expect(page.locator('.aura-link')).toBeHidden();
   await expect(page.locator('.logo-link')).toBeHidden();
 });
 
-test('téléphone : Modèles garde son propre titre ; la fenêtre élargie, l’en-tête « Bonjour » y vient (et repart)', async ({ page }) => {
+test('téléphone : Modèles garde son propre titre ; la fenêtre élargie, l’en-tête de l’Accueil y vient (et repart)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page);
   await nav(page, 'models');
   await expect(page.locator('[data-page="home"] > .hero')).toHaveCount(1);
+  await expect(page.locator('[data-page="models"] > .mdl-head h2')).toHaveText('Modèles');
   await expect(page.locator('[data-page="models"] > .mdl-head')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Comparer les modèles' })).toBeVisible();
+  await expect(page.locator('.view.active').getByRole('button', { name: /Comparer/ })).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.locator('[data-page="models"] > .hero')).toHaveCount(1);
-  await expect(page.locator('.hero .mdl-head h2')).toBeVisible();
+  await expect(page.locator('.hero-pt')).toBeVisible();
+  await expect(page.locator('[data-page="models"] > .mdl-head')).toBeHidden();
   await expect.poll(() => atVocal(page)).toBe(true);
   await page.setViewportSize({ width: 700, height: 900 });
   await expect(page.locator('[data-page="home"] > .hero')).toHaveCount(1);
   await expect(page.locator('[data-page="models"] > .mdl-head')).toBeVisible();
 });
 
-test('écran étroit ou peu haut : l’en-tête de Modèles se resserre, rien ne passe sous le logo ni sous le bas de l’écran', async ({ page }) => {
+test('portables : l’en-tête de Modèles a la taille de celui de l’Accueil, son titre tient sur une ligne avant le logo, sans défilement', async ({ page }) => {
   for (const [w, h] of [[1536, 864], [1280, 900]]) {
     await page.setViewportSize({ width: w, height: h });
-    if (w === 1536) { await boot(page); await nav(page, 'models'); }
+    if (w === 1536) await boot(page);
+    await nav(page, 'home');
+    await settled(page);
+    const home = await box(page, '.hero');
+    await nav(page, 'models');
     await expect(page.locator('[data-page="models"] > .hero')).toHaveCount(1);
-    const tile = await rect(page, '.hs-tile');
-    expect((await rect(page, '.hero .mdl-cmp')).right, `${w}`).toBeLessThan(tile.left);
-    expect((await rect(page, '.hero .mdl-head p')).right, `${w}`).toBeLessThan(tile.left);
-    // Phrase sur une ligne
-    const p = await rect(page, '.hero .mdl-head p');
-    expect(p.bottom - p.top, `${w}`).toBeLessThan(26);
-    // Bouton entier à 1536 px, « Comparer » seul à 1280 px (même nom pour les lecteurs d'écran)
-    await expect(page.locator('.hero .mdl-cmp-more')).toBeVisible({ visible: w === 1536 });
-    await expect(page.getByRole('button', { name: 'Comparer les modèles' })).toBeVisible();
+    await settled(page);
+    // Même largeur et même place (la hauteur de l'Accueil grandit si sa phrase passe sur deux lignes)
+    const b = await box(page, '.hero');
+    expect(near(b.slice(0, 3), home.slice(0, 3)) && b[3] <= home[3] + 1, `${w} : ${b} / ${home}`).toBe(true);
+    const tile = await rect(page, '.hs-tile'), t = await rect(page, '.hero-pt'), p = await rect(page, '.hero-ps');
+    expect(t.bottom - t.top, `${w}`).toBeLessThan(45);
+    expect(t.right, `${w}`).toBeLessThan(tile.left);
+    expect(p.right, `${w}`).toBeLessThan(tile.left);
     await expect.poll(() => page.locator('.view.active').evaluate((v) => v.scrollHeight - v.clientHeight), { message: `${w}` }).toBeLessThanOrEqual(0);
   }
 });

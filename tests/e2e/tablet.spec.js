@@ -306,7 +306,7 @@ test('Accueil : les animations de l’en-tête ne sollicitent pas le processeur 
   // Autre page : l'Accueil est masqué, ses animations sont arrêtées par le navigateur, sans marque « en pause »
   // (sinon, au retour, toutes ses animations étaient recalculées une seconde fois : arrivée en saccades)
   await expect(page.locator('.hero')).not.toHaveClass(/hs-off/);
-  await nav(page, 'projects');
+  await nav(page, 'history'); // (page sans l'en-tête de l'Accueil)
   await page.waitForTimeout(300);
   expect(await page.locator('.hero').evaluate((h) => h.getAnimations({ subtree: true }).length)).toBe(0);
   await expect(page.locator('.hero')).not.toHaveClass(/hs-off/);

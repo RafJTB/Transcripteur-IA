@@ -881,7 +881,6 @@ kbd { font: 600 10.5px var(--mono); color: var(--text-2); border: 1px solid var(
 .view.hist-card .hist-list { min-height: 0; overflow: visible; gap: 14px; }
 .view.hist-card .hist-item { border: 1px solid var(--line); background: rgb(var(--ov) / 0.02); padding: 12px 14px; border-radius: 12px; }
 .view.hist-card .hist-item:hover { border-color: rgb(var(--accent-rgb) / 0.35); }
-.view.hist-card h2 { font: 700 20px var(--font-display); }
 
 /* Document (maquette) */
 .view-doc { display: flex; flex-direction: column; min-height: 0; padding: 18px 22px 0; overflow: hidden; }
@@ -3997,6 +3996,20 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .hero.on-page .hero-pt { white-space: nowrap; }
 @container hero (max-width: 600px) { .hero.on-page .hero-pt { font-size: 28px; } }
 .view > .hero ~ .mdl-head { display: none; }
+/* Mes projets : le titre est dans l'en-tête ; la barre du dessous garde le décompte et les commandes (intervenant, tout
+   supprimer, nouvelle transcription) */
+#step-history > .hero ~ .proj-head { align-items: center; container-type: inline-size; }
+#step-history > .hero ~ .proj-head #h-hist,
+#step-history > .hero ~ .proj-head > div:has(> .hist-count:empty),
+#step-history > .hero ~ .proj-head > .grow { display: none; }
+/* Les commandes restent ensemble, à droite ; le décompte prend la place qui reste (sur deux lignes s'il le faut) */
+#step-history > .hero ~ .proj-head > div { flex: 1 1 0; min-width: 0; }
+#step-history > .hero ~ .proj-head .hist-count { white-space: normal; }
+.hist-count > span { white-space: nowrap; }
+#step-history > .hero ~ .proj-head > :is(label, button) { flex: none; }
+#step-history > .hero ~ .proj-head > label { margin-left: auto; }
+/* Portable : le décompte au-dessus, les commandes en dessous */
+@container (max-width: 820px) { #step-history > .hero ~ .proj-head > div { flex-basis: 100%; } }
 /* Pas de défilement de côté : les cartes cachées du carrousel, rangées de part et d'autre, dépassent de la page (coupées
    par le carrousel, mais certains navigateurs en tenaient compte et affichaient une barre de défilement en bas) */
 .mdl-page { overflow-x: hidden; }

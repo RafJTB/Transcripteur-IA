@@ -353,16 +353,22 @@ export function bindDashboard() {
       // Filament de l'aura au repos : du bord de la barre de gauche au début du vocal, à sa hauteur ; et hauteur du
       // point de départ dans la barre, où les deux lueurs de l'aura se rejoignent (ai-aura.js l'emmène ailleurs
       // quand l'IA travaille sur un autre bloc)
+      // Page qui défile (Mes projets) : le filament suit le vocal, et se rétracte dans la barre quand il sort de la page
       const main = $('.main'), sb = $('.sidebar')?.getBoundingClientRect();
       if (main && sb?.height) {
-        const m = main.getBoundingClientRect(), first = bars[0].getBoundingClientRect();
+        const m = main.getBoundingClientRect(), first = bars[0].getBoundingClientRect(), v = hero.parentElement.getBoundingClientRect();
+        const y = Math.min(Math.max(e.top + e.height / 2, v.top + 12), v.bottom - 12);
         auraRest({
-          w: Math.max(0, first.left - m.left - 3),
-          top: e.top - m.top + main.scrollTop + e.height / 2 - 12,
-          ym: ((e.top + e.height / 2 - sb.top) / sb.height) * 100,
+          w: y === e.top + e.height / 2 ? Math.max(0, first.left - m.left - 3) : 0,
+          top: y - m.top + main.scrollTop - 12,
+          ym: ((y - sb.top) / sb.height) * 100,
         });
       }
     };
+    let scrolled = 0;
+    document.addEventListener('scroll', (ev) => {
+      if (!scrolled && ev.target.contains?.(hero)) scrolled = requestAnimationFrame(() => { scrolled = 0; place(); });
+    }, { capture: true, passive: true });
     const ro = new ResizeObserver(() => { fitHeroLine(); place(); });
     ro.observe(hero);
     ro.observe($('.hero-txt')); // la phrase change (données, taille ajustée) : le vocal monte ou descend

@@ -39,7 +39,7 @@ test('Mes projets : dossiers en carrousel, le dossier au centre choisit les réu
   await expect(title).toContainText('Toutes les réunions');
   await expect(title.locator('em')).toHaveText('2');
   await expect(page.locator('.proj-row')).toHaveCount(2);
-  const [tb, nb] = await Promise.all([title.boundingBox(), page.locator('#proj-new').boundingBox()]);
+  const [tb, nb] = await Promise.all([title.boundingBox(), page.locator('#hist-clear').boundingBox()]);
   expect(Math.abs(tb.y + tb.height / 2 - (nb.y + nb.height / 2))).toBeLessThan(6);
 
   // Un dossier au centre : ses réunions dessous, le titre à sa couleur

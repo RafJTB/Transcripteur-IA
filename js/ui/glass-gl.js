@@ -75,6 +75,20 @@ async function paintScene(n, c) {
   return true;
 }
 
+/** Mouvements en cours qui déforment le menu : quand on le réduit ou le rouvre, il s'étire le temps de l'animation.
+ * Ses mesures (getBoundingClientRect) sont alors celles du menu étiré : le fond copié serait faux et le resterait. */
+function distortions(n) {
+  const out = [];
+  for (let e = n; e && e !== document.documentElement; e = e.parentElement) {
+    for (const a of e.getAnimations()) {
+      const end = a.effect?.getComputedTiming?.().endTime;
+      if (a.playState === 'finished' || !Number.isFinite(end)) continue;
+      if (a.effect.getKeyframes?.().some((k) => (k.transform && k.transform !== 'none') || k.scale || k.translate)) out.push(a.finished);
+    }
+  }
+  return out;
+}
+
 // Réglages : réfraction franche au bord, centre net, reflet discret (pas de traînée lumineuse)
 const CONFIG = { cornerRadius: 13, zRadius: 12, refraction: 0.7, chromAberration: 0.03, edgeHighlight: 0.04, specular: 0, fresnel: 0.6, blurAmount: 0.02, shadowOpacity: 0.22, shadowSpread: 8, shadowOffsetY: 2 };
 
@@ -104,8 +118,17 @@ async function start() {
   const pmo = new MutationObserver(() => wake());
   pmo.observe(pill, { attributes: true, attributeFilter: ['style', 'class'] });
   wake(600); // premier dessin (les rubriques sont déjà capturées par init)
-  let raf = 0;
-  const repaint = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(async () => { if (await paintScene(n, scene)) { lg.markChanged(); wake(); } }); };
+  let raf = 0, dead = false;
+  const repaint = () => {
+    if (dead) return;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(async () => {
+      // Menu en train de s'étirer (réduit ou rouvert) : on redessine une fois le mouvement fini, avec les vraies mesures
+      const moving = distortions(n);
+      if (moving.length) { Promise.allSettled(moving).then(repaint); return; }
+      if (await paintScene(n, scene)) { lg.markChanged(); wake(); }
+    });
+  };
   // Rubriques recapturées quand elles changent (sélection, texte) : sinon le verre montrerait l'ancien état
   const relabel = (els) => { for (const e of els) { try { lg.capture?.invalidateCache?.(e); } catch { /* ignore */ } lg.markChanged(e); } };
   const mo = new MutationObserver((muts) => {
@@ -120,7 +143,7 @@ async function start() {
   const ro = new ResizeObserver(repaint);
   ro.observe(n);
   addEventListener('resize', repaint);
-  inst = { lg, pill, scene, stop() { clearTimeout(idle); pmo.disconnect(); mo.disconnect(); look.disconnect(); ro.disconnect(); removeEventListener('resize', repaint); cancelAnimationFrame(raf); lg.destroy(); scene.remove(); pill.classList.remove('lg-gl'); delete pill.dataset.config; } };
+  inst = { lg, pill, scene, stop() { dead = true; clearTimeout(idle); pmo.disconnect(); mo.disconnect(); look.disconnect(); ro.disconnect(); removeEventListener('resize', repaint); cancelAnimationFrame(raf); lg.destroy(); scene.remove(); pill.classList.remove('lg-gl'); delete pill.dataset.config; } };
 }
 
 async function sync() {

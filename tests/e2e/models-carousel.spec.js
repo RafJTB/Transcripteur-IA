@@ -98,6 +98,7 @@ test('carrousel : glisser à la souris change de carte ; la touche Espace écrit
   await page.mouse.move(st.x + st.width / 2 + 120, y);
   await page.mouse.down();
   await page.mouse.move(st.x + st.width / 2 - 40, y, { steps: 6 });
+  await page.waitForTimeout(150); // une pause avant de lâcher : glisser simple, sans lancer (qui sauterait plusieurs cartes)
   await page.mouse.up();
   await expect(centerName(page)).toHaveText('Précis');
   // Gemini sans clé : le champ s'ouvre ; Espace y écrit une espace au lieu de faire défiler les cartes
@@ -204,12 +205,16 @@ test('glisser à la souris : les cartes suivent le pointeur en continu, puis la 
   // Au repos, la carte du centre n'a aucune transformation (texte net) et n'est plus « en mouvement »
   await expect(center(page)).toHaveCSS('transform', 'none');
   await expect(page.locator('.mcar-stage')).not.toHaveClass(/moving/);
-  // Lancer rapide : porte plus loin qu'une carte
+  // Lancer rapide (150 px en 40 ms, rythme réglé dans la page pour ne pas dépendre de la machine) :
+  // porte plus loin que la carte la plus proche
   const h3 = await center(page).locator('h3').boundingBox();
-  await page.mouse.move(h3.x + h3.width / 2, h3.y + h3.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(h3.x + h3.width / 2 - 150, h3.y + h3.height / 2, { steps: 3 });
-  await page.mouse.up();
+  await page.evaluate(async ([x, y]) => {
+    const t = document.elementFromPoint(x, y);
+    const ev = (type, dx) => t.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x + dx, clientY: y, bubbles: true, cancelable: true }));
+    ev('pointerdown', 0);
+    for (let i = 1; i <= 5; i++) { await new Promise((r) => setTimeout(r, 8)); ev('pointermove', -30 * i); }
+    ev('pointerup', -150);
+  }, [h3.x + h3.width / 2, h3.y + h3.height / 2]);
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.mcar-card')].findIndex((c) => c.classList.contains('is-center')))).toBeGreaterThanOrEqual(4);
 });
 
@@ -229,15 +234,23 @@ test('pavé tactile : les cartes suivent les deux doigts, puis la plus proche se
       await new Promise((r) => setTimeout(r, 16));
     }
     await new Promise(requestAnimationFrame);
+    // Lu dans la page, à l'instant même : un aller-retour avec le test peut dépasser la pause qui pose la carte
     const r = document.querySelector('.mcar-card[data-name="Équilibré"]').getBoundingClientRect();
-    return r.left + r.width / 2;
+    return { x: r.left + r.width / 2, name: document.querySelector('.mcar-card.is-center h3').textContent, dragging: document.querySelector('.mcar-stage').classList.contains('dragging') };
   }, [total, step, h.x + h.width / 2, h.y + h.height / 2]);
-  // En plein geste : la carte s'est déplacée d'autant (elle suit les doigts), sans encore changer de carte
-  const mid = await swipe(120, 10);
-  expect(mid).toBeLessThan(x0 - 80);
-  expect(mid).toBeGreaterThan(x0 - 160);
-  await expect(centerName(page)).toHaveText('Équilibré');
-  await expect(page.locator('.mcar-stage')).toHaveClass(/dragging/);
+  // En plein geste : la carte s'est déplacée d'autant (elle suit les doigts), sans encore changer de carte.
+  // Machine saturée : une pause de plus de 140 ms entre deux pas pose la carte (voulu) ; on refait alors le geste.
+  await expect(async () => {
+    await expect(page.locator('.mcar-stage')).not.toHaveClass(/dragging/);
+    if (await centerName(page).textContent() !== 'Équilibré') await page.locator('.mcar-dot[aria-label="Équilibré"]').click();
+    await expect(centerName(page)).toHaveText('Équilibré');
+    await settled(page);
+    const mid = await swipe(120, 10);
+    expect(mid.x).toBeLessThan(x0 - 80);
+    expect(mid.x).toBeGreaterThan(x0 - 160);
+    expect(mid.name).toBe('Équilibré');
+    expect(mid.dragging).toBe(true);
+  }).toPass({ timeout: 30_000 });
   await expect(centerName(page)).toHaveText('Précis'); // les doigts s'arrêtent : la suivante se pose
   await expect(page.locator('.mcar-stage')).not.toHaveClass(/dragging/);
   // Un petit mouvement ne change pas de carte
@@ -317,4 +330,30 @@ test('écran d’ordinateur : le carrousel au milieu de la place libre, la note 
       expect(g.scroll, `${w}`).toBeLessThanOrEqual(0);
     }
   }
+});
+
+test('carte du centre aux couleurs de son logo : la marque de l’IA en ligne, l’accent pour les modèles de l’appareil', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await boot(page);
+  await nav(page, 'models');
+  await expect(page.locator('.mcar-reco')).toHaveCount(1); // appareil connu : la page ne se redessine plus
+  await settled(page);
+  const look = () => center(page).evaluate((c) => {
+    const s = getComputedStyle(c), b = c.querySelector('.btn.primary');
+    return { border: s.borderTopColor, button: b ? getComputedStyle(b).backgroundImage : '', text: b ? getComputedStyle(b).color : '' };
+  });
+  // Modèle de l'appareil : son logo est à la couleur d'accent, la carte aussi
+  const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim().split(/\s+/).join(', '));
+  await expect.poll(async () => (await look()).border).toBe(`rgba(${accent}, 0.6)`);
+  // ElevenLabs : violet, comme son logo (bouton assez foncé pour un texte blanc lisible)
+  await page.locator('.mcar-dot[aria-label="ElevenLabs"]').click();
+  await expect.poll(async () => (await look()).border).toBe('rgba(192, 38, 211, 0.6)');
+  let l = await look();
+  expect(l.button).toContain('rgb(192, 38, 211)');
+  expect(l.text).toBe('rgb(255, 255, 255)');
+  // Gladia : turquoise, assombri pour le bouton
+  await page.locator('.mcar-dot[aria-label="Gladia"]').click();
+  await expect.poll(async () => (await look()).border).toBe('rgba(6, 182, 212, 0.6)');
+  l = await look();
+  expect(l.button).toContain('rgb(4, 124, 144)');
 });

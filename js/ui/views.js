@@ -35,7 +35,7 @@ export function setView(name) {
   if (page === 'record' && state.page !== 'record') freshSource();
   state.page = page;
   document.body.dataset.page = page;
-  placeHero(page); // en-tête « Bonjour » : en tête de l'onglet s'il est marqué data-hero, sinon sur l'Accueil
+  placeHero(page, name); // en-tête « Bonjour » : en tête de l'onglet s'il est marqué data-hero, sinon sur l'Accueil
   $$('.view').forEach((v) => v.classList.toggle('active', v.dataset.page === page));
   const navKey = page === 'doc' ? 'projects' : page === 'record' ? 'home' : name;
   $$('#nav [data-nav]').forEach((b) => b.classList.toggle('active', b.dataset.nav === navKey));

@@ -1,7 +1,8 @@
 // En-tête de l'Accueil sur l'onglet Modèles (ordinateur) : même bloc, même taille et même place, avec « Bienvenue dans
 // Modèles » à la place du salut, le vocal animé et ses filaments (barre → vocal, logo → Assistant) ; il revient ensuite
-// sur l'Accueil. La page Modèles n'a plus de bouton « Comparer » et ne défile jamais de côté.
-import { test, expect, boot, nav } from './helpers.js';
+// sur l'Accueil. La page Modèles n'a plus de bouton « Comparer » et ne défile jamais de côté. Même en-tête sur Mes projets
+// (« Bienvenue dans Mes projets »), pas sur Historique, qui partage sa page.
+import { test, expect, boot, nav, seedMeetings } from './helpers.js';
 
 const rect = (page, sel) => page.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; });
 
@@ -140,5 +141,93 @@ test('portables : l’en-tête de Modèles a la taille de celui de l’Accueil, 
     expect(t.right, `${w}`).toBeLessThan(tile.left);
     expect(p.right, `${w}`).toBeLessThan(tile.left);
     await expect.poll(() => page.locator('.view.active').evaluate((v) => v.scrollHeight - v.clientHeight), { message: `${w}` }).toBeLessThanOrEqual(0);
+  }
+});
+
+test('ordinateur : sur Mes projets, l’en-tête de l’Accueil avec « Bienvenue dans Mes projets » ; décompte et commandes dessous ; pas sur Historique', async ({ page }) => {
+  await page.setViewportSize({ width: 1872, height: 1084 });
+  await boot(page);
+  await seedMeetings(page);
+  await settled(page);
+  const home = { hero: await box(page, '.hero'), title: await box(page, '#hero-hello'), size: await page.locator('#hero-hello').evaluate((e) => getComputedStyle(e).fontSize) };
+  await nav(page, 'projects');
+  const hero = page.locator('.hero');
+  await expect(page.locator('#step-history > .hero')).toHaveCount(1);
+  await expect(hero.locator('.hero-pt')).toHaveText('Bienvenue dans Mes projets');
+  await expect(hero.locator('.hero-ps')).toHaveText('Retrouve toutes tes réunions, rangées par dossier.');
+  await expect(page.locator('#hero-hello')).toBeHidden();
+  await expect(hero).not.toContainText('Bonjour', { useInnerText: true });
+  await expect(page.locator('#h-hist')).toBeHidden();
+  // Même bloc, même place, même taille ; titre aligné sur le salut de l'Accueil, à la même taille
+  await settled(page);
+  expect(near(await box(page, '.hero'), home.hero)).toBe(true);
+  expect(near((await box(page, '.hero-pt')).slice(0, 2), home.title.slice(0, 2))).toBe(true);
+  expect(await page.locator('.hero-pt').evaluate((e) => getComputedStyle(e).fontSize)).toBe(home.size);
+  // Dessous, sur une ligne : le décompte, puis le filtre, « Tout supprimer » et « Nouvelle transcription »
+  await expect(page.locator('#hist-count')).toContainText('2 réunions');
+  const mid = async (sel) => { const r = await rect(page, sel); return (r.top + r.bottom) / 2; };
+  const y = await mid('#hist-count');
+  for (const sel of ['.proj-spk', '#hist-clear', '#proj-new']) expect(Math.abs((await mid(sel)) - y), sel).toBeLessThan(3);
+  expect((await rect(page, '.proj-head')).top).toBeGreaterThan((await rect(page, '.hero')).bottom);
+  // Vocal animé et filaments
+  expect(await page.locator('.hero-eq i').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('hero-eq');
+  await expect.poll(() => atVocal(page)).toBe(true);
+  await expect.poll(() => linked(page)).toBe(true);
+  await expect.poll(() => phase(page)).toBeLessThan(20);
+
+  // Longue liste : la page défile, le filament suit le vocal, puis se rétracte quand l'en-tête est sorti
+  await page.evaluate(async () => {
+    const base = await window.__app.History.get('d1');
+    for (let i = 0; i < 14; i++) await window.__app.History.put({ ...base, id: `long${i}`, title: `Réunion ${i + 1}`, createdAt: Date.now() - (i + 5) * 86400000 });
+  });
+  await nav(page, 'home');
+  await nav(page, 'projects');
+  await expect(page.locator('.proj-row')).toHaveCount(16);
+  const view = page.locator('#step-history');
+  await view.evaluate((v) => { v.scrollTop = 100; });
+  await expect.poll(() => atVocal(page)).toBe(true);
+  await view.evaluate((v) => { v.scrollTop = 600; });
+  await expect.poll(() => page.locator('.aura-link').evaluate((e) => e.getBoundingClientRect().width)).toBeLessThan(1);
+  await view.evaluate((v) => { v.scrollTop = 0; });
+  await expect.poll(() => atVocal(page)).toBe(true);
+
+  // Historique (même page) : son propre titre, l'en-tête reste sur l'Accueil
+  await nav(page, 'history');
+  await expect(page.locator('[data-page="home"] > .hero')).toHaveCount(1);
+  await expect(page.locator('#h-hist')).toBeVisible();
+  await expect(page.locator('#h-hist')).toHaveText('Historique');
+  await expect(page.locator('.aura-link')).toBeHidden();
+  // Retour sur Mes projets, puis fenêtre étroite (téléphone) : l'en-tête repart sur l'Accueil, le titre revient
+  await nav(page, 'projects');
+  await expect(page.locator('#step-history > .hero')).toHaveCount(1);
+  await page.setViewportSize({ width: 700, height: 900 });
+  await expect(page.locator('[data-page="home"] > .hero')).toHaveCount(1);
+  await expect(page.locator('#h-hist')).toHaveText('Mes projets');
+  await expect(page.locator('#h-hist')).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator('#step-history > .hero')).toHaveCount(1);
+});
+
+test('portables : sur Mes projets, l’en-tête a la taille de celui de l’Accueil ; les commandes restent ensemble, sans défilement de côté', async ({ page }) => {
+  for (const [w, h] of [[1536, 864], [1366, 768], [1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    if (w === 1536) { await boot(page); await seedMeetings(page); }
+    await nav(page, 'home');
+    await settled(page);
+    const home = await box(page, '.hero');
+    await nav(page, 'projects');
+    await expect(page.locator('#step-history > .hero')).toHaveCount(1);
+    await settled(page);
+    const b = await box(page, '.hero');
+    expect(near(b.slice(0, 3), home.slice(0, 3)) && b[3] <= home[3] + 1, `${w} : ${b} / ${home}`).toBe(true);
+    const tile = await rect(page, '.hs-tile'), t = await rect(page, '.hero-pt');
+    expect(t.bottom - t.top, `${w}`).toBeLessThan(45);
+    expect(t.right, `${w}`).toBeLessThan(tile.left);
+    // Filtre, « Tout supprimer » et « Nouvelle transcription » sur la même ligne, dans la page
+    const view = await rect(page, '#step-history');
+    const tops = await Promise.all(['.proj-spk', '#hist-clear', '#proj-new'].map(async (s) => { const r = await rect(page, s); return (r.top + r.bottom) / 2; }));
+    expect(Math.max(...tops) - Math.min(...tops), `${w}`).toBeLessThan(3);
+    expect((await rect(page, '#proj-new')).right, `${w}`).toBeLessThanOrEqual(view.right);
+    expect(await page.locator('#step-history').evaluate((v) => v.scrollWidth - v.clientWidth), `${w}`).toBeLessThanOrEqual(0);
   }
 });

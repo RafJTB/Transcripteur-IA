@@ -139,7 +139,7 @@ test('filament du logo : suit le menu réduit et la conversation qui défile, ab
   await page.locator('#chat').evaluate((box) => { box.scrollTop = 0; });
   const chat = await rect(page, '#chat');
   await expect.poll(async () => Math.abs((await logoLink(page)).dstY - (chat.bottom - 12)) <= 1).toBe(true);
-  await nav(page, 'projects');
+  await nav(page, 'history'); // (page sans l'en-tête de l'Accueil);
   await expect(page.locator('.logo-link')).toBeHidden();
   await nav(page, 'home');
   await expect(page.locator('.logo-link')).toBeVisible();
@@ -236,7 +236,7 @@ test('tablette en portrait : pas de filament du logo (l’Assistant est sous l�
 test('autre page : le bloc qui travaille garde son aura, sans filament ; mouvements réduits : contour fixe', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await home(page, 1650, 900);
-  await nav(page, 'projects');
+  await nav(page, 'history'); // (page sans l'en-tête de l'Accueil)
   await page.evaluate(async () => (await import('/js/ui/ai-aura.js')).aiStart('assistant', () => document.querySelector('.pcard.assistant')));
   const card = page.locator('.pcard.assistant');
   await expect(card).toHaveClass(/ai-on/);

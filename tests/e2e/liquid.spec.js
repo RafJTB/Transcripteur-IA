@@ -18,9 +18,12 @@ test('verre liquide : la pastille suit l’onglet choisi (menu, document, dossie
   await expect.poll(() => pillOn(page, '#nav', '[data-nav="calendar"]')).toBe('ok');
   // L'onglet choisi laisse voir le verre (son fond propre est retiré)
   await expect(page.locator('#nav [data-nav="calendar"]')).toHaveAttribute('data-lg-on', '');
-  // Dossiers : la liste est reconstruite, la pastille revient
+  // Dossiers (colonne des petits écrans ; sur ordinateur, ils sont en carrousel) : la liste est reconstruite, la pastille revient
+  const vp = page.viewportSize();
+  await page.setViewportSize({ width: 740, height: 900 });
   await nav(page, 'projects');
   await expect.poll(() => pillOn(page, '.proj-side .folder-bar', '.fchip.active')).toBe('ok');
+  await page.setViewportSize(vp);
   // Onglets d'une réunion
   await page.locator('.proj-row').first().click();
   await page.locator('[data-dtab="actions"]').click();
@@ -79,6 +82,8 @@ test('verre liquide : rester appuyé et glisser, la pastille suit la souris ; au
 test('verre liquide : prend la couleur du bloc choisi, sinon reste neutre (couleur du fond)', async ({ page }) => {
   await boot(page);
   await page.evaluate(() => { for (const n of ['Chantier A', 'Chantier B']) window.__app.Folders.add(n); });
+  const vp = page.viewportSize();
+  await page.setViewportSize({ width: 740, height: 900 }); // (colonne des dossiers : petits écrans)
   await nav(page, 'projects');
   const chip = page.locator('.proj-side .fchip[data-folder]').nth(2);
   await expect(chip).toBeVisible();
@@ -88,6 +93,7 @@ test('verre liquide : prend la couleur du bloc choisi, sinon reste neutre (coule
   const pill = page.locator('.proj-side .folder-bar > .lg-pill');
   await expect.poll(() => pill.evaluate((p) => p.style.getPropertyValue('--lg-a'))).toBe(fc);
   await expect(pill).not.toHaveClass(/neutral/);
+  await page.setViewportSize(vp);
   // Barre latérale : icônes sans couleur propre → verre neutre, plus la couleur d'accent
   await expect(page.locator('#nav > .lg-pill')).toHaveClass(/neutral/);
   // Paramètres : la couleur de la catégorie

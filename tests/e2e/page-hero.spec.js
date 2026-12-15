@@ -163,12 +163,13 @@ test('ordinateur : sur Mes projets, l’en-tête de l’Accueil avec « Bienvenu
   expect(near(await box(page, '.hero'), home.hero)).toBe(true);
   expect(near((await box(page, '.hero-pt')).slice(0, 2), home.title.slice(0, 2))).toBe(true);
   expect(await page.locator('.hero-pt').evaluate((e) => getComputedStyle(e).fontSize)).toBe(home.size);
-  // Dessous, sur une ligne : le décompte, puis le filtre, « Tout supprimer » et « Nouvelle transcription »
-  await expect(page.locator('#hist-count')).toContainText('2 réunions');
+  // Dessous, les dossiers en carrousel, puis sur une ligne : le titre de la liste, le filtre, « Tout supprimer » et « Nouvelle transcription »
+  await expect(page.locator('#proj-list-title')).toContainText('Toutes les réunions');
+  expect((await rect(page, '#proj-car')).top).toBeGreaterThan((await rect(page, '.hero')).bottom);
   const mid = async (sel) => { const r = await rect(page, sel); return (r.top + r.bottom) / 2; };
-  const y = await mid('#hist-count');
+  const y = await mid('#proj-list-title');
   for (const sel of ['.proj-spk', '#hist-clear', '#proj-new']) expect(Math.abs((await mid(sel)) - y), sel).toBeLessThan(3);
-  expect((await rect(page, '.proj-head')).top).toBeGreaterThan((await rect(page, '.hero')).bottom);
+  expect((await rect(page, '.proj-head')).top).toBeGreaterThan((await rect(page, '#proj-car')).bottom);
   // Vocal animé et filaments
   expect(await page.locator('.hero-eq i').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('hero-eq');
   await expect.poll(() => atVocal(page)).toBe(true);

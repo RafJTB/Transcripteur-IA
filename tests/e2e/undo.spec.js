@@ -62,10 +62,11 @@ test('dossier supprimé : « Annuler » le rétablit avec ses réunions', async 
   await seedMeetings(page);
   await page.evaluate(async () => { const f = window.__app.Folders.add('Ledona'); const d = await window.__app.History.get('d1'); d.folderId = f.id; await window.__app.History.put(d); });
   await nav(page, 'projects');
-  await page.locator('.proj-side .fchip', { hasText: 'Ledona' }).click();
-  await page.locator('#folder-delete').click();
-  await expect(page.locator('.proj-side')).not.toContainText('Ledona');
+  const center = page.locator('#proj-car .mcar-card.is-center');
+  await page.locator('#proj-car .mcar-dot[aria-label="Ledona"]').click();
+  await center.locator('[data-pc-delete]').click();
+  await expect(page.locator('#proj-car .mcar-card[data-name="Ledona"]')).toHaveCount(0);
   await page.locator('.toast.has-action .t-act').click();
-  await expect(page.locator('.proj-side .fchip.active')).toContainText('Ledona');
+  await expect(center.locator('h3')).toHaveText('Ledona');
   await expect(page.locator('.proj-row')).toHaveCount(1);
 });

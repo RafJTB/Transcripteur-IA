@@ -6,7 +6,7 @@ const centerName = (page) => center(page).locator('h3');
 /** Cartes affichées (centre et voisines), de gauche à droite. */
 const shown = (page) => page.evaluate(() => [...document.querySelectorAll('#models-page .mcar-card:not(.is-gone)')].map((c) => c.dataset.name));
 /** Attend la fin du mouvement des cartes. */
-const settled = (page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.target?.closest?.('.mcar-stage')).map((a) => a.finished.catch(() => {}))));
+const settled = (page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.target?.closest?.('#models-page .mcar-stage')).map((a) => a.finished.catch(() => {}))));
 
 test('carrousel : moteur utilisé au centre, flèches, points, groupes, clavier et Espace', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -14,32 +14,32 @@ test('carrousel : moteur utilisé au centre, flèches, points, groupes, clavier 
   await nav(page, 'models');
   await expect(centerName(page)).toHaveText('Équilibré');
   await expect(center(page).locator('.mcar-cur')).toHaveText('Utilisé');
-  await expect(page.locator('.mcar-live')).toHaveText('Équilibré, 2 sur 10');
+  await expect(page.locator('#models-page .mcar-live')).toHaveText('Équilibré, 2 sur 10');
   // Un seul « Recommandé » : le modèle que le réglage automatique conseille pour cet appareil
-  await expect(page.locator('.mcar-reco')).toHaveCount(1);
-  await expect(page.locator('.mcar-card:has(.mcar-reco)')).toHaveAttribute('data-group', 'local');
+  await expect(page.locator('#models-page .mcar-reco')).toHaveCount(1);
+  await expect(page.locator('#models-page .mcar-card:has(.mcar-reco)')).toHaveAttribute('data-group', 'local');
   // Flèches : précédente grisée sur la première carte
-  await page.locator('.mcar-arrow.prev').click();
+  await page.locator('#models-page .mcar-arrow.prev').click();
   await expect(centerName(page)).toHaveText('Rapide');
-  await expect(page.locator('.mcar-arrow.prev')).toBeDisabled();
-  await page.locator('.mcar-arrow.next').click();
-  await page.locator('.mcar-arrow.next').click();
+  await expect(page.locator('#models-page .mcar-arrow.prev')).toBeDisabled();
+  await page.locator('#models-page .mcar-arrow.next').click();
+  await page.locator('#models-page .mcar-arrow.next').click();
   await expect(centerName(page)).toHaveText('Précis');
   // Points groupés : « En ligne » amène la première IA en ligne ; le groupe affiché est mis en avant
-  await expect(page.locator('.mcar-grp[data-grp="local"]')).toHaveClass(/on/);
-  await page.locator('.mcar-glabel', { hasText: 'En ligne' }).click();
+  await expect(page.locator('#models-page .mcar-grp[data-grp="local"]')).toHaveClass(/on/);
+  await page.locator('#models-page .mcar-glabel', { hasText: 'En ligne' }).click();
   await expect(centerName(page)).toHaveText('Gemini');
-  await expect(page.locator('.mcar-grp[data-grp="cloud"]')).toHaveClass(/on/);
-  await expect(page.locator('.mcar-dot[aria-label="Gemini"]')).toHaveAttribute('aria-current', 'true');
-  await page.locator('.mcar-dot[aria-label="Gladia"]').click();
+  await expect(page.locator('#models-page .mcar-grp[data-grp="cloud"]')).toHaveClass(/on/);
+  await expect(page.locator('#models-page .mcar-dot[aria-label="Gemini"]')).toHaveAttribute('aria-current', 'true');
+  await page.locator('#models-page .mcar-dot[aria-label="Gladia"]').click();
   await expect(centerName(page)).toHaveText('Gladia');
   // Clavier sur le carrousel : ← → Début Fin
-  await page.locator('.mcar').focus();
+  await page.locator('#models-page .mcar').focus();
   await page.keyboard.press('ArrowLeft');
   await expect(centerName(page)).toHaveText('ElevenLabs');
   await page.keyboard.press('End');
   await expect(centerName(page)).toHaveText('Claude');
-  await expect(page.locator('.mcar-arrow.next')).toBeDisabled();
+  await expect(page.locator('#models-page .mcar-arrow.next')).toBeDisabled();
   // Espace : carte suivante, et retour au début après la dernière ; Maj + Espace : carte précédente
   await page.keyboard.press('Space');
   await expect(centerName(page)).toHaveText('Rapide');
@@ -61,39 +61,39 @@ test('carrousel : une carte de côté vient au centre d’un clic, sans que son 
   await boot(page);
   await nav(page, 'models');
   await expect(centerName(page)).toHaveText('Équilibré');
-  await expect(page.locator('.mcar-reco')).toHaveCount(1); // appareil connu : la page ne se redessine plus
+  await expect(page.locator('#models-page .mcar-reco')).toHaveCount(1); // appareil connu : la page ne se redessine plus
   // Les cartes de côté sont cachées aux lecteurs d'écran et hors de la tabulation
-  await expect(page.locator('.mcar-card[data-id="base"]')).toHaveAttribute('aria-hidden', 'true');
-  await expect(page.locator('.mcar-card[data-id="base"] [data-use]')).toHaveAttribute('tabindex', '-1');
+  await expect(page.locator('#models-page .mcar-card[data-id="base"]')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('#models-page .mcar-card[data-id="base"] [data-use]')).toHaveAttribute('tabindex', '-1');
   await expect(center(page)).not.toHaveAttribute('aria-hidden', 'true');
   // Clic sur le bouton « Sélectionner » d'une carte de côté : elle vient au centre, le modèle ne change pas
   await settled(page);
-  const btn = page.locator('.mcar-card[data-id="base"] [data-use]');
+  const btn = page.locator('#models-page .mcar-card[data-id="base"] [data-use]');
   const r = await btn.boundingBox();
   await page.mouse.click(r.x + 20, r.y + r.height / 2);
   await expect(centerName(page)).toHaveText('Rapide');
-  await expect(page.locator('.mcar-card[data-id="small"]')).toHaveClass(/current/);
+  await expect(page.locator('#models-page .mcar-card[data-id="small"]')).toHaveClass(/current/);
   await expect(btn).not.toHaveAttribute('tabindex', '-1');
-  await expect(page.locator('.mcar-card[data-id="small"]')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('#models-page .mcar-card[data-id="small"]')).toHaveAttribute('aria-hidden', 'true');
   // Au centre, son bouton choisit le modèle, et la carte Transcription suit
   await btn.click();
-  await expect(page.locator('.mcar-card[data-id="base"]')).toHaveClass(/current/);
+  await expect(page.locator('#models-page .mcar-card[data-id="base"]')).toHaveClass(/current/);
   await expect(center(page).locator('.mcar-go')).toHaveText('Modèle actuel');
   await expect(page.locator('#models input[value="base"]')).toBeChecked();
   expect(await page.evaluate(() => localStorage.getItem('transcripteur.model'))).toBe('base');
   // La note sous le carrousel suit la carte du centre
-  await expect(page.locator('.mcar-note')).toContainText('Ton audio reste sur ton appareil.');
-  await page.locator('.mcar-dot[aria-label="Groq"]').click();
-  await expect(page.locator('.mcar-note')).toContainText('Ton audio part chez Groq avec ta clé, sans passer par l’appli');
+  await expect(page.locator('#models-page .mcar-note')).toContainText('Ton audio reste sur ton appareil.');
+  await page.locator('#models-page .mcar-dot[aria-label="Groq"]').click();
+  await expect(page.locator('#models-page .mcar-note')).toContainText('Ton audio part chez Groq avec ta clé, sans passer par l’appli');
 });
 
 test('carrousel : glisser à la souris change de carte ; la touche Espace écrit dans le champ de la clé', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await boot(page);
   await nav(page, 'models');
-  await expect(page.locator('.mcar-reco')).toHaveCount(1); // appareil connu : la page ne se redessine plus
+  await expect(page.locator('#models-page .mcar-reco')).toHaveCount(1); // appareil connu : la page ne se redessine plus
   await settled(page);
-  const st = await page.locator('.mcar-stage').boundingBox();
+  const st = await page.locator('#models-page .mcar-stage').boundingBox();
   const y = st.y + 120;
   await page.mouse.move(st.x + st.width / 2 + 120, y);
   await page.mouse.down();
@@ -102,7 +102,7 @@ test('carrousel : glisser à la souris change de carte ; la touche Espace écrit
   await page.mouse.up();
   await expect(centerName(page)).toHaveText('Précis');
   // Gemini sans clé : le champ s'ouvre ; Espace y écrit une espace au lieu de faire défiler les cartes
-  await page.locator('.mcar-dot[aria-label="Gemini"]').click();
+  await page.locator('#models-page .mcar-dot[aria-label="Gemini"]').click();
   await center(page).locator('[data-use]').click();
   const input = center(page).locator('.eng-key input');
   await expect(input).toBeFocused();
@@ -115,19 +115,19 @@ test('carrousel : 2 voisines de chaque côté sur grand écran, 1 sur portable, 
   await page.setViewportSize({ width: 1900, height: 1000 });
   await boot(page);
   await nav(page, 'models');
-  await page.locator('.mcar-dot[aria-label="Temps réel"]').click();
+  await page.locator('#models-page .mcar-dot[aria-label="Temps réel"]').click();
   await expect.poll(() => shown(page)).toEqual(['Équilibré', 'Précis', 'Temps réel', 'Gemini', 'ChatGPT']);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect.poll(() => shown(page)).toEqual(['Précis', 'Temps réel', 'Gemini']);
   // Tout tient à l'écran, note comprise : la page ne défile pas (sinon un clic sur un point la décale)
-  await expect(page.locator('.mcar-tip .tip-key')).toBeInViewport();
-  await page.locator('.mcar-dot[aria-label="ChatGPT"]').click(); // note sur deux lignes
+  await expect(page.locator('#models-page .mcar-tip .tip-key')).toBeInViewport();
+  await page.locator('#models-page .mcar-dot[aria-label="ChatGPT"]').click(); // note sur deux lignes
   await expect.poll(() => page.evaluate(() => { const v = document.querySelector('.view.active'); return v.scrollHeight - v.clientHeight; })).toBeLessThanOrEqual(0);
-  await page.locator('.mcar-dot[aria-label="Temps réel"]').click();
+  await page.locator('#models-page .mcar-dot[aria-label="Temps réel"]').click();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => shown(page)).toEqual(['Temps réel']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await expect(page.locator('.mcar-arrow.next')).toBeHidden(); // au doigt : on fait glisser, ou on touche un point
+  await expect(page.locator('#models-page .mcar-arrow.next')).toBeHidden(); // au doigt : on fait glisser, ou on touche un point
 });
 
 test('carrousel au doigt : l’astuce propose de faire glisser', async ({ browser }) => {
@@ -138,8 +138,8 @@ test('carrousel au doigt : l’astuce propose de faire glisser', async ({ browse
   // Écran tactile sans souris : « Fais glisser » (seulement si le navigateur se déclare sans survol)
   const hoverNone = await page.evaluate(() => matchMedia('(hover: none)').matches);
   if (hoverNone) {
-    await expect(page.locator('.mcar-tip .tip-touch')).toBeVisible();
-    await expect(page.locator('.mcar-tip .tip-key')).toBeHidden();
+    await expect(page.locator('#models-page .mcar-tip .tip-touch')).toBeVisible();
+    await expect(page.locator('#models-page .mcar-tip .tip-key')).toBeHidden();
   }
   await ctx.close();
 });
@@ -148,24 +148,24 @@ test('carrousel : le mouvement ne passe que par la carte graphique (transform, o
   await page.setViewportSize({ width: 1440, height: 900 });
   await boot(page);
   await nav(page, 'models');
-  await page.locator('.mcar-arrow.next').click();
+  await page.locator('#models-page .mcar-arrow.next').click();
   // Les cartes elles-mêmes : déplacement, apparition et lueur (le bouton change seulement de couleur)
   const props = await page.evaluate(() => [...new Set(document.getAnimations().filter((a) => a.effect?.target?.classList?.contains('mcar-card')).map((a) => a.transitionProperty))].sort());
   expect(props).toContain('transform');
   expect(props.every((p) => ['transform', 'opacity', 'visibility', 'box-shadow'].includes(p))).toBe(true);
   await settled(page);
   // Rien ne tourne au repos
-  expect(await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.('.mcar-stage') && a.playState === 'running').length)).toBe(0);
+  expect(await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.('#models-page .mcar-stage') && a.playState === 'running').length)).toBe(0);
   // Mouvements réduits : les cartes changent de place sans glisser
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.locator('.mcar-arrow.next').click();
+  await page.locator('#models-page .mcar-arrow.next').click();
   await expect(centerName(page)).toHaveText('Temps réel');
-  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.('.mcar-stage') && a.transitionProperty === 'transform').length);
+  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.('#models-page .mcar-stage') && a.transitionProperty === 'transform').length);
   expect(moving).toBe(0);
 });
 
 /** Position horizontale (centre) de la carte nommée, à l'écran. */
-const cardX = (page, name) => page.locator(`.mcar-card[data-name="${name}"]`).evaluate((c) => { const r = c.getBoundingClientRect(); return r.left + r.width / 2; });
+const cardX = (page, name) => page.locator(`#models-page .mcar-card[data-name="${name}"]`).evaluate((c) => { const r = c.getBoundingClientRect(); return r.left + r.width / 2; });
 /** Glisse lentement (sans lancer) de dx pixels depuis (x, y), sans relâcher. */
 async function slowDrag(page, x, y, dx) {
   await page.mouse.move(x, y);
@@ -178,13 +178,13 @@ test('glisser à la souris : les cartes suivent le pointeur en continu, puis la 
   await page.setViewportSize({ width: 1440, height: 900 });
   await boot(page);
   await nav(page, 'models');
-  await expect(page.locator('.mcar-reco')).toHaveCount(1);
+  await expect(page.locator('#models-page .mcar-reco')).toHaveCount(1);
   await settled(page);
   const h = await center(page).locator('h3').boundingBox();
   const x0 = await cardX(page, 'Équilibré');
   // Pendant le geste : la carte suit la souris (pas de saut d'une carte à l'autre)
   await slowDrag(page, h.x + h.width / 2, h.y + h.height / 2, -90);
-  await expect(page.locator('.mcar-stage')).toHaveClass(/dragging/);
+  await expect(page.locator('#models-page .mcar-stage')).toHaveClass(/dragging/);
   const mid = await cardX(page, 'Équilibré');
   expect(mid).toBeLessThan(x0 - 50);
   expect(mid).toBeGreaterThan(x0 - 130);
@@ -193,7 +193,7 @@ test('glisser à la souris : les cartes suivent le pointeur en continu, puis la 
   await page.waitForTimeout(150);
   await page.mouse.up();
   await expect(centerName(page)).toHaveText('Précis');
-  await expect(page.locator('.mcar-stage')).not.toHaveClass(/dragging/);
+  await expect(page.locator('#models-page .mcar-stage')).not.toHaveClass(/dragging/);
   // Un tout petit glisser : la carte revient au centre
   await settled(page);
   const h2 = await center(page).locator('h3').boundingBox();
@@ -204,7 +204,7 @@ test('glisser à la souris : les cartes suivent le pointeur en continu, puis la 
   await expect(centerName(page)).toHaveText('Précis');
   // Au repos, la carte du centre n'a aucune transformation (texte net) et n'est plus « en mouvement »
   await expect(center(page)).toHaveCSS('transform', 'none');
-  await expect(page.locator('.mcar-stage')).not.toHaveClass(/moving/);
+  await expect(page.locator('#models-page .mcar-stage')).not.toHaveClass(/moving/);
   // Lancer rapide (150 px en 40 ms, rythme réglé dans la page pour ne pas dépendre de la machine) :
   // porte plus loin que la carte la plus proche
   const h3 = await center(page).locator('h3').boundingBox();
@@ -215,14 +215,14 @@ test('glisser à la souris : les cartes suivent le pointeur en continu, puis la 
     for (let i = 1; i <= 5; i++) { await new Promise((r) => setTimeout(r, 8)); ev('pointermove', -30 * i); }
     ev('pointerup', -150);
   }, [h3.x + h3.width / 2, h3.y + h3.height / 2]);
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.mcar-card')].findIndex((c) => c.classList.contains('is-center')))).toBeGreaterThanOrEqual(4);
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#models-page .mcar-card')].findIndex((c) => c.classList.contains('is-center')))).toBeGreaterThanOrEqual(4);
 });
 
 test('pavé tactile : les cartes suivent les deux doigts, puis la plus proche se pose', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await boot(page);
   await nav(page, 'models');
-  await expect(page.locator('.mcar-reco')).toHaveCount(1);
+  await expect(page.locator('#models-page .mcar-reco')).toHaveCount(1);
   await settled(page);
   const h = await center(page).locator('h3').boundingBox();
   const x0 = await cardX(page, 'Équilibré');
@@ -235,14 +235,14 @@ test('pavé tactile : les cartes suivent les deux doigts, puis la plus proche se
     }
     await new Promise(requestAnimationFrame);
     // Lu dans la page, à l'instant même : un aller-retour avec le test peut dépasser la pause qui pose la carte
-    const r = document.querySelector('.mcar-card[data-name="Équilibré"]').getBoundingClientRect();
-    return { x: r.left + r.width / 2, name: document.querySelector('.mcar-card.is-center h3').textContent, dragging: document.querySelector('.mcar-stage').classList.contains('dragging') };
+    const r = document.querySelector('#models-page .mcar-card[data-name="Équilibré"]').getBoundingClientRect();
+    return { x: r.left + r.width / 2, name: document.querySelector('#models-page .mcar-card.is-center h3').textContent, dragging: document.querySelector('#models-page .mcar-stage').classList.contains('dragging') };
   }, [total, step, h.x + h.width / 2, h.y + h.height / 2]);
   // En plein geste : la carte s'est déplacée d'autant (elle suit les doigts), sans encore changer de carte.
   // Machine saturée : une pause de plus de 140 ms entre deux pas pose la carte (voulu) ; on refait alors le geste.
   await expect(async () => {
-    await expect(page.locator('.mcar-stage')).not.toHaveClass(/dragging/);
-    if (await centerName(page).textContent() !== 'Équilibré') await page.locator('.mcar-dot[aria-label="Équilibré"]').click();
+    await expect(page.locator('#models-page .mcar-stage')).not.toHaveClass(/dragging/);
+    if (await centerName(page).textContent() !== 'Équilibré') await page.locator('#models-page .mcar-dot[aria-label="Équilibré"]').click();
     await expect(centerName(page)).toHaveText('Équilibré');
     await settled(page);
     const mid = await swipe(120, 10);
@@ -252,7 +252,7 @@ test('pavé tactile : les cartes suivent les deux doigts, puis la plus proche se
     expect(mid.dragging).toBe(true);
   }).toPass({ timeout: 30_000 });
   await expect(centerName(page)).toHaveText('Précis'); // les doigts s'arrêtent : la suivante se pose
-  await expect(page.locator('.mcar-stage')).not.toHaveClass(/dragging/);
+  await expect(page.locator('#models-page .mcar-stage')).not.toHaveClass(/dragging/);
   // Un petit mouvement ne change pas de carte
   await settled(page);
   await swipe(20, 5);
@@ -265,12 +265,12 @@ test('lueur au survol : jamais sur une carte de côté (en partie cachée) ni pe
   await page.setViewportSize({ width: 1872, height: 1084 });
   await boot(page);
   await nav(page, 'models');
-  await page.locator('.mcar-dot[aria-label="ElevenLabs"]').click();
+  await page.locator('#models-page .mcar-dot[aria-label="ElevenLabs"]').click();
   await settled(page);
-  await expect(page.locator('.mcar-stage')).not.toHaveClass(/moving/);
+  await expect(page.locator('#models-page .mcar-stage')).not.toHaveClass(/moving/);
   const glow = page.locator('.hover-glow');
   const c = await center(page).boundingBox();
-  const g = await page.locator('.mcar-card[data-name="Gladia"]').boundingBox();
+  const g = await page.locator('#models-page .mcar-card[data-name="Gladia"]').boundingBox();
   // Sur la partie visible de la voisine : pas de lueur (son cadre traverserait la carte du centre)
   await page.mouse.move(c.x + c.width + 30, g.y + g.height / 2);
   await page.waitForTimeout(120);
@@ -281,19 +281,19 @@ test('lueur au survol : jamais sur une carte de côté (en partie cachée) ni pe
   expect(Math.abs((await glow.boundingBox()).x - c.x)).toBeLessThan(2);
   // Souris immobile sur la carte du centre, on change de carte au clavier : la lueur s'efface pendant
   // le mouvement, puis revient d'elle-même, calée sur la nouvelle carte du centre
-  await page.locator('.mcar').focus();
+  await page.locator('#models-page .mcar').focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('.mcar-stage')).toHaveClass(/moving/);
+  await expect(page.locator('#models-page .mcar-stage')).toHaveClass(/moving/);
   await expect(glow).not.toHaveClass(/\bon\b/);
   await expect(centerName(page)).toHaveText('Gladia');
-  await expect(page.locator('.mcar-stage')).not.toHaveClass(/moving/);
+  await expect(page.locator('#models-page .mcar-stage')).not.toHaveClass(/moving/);
   await expect(glow).toHaveClass(/\bon\b/);
   const c2 = await center(page).boundingBox();
   expect(Math.abs((await glow.boundingBox()).x - c2.x)).toBeLessThan(2);
   // Clic sur la voisine : elle vient au centre, sans lueur pendant le mouvement
-  const n = await page.locator('.mcar-card[data-name="Claude"]').boundingBox();
+  const n = await page.locator('#models-page .mcar-card[data-name="Claude"]').boundingBox();
   await page.mouse.click(c2.x + c2.width + 30, n.y + n.height / 2);
-  await expect(page.locator('.mcar-stage')).toHaveClass(/moving/);
+  await expect(page.locator('#models-page .mcar-stage')).toHaveClass(/moving/);
   await expect(glow).not.toHaveClass(/\bon\b/);
   await expect(centerName(page)).toHaveText('Claude');
 });
@@ -305,11 +305,11 @@ test('écran d’ordinateur : le carrousel au milieu de la place libre, la note 
   await settled(page);
   const geo = () => page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
-    const n = document.querySelector('.mcar-note'), v = document.querySelector('.view.active');
-    return { head: r('.hero').bottom, stage: r('.mcar-stage').top, tip: r('.mcar-tip').bottom, note: r('.mcar-note'), view: r('.view.active').bottom, cut: n.scrollWidth > n.clientWidth, scroll: v.scrollHeight - v.clientHeight };
+    const n = document.querySelector('#models-page .mcar-note'), v = document.querySelector('.view.active');
+    return { head: r('.hero').bottom, stage: r('#models-page .mcar-stage').top, tip: r('#models-page .mcar-tip').bottom, note: r('#models-page .mcar-note'), view: r('.view.active').bottom, cut: n.scrollWidth > n.clientWidth, scroll: v.scrollHeight - v.clientHeight };
   });
   for (const name of ['Équilibré', 'Gemini', 'ElevenLabs', 'Gladia', 'Claude']) {
-    await page.locator(`.mcar-dot[aria-label="${name}"]`).click();
+    await page.locator(`#models-page .mcar-dot[aria-label="${name}"]`).click();
     const g = await geo();
     expect(g.note.height, name).toBeLessThan(24); // une seule ligne
     expect(g.cut, name).toBe(false);
@@ -323,7 +323,7 @@ test('écran d’ordinateur : le carrousel au milieu de la place libre, la note 
   for (const [w, hh] of [[1536, 864], [1280, 900]]) {
     await page.setViewportSize({ width: w, height: hh });
     for (const name of ['Rapide', 'ElevenLabs', 'Gladia']) {
-      await page.locator(`.mcar-dot[aria-label="${name}"]`).click();
+      await page.locator(`#models-page .mcar-dot[aria-label="${name}"]`).click();
       const g = await geo();
       expect(g.cut, `${w} ${name}`).toBe(false);
       expect(g.note.height).toBeLessThan(24);
@@ -336,7 +336,7 @@ test('carte du centre aux couleurs de son logo : la marque de l’IA en ligne, l
   await page.setViewportSize({ width: 1440, height: 900 });
   await boot(page);
   await nav(page, 'models');
-  await expect(page.locator('.mcar-reco')).toHaveCount(1); // appareil connu : la page ne se redessine plus
+  await expect(page.locator('#models-page .mcar-reco')).toHaveCount(1); // appareil connu : la page ne se redessine plus
   await settled(page);
   const look = () => center(page).evaluate((c) => {
     const s = getComputedStyle(c), b = c.querySelector('.btn.primary');
@@ -346,13 +346,13 @@ test('carte du centre aux couleurs de son logo : la marque de l’IA en ligne, l
   const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim().split(/\s+/).join(', '));
   await expect.poll(async () => (await look()).border).toBe(`rgba(${accent}, 0.6)`);
   // ElevenLabs : violet, comme son logo (bouton assez foncé pour un texte blanc lisible)
-  await page.locator('.mcar-dot[aria-label="ElevenLabs"]').click();
+  await page.locator('#models-page .mcar-dot[aria-label="ElevenLabs"]').click();
   await expect.poll(async () => (await look()).border).toBe('rgba(192, 38, 211, 0.6)');
   let l = await look();
   expect(l.button).toContain('rgb(192, 38, 211)');
   expect(l.text).toBe('rgb(255, 255, 255)');
   // Gladia : turquoise, assombri pour le bouton
-  await page.locator('.mcar-dot[aria-label="Gladia"]').click();
+  await page.locator('#models-page .mcar-dot[aria-label="Gladia"]').click();
   await expect.poll(async () => (await look()).border).toBe('rgba(6, 182, 212, 0.6)');
   l = await look();
   expect(l.button).toContain('rgb(4, 124, 144)');
@@ -366,11 +366,11 @@ test('barre sous le carrousel : « Sur ton appareil » et « En ligne » sur une
   for (const [w, h] of [[1872, 1084], [1280, 900], [1024, 768], [390, 844]]) {
     await page.setViewportSize({ width: w, height: h });
     await expect.poll(() => page.evaluate((pc) => {
-      const bar = document.querySelector('.mcar-nav'), mcar = document.querySelector('.mcar').getBoundingClientRect(), r = bar.getBoundingClientRect();
+      const bar = document.querySelector('#models-page .mcar-nav'), mcar = document.querySelector('#models-page .mcar').getBoundingClientRect(), r = bar.getBoundingClientRect();
       const inside = (b) => b.left >= mcar.left - 0.5 && b.right <= mcar.right + 0.5;
       const bad = [];
-      if (pc && ![...bar.querySelectorAll('.mcar-glabel')].every((l) => l.getBoundingClientRect().height < 34)) bad.push('libellé sur deux lignes');
-      for (const a of [...bar.querySelectorAll('.mcar-arrow')].filter((x) => x.offsetWidth).map((x) => x.getBoundingClientRect())) {
+      if (pc && ![...bar.querySelectorAll('#models-page .mcar-glabel')].every((l) => l.getBoundingClientRect().height < 34)) bad.push('libellé sur deux lignes');
+      for (const a of [...bar.querySelectorAll('#models-page .mcar-arrow')].filter((x) => x.offsetWidth).map((x) => x.getBoundingClientRect())) {
         if (a.width < 40 || Math.abs(a.width - a.height) > 0.5) bad.push(`flèche écrasée (${a.width})`);
         if (!inside(a)) bad.push('flèche hors du carrousel');
       }

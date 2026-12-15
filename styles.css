@@ -4061,8 +4061,9 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 :root[data-theme='light'] .mcar-act .mcar-go.is-cur { color: #166534; }
 .mcar-act .eng-key { width: 100%; text-align: left; }
 .mcar-card.off .mcar-logo, .mcar-card.off h3 { opacity: 0.7; }
-.mcar-nav { display: flex; align-items: center; justify-content: center; gap: 36px; }
-.mcar-arrow { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; padding: 0; cursor: pointer; box-shadow: var(--shadow); }
+/* Flèches aux bords d'une barre de 640 px au plus : l'écart avec les points se resserre sur une page étroite, sans couper les libellés */
+.mcar-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; max-width: 640px; margin-inline: auto; container-type: inline-size; }
+.mcar-arrow { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; padding: 0; cursor: pointer; box-shadow: var(--shadow); }
 .mcar-arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .mcar-arrow:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
 .mcar-dots { display: flex; align-items: center; gap: 16px; }
@@ -4072,8 +4073,14 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .mcar-dot[aria-current]::after { background: var(--accent); box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 0.2); transform: scale(1.12); }
 .mcar-grp { display: flex; align-items: center; gap: 0; padding: 3px 6px 3px 3px; border-radius: 99px; transition: background-color 0.25s; }
 .mcar-grp.on { background: rgb(var(--ov) / 0.07); }
-.mcar-glabel { border: 0; background: none; padding: 5px 8px 5px 10px; font-size: 13px; font-weight: 600; color: var(--text-3); cursor: pointer; border-radius: 99px; }
+.mcar-glabel { border: 0; background: none; padding: 5px 8px 5px 10px; font-size: 13px; font-weight: 600; color: var(--text-3); cursor: pointer; border-radius: 99px; white-space: nowrap; }
 .mcar-grp.on .mcar-glabel { color: var(--accent-text); }
+/* Barre très étroite (ou police plus large que prévu) : flèches, points et libellés se resserrent ; les règles du téléphone, plus bas, priment */
+@container (max-width: 600px) {
+  .mcar-arrow { width: 40px; height: 40px; }
+  .mcar-dots { gap: 4px; }
+  .mcar-glabel { padding: 5px 4px 5px 8px; }
+}
 .mcar-tip { display: flex; align-items: center; gap: 12px; width: max-content; max-width: 100%; margin: 16px auto 0; padding: 11px 24px 11px 18px; border-radius: 99px; font-size: 15px; color: var(--text-2); }
 .mcar-tip b { color: var(--text); font-weight: 700; }
 .mcar-tip svg { width: 24px; height: 24px; flex: none; fill: rgb(245 179 0 / 0.18); stroke: #e8a800; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -4114,8 +4121,9 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .mdl-title h2 { font-size: 24px; }
   .mdl-head .mdl-cmp { order: 3; margin-left: 64px; }
   .mcar-arrow { display: none; } /* au doigt : on fait glisser, ou on touche un point */
+  .mcar-nav { justify-content: center; }
   .mcar-dots { gap: 6px; }
   .mcar-dot { width: 16px; }
-  .mcar-glabel { font-size: 12px; padding: 4px 4px 4px 8px; }
+  .mcar-glabel { font-size: 12px; padding: 4px 4px 4px 8px; white-space: normal; } /* très petit téléphone : sur deux lignes plutôt que coupé */
   .mcar-tip { font-size: 13.5px; padding: 10px 16px; }
 }

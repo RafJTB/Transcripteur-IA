@@ -357,3 +357,25 @@ test('carte du centre aux couleurs de son logo : la marque de l’IA en ligne, l
   l = await look();
   expect(l.button).toContain('rgb(4, 124, 144)');
 });
+
+test('barre sous le carrousel : « Sur ton appareil » et « En ligne » sur une ligne, flèches entières, même sur une page étroite', async ({ page }) => {
+  await page.setViewportSize({ width: 1872, height: 1084 });
+  await boot(page);
+  await nav(page, 'models');
+  // Ordinateur : libellés sur une ligne (la barre se resserre si la place manque) ; téléphone (sans flèches) : rien ne déborde
+  for (const [w, h] of [[1872, 1084], [1280, 900], [1024, 768], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await expect.poll(() => page.evaluate((pc) => {
+      const bar = document.querySelector('.mcar-nav'), mcar = document.querySelector('.mcar').getBoundingClientRect(), r = bar.getBoundingClientRect();
+      const inside = (b) => b.left >= mcar.left - 0.5 && b.right <= mcar.right + 0.5;
+      const bad = [];
+      if (pc && ![...bar.querySelectorAll('.mcar-glabel')].every((l) => l.getBoundingClientRect().height < 34)) bad.push('libellé sur deux lignes');
+      for (const a of [...bar.querySelectorAll('.mcar-arrow')].filter((x) => x.offsetWidth).map((x) => x.getBoundingClientRect())) {
+        if (a.width < 40 || Math.abs(a.width - a.height) > 0.5) bad.push(`flèche écrasée (${a.width})`);
+        if (!inside(a)) bad.push('flèche hors du carrousel');
+      }
+      if (bar.scrollWidth > bar.clientWidth || !inside(r)) bad.push(`barre qui déborde (${bar.scrollWidth} > ${bar.clientWidth})`);
+      return bad.join(', ');
+    }, w > 760), { message: `${w} × ${h}` }).toBe('');
+  }
+});

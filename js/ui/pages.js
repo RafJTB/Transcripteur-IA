@@ -308,7 +308,7 @@ function modelItems() {
       id: `cloud:${p}`, group: 'cloud', name: c.label, sub: `${c.sub} · en ligne`, logo: AI_LOGO[p], brand: true, fill: p === 'gemini', color: c.color,
       desc: c.description, chips, current,
       act: open && !key ? keyForm(p, { id: `mc-key-${p}` }) : goBtn(`cloud:${p}`, { current, label: key ? 'Sélectionner' : 'Ajouter ma clé' }) + (key ? `<button class="mc-clear" type="button" data-forget="${p}">Retirer la clé</button>` : ''),
-      note: `Ton audio part directement chez ${c.company} avec ta clé, ${c.erased ? 'puis l’appli l’y fait effacer.' : `sans passer par l’appli. Facturé par ${c.company}.`}`,
+      note: `Ton audio part chez ${c.company} avec ta clé, sans passer par l’appli${c.erased ? ', qui l’y fait ensuite effacer.' : `. Facturé par ${c.company}.`}`,
     };
   });
   const claude = {

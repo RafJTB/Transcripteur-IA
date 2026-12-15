@@ -84,7 +84,7 @@ test('carrousel : une carte de côté vient au centre d’un clic, sans que son 
   // La note sous le carrousel suit la carte du centre
   await expect(page.locator('.mcar-note')).toContainText('Ton audio reste sur ton appareil.');
   await page.locator('.mcar-dot[aria-label="Groq"]').click();
-  await expect(page.locator('.mcar-note')).toContainText('Ton audio part directement chez Groq');
+  await expect(page.locator('.mcar-note')).toContainText('Ton audio part chez Groq avec ta clé, sans passer par l’appli');
 });
 
 test('carrousel : glisser à la souris change de carte ; la touche Espace écrit dans le champ de la clé', async ({ page }) => {

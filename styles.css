@@ -2908,10 +2908,10 @@ html.lg-refract .lg-pill { -webkit-backdrop-filter: url(#lg-refract) blur(8px) s
 .ab-stat small { font-size: 13px; color: var(--text-2); }
 .ab-ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex: none; color: #fff; }
 .ab-ic svg { width: 21px; height: 21px; }
-.ab-stat.t-violet .ab-ic { background: linear-gradient(140deg, rgb(var(--sel-a)), rgb(var(--sel-b))); }
-.ab-stat.t-red .ab-ic { background: linear-gradient(140deg, #fb7185, #e11d48); }
-.ab-stat.t-amber .ab-ic { background: linear-gradient(140deg, #ffd27a, #f59e0b); }
-.ab-stat.t-green .ab-ic { background: linear-gradient(140deg, #6ee7b7, #10b981); }
+:is(.ab-stat, .ab-scard).t-violet .ab-ic { background: linear-gradient(140deg, rgb(var(--sel-a)), rgb(var(--sel-b))); }
+:is(.ab-stat, .ab-scard).t-red .ab-ic { background: linear-gradient(140deg, #fb7185, #e11d48); }
+:is(.ab-stat, .ab-scard).t-amber .ab-ic { background: linear-gradient(140deg, #ffd27a, #f59e0b); }
+:is(.ab-stat, .ab-scard).t-green .ab-ic { background: linear-gradient(140deg, #6ee7b7, #10b981); }
 .ab-stat.on { border-color: rgb(var(--ov) / 0.4); box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 0.55), var(--shadow); }
 .ab-card { display: flex; flex-direction: column; gap: 14px; }
 .ab-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -4031,11 +4031,11 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) > .proj-head > div:has(> .hist-count:empty) { display: block; }
 #step-history > .hero ~ .proj-layout { grid-template-columns: minmax(0, 1fr); }
 #step-history > .hero ~ .proj-layout > .proj-side { display: none; } /* (compte vide : ni carrousel ni colonne, la page vide suffit) */
-.proj-car .mcar-stage { padding-top: 2px; }
-.proj-car .mcar-card { gap: 6px; padding: 20px 22px 18px; }
+:is(.proj-car, .ab-car) .mcar-stage { padding-top: 2px; }
+:is(.proj-car, .ab-car) .mcar-card { gap: 6px; padding: 20px 22px 18px; }
 .proj-car .mcar-logo.mc-ico { width: 48px; height: 48px; border-radius: 15px; margin-bottom: 4px; }
 .proj-car .mcar-logo.mc-ico svg { width: 24px; height: 24px; }
-.proj-car .mcar-card h3 { font-size: 25px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.proj-car, .ab-car) .mcar-card h3 { font-size: 25px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pc-todo { background: rgb(var(--warn-rgb) / 0.14); color: var(--warn); box-shadow: inset 0 0 0 1px rgb(var(--warn-rgb) / 0.28); }
 .pc-todo svg { stroke-width: 2; }
 /* (thème clair : sur une carte teintée, l'orange et le rouge habituels manquent de contraste) */
@@ -4048,7 +4048,7 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .pc-stats b { display: block; font: 700 20px/1.2 var(--font-display); color: var(--text); white-space: nowrap; }
 .pc-stats small { display: block; color: var(--text-2); font-size: 11.5px; white-space: nowrap; }
 @container (max-width: 250px) { .pc-stats b { font-size: 17px; } .pc-stats div { padding-inline: 8px 6px; } } /* (cartes étroites, écrans de 1280 px) */
-.proj-car .mcar-act { margin-top: auto; padding-top: 8px; }
+:is(.proj-car, .ab-car) .mcar-act { margin-top: auto; padding-top: 8px; }
 .pc-tools { display: flex; justify-content: center; gap: 18px; }
 .pc-tools .link-btn { font-size: 13px; font-weight: 600; align-self: auto; }
 .pc-store { align-self: stretch; display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--text-3); }
@@ -4056,6 +4056,33 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .pc-store .bar { display: block; height: 5px; border-radius: 4px; background: rgb(var(--ov) / 0.1); overflow: hidden; }
 .pc-store .bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
 .pc-nav { max-width: 760px; }
+/* Suivi des actions (ordinateur, avec l'en-tête) : les 4 compteurs en carrousel, comme les dossiers de Mes projets
+   (actions-board.js) ; la carte du centre choisit les actions de la liste, dont le titre porte « Copier la liste » */
+.ab-car { display: none; }
+.ab-page > .hero ~ .ab-car:not([hidden]) { display: block; }
+/* dernier dans la page (les blocs d'avant gardent leur rang dans l'arrivée en cascade), affiché sous l'en-tête */
+.ab-page > .ab-car { order: 1; }
+.ab-page.active > .ab-car { animation-delay: 0.035s; }
+.ab-page > :is(.ab-head, .ab-stats, .ab-card) { order: 2; }
+.ab-page:has(> .hero ~ .ab-car:not([hidden])) > .ab-stats { display: none; }
+.ab-page:has(> .hero ~ .ab-car:not([hidden])) > .ab-head { align-items: center; }
+.ab-page:has(> .hero ~ .ab-car:not([hidden])) .ab-list-title { display: flex; flex: 1; min-width: 0; }
+.ab-car .mcar-logo.ab-ic { width: 48px; height: 48px; border-radius: 15px; margin-bottom: 4px; }
+.ab-car .mcar-logo.ab-ic svg { width: 24px; height: 24px; }
+.ab-car .pc-stats { margin: 4px 0 0; }
+.mcar-cur.ab-late { background: rgb(244 63 94 / 0.13); color: #be123c; box-shadow: inset 0 0 0 1px rgb(244 63 94 / 0.3); }
+[data-theme='dark'] .mcar-cur.ab-late { color: #fda4af; }
+/* aperçu des 3 premières actions de la carte (on les coche dans la liste dessous) */
+.ab-mini { list-style: none; margin: 6px 0 0; padding: 12px 0 0; border-top: 1px solid rgb(var(--ov) / 0.09); display: flex; flex-direction: column; gap: 8px; }
+.ab-mini li { display: flex; align-items: center; gap: 9px; min-width: 0; font-size: 13.5px; line-height: 1.3; color: var(--text-2); }
+.ab-mini li > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ab-mini .dot { flex: none; width: 8px; height: 8px; margin: 0 4px; border-radius: 50%; background: rgb(var(--k)); }
+.ab-mini li.late .dot { background: #e11d48; }
+.ab-mini li.done > span { text-decoration: line-through; }
+.ab-mini .av { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 9.5px var(--font); font-style: normal; color: #fff; background: var(--a); }
+.ab-mini .av.none { background: rgb(var(--ov) / 0.3); color: var(--text); }
+.ab-mini .more { padding-left: 20px; font-size: 12.5px; color: var(--text-3); }
+.ab-car .mcar-card p.ab-mini-none { margin: 6px 0 0; padding-top: 12px; border-top: 1px solid rgb(var(--ov) / 0.09); font-size: 14px; color: var(--text-2); }
 .pc-nav .mcar-dots { gap: 10px; }
 .pc-new { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 10px; border-radius: 99px; font: 600 13px var(--font); color: var(--text-2); cursor: pointer; white-space: nowrap; }
 .pc-new svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }

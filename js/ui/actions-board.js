@@ -3,7 +3,7 @@
 import { emptyState } from './empty.js';
 import { History } from '../history.js';
 import { Folders } from '../cloud.js';
-import { actionPeople, actionsToText, collectActions, countActions, filterActions, groupActions } from '../actionboard.js';
+import { actionPeople, actionsToText, collectActions, countActions, filterActions, groupActions, sortActions } from '../actionboard.js';
 import { createCarousel } from './carousel.js';
 import { folderColor } from '../projects.js';
 import { $, $$, esc, initials, lsGet, lsSet, state, toast, writeClipboard } from './core.js';
@@ -33,8 +33,8 @@ const saveFilters = () => lsSet('actions.filters', JSON.stringify({ status: f.st
 let all = [];
 
 // Ordinateur (sous l'en-tête) : les 4 compteurs deviennent un carrousel, comme les dossiers de Mes projets, et les
-// personnes concernées par la carte du centre en sortent, en cartes rangées dessous. Pas de liste : chaque action se
-// coche dans sa réunion (onglet Actions). Sur téléphone, les 4 tuiles et la liste restent.
+// personnes concernées par la carte du centre en sortent, en cartes rangées dessous ; une personne choisie : ses actions
+// dans le panneau en verre du bas (vide sinon), à cocher. Sur téléphone, les 4 tuiles et la liste restent.
 const CARDS = [
   { st: 'todo', label: 'À faire', tone: 'violet', c: '', none: 'Tout est fait. 👏' },
   { st: 'overdue', label: 'En retard', tone: 'red', c: '244 63 94', none: 'Aucune action en retard. 👏' },
@@ -47,6 +47,11 @@ const MAX_WHO = 6; // cartes de personnes au plus (la dernière devient « +N au
 let car = null;
 let carHtml = ''; // cartes affichées (pour ne pas les refaire si rien n'a changé)
 let whoHtml = '';
+// Personne choisie sous le carrousel : son nom, '' (sans responsable), MORE (celles de « +N autres ») ou null (aucune)
+const MORE = '\n+';
+let sel = null;
+let restNames = new Set(); // les personnes regroupées dans « +N autres »
+let glassKey = ''; // état et personne affichés dans le panneau (pour n'animer qu'au changement)
 const sets = () => ({ todo: all.filter((x) => !x.done), overdue: all.filter((x) => x.overdue), soon: all.filter((x) => x.soon), done: all.filter((x) => x.done) });
 
 /** Une carte : l'icône, le nombre et l'état (et, sur « À faire », combien sont en retard). */
@@ -76,18 +81,70 @@ function renderWho(deal = false) {
   const shown = ppl.length > MAX_WHO ? ppl.slice(0, MAX_WHO - 1) : ppl;
   const rest = ppl.slice(shown.length);
   const n = shown.length + (rest.length ? 1 : 0);
-  const card = (i, a, ini, name, cnt, cls = '') => `<li class="ab-pc${cls}" style="--i:${i};--a:${a}"><span><i${cls === ' more' ? '' : ' aria-hidden="true"'}>${ini}</i><b title="${name}">${name}</b></span><small>${cnt} action${s(cnt)}</small></li>`;
+  restNames = new Set(rest.map((p) => p[0]));
+  // (la personne choisie n'a plus d'actions ici : plus de choix)
+  if (sel === MORE ? !rest.length : sel != null && !shown.some((p) => p[0] === sel)) sel = null;
+  const card = (i, a, ini, name, cnt, attr, cls = '') => `<button type="button" class="ab-pc${cls}" ${attr} aria-pressed="false" style="--i:${i};--a:${a}"><span><i${cls === ' more' ? '' : ' aria-hidden="true"'}>${ini}</i><b title="${name}">${name}</b></span><small>${cnt} action${s(cnt)}</small></button>`;
   const html = ppl.length
-    ? `<ul style="--m:${(n - 1) / 2}" aria-label="Personnes concernées : ${k.label}">${shown.map(([name, cnt], i) => (name
-      ? card(i, colorOf(name), esc(initials(name).slice(0, 2)), esc(name), cnt)
-      : card(i, '#94a3b8', '?', 'Sans responsable', cnt, ' none'))).join('')}${rest.length
-      ? card(shown.length, '#64748b', `+${rest.length}`, `autre${s(rest.length)}`, rest.reduce((t, p) => t + p[1], 0), ' more') : ''}</ul>`
+    ? `<div role="group" style="--m:${(n - 1) / 2}" aria-label="Personnes concernées : ${k.label}">${shown.map(([name, cnt], i) => (name
+      ? card(i, colorOf(name), esc(initials(name).slice(0, 2)), esc(name), cnt, `data-who="${esc(name)}"`)
+      : card(i, '#94a3b8', '?', 'Sans responsable', cnt, 'data-who=""', ' none'))).join('')}${rest.length
+      ? card(shown.length, '#64748b', `+${rest.length}`, `autre${s(rest.length)}`, rest.reduce((t, p) => t + p[1], 0), 'data-more', ' more') : ''}</div>`
     : `<p class="ab-deck-none">${k.none}</p>`;
-  if (html === whoHtml && !deal) return;
-  whoHtml = html;
-  row.classList.remove('deal');
-  row.innerHTML = html;
-  if (deal) { void row.offsetWidth; row.classList.add('deal'); } // (l'animation repart de zéro)
+  if (html !== whoHtml || deal) {
+    whoHtml = html;
+    row.classList.remove('deal');
+    row.innerHTML = html;
+    if (deal) { void row.offsetWidth; row.classList.add('deal'); } // (l'animation repart de zéro)
+  }
+  markWho();
+}
+
+/** La carte de la personne choisie (soulevée, les autres en retrait), sans refaire les cartes (le clavier y reste). */
+function markWho() {
+  $$('#ab-car .ab-pc').forEach((b) => {
+    const on = sel != null && (b.dataset.more != null ? sel === MORE : b.dataset.who === sel);
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+
+const DONE_LBL = { todo: 'à faire', overdue: 'en retard', soon: 'pour cette semaine', done: 'faite' };
+
+/**
+ * Le panneau en verre sous le carrousel : les actions de la personne choisie, dans l'état du centre (vide si personne
+ * n'est choisi). Elles arrivent en cascade quand la personne ou l'état changent ; sinon (une action cochée), sans bouger.
+ */
+function renderGlass() {
+  const box = $('#ab-glass');
+  if (!box) return;
+  const k = CARDS.find((x) => x.st === f.status) || CARDS[0];
+  if (sel == null) { box.innerHTML = ''; box.classList.remove('in'); glassKey = ''; return; }
+  const key = `${k.st}|${sel}`;
+  const items = sortActions(sets()[k.st].filter((x) => (sel === MORE ? restNames.has(x.who || '') : (x.who || '') === sel)));
+  const n = items.length, late = items.filter((x) => x.overdue).length;
+  const [ini, name, a] = sel === MORE ? [`+${restNames.size}`, `${restNames.size} autres personnes`, '#64748b']
+    : sel ? [esc(initials(sel).slice(0, 2)), esc(sel), colorOf(sel)] : ['?', 'Sans responsable', '#94a3b8'];
+  const allF = Folders.raw();
+  const day = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  let i = 1;
+  const tile = (x) => {
+    const when = x.date != null ? fmtDay(x.date) : x.due || '';
+    const lbl = x.done ? 'Marquer à faire' : 'Marquer comme faite';
+    return `<article class="ab-tile${x.done ? ' done' : ''}" style="--k:${Math.min(i++, 12)}" data-doc="${esc(x.docId)}" data-key="${esc(x.key)}">
+      <header>${when ? `<span class="ab-due${x.overdue ? ' late' : x.soon ? ' soon' : ''}">${ICON.soon}${esc(when)}</span>` : '<span></span>'}<button type="button" class="ab-tile-chk" data-ab-done aria-pressed="${x.done}" aria-label="${lbl}" title="${lbl}">${ICON.check}</button></header>
+      <p>${esc(x.text)}</p>
+      ${sel === MORE ? `<span class="ab-tile-who"><i style="--a:${x.who ? colorOf(x.who) : '#94a3b8'}" aria-hidden="true">${x.who ? esc(initials(x.who).slice(0, 2)) : '?'}</i>${x.who ? esc(x.who) : 'Sans responsable'}</span>` : ''}
+      <button type="button" class="ab-tile-doc" data-ab-open title="Ouvrir la réunion" style="--fc:${folderColor(x.folderId, allF)}"><i></i><span>${esc(x.docTitle)} · ${day(x.meetingAt)}</span></button>
+    </article>`;
+  };
+  const had = box.contains(document.activeElement) ? [...box.querySelectorAll('[data-ab-done]')].indexOf(document.activeElement) : -2;
+  box.classList.remove('in');
+  box.innerHTML = `<div class="ab-glass-head" style="--k:0"><i class="ab-glass-av" style="--a:${a}" aria-hidden="true">${ini}</i><div><h3>${name}</h3><small>${n} action${s(n)} ${DONE_LBL[k.st]}${k.st === 'done' ? s(n) : ''}${late && k.st !== 'overdue' ? ` · <em>${late} en retard</em>` : ''}</small></div></div>
+    <div class="ab-tiles">${items.map(tile).join('')}</div>`;
+  if (key !== glassKey) { glassKey = key; void box.offsetWidth; box.classList.add('in'); }
+  // Une action cochée au clavier : le clavier passe à la suivante (ou reste dans le panneau)
+  if (had > -2) (box.querySelectorAll('[data-ab-done]')[Math.max(0, had)] || box).focus({ preventScroll: true });
 }
 
 /** Le carrousel (refait seulement si quelque chose a changé ; l'état choisi vient au centre) et ses personnes. */
@@ -114,6 +171,7 @@ function renderStatusCarousel(cnt, deal) {
   if (html !== carHtml) { carHtml = html; whoHtml = ''; box.innerHTML = html; car.mount(at); }
   else if (car.index() !== at) car.mount(at);
   if (!box.hidden) renderWho(deal);
+  renderGlass();
 }
 
 /** Pastille du menu : nombre d'actions en retard. */
@@ -172,7 +230,8 @@ export async function renderActionBoard({ deal = false } = {}) {
     }).join('')).join('');
 }
 
-async function toggleDone(docId, key) {
+/** Coche ou décoche une action ; later : la page se met à jour un peu après (le temps de voir la coche). */
+async function toggleDone(docId, key, later = 0) {
   const d = await History.get(docId).catch(() => null);
   if (!d) return;
   const done = d.actionState?.[key] === 'done';
@@ -183,7 +242,8 @@ async function toggleDone(docId, key) {
   // Réunion ouverte : l'onglet Actions reflète le changement
   if (state.doc?.id === docId) state.doc.actionState = d.actionState;
   if (!done) toast('Action faite.', 'ok', 1800);
-  renderActionBoard();
+  if (later) setTimeout(renderActionBoard, later);
+  else renderActionBoard();
 }
 
 export function bindActionBoard() {
@@ -194,6 +254,32 @@ export function bindActionBoard() {
     f.status = f.status === b.dataset.abStatus && b.dataset.abStatus !== 'todo' ? 'todo' : b.dataset.abStatus;
     saveFilters();
     renderActionBoard();
+  });
+  // Une personne sous le carrousel : ses actions dans le panneau ; la même, recliquée : le panneau se vide
+  $('#ab-car')?.addEventListener('click', (e) => {
+    const b = e.target.closest('.ab-pc');
+    if (!b) return;
+    const who = b.dataset.more != null ? MORE : b.dataset.who;
+    sel = sel === who ? null : who;
+    markWho();
+    renderGlass();
+  });
+  $('#ab-glass')?.addEventListener('click', async (e) => {
+    const t = e.target.closest('.ab-tile');
+    if (!t) return;
+    const chk = e.target.closest('[data-ab-done]');
+    if (chk) {
+      const on = !t.classList.contains('done');
+      t.classList.toggle('done', on);
+      chk.setAttribute('aria-pressed', String(on));
+      return toggleDone(t.dataset.doc, t.dataset.key, 650);
+    }
+    if (e.target.closest('[data-ab-open]')) {
+      const d = await History.get(t.dataset.doc).catch(() => null);
+      if (!d) return;
+      openDoc(d);
+      setDocTab('actions');
+    }
   });
   $('#ab-people').addEventListener('click', (e) => {
     const b = e.target.closest('[data-ab-who]');

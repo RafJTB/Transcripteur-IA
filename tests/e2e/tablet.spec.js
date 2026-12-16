@@ -326,11 +326,14 @@ test('ordinateur : réduire / ouvrir le menu sans recalculer la page à chaque i
   await boot(page);
   // La largeur n'est plus animée (elle forçait une mise en page à chaque image)
   expect(await page.locator('.app').evaluate((e) => getComputedStyle(e).transitionProperty)).not.toContain('grid-template-columns');
-  await page.locator('#side-toggle').click();
-  // À la place : le contenu glisse et le panneau s'étire (transformations), l'en-tête est en pause le temps du changement
-  expect(await page.locator('.main').evaluate((e) => e.getAnimations().length)).toBe(1);
-  await expect(page.locator('.hero')).toHaveClass(/hs-busy/);
-  await page.waitForTimeout(600);
+  // À la place : le contenu glisse et le panneau s'étire (transformations), l'en-tête est en pause le temps du changement.
+  // Relevé dans la foulée du clic : la pause ne dure que 380 ms, moins qu'un aller-retour avec le navigateur de test
+  // quand la machine est chargée (le test échouait alors sans que l'appli soit en cause).
+  const now = await page.evaluate(() => {
+    document.querySelector('#side-toggle').click();
+    return { anims: document.querySelector('.main').getAnimations().length, busy: document.querySelector('.hero').classList.contains('hs-busy') };
+  });
+  expect(now).toEqual({ anims: 1, busy: true });
   await expect(page.locator('.hero')).not.toHaveClass(/hs-busy/);
 });
 

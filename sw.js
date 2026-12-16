@@ -8,7 +8,7 @@
 //   Les modèles d'IA sont gardés par la bibliothèque elle-même.
 // - Workers (IA locale) : la CSP de index.html, écrite dans une balise meta, ne s'applique pas à eux.
 //   Leur script reçoit ici la sienne (WORKER_CSP).
-// Version : 2026-12-16-6
+// Version : 2026-12-16-7
 const APP_CACHE = 'rjb-app';
 const CDN_CACHE = 'rjb-cdn';
 

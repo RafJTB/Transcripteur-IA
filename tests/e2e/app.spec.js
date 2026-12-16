@@ -68,3 +68,25 @@ test('personnalisation : couleur d’accent et opacité gardées après recharge
   expect(css.sel).toBe('5 150 105');
   expect(Number(css.panel)).toBeCloseTo(2.5, 1);
 });
+
+test('aucune barre de défilement visible, sur aucune page', async ({ page }) => {
+  await boot(page);
+  await seedMeetings(page);
+  for (const name of PAGES) {
+    await nav(page, name);
+    const r = await page.evaluate(() => {
+      const els = [document.documentElement, ...document.querySelectorAll('body *')];
+      // Ni réglage de barre, ni place prise par une barre dans un bloc qui défile
+      const visible = els.filter((e) => getComputedStyle(e).scrollbarWidth !== 'none').map((e) => e.className || e.tagName);
+      const space = els.filter((e) => {
+        const cs = getComputedStyle(e);
+        if (!/(auto|scroll)/.test(cs.overflowY + cs.overflowX) || e.offsetWidth === 0) return false;
+        const bx = parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+        const by = parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+        return e.offsetWidth - e.clientWidth - bx > 1 || e.offsetHeight - e.clientHeight - by > 1;
+      }).map((e) => e.className || e.tagName);
+      return { visible: visible.slice(0, 5), space: space.slice(0, 5) };
+    });
+    expect(r, name).toEqual({ visible: [], space: [] });
+  }
+});

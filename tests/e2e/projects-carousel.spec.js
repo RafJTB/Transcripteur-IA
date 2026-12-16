@@ -161,3 +161,63 @@ test('compte vide : ni carrousel ni colonne des dossiers, la page vide et ses bo
   await expect(page.locator('.proj-side')).toBeHidden();
   await expect(page.locator('#hist-list')).toContainText('Aucune réunion pour l’instant');
 });
+
+test('Mes projets (ordinateur) : réunions en frise sous les dossiers ; la page ne défile pas, la molette fait défiler la frise', async ({ page }) => {
+  await page.setViewportSize({ width: 1873, height: 1088 });
+  await boot(page);
+  // 12 réunions, sur plusieurs mois
+  await page.evaluate(async () => {
+    for (let i = 0; i < 12; i++) {
+      await window.__app.History.put({ id: `f${i}`, title: `Réunion de chantier n° ${i + 1}`, createdAt: Date.now() - i * 9 * 86400000, durationS: 600, status: 'done', speakers: [{ name: 'Raf' }, { name: 'Léa' }],
+        segments: [{ text: 'On fait le point sur le lot gros œuvre et les réservations du niveau R+1.', start: 0, end: 5, spk: 0, conf: 0.9 }, { text: 'Il faut relancer le bureau de contrôle.', start: 5, end: 9, spk: 1, conf: 0.9 }] });
+    }
+  });
+  await nav(page, 'projects');
+  const view = page.locator('#step-history');
+  const list = page.locator('#hist-list');
+  const rows = list.locator('.proj-row');
+  await expect(rows).toHaveCount(12);
+  // Tout tient à l'écran : une seule rangée de cartes, de même hauteur, avec leur extrait, sans rien qui déborde
+  expect(await view.evaluate((v) => v.scrollHeight - v.clientHeight)).toBeLessThanOrEqual(1);
+  expect(new Set(await rows.evaluateAll((rs) => rs.map((r) => Math.round(r.getBoundingClientRect().top)))).size).toBe(1);
+  expect(new Set(await rows.evaluateAll((rs) => rs.map((r) => r.offsetHeight))).size).toBe(1);
+  expect(await rows.evaluateAll((rs) => rs.filter((r) => r.scrollHeight > r.offsetHeight + 1).length)).toBe(0);
+  await expect(rows.first().locator('.pr-txt small')).toBeVisible();
+  // Une étiquette par période, sur la ligne du temps
+  expect(await list.locator('.proj-group').count()).toBeGreaterThan(1);
+  // Au repos : fondu à droite seulement (il reste des réunions de ce côté)
+  expect(await list.evaluate((l) => l.scrollWidth - l.clientWidth)).toBeGreaterThan(300);
+  await expect(list).toHaveClass(/\bright\b/);
+  await expect(list).not.toHaveClass(/\bleft\b/);
+  const lb = await list.boundingBox();
+  // La molette (de haut en bas) fait défiler la frise de côté, pas la page
+  await page.mouse.move(lb.x + lb.width / 2, lb.y + lb.height / 2);
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => list.evaluate((l) => l.scrollLeft)).toBeGreaterThan(300);
+  await expect(list).toHaveClass(/\bleft\b/);
+  expect(await view.evaluate((v) => v.scrollTop)).toBe(0);
+  await list.evaluate((l) => { l.scrollLeft = l.scrollWidth; });
+  await expect(list).not.toHaveClass(/\bright\b/);
+  // Liste refaite (réunion supprimée, rangée…) : la frise reste où on l'avait laissée
+  await list.evaluate((l) => { l.scrollLeft = 500; });
+  await page.evaluate(async () => { const { renderHistory } = await import('./js/ui/history.js'); await renderHistory(); });
+  expect(await list.evaluate((l) => l.scrollLeft)).toBe(500);
+  // Une carte à cheval sur le bord : sa lueur s'arrête au bord de la frise
+  const y = await list.evaluate((l) => { const c = l.querySelectorAll('.proj-row')[4], r = c.getBoundingClientRect(); l.scrollLeft += r.left + r.width / 2 - l.getBoundingClientRect().right; return c.getBoundingClientRect().top + 60; });
+  await page.mouse.move(lb.x + lb.width - 40, y);
+  const glow = page.locator('.hover-glow');
+  await expect(glow).toHaveClass(/\bon\b/);
+  const shown = await glow.evaluate((g) => g.getBoundingClientRect().right - +(g.style.clipPath.match(/inset\(\S+ ([\d.]+)px/) || [0, 0])[1]);
+  expect(shown).toBeLessThanOrEqual(lb.x + lb.width + 1);
+  // « Voir les 12 réunions » : retour à la plus récente
+  await page.locator('#proj-car .mcar-card.is-center [data-pc-list]').click();
+  await expect.poll(() => list.evaluate((l) => l.scrollLeft)).toBe(0);
+  // Une carte ouvre sa réunion
+  await rows.first().locator('.pr-txt b').click();
+  await expect(page.locator('body')).toHaveAttribute('data-page', 'doc');
+  // Historique garde sa liste verticale
+  await nav(page, 'history');
+  const hr = page.locator('#hist-list .proj-row');
+  await expect(hr.nth(1)).toBeVisible();
+  await expect.poll(() => hr.evaluateAll((rs) => rs[1].getBoundingClientRect().top - rs[0].getBoundingClientRect().top)).toBeGreaterThan(20);
+});

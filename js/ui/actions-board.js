@@ -139,12 +139,23 @@ function renderGlass() {
     </article>`;
   };
   const had = box.contains(document.activeElement) ? [...box.querySelectorAll('[data-ab-done]')].indexOf(document.activeElement) : -2;
+  // Même personne, même état (une action cochée) : les cartes restent où on les avait fait défiler
+  const top = key === glassKey ? box.querySelector('.ab-tiles')?.scrollTop || 0 : 0;
   box.classList.remove('in');
   box.innerHTML = `<div class="ab-glass-head" style="--k:0"><i class="ab-glass-av" style="--a:${a}" aria-hidden="true">${ini}</i><div><h3>${name}</h3><small>${n} action${s(n)} ${DONE_LBL[k.st]}${k.st === 'done' ? s(n) : ''}${late && k.st !== 'overdue' ? ` · <em>${late} en retard</em>` : ''}</small></div></div>
     <div class="ab-tiles">${items.map(tile).join('')}</div>`;
+  if (top) box.querySelector('.ab-tiles').scrollTop = top;
+  glassFade(box.querySelector('.ab-tiles'));
   if (key !== glassKey) { glassKey = key; void box.offsetWidth; box.classList.add('in'); }
   // Une action cochée au clavier : le clavier passe à la suivante (ou reste dans le panneau)
   if (had > -2) (box.querySelectorAll('[data-ab-done]')[Math.max(0, had)] || box).focus({ preventScroll: true });
+}
+
+/** Fondus du panneau : en haut dès qu'on a fait défiler les actions, en bas tant qu'il en reste dessous. */
+function glassFade(t) {
+  if (!t) return;
+  t.classList.toggle('up', t.scrollTop > 2);
+  t.classList.toggle('down', t.scrollTop + t.clientHeight < t.scrollHeight - 2);
 }
 
 /** Le carrousel (refait seulement si quelque chose a changé ; l'état choisi vient au centre) et ses personnes. */
@@ -264,6 +275,9 @@ export function bindActionBoard() {
     markWho();
     renderGlass();
   });
+  // (le défilement ne remonte pas : écouté à la descente, pour les cartes refaites à chaque fois)
+  $('#ab-glass')?.addEventListener('scroll', (e) => { if (e.target.classList?.contains('ab-tiles')) glassFade(e.target); }, { capture: true, passive: true });
+  addEventListener('resize', () => glassFade($('#ab-glass .ab-tiles')), { passive: true }); // (fenêtre agrandie : plus rien dessous)
   $('#ab-glass')?.addEventListener('click', async (e) => {
     const t = e.target.closest('.ab-tile');
     if (!t) return;

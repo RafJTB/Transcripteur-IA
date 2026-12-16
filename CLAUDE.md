@@ -28,7 +28,7 @@ npx playwright test --reporter=line --trace off
 - Le serveur des tests est lancé par `playwright.config.js`. Ne pas lancer `playwright install` : Chromium est déjà installé dans l'environnement cloud.
 - Attendu : 0 violation axe-core (accessibilité), en thème clair et en thème sombre.
 - Accord de Raf (pour gagner du temps) : un seul passage complet en local ; la CI GitHub, verte avant toute fusion, sert de second passage. Pendant le travail, ne lancer que les fichiers de tests concernés.
-- Tests connus pour être instables (un échec isolé se relance avant d'être pris pour une régression), dans `tablet.spec` : « deux lueurs partent du côté opposé… », « verre liquide : changer d'onglet en plein mouvement… » et « retour sur l'Accueil sans calcul superflu… » (mesures de vitesse et de fluidité).
+- Tests connus pour être instables (un échec isolé se relance avant d'être pris pour une régression), dans `tablet.spec` : « deux lueurs partent du côté opposé… », « verre liquide : changer d'onglet en plein mouvement… », « retour sur l'Accueil sans calcul superflu… », « aura : continue sans repartir de zéro… » et « Accueil : les animations de l'en-tête ne sollicitent pas le processeur… » (mesures de vitesse et de fluidité ; ces deux derniers échouent environ 1 fois sur 20 dans l'environnement cloud, même sur un code qui n'y touche pas).
 - Un nouveau comportement s'accompagne d'un test Playwright dans `tests/e2e/`.
 
 ## Sécurité (non négociable)

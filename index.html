@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-15-10" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-15-10" />
-  <script src="js/boot.js?v=2026-12-15-10"></script>
+  <meta name="app-version" content="2026-12-16-1" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-16-1" />
+  <script src="js/boot.js?v=2026-12-16-1"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -432,7 +432,7 @@
           </section>
 
           <!-- ===== MES PROJETS / HISTORIQUE ===== -->
-          <section class="view view-page hist-card" data-page="history" id="step-history" aria-labelledby="h-hist" data-hero="projects" data-hero-title="Bienvenue dans Mes projets" data-hero-sub="Retrouve toutes tes réunions, rangées par dossier.">
+          <section class="view view-page hist-card" data-page="history" id="step-history" aria-labelledby="h-hist" data-hero data-hero-title="Bienvenue dans Mes projets" data-hero-sub="Retrouve toutes tes réunions, rangées par dossier." data-hero-title-history="Bienvenue dans Historique" data-hero-sub-history="Toutes tes réunions, de la plus récente à la plus ancienne.">
             <header class="proj-head">
               <div><h2 id="h-hist">Historique</h2><span class="hist-count" id="hist-count"></span><h3 class="proj-list-title" id="proj-list-title"></h3></div>
               <span class="grow"></span>
@@ -458,7 +458,7 @@
           </section>
 
           <!-- ===== SUIVI DES ACTIONS ===== -->
-          <section class="view view-page ab-page" data-page="actions">
+          <section class="view view-page ab-page" data-page="actions" data-hero data-hero-title="Bienvenue dans Suivi des actions" data-hero-sub="Les tâches décidées en réunion, suivies jusqu’au bout.">
             <div class="home-head ab-head">
               <div><h2>Suivi des actions</h2></div>
               <button class="btn" id="ab-copy" type="button"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copier la liste</button>
@@ -481,7 +481,7 @@
           </section>
 
           <!-- ===== ESPACES COLLABORATIFS ===== -->
-          <section class="view view-page" data-page="spaces">
+          <section class="view view-page" data-page="spaces" data-hero data-hero-title="Bienvenue dans Espaces partagés" data-hero-sub="Travaille sur tes réunions avec ton équipe.">
             <div class="home-head"><h2>Espaces partagés</h2></div>
 
             <section class="glass dash-card spc-setup" id="spc-setup" hidden>
@@ -536,7 +536,7 @@
           </section>
 
           <!-- ===== ANALYSES ===== -->
-          <section class="view view-page" data-page="analytics">
+          <section class="view view-page" data-page="analytics" data-hero data-hero-title="Bienvenue dans Analyses" data-hero-sub="Ton temps en réunion : combien, avec qui, sur quoi.">
             <div class="home-head"><h2>Analyses</h2></div>
             <div class="seg range-seg" id="an-range" role="tablist" aria-label="Période">
               <button type="button" role="tab" data-range="week" aria-selected="false">7 jours</button>
@@ -553,7 +553,7 @@
           </section>
 
           <!-- ===== CALENDRIER ===== -->
-          <section class="view view-page" data-page="calendar">
+          <section class="view view-page" data-page="calendar" data-hero data-hero-title="Bienvenue dans Calendrier" data-hero-sub="Tes réunions passées et à venir, jour après jour.">
             <div class="home-head"><h2>Calendrier</h2></div>
             <div id="cal-page"></div>
           </section>
@@ -568,7 +568,7 @@
           </section>
 
           <!-- ===== PERSONNALISATION ===== -->
-          <section class="view view-page" data-page="custom">
+          <section class="view view-page" data-page="custom" data-hero data-hero-title="Bienvenue dans Personnalisation" data-hero-sub="Fond, couleurs et effets : l’appli à ton image.">
             <div class="home-head"><h2>Personnalisation</h2></div>
             <section class="glass dash-card look-sync">
               <label class="look-row">
@@ -609,7 +609,7 @@
           </section>
 
           <!-- ===== AIDE ===== -->
-          <section class="view view-page" data-page="help">
+          <section class="view view-page" data-page="help" data-hero data-hero-title="Bienvenue dans Aide" data-hero-sub="Les réponses aux questions les plus courantes.">
             <div class="home-head help-head"><div><h2>Aide</h2></div><button class="btn" type="button" id="help-tour"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Revoir la présentation</button></div>
             <div class="help-list">
               <details class="glass help-item" open><summary>Comment enregistrer une réunion ?</summary><p>Accueil → <b>Nouvelle transcription</b>, puis le gros bouton rouge. À l’arrêt, la transcription démarre toute seule. En salle, choisis « Ma voix » ; en visio, « Voix + visio » pour entendre tous les participants.</p></details>
@@ -629,7 +629,7 @@
           </section>
 
           <!-- ===== PARAMÈTRES ===== -->
-          <section class="view view-settings" data-page="settings">
+          <section class="view view-settings" data-page="settings" data-hero data-hero-title="Bienvenue dans Paramètres" data-hero-sub="Compte, IA, transcription et stockage. Le micro se règle au moment de transcrire.">
             <div class="home-head"><h2>Paramètres</h2><p>Le micro se règle sur la page « Nouvelle transcription ».</p></div>
             <div class="m-links">
               <button class="btn glass-btn" type="button" data-nav="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendrier</button>
@@ -1041,6 +1041,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-15-10"></script>
+  <script type="module" src="js/app.js?v=2026-12-16-1"></script>
 </body>
 </html>

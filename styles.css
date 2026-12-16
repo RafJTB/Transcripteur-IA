@@ -3994,6 +3994,16 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .hero.on-page .hero-pt { white-space: nowrap; }
 @container hero (max-width: 600px) { .hero.on-page .hero-pt { font-size: 28px; } }
 .view > .hero ~ .mdl-head { display: none; }
+/* Les autres onglets : leur titre est dans l'en-tête ; il ne reste dessous que leurs commandes (« Copier la liste »,
+   « Revoir la présentation »), à droite */
+.view > .hero ~ .home-head:not(:has(button)) { display: none; }
+.view > .hero ~ .home-head h2 { display: none; }
+.view > .hero ~ .home-head:has(button) { justify-content: flex-end; padding: 0 4px; }
+.view > .hero ~ .home-head:has(button) > div:has(> h2:only-child) { display: none; }
+.view > .hero ~ .home-head.help-head { max-width: 900px; padding: 0; } /* (« Revoir la présentation » au bord droit des questions) */
+/* Paramètres (vue sans colonne flexible) : l'en-tête à la même place que sur l'Accueil, et le même écart dessous */
+.view-settings:has(> .hero) { padding-top: 0; }
+.view-settings > .hero { margin-bottom: 14px; }
 /* Mes projets : le titre est dans l'en-tête ; la barre du dessous garde le décompte et les commandes (intervenant, tout
    supprimer, nouvelle transcription) */
 #step-history > .hero ~ .proj-head { align-items: center; container-type: inline-size; }
@@ -4009,16 +4019,16 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 /* Fenêtre étroite : le titre au-dessus, les commandes en dessous */
 @container (max-width: 560px) { #step-history > .hero ~ .proj-head > div { flex-basis: 100%; } }
 /* Mes projets (ordinateur, avec l'en-tête) : les dossiers en carrousel, comme Modèles (folder-carousel.js), à la place
-   de la colonne des dossiers (gardée sur téléphone et dans Historique) ; dessous, les réunions du dossier au centre */
+   de la colonne des dossiers (gardée sur téléphone ; Historique n’a ni l’un ni l’autre) ; dessous, les réunions du dossier au centre */
 .proj-car, .proj-list-title { display: none; }
-#step-history > .hero ~ .proj-car:not([hidden]) { display: block; }
+#step-history[data-mode='projects'] > .hero ~ .proj-car:not([hidden]) { display: block; } /* (pas dans Historique) */
 /* dernier dans la page (les blocs d'avant gardent leur rang dans l'arrivée en cascade), affiché sous l'en-tête */
 #step-history > .proj-car { order: 1; animation-delay: 0.035s; }
 #step-history > :is(.proj-head, .proj-layout) { order: 2; }
 /* sous le carrousel, la ligne des commandes porte le titre de la liste (le décompte, déjà sur la carte du milieu, s'efface) */
-#step-history:has(> .hero ~ .proj-car:not([hidden])) > .proj-head .proj-list-title { display: flex; }
-#step-history:has(> .hero ~ .proj-car:not([hidden])) > .proj-head .hist-count { display: none; }
-#step-history:has(> .hero ~ .proj-car:not([hidden])) > .proj-head > div:has(> .hist-count:empty) { display: block; }
+#step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) > .proj-head .proj-list-title { display: flex; }
+#step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) > .proj-head .hist-count { display: none; }
+#step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) > .proj-head > div:has(> .hist-count:empty) { display: block; }
 #step-history > .hero ~ .proj-layout { grid-template-columns: minmax(0, 1fr); }
 #step-history > .hero ~ .proj-layout > .proj-side { display: none; } /* (compte vide : ni carrousel ni colonne, la page vide suffit) */
 .proj-car .mcar-stage { padding-top: 2px; }

@@ -1,8 +1,8 @@
 // En-tête de l'Accueil sur l'onglet Modèles (ordinateur) : même bloc, même taille et même place, avec « Bienvenue dans
 // Modèles » à la place du salut, le vocal animé et ses filaments (barre → vocal, logo → Assistant) ; il revient ensuite
-// sur l'Accueil. La page Modèles n'a plus de bouton « Comparer » et ne défile jamais de côté. Même en-tête sur Mes projets
-// (« Bienvenue dans Mes projets »), pas sur Historique, qui partage sa page.
-import { test, expect, boot, nav, seedMeetings } from './helpers.js';
+// sur l'Accueil. La page Modèles n'a plus de bouton « Comparer » et ne défile jamais de côté. Même en-tête sur tous les
+// onglets du menu (« Bienvenue dans Mes projets », « … dans Historique »…) ; seule « Nouvelle transcription » n'en a pas.
+import { test, expect, boot, nav, seedMeetings, toRecord } from './helpers.js';
 
 const rect = (page, sel) => page.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; });
 
@@ -96,10 +96,10 @@ test('ordinateur : sur Modèles, l’en-tête de l’Accueil, même taille et m�
   await expect.poll(() => atVocal(page)).toBe(true);
   await expect.poll(() => linked(page)).toBe(true);
 
-  // Onglet sans en-tête : il reste sur l'Accueil, ses filaments sont masqués
+  // Page sans en-tête (« Nouvelle transcription ») : il reste sur l'Accueil, ses filaments sont masqués
   await nav(page, 'models');
   await expect(page.locator('[data-page="models"] > .hero')).toHaveCount(1);
-  await nav(page, 'analytics');
+  await toRecord(page);
   await expect(page.locator('[data-page="home"] > .hero')).toHaveCount(1);
   await expect(page.locator('.aura-link')).toBeHidden();
   await expect(page.locator('.logo-link')).toBeHidden();
@@ -144,7 +144,7 @@ test('portables : l’en-tête de Modèles a la taille de celui de l’Accueil, 
   }
 });
 
-test('ordinateur : sur Mes projets, l’en-tête de l’Accueil avec « Bienvenue dans Mes projets » ; décompte et commandes dessous ; pas sur Historique', async ({ page }) => {
+test('ordinateur : sur Mes projets, l’en-tête de l’Accueil avec « Bienvenue dans Mes projets » ; dossiers et commandes dessous ; Historique a le sien', async ({ page }) => {
   await page.setViewportSize({ width: 1872, height: 1084 });
   await boot(page);
   await seedMeetings(page);
@@ -192,12 +192,15 @@ test('ordinateur : sur Mes projets, l’en-tête de l’Accueil avec « Bienvenu
   await view.evaluate((v) => { v.scrollTop = 0; });
   await expect.poll(() => atVocal(page)).toBe(true);
 
-  // Historique (même page) : son propre titre, l'en-tête reste sur l'Accueil
+  // Historique (même page) : l'en-tête reste en place, avec son propre titre ; la liste seule, sans les dossiers
   await nav(page, 'history');
-  await expect(page.locator('[data-page="home"] > .hero')).toHaveCount(1);
-  await expect(page.locator('#h-hist')).toBeVisible();
-  await expect(page.locator('#h-hist')).toHaveText('Historique');
-  await expect(page.locator('.aura-link')).toBeHidden();
+  await expect(page.locator('#step-history > .hero')).toHaveCount(1);
+  await expect(hero.locator('.hero-pt')).toHaveText('Bienvenue dans Historique');
+  await expect(hero.locator('.hero-ps')).toHaveText('Toutes tes réunions, de la plus récente à la plus ancienne.');
+  await expect(page.locator('#h-hist')).toBeHidden();
+  await expect(page.locator('#proj-car')).toBeHidden();
+  await expect(page.locator('#hist-count')).toBeVisible();
+  await expect.poll(() => atVocal(page)).toBe(true);
   // Retour sur Mes projets, puis fenêtre étroite (téléphone) : l'en-tête repart sur l'Accueil, le titre revient
   await nav(page, 'projects');
   await expect(page.locator('#step-history > .hero')).toHaveCount(1);
@@ -231,4 +234,61 @@ test('portables : sur Mes projets, l’en-tête a la taille de celui de l’Accu
     expect((await rect(page, '#hist-clear')).right, `${w}`).toBeLessThanOrEqual(view.right);
     expect(await page.locator('#step-history').evaluate((v) => v.scrollWidth - v.clientWidth), `${w}`).toBeLessThanOrEqual(0);
   }
+});
+
+const TABS = { actions: 'Suivi des actions', calendar: 'Calendrier', history: 'Historique', spaces: 'Espaces partagés', analytics: 'Analyses', custom: 'Personnalisation', settings: 'Paramètres', help: 'Aide' };
+/** Bord droit du texte lui-même (pas de sa boîte). */
+const textRight = (page, sel) => page.locator(sel).evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return Math.max(...[...r.getClientRects()].map((x) => x.right)); });
+
+test('tous les onglets (ordinateur et portable) : l’en-tête de l’Accueil, « Bienvenue dans … » sur une ligne avant le logo ; le titre de la page masqué, ses commandes gardées', async ({ page }) => {
+  for (const [w, h] of [[1872, 1000], [1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    if (w === 1872) { await boot(page); await seedMeetings(page); }
+    await nav(page, 'home');
+    await settled(page);
+    const home = await box(page, '.hero');
+    for (const [name, label] of Object.entries(TABS)) {
+      const at = `${name} ${w}`;
+      await nav(page, name);
+      const view = page.locator('.view.active');
+      await expect(view.locator(':scope > .hero'), at).toHaveCount(1);
+      await expect(page.locator('.hero-pt'), at).toHaveText(`Bienvenue dans ${label}`);
+      await expect(page.locator('.hero-ps'), at).toHaveText(/\S/);
+      await expect(page.locator('#hero-hello')).toBeHidden();
+      // Le titre de la page, déjà dans l'en-tête, est masqué
+      const own = view.locator('h2').filter({ hasText: new RegExp(`^${label}$`) });
+      await expect(own, at).toHaveCount(1);
+      await expect(own, at).toBeHidden();
+      // Même bloc, même place, même taille que sur l'Accueil ; titre et phrase avant le logo, le titre sur une ligne
+      await settled(page);
+      const b = await box(page, '.hero');
+      expect(near(b.slice(0, 3), home.slice(0, 3)) && b[3] <= home[3] + 1, `${at} : ${b} / ${home}`).toBe(true);
+      const tile = await rect(page, '.hs-tile');
+      await expect.poll(() => textRight(page, '.hero-pt'), { message: at }).toBeLessThan(tile.left);
+      expect(await textRight(page, '.hero-ps'), at).toBeLessThan(tile.left);
+      const t = await rect(page, '.hero-pt');
+      expect(t.bottom - t.top, at).toBeLessThan(45);
+      expect(await view.evaluate((v) => v.scrollWidth - v.clientWidth), at).toBeLessThanOrEqual(0);
+    }
+  }
+  // Les commandes de la page restent, sous l'en-tête
+  await nav(page, 'actions');
+  await expect(page.locator('#ab-copy')).toBeVisible();
+  expect((await rect(page, '#ab-copy')).top).toBeGreaterThan((await rect(page, '.hero')).bottom);
+  await nav(page, 'help');
+  await expect(page.locator('#help-tour')).toBeVisible();
+  const [tour, list] = await Promise.all([rect(page, '#help-tour'), rect(page, '.help-list')]);
+  expect(Math.abs(tour.right - list.right)).toBeLessThanOrEqual(1);
+  // Paramètres : l'astuce du micro passe dans la phrase de l'en-tête
+  await nav(page, 'settings');
+  await expect(page.locator('.hero-ps')).toContainText('Le micro se règle au moment de transcrire');
+  // Mes projets ↔ Historique (même page) : le titre change, l'en-tête ne bouge pas ; titre réduit puis rendu à sa taille
+  await nav(page, 'custom');
+  const small = await page.locator('.hero-pt').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  await nav(page, 'projects');
+  await expect(page.locator('.hero-pt')).toHaveText('Bienvenue dans Mes projets');
+  await expect.poll(() => page.locator('.hero-pt').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThan(small);
+  await nav(page, 'history');
+  await expect(page.locator('.hero-pt')).toHaveText('Bienvenue dans Historique');
+  await expect(page.locator('#step-history > .hero')).toHaveCount(1);
 });

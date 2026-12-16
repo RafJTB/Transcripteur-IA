@@ -110,6 +110,13 @@ test('suivi des actions (ordinateur) : panneau en verre, vide, puis les actions 
   await expect(glass).toBeEmpty();
   expect((await glass.boundingBox()).y).toBeGreaterThan((await car.locator('.ab-deck').boundingBox()).y);
   expect((await glass.boundingBox()).height).toBeGreaterThanOrEqual(290);
+  // Le verre des autres panneaux (même fond que l'en-tête), sans ombre portée : la page la coupait en bas (bord sombre)
+  const look = (sel) => page.locator(sel).evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.backgroundImage, c.borderTopColor]; });
+  expect(await look('#ab-glass')).toEqual(await look('.ab-page > .hero'));
+  const shadow = await glass.evaluate((e) => getComputedStyle(e).boxShadow);
+  expect(shadow.split(/,(?![^(]*\))/).map((x) => /inset/.test(x))).toEqual([true]);
+  // Pas de défilement de côté (une barre en bas, sur certains navigateurs : les cartes cachées du carrousel)
+  expect(await page.locator('.ab-page').evaluate((v) => getComputedStyle(v).overflowX)).toBe('hidden');
   await expect(car.locator('.ab-pc[aria-pressed="true"]')).toHaveCount(0);
   // Au survol d'une personne : pas de cadre de lueur (les cartes sont penchées)
   await pc('Julie').hover();
@@ -146,7 +153,9 @@ test('suivi des actions (ordinateur) : panneau en verre, vide, puis les actions 
   await car.locator('.mcar-arrow.prev').click();
   await expect(center).toHaveAttribute('data-st', 'todo');
   await expect(tiles).toHaveCount(3);
-  // Accessibilité du panneau rempli, thèmes clair et sombre
+  // Accessibilité du panneau rempli, thèmes clair et sombre (une fois les cartes du carrousel rangées : pas en plein fondu)
+  await expect(car.locator('.mcar-stage')).not.toHaveClass(/moving/);
+  await expect.poll(() => car.locator('.mcar-card.is-gone').evaluateAll((els) => els.every((e) => getComputedStyle(e).visibility === 'hidden'))).toBe(true);
   await page.addStyleTag({ content: '.view.active, .view.active > *, .ab-glass * { animation: none !important; } .hover-glow { display: none !important; }' });
   await page.addScriptTag({ content: AXE });
   for (const theme of ['light', 'dark']) {

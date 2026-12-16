@@ -1,5 +1,9 @@
-// Page « Suivi des actions ».
+// Page « Suivi des actions » (ordinateur : les compteurs sont dans le carrousel, voir actions-carousel.spec.js).
 import { test, expect, boot, nav, seedMeetings } from './helpers.js';
+
+/** Compteur d'une carte du carrousel ; une carte au centre (ses actions dans la liste). */
+const count = (page, st) => page.locator(`#ab-car [data-st="${st}"] .pc-stats b`).first();
+const show = (page, label) => page.locator(`#ab-car .mcar-dot[aria-label="${label}"]`).click();
 
 test('suivi des actions : compteurs, responsables, cocher (repris dans la réunion), regrouper, copier', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -10,7 +14,7 @@ test('suivi des actions : compteurs, responsables, cocher (repris dans la réuni
   const rows = page.locator('.ab-row');
   await expect(rows.first()).toBeVisible();
   const n = await rows.count();
-  await expect(page.locator('[data-ab-status="todo"] b')).toHaveText(String(n));
+  await expect(count(page, 'todo')).toHaveText(String(n));
   // Responsables : Julie (« tu peux t’en charger ? ») et Marc (« va relancer le BET »)
   await expect(page.locator('#ab-people')).toContainText('Julie');
   await expect(page.locator('#ab-people')).toContainText('Marc');
@@ -20,15 +24,15 @@ test('suivi des actions : compteurs, responsables, cocher (repris dans la réuni
   // Cocher : l'action passe dans « Faites » et l'état est enregistré dans la réunion
   await rows.first().locator('[data-ab-done]').click();
   await expect(rows).toHaveCount(0);
-  await expect(page.locator('[data-ab-status="done"] b')).toHaveText('1');
+  await expect(count(page, 'done')).toHaveText('1');
   const st = await page.evaluate(async () => Object.values((await window.__app.History.get('d1')).actionState || {}));
   expect(st).toContain('done');
-  await page.locator('[data-ab-status="done"]').click();
+  await show(page, 'Faites');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toHaveClass(/done/);
   // Tout le monde, toutes les actions à faire, regroupées par réunion
   await page.locator('#ab-people [data-ab-who="*"]').click();
-  await page.locator('[data-ab-status="todo"]').click();
+  await show(page, 'À faire');
   await page.locator('#ab-by [data-ab-by="meeting"]').click();
   await expect(page.locator('.ab-group').first()).toContainText(/Ledona|Lot Gros/);
   // Copier la liste (par responsable)

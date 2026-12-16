@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-16-1" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-16-1" />
-  <script src="js/boot.js?v=2026-12-16-1"></script>
+  <meta name="app-version" content="2026-12-16-2" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-16-2" />
+  <script src="js/boot.js?v=2026-12-16-2"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -461,6 +461,7 @@
           <section class="view view-page ab-page" data-page="actions" data-hero data-hero-title="Bienvenue dans Suivi des actions" data-hero-sub="Les tâches décidées en réunion, suivies jusqu’au bout.">
             <div class="home-head ab-head">
               <div><h2>Suivi des actions</h2></div>
+              <h3 class="proj-list-title ab-list-title" id="ab-list-title"></h3>
               <button class="btn" id="ab-copy" type="button"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copier la liste</button>
             </div>
             <div class="ab-stats" id="ab-stats"></div>
@@ -478,6 +479,7 @@
               <div class="ab-people" id="ab-people" aria-label="Responsables"></div>
               <div class="ab-list" id="ab-list" aria-busy="true"><div class="sk-row" aria-hidden="true"><i class="sk sk-ic"></i><span><i class="sk sk-line w55"></i><i class="sk sk-line w35"></i></span><i class="sk sk-pill"></i></div><div class="sk-row" aria-hidden="true"><i class="sk sk-ic"></i><span><i class="sk sk-line w55"></i><i class="sk sk-line w35"></i></span><i class="sk sk-pill"></i></div><div class="sk-row" aria-hidden="true"><i class="sk sk-ic"></i><span><i class="sk sk-line w55"></i><i class="sk sk-line w35"></i></span><i class="sk sk-pill"></i></div><div class="sk-row" aria-hidden="true"><i class="sk sk-ic"></i><span><i class="sk sk-line w55"></i><i class="sk sk-line w35"></i></span><i class="sk sk-pill"></i></div></div>
             </section>
+            <div class="ab-car" id="ab-car" hidden></div>
           </section>
 
           <!-- ===== ESPACES COLLABORATIFS ===== -->
@@ -1041,6 +1043,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-16-1"></script>
+  <script type="module" src="js/app.js?v=2026-12-16-2"></script>
 </body>
 </html>

@@ -45,6 +45,12 @@ export async function nav(page, name) {
   await expect(page.locator('body')).toHaveAttribute('data-page', PAGE_OF[name] || name);
 }
 
+/** Page « Nouvelle transcription » (bouton « Transcrire ») : sur ordinateur, la seule du menu sans l'en-tête de l'Accueil. */
+export async function toRecord(page) {
+  await page.locator('#nav-rec').click();
+  await expect(page.locator('body')).toHaveAttribute('data-page', 'record');
+}
+
 const DAY = 86400000;
 /** Réunions d'exemple, enregistrées dans l'historique de l'appli. */
 export async function seedMeetings(page) {

@@ -2,7 +2,7 @@
 // l'Accueil. L'Assistant, lui, est relié au logo de l'en-tête (des anneaux à la hauteur de son cube).
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { test, expect, boot, nav, seedMeetings } from './helpers.js';
+import { test, expect, boot, nav, seedMeetings, toRecord } from './helpers.js';
 
 /** Faux serveur Claude qui met `ms` à répondre : l'Assistant « rédige » pendant ce temps. */
 async function slowClaude(page, ms) {
@@ -139,7 +139,7 @@ test('filament du logo : suit le menu réduit et la conversation qui défile, ab
   await page.locator('#chat').evaluate((box) => { box.scrollTop = 0; });
   const chat = await rect(page, '#chat');
   await expect.poll(async () => Math.abs((await logoLink(page)).dstY - (chat.bottom - 12)) <= 1).toBe(true);
-  await nav(page, 'history'); // (page sans l'en-tête de l'Accueil);
+  await toRecord(page); // (page sans l'en-tête de l'Accueil)
   await expect(page.locator('.logo-link')).toBeHidden();
   await nav(page, 'home');
   await expect(page.locator('.logo-link')).toBeVisible();
@@ -233,15 +233,15 @@ test('tablette en portrait : pas de filament du logo (l’Assistant est sous l�
   await expect(page.locator('.logo-link')).toBeHidden();
 });
 
-test('autre page : le bloc qui travaille garde son aura, sans filament ; mouvements réduits : contour fixe', async ({ page }) => {
+test('autre onglet (l’en-tête y est aussi) : le bloc qui travaille garde son aura, relié au logo comme sur l’Accueil ; mouvements réduits : contour fixe', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await home(page, 1650, 900);
-  await nav(page, 'history'); // (page sans l'en-tête de l'Accueil)
+  await nav(page, 'history');
   await page.evaluate(async () => (await import('/js/ui/ai-aura.js')).aiStart('assistant', () => document.querySelector('.pcard.assistant')));
   const card = page.locator('.pcard.assistant');
   await expect(card).toHaveClass(/ai-on/);
-  await expect(page.locator('.aura-link')).toBeHidden();
-  await expect(page.locator('.logo-link')).toBeHidden();
+  await expect(page.locator('.logo-link')).toHaveClass(ON);
+  await expect(page.locator('.logo-link')).toBeVisible();
   await expect(card.locator('.ai-halo')).toBeVisible();
   // Pas de lueurs en mouvement
   expect(await card.locator('.ai-run').evaluateAll((rs) => rs.flatMap((r) => r.getAnimations()).length)).toBe(0);

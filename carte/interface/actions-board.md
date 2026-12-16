@@ -2,7 +2,7 @@
 
 Page « Suivi des actions » : toutes les actions de toutes les réunions, à cocher, filtrer et copier.
 
-Fichier : `js/ui/actions-board.js` (230 lignes)
+Fichier : `js/ui/actions-board.js` (234 lignes)
 
 ## Utilise
 - [[actionboard]]
@@ -12,7 +12,6 @@ Fichier : `js/ui/actions-board.js` (230 lignes)
 - [[empty]]
 - [[history]]
 - [[history (interface)]]
-- [[pages]]
 - [[projects]]
 - [[transcription]]
 - [[views]]

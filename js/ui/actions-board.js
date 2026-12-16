@@ -3,12 +3,11 @@
 import { emptyState } from './empty.js';
 import { History } from '../history.js';
 import { Folders } from '../cloud.js';
-import { actionPeople, actionsToText, collectActions, countActions, filterActions, groupActions, sortActions } from '../actionboard.js';
+import { actionPeople, actionsToText, collectActions, countActions, filterActions, groupActions } from '../actionboard.js';
 import { createCarousel } from './carousel.js';
 import { folderColor } from '../projects.js';
 import { $, $$, esc, initials, lsGet, lsSet, state, toast, writeClipboard } from './core.js';
 import { openDoc } from './history.js';
-import { ink } from './pages.js';
 import { myDocs, persist } from './transcription.js';
 import { setDocTab } from './views.js';
 
@@ -33,65 +32,74 @@ const saveFilters = () => lsSet('actions.filters', JSON.stringify({ status: f.st
 
 let all = [];
 
-// Ordinateur (sous l'en-tête) : les 4 compteurs deviennent un carrousel, comme les dossiers de Mes projets ; la carte
-// du centre choisit les actions de la liste dessous (sur téléphone, les 4 tuiles restent)
+// Ordinateur (sous l'en-tête) : les 4 compteurs deviennent un carrousel, comme les dossiers de Mes projets, et les
+// personnes concernées par la carte du centre en sortent, en cartes rangées dessous. Pas de liste : chaque action se
+// coche dans sa réunion (onglet Actions). Sur téléphone, les 4 tuiles et la liste restent.
 const CARDS = [
-  { st: 'todo', label: 'À faire', tone: 'violet', c: '', list: 'Actions à faire', none: 'Tout est fait. 👏' },
-  { st: 'overdue', label: 'En retard', tone: 'red', c: '244 63 94', list: 'Actions en retard', none: 'Aucune action en retard. 👏' },
-  { st: 'soon', label: 'Cette semaine', tone: 'amber', c: '245 158 11', list: 'Actions de la semaine', none: 'Rien de prévu cette semaine.' },
-  { st: 'done', label: 'Faites', tone: 'green', c: '16 185 129', list: 'Actions faites', none: 'Aucune action cochée pour l’instant.' },
+  { st: 'todo', label: 'À faire', tone: 'violet', c: '', none: 'Tout est fait. 👏' },
+  { st: 'overdue', label: 'En retard', tone: 'red', c: '244 63 94', none: 'Aucune action en retard. 👏' },
+  { st: 'soon', label: 'Cette semaine', tone: 'amber', c: '245 158 11', none: 'Rien de prévu cette semaine.' },
+  { st: 'done', label: 'Faites', tone: 'green', c: '16 185 129', none: 'Aucune action cochée pour l’instant.' },
 ];
 const ARROW = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const s = (n) => (n > 1 ? 's' : '');
+const MAX_WHO = 6; // cartes de personnes au plus (la dernière devient « +N autres » s'il y en a plus)
 let car = null;
 let carHtml = ''; // cartes affichées (pour ne pas les refaire si rien n'a changé)
+let whoHtml = '';
+const sets = () => ({ todo: all.filter((x) => !x.done), overdue: all.filter((x) => x.overdue), soon: all.filter((x) => x.soon), done: all.filter((x) => x.done) });
 
-const miniRow = (x) => `<li class="${x.done ? 'done' : x.overdue ? 'late' : ''}"><i class="dot"></i><span>${esc(x.text)}</span>${x.who
-  ? `<i class="av" style="--a:${colorOf(x.who)}" title="${esc(x.who)}">${esc(initials(x.who).slice(0, 2))}</i>`
-  : '<i class="av none" title="Sans responsable">?</i>'}</li>`;
-
-/** Une carte : le compteur, d'où il vient (réunions, personnes) et ses 3 premières actions. */
-function statusCard({ st, label, tone, c, none }, items, cnt) {
-  const n = items.length;
-  const meet = new Set(items.map((x) => x.docId)).size, people = new Set(items.map((x) => x.who).filter(Boolean)).size;
-  const first = items.filter((x) => x.date != null).map((x) => x.date).sort((a, b) => a - b)[0];
-  const sub = {
-    todo: `${cnt.overdue} en retard · ${cnt.soon} cette semaine`,
-    overdue: first != null ? `La plus ancienne : ${fmtDay(first)}` : 'Tout est dans les temps',
-    soon: first != null ? `La prochaine : ${fmtDay(first)}` : 'Rien de prévu dans les 7 jours',
-    done: `Sur ${all.length} action${s(all.length)} relevée${s(all.length)}`,
-  }[st];
-  const mini = n
-    ? `<ul class="ab-mini">${sortActions(items).slice(0, 3).map(miniRow).join('')}${n > 3 ? `<li class="more">+ ${n - 3} autre${s(n - 3)}</li>` : ''}</ul>`
-    : `<p class="ab-mini-none">${none}</p>`;
-  const style = c ? ` style="--c:${c};--kb:${ink(c)}"` : '';
-  return `<section class="glass mcar-card ab-scard t-${tone}${c ? ' tinted' : ''}" data-st="${st}" data-group="s" data-name="${label}" role="group" aria-roledescription="diapositive" aria-label="${label}"${style}>
+/** Une carte : l'icône, le nombre et l'état (et, sur « À faire », combien sont en retard). */
+function statusCard({ st, label, tone, c }, n, cnt) {
+  return `<section class="glass mcar-card ab-scard t-${tone}${c ? ' tinted' : ''}" data-st="${st}" data-group="s" data-name="${label}" role="group" aria-roledescription="diapositive" aria-label="${label}"${c ? ` style="--c:${c}"` : ''}>
     ${st === 'todo' && cnt.overdue ? `<div class="mcar-badges"><span class="mcar-cur ab-late">${ICON.overdue}${cnt.overdue} en retard</span></div>` : ''}
-    <span class="mcar-logo ab-ic">${ICON[st]}</span>
-    <h3>${label}</h3>
-    <small class="mcar-sub">${sub}</small>
-    <div class="pc-stats">
-      <div><b>${n}</b><small>action${s(n)}</small></div>
-      <div><b>${meet}</b><small>réunion${s(meet)}</small></div>
-      <div><b>${people || '–'}</b><small>personne${s(people)}</small></div>
-    </div>
-    ${mini}
-    <div class="mcar-act"><button class="btn primary mcar-go" type="button" data-ab-see${n ? '' : ' disabled'}>${n ? (n > 1 ? `Voir les ${n} actions` : 'Voir l’action') : 'Aucune action'}${n ? ICON.open : ''}</button></div>
+    <div class="ab-face"><span class="mcar-logo ab-ic">${ICON[st]}</span><div class="ab-num"><b>${n}</b><h3>${label}</h3></div></div>
   </section>`;
 }
 
-/** Le carrousel (refait seulement si quelque chose a changé ; l'état choisi vient au centre) et le titre de la liste. */
-function renderStatusCarousel(cnt, shown) {
+/** Les personnes des actions d'un état, de la plus chargée à la moins chargée (« sans responsable » à la fin). */
+function whoOf(items) {
+  const m = new Map();
+  for (const x of items) m.set(x.who || '', (m.get(x.who || '') || 0) + 1);
+  return [...m].sort((a, b) => (!a[0]) - (!b[0]) || b[1] - a[1] || a[0].localeCompare(b[0], 'fr'));
+}
+
+/**
+ * Sous le carrousel : une carte par personne concernée par la carte du centre. deal : elles en sortent une à une
+ * (arrivée sur la page, autre carte au centre) ; sinon, elles ne sont refaites que si elles ont changé.
+ */
+function renderWho(deal = false) {
+  const row = $('#ab-car .ab-deck');
+  if (!row) return;
+  const k = CARDS.find((x) => x.st === f.status) || CARDS[0];
+  const ppl = whoOf(sets()[k.st]);
+  const shown = ppl.length > MAX_WHO ? ppl.slice(0, MAX_WHO - 1) : ppl;
+  const rest = ppl.slice(shown.length);
+  const n = shown.length + (rest.length ? 1 : 0);
+  const card = (i, a, ini, name, cnt, cls = '') => `<li class="ab-pc${cls}" style="--i:${i};--a:${a}"><span><i${cls === ' more' ? '' : ' aria-hidden="true"'}>${ini}</i><b title="${name}">${name}</b></span><small>${cnt} action${s(cnt)}</small></li>`;
+  const html = ppl.length
+    ? `<ul style="--m:${(n - 1) / 2}" aria-label="Personnes concernées : ${k.label}">${shown.map(([name, cnt], i) => (name
+      ? card(i, colorOf(name), esc(initials(name).slice(0, 2)), esc(name), cnt)
+      : card(i, '#94a3b8', '?', 'Sans responsable', cnt, ' none'))).join('')}${rest.length
+      ? card(shown.length, '#64748b', `+${rest.length}`, `autre${s(rest.length)}`, rest.reduce((t, p) => t + p[1], 0), ' more') : ''}</ul>`
+    : `<p class="ab-deck-none">${k.none}</p>`;
+  if (html === whoHtml && !deal) return;
+  whoHtml = html;
+  row.classList.remove('deal');
+  row.innerHTML = html;
+  if (deal) { void row.offsetWidth; row.classList.add('deal'); } // (l'animation repart de zéro)
+}
+
+/** Le carrousel (refait seulement si quelque chose a changé ; l'état choisi vient au centre) et ses personnes. */
+function renderStatusCarousel(cnt, deal) {
   const box = $('#ab-car');
   if (!box) return;
   box.hidden = !all.length;
   const at = Math.max(0, CARDS.findIndex((k) => k.st === f.status));
-  const cur = CARDS[at];
-  const title = $('#ab-list-title');
-  if (title) title.innerHTML = `<i style="--c:${cur.c || 'var(--accent-rgb)'}"></i><span>${cur.list}</span><em>${shown}</em><hr />`;
-  const sets = { todo: all.filter((x) => !x.done), overdue: all.filter((x) => x.overdue), soon: all.filter((x) => x.soon), done: all.filter((x) => x.done) };
+  const by = sets();
   const html = `<div class="mcar" role="region" aria-roledescription="carrousel" aria-label="Actions par état" tabindex="0">
-      <div class="mcar-stage">${CARDS.map((k) => statusCard(k, sets[k.st], cnt)).join('')}</div>
+      <div class="mcar-stage">${CARDS.map((k) => statusCard(k, by[k.st].length, cnt)).join('')}</div>
+      <div class="ab-deck"></div>
       <div class="mcar-nav pc-nav">
         <button class="mcar-arrow prev glass-btn" type="button" aria-label="État précédent">${ARROW('m15 6-6 6 6 6')}</button>
         <div class="mcar-dots"><span class="mcar-grp on" data-grp="s"><span class="mcar-glabel">Actions</span>${CARDS.map((k, i) => `<button class="mcar-dot" type="button" data-go="${i}" aria-label="${k.label}"></button>`).join('')}</span></div>
@@ -100,11 +108,12 @@ function renderStatusCarousel(cnt, shown) {
       <p class="mcar-live sr-only" aria-live="polite"></p>
     </div>`;
   if (!car) {
-    // Une autre carte au centre : ses actions dessous
-    car = createCarousel(box, { navKey: 'actions', onSettle: (i, card) => { if (card && card.dataset.st !== f.status) { f.status = card.dataset.st; saveFilters(); renderActionBoard(); } } });
+    // Une autre carte au centre : ses personnes en sortent (et, sur téléphone, ses actions dans la liste)
+    car = createCarousel(box, { navKey: 'actions', onSettle: (i, card) => { if (card && card.dataset.st !== f.status) { f.status = card.dataset.st; saveFilters(); renderActionBoard({ deal: true }); } } });
   }
-  if (html !== carHtml) { carHtml = html; box.innerHTML = html; car.mount(at); }
+  if (html !== carHtml) { carHtml = html; whoHtml = ''; box.innerHTML = html; car.mount(at); }
   else if (car.index() !== at) car.mount(at);
+  if (!box.hidden) renderWho(deal);
 }
 
 /** Pastille du menu : nombre d'actions en retard. */
@@ -113,7 +122,8 @@ export function renderActionBadge(items = all) {
   $$('#nav [data-nav="actions"]').forEach((b) => { b.classList.toggle('has-late', n > 0); b.dataset.late = n > 99 ? '99+' : String(n); });
 }
 
-export async function renderActionBoard() {
+/** deal : les cartes des personnes sortent de la carte du centre (arrivée sur la page, autre carte au centre). */
+export async function renderActionBoard({ deal = false } = {}) {
   const list = $('#ab-list');
   if (!list) return;
   all = collectActions(await myDocs());
@@ -136,7 +146,7 @@ export async function renderActionBoard() {
   $$('#ab-by [data-ab-by]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.abBy === f.by)));
 
   const shown = filterActions(all, f);
-  renderStatusCarousel(c, shown.length);
+  renderStatusCarousel(c, deal);
   $('#ab-copy').disabled = !shown.length;
   if (!all.length) {
     list.innerHTML = emptyState({ art: 'actions', title: 'Aucune action pour l’instant', text: 'Les actions sont relevées automatiquement dans tes réunions : « Julie, tu peux… », « je m’en occupe », « pour vendredi »…' });
@@ -184,12 +194,6 @@ export function bindActionBoard() {
     f.status = f.status === b.dataset.abStatus && b.dataset.abStatus !== 'todo' ? 'todo' : b.dataset.abStatus;
     saveFilters();
     renderActionBoard();
-  });
-  // « Voir les N actions » : la liste, sous le carrousel
-  $('#ab-car')?.addEventListener('click', (e) => {
-    if (!e.target.closest('.mcar-card.is-center [data-ab-see]')) return;
-    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    $('#ab-list-title')?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
   });
   $('#ab-people').addEventListener('click', (e) => {
     const b = e.target.closest('[data-ab-who]');

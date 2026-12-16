@@ -271,10 +271,10 @@ test('tous les onglets (ordinateur et portable) : l’en-tête de l’Accueil, �
       expect(await view.evaluate((v) => v.scrollWidth - v.clientWidth), at).toBeLessThanOrEqual(0);
     }
   }
-  // Les commandes de la page restent, sous l'en-tête
+  // Suivi des actions : le carrousel des états, sous l'en-tête (ni tuiles ni liste sur ordinateur)
   await nav(page, 'actions');
-  await expect(page.locator('#ab-copy')).toBeVisible();
-  expect((await rect(page, '#ab-copy')).top).toBeGreaterThan((await rect(page, '.hero')).bottom);
+  await expect(page.locator('#ab-car')).toBeVisible();
+  expect((await rect(page, '#ab-car')).top).toBeGreaterThan((await rect(page, '.hero')).bottom);
   await nav(page, 'help');
   await expect(page.locator('#help-tour')).toBeVisible();
   const [tour, list] = await Promise.all([rect(page, '#help-tour'), rect(page, '.help-list')]);

@@ -53,7 +53,7 @@ export function setView(name) {
   if (page === 'spaces') renderSpaces();
   if (page === 'calendar') renderCalendar();
   if (page === 'settings') renderSettings();
-  if (page === 'actions') renderActionBoard();
+  if (page === 'actions') renderActionBoard({ deal: true });
   if (page === 'record') requestAnimationFrame(() => monitor?.draw());
   if (page === 'doc') requestAnimationFrame(() => player?.draw());
   else {

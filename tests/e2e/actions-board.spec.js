@@ -1,13 +1,13 @@
-// Page « Suivi des actions » (ordinateur : les compteurs sont dans le carrousel, voir actions-carousel.spec.js).
+// Page « Suivi des actions » : la liste (téléphone ; sur ordinateur, le carrousel seul, voir actions-carousel.spec.js).
 import { test, expect, boot, nav, seedMeetings } from './helpers.js';
 
-/** Compteur d'une carte du carrousel ; une carte au centre (ses actions dans la liste). */
-const count = (page, st) => page.locator(`#ab-car [data-st="${st}"] .pc-stats b`).first();
-const show = (page, label) => page.locator(`#ab-car .mcar-dot[aria-label="${label}"]`).click();
+/** Compteur d'une tuile ; une tuile choisie (ses actions dans la liste). */
+const count = (page, st) => page.locator(`#ab-stats [data-ab-status="${st}"] b`);
+const show = (page, st) => page.locator(`#ab-stats [data-ab-status="${st}"]`).click();
 
 test('suivi des actions : compteurs, responsables, cocher (repris dans la réunion), regrouper, copier', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.setViewportSize({ width: 700, height: 900 });
   await boot(page);
   await seedMeetings(page);
   await nav(page, 'actions');
@@ -27,12 +27,12 @@ test('suivi des actions : compteurs, responsables, cocher (repris dans la réuni
   await expect(count(page, 'done')).toHaveText('1');
   const st = await page.evaluate(async () => Object.values((await window.__app.History.get('d1')).actionState || {}));
   expect(st).toContain('done');
-  await show(page, 'Faites');
+  await show(page, 'done');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toHaveClass(/done/);
   // Tout le monde, toutes les actions à faire, regroupées par réunion
   await page.locator('#ab-people [data-ab-who="*"]').click();
-  await show(page, 'À faire');
+  await show(page, 'todo');
   await page.locator('#ab-by [data-ab-by="meeting"]').click();
   await expect(page.locator('.ab-group').first()).toContainText(/Ledona|Lot Gros/);
   // Copier la liste (par responsable)

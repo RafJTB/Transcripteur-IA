@@ -4056,33 +4056,44 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .pc-store .bar { display: block; height: 5px; border-radius: 4px; background: rgb(var(--ov) / 0.1); overflow: hidden; }
 .pc-store .bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
 .pc-nav { max-width: 760px; }
-/* Suivi des actions (ordinateur, avec l'en-tête) : les 4 compteurs en carrousel, comme les dossiers de Mes projets
-   (actions-board.js) ; la carte du centre choisit les actions de la liste, dont le titre porte « Copier la liste » */
+/* Suivi des actions (ordinateur, avec l'en-tête) : les 4 compteurs en carrousel, comme les dossiers de Mes projets, et
+   les personnes de la carte du centre en cartes rangées dessous (actions-board.js) ; ni tuiles ni liste (téléphone : si) */
 .ab-car { display: none; }
 .ab-page > .hero ~ .ab-car:not([hidden]) { display: block; }
 /* dernier dans la page (les blocs d'avant gardent leur rang dans l'arrivée en cascade), affiché sous l'en-tête */
 .ab-page > .ab-car { order: 1; }
 .ab-page.active > .ab-car { animation-delay: 0.035s; }
 .ab-page > :is(.ab-head, .ab-stats, .ab-card) { order: 2; }
-.ab-page:has(> .hero ~ .ab-car:not([hidden])) > .ab-stats { display: none; }
-.ab-page:has(> .hero ~ .ab-car:not([hidden])) > .ab-head { align-items: center; }
-.ab-page:has(> .hero ~ .ab-car:not([hidden])) .ab-list-title { display: flex; flex: 1; min-width: 0; }
-.ab-car .mcar-logo.ab-ic { width: 48px; height: 48px; border-radius: 15px; margin-bottom: 4px; }
-.ab-car .mcar-logo.ab-ic svg { width: 24px; height: 24px; }
-.ab-car .pc-stats { margin: 4px 0 0; }
+.ab-page:has(> .hero ~ .ab-car:not([hidden])) > :is(.ab-head, .ab-stats, .ab-card) { display: none; }
+/* (le temps de lire les réunions : pas de squelette de liste, le carrousel arrive) */
+.ab-page:has(.ab-list[aria-busy]) > .hero ~ :is(.ab-head, .ab-card) { display: none; }
+.ab-car .mcar-card { padding: 24px 26px; }
+.ab-face { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.ab-car .mcar-logo.ab-ic { width: 52px; height: 52px; border-radius: 16px; }
+.ab-car .mcar-logo.ab-ic svg { width: 26px; height: 26px; }
+.ab-num { min-width: 0; }
+.ab-num b { display: block; font: 750 44px/1 var(--font-display); letter-spacing: -0.03em; color: var(--text); }
+.ab-car .ab-num h3 { margin: 5px 0 0; font: 600 15.5px/1.3 var(--font); letter-spacing: 0; color: var(--text-2); }
 .mcar-cur.ab-late { background: rgb(244 63 94 / 0.13); color: #be123c; box-shadow: inset 0 0 0 1px rgb(244 63 94 / 0.3); }
 [data-theme='dark'] .mcar-cur.ab-late { color: #fda4af; }
-/* aperçu des 3 premières actions de la carte (on les coche dans la liste dessous) */
-.ab-mini { list-style: none; margin: 6px 0 0; padding: 12px 0 0; border-top: 1px solid rgb(var(--ov) / 0.09); display: flex; flex-direction: column; gap: 8px; }
-.ab-mini li { display: flex; align-items: center; gap: 9px; min-width: 0; font-size: 13.5px; line-height: 1.3; color: var(--text-2); }
-.ab-mini li > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ab-mini .dot { flex: none; width: 8px; height: 8px; margin: 0 4px; border-radius: 50%; background: rgb(var(--k)); }
-.ab-mini li.late .dot { background: #e11d48; }
-.ab-mini li.done > span { text-decoration: line-through; }
-.ab-mini .av { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 9.5px var(--font); font-style: normal; color: #fff; background: var(--a); }
-.ab-mini .av.none { background: rgb(var(--ov) / 0.3); color: var(--text); }
-.ab-mini .more { padding-left: 20px; font-size: 12.5px; color: var(--text-3); }
-.ab-car .mcar-card p.ab-mini-none { margin: 6px 0 0; padding-top: 12px; border-top: 1px solid rgb(var(--ov) / 0.09); font-size: 14px; color: var(--text-2); }
+/* les personnes : des cartes qui sortent de la carte du centre (.deal), un peu en éventail, écartées au survol */
+.ab-deck { display: flex; justify-content: center; min-height: 118px; padding: 6px 12px 12px; }
+.ab-deck ul { display: flex; justify-content: center; width: 100%; margin: 0; padding: 0; list-style: none; }
+.ab-pc { flex: 0 1 168px; min-width: 0; height: 96px; margin-left: -26px; padding: 12px 14px; border-radius: 16px; display: flex; flex-direction: column; justify-content: space-between; color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.25); background: linear-gradient(135deg, color-mix(in srgb, var(--a) 56%, #0b1020), color-mix(in srgb, var(--a) 36%, #0b1020)); box-shadow: 0 12px 24px -14px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.1); transform: rotate(calc((var(--i) - var(--m)) * 1.6deg)); transition: margin 0.3s ease; }
+.ab-pc:first-child { margin-left: 0; }
+.ab-deck:hover .ab-pc:not(:first-child) { margin-left: 8px; }
+.ab-pc > span { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ab-pc i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 750 11px var(--font); font-style: normal; background: rgb(255 255 255 / 0.22); }
+.ab-pc b { min-width: 0; font: 650 14.5px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ab-pc small { font: 600 12.5px var(--font); white-space: nowrap; }
+.ab-deck.deal .ab-pc { animation: ab-deal 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.1) calc(0.18s + var(--i) * 60ms) both; }
+@keyframes ab-deal { from { translate: 0 -150px; scale: 0.6; opacity: 0; } }
+@keyframes ab-deal-fade { from { opacity: 0; } }
+.ab-deck-none { align-self: center; margin: 0; font-size: 14.5px; color: var(--text-2); }
+@media (prefers-reduced-motion: reduce) {
+  .ab-deck.deal .ab-pc { animation: ab-deal-fade 0.2s both; }
+  .ab-pc { transition: none; }
+}
 .pc-nav .mcar-dots { gap: 10px; }
 .pc-new { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 10px; border-radius: 99px; font: 600 13px var(--font); color: var(--text-2); cursor: pointer; white-space: nowrap; }
 .pc-new svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }

@@ -4129,6 +4129,27 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 /* une personne choisie (ou un autre état) : son en-tête puis ses cartes arrivent en cascade */
 .ab-glass.in :is(.ab-glass-head, .ab-tile) { animation: ab-tile-in 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) calc(var(--k) * 40ms) both; }
 @keyframes ab-tile-in { from { opacity: 0; translate: 0 10px; } }
+/* Survol d'une carte : un peu plus claire (la lueur, elle, entoure le panneau : une carte à moitié sortie par le haut
+   n'a pas de cadre qui déborde) */
+.ab-tile:hover { background: rgb(255 255 255 / 0.42); }
+[data-theme='dark'] .ab-tile:hover { background: rgb(255 255 255 / 0.1); }
+/* Ordinateur : la page ne défile pas. Le panneau prend la place qui reste jusqu'en bas de l'écran et ses actions
+   défilent dedans, sans barre de défilement visible : celles du haut s'effacent en fondu dès qu'on a défilé (.up),
+   et le bas s'estompe tant qu'il en reste dessous (.down) ; actions-board.js glassFade.
+   Liste de hauteur fixée : sans grid-auto-rows, les rangées se tasseraient à la hauteur minimale des cartes. */
+@property --ab-ft { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --ab-fb { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@media (min-width: 1024px) {
+  .ab-page { scrollbar-width: none; }
+  .ab-page::-webkit-scrollbar, .ab-tiles::-webkit-scrollbar { display: none; }
+  .ab-page > .hero ~ .ab-car:not([hidden]) ~ .ab-glass { display: flex; flex-direction: column; flex: 1 1 0; min-height: 120px; padding-bottom: 6px; }
+  .ab-glass-head { flex: none; margin-bottom: 0; }
+  .ab-tiles { flex: 1; min-height: 0; grid-auto-rows: max-content; align-content: start; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; margin: 0 -10px; padding: 16px 10px 22px;
+    transition: --ab-ft 0.25s ease, --ab-fb 0.25s ease;
+    -webkit-mask-image: linear-gradient(transparent, #000 var(--ab-ft), #000 calc(100% - var(--ab-fb)), transparent); mask-image: linear-gradient(transparent, #000 var(--ab-ft), #000 calc(100% - var(--ab-fb)), transparent); }
+  .ab-tiles.up { --ab-ft: 72px; }
+  .ab-tiles.down { --ab-fb: 40px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .ab-deck.deal .ab-pc { animation: ab-deal-fade 0.2s both; }
   .ab-pc { transition: none; }

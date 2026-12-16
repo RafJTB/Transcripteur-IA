@@ -177,6 +177,70 @@ test('suivi des actions (ordinateur) : panneau en verre, vide, puis les actions 
 });
 });
 
+test('suivi des actions (ordinateur) : la page ne défile pas ; les actions défilent dans le panneau, en fondu, sans barre', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await boot(page);
+  // Julien : 13 actions dans une réunion
+  await page.evaluate(async () => {
+    const { collectActions } = await import('./js/actionboard.js');
+    const d = { id: 'd7', title: 'Réunion Codra Panorama', createdAt: Date.now() - 86400000, durationS: 60, status: 'done', speakers: [{ name: 'Raf' }],
+      segments: Array.from({ length: 14 }, (_, i) => ({ text: i === 2 ? 'Il faut reprendre la correspondance entre les équipements de la maquette, les fiches techniques des pompes et la nomenclature du lot chauffage.' : `Il faut reprendre la correspondance numéro ${i + 1} de la maquette.`, start: i * 5, end: i * 5 + 4, spk: 0, conf: 0.9 })) };
+    d.actionWho = Object.fromEntries(collectActions([d]).map((x, i) => [x.key, i < 13 ? 'Julien EGALON' : 'Marc']));
+    await window.__app.History.put(d);
+  });
+  await nav(page, 'actions');
+  const view = page.locator('.ab-page');
+  const glass = page.locator('#ab-glass');
+  const list = glass.locator('.ab-tiles');
+  await page.locator('#ab-car .ab-pc', { hasText: 'Julien' }).click();
+  await expect(glass.locator('.ab-tile')).toHaveCount(13);
+  // Le panneau tient jusqu'en bas de l'écran : rien à faire défiler dans la page
+  expect(await view.evaluate((v) => v.scrollHeight - v.clientHeight)).toBeLessThanOrEqual(1);
+  expect((await glass.boundingBox()).y + (await glass.boundingBox()).height).toBeLessThanOrEqual(1000);
+  expect(await list.evaluate((t) => t.scrollHeight - t.clientHeight)).toBeGreaterThan(100);
+  // Une action longue agrandit sa rangée : rien ne déborde des cartes
+  expect(await glass.locator('.ab-tile').evaluateAll((ts) => ts.filter((t) => t.scrollHeight > t.offsetHeight + 1).length)).toBe(0);
+  // Pas de barre de défilement visible (page et panneau)
+  for (const el of [view, list]) expect(await el.evaluate((e) => getComputedStyle(e).scrollbarWidth)).toBe('none');
+  // Au repos : la première rangée nette, le bas estompé (il en reste dessous)
+  await expect(list).toHaveClass(/\bdown\b/);
+  await expect(list).not.toHaveClass(/\bup\b/);
+  // La molette sur le panneau fait défiler les actions, pas la page : celles du haut s'effacent en fondu
+  await list.hover();
+  await page.mouse.wheel(0, 240);
+  await expect.poll(() => list.evaluate((t) => t.scrollTop)).toBeGreaterThan(100);
+  await expect(list).toHaveClass(/\bup\b/);
+  expect(await view.evaluate((v) => v.scrollTop)).toBe(0);
+  // Au survol d'une carte, la lueur entoure le panneau (pas la carte, qui peut sortir à moitié par le haut)
+  await page.waitForTimeout(150);
+  const glow = page.locator('.hover-glow');
+  await expect(glow).toHaveClass(/\bon\b/);
+  expect(Math.abs((await glow.boundingBox()).x - (await glass.boundingBox()).x)).toBeLessThan(3);
+  // Cocher une action : les cartes restent où on les avait fait défiler (une position encore possible avec une de moins)
+  await list.evaluate((t) => { t.scrollTop = 150; });
+  await expect.poll(() => list.evaluate((t) => t.scrollTop)).toBe(150);
+  await glass.locator('.ab-tile').nth(4).locator('[data-ab-done]').click();
+  await expect(glass.locator('.ab-tile')).toHaveCount(12);
+  expect(await list.evaluate((t) => t.scrollTop)).toBe(150);
+  // Tout en bas : plus de fondu en bas
+  await list.evaluate((t) => { t.scrollTop = t.scrollHeight; });
+  await expect(list).not.toHaveClass(/\bdown\b/);
+  // Une action d'une autre personne cochée ailleurs (la réunion, un autre appareil) : le carrousel est refait, la
+  // liste ne bouge pas, même tout en bas
+  const end = await list.evaluate((t) => t.scrollTop);
+  await page.evaluate(async () => {
+    const { collectActions } = await import('./js/actionboard.js');
+    const { renderActionBoard } = await import('./js/ui/actions-board.js');
+    const d = await window.__app.History.get('d7');
+    const x = collectActions([d]).find((a) => a.who === 'Marc');
+    d.actionState = { ...(d.actionState || {}), [x.key]: 'done' };
+    await window.__app.History.put(d);
+    await renderActionBoard();
+  });
+  await expect(page.locator('#ab-car .ab-pc', { hasText: 'Marc' })).toHaveCount(0);
+  expect(await list.evaluate((t) => t.scrollTop)).toBe(end);
+});
+
 test('suivi des actions (téléphone) : les 4 tuiles, sans carrousel', async ({ page }) => {
   await page.setViewportSize({ width: 700, height: 900 });
   await boot(page);

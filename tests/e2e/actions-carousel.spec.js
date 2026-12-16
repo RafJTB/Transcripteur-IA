@@ -1,7 +1,11 @@
 // Suivi des actions : sur ordinateur (sous l'en-tête), les 4 compteurs en carrousel, comme les dossiers de Mes projets ;
-// les personnes de la carte du centre en sortent, en cartes rangées dessous ; ni tuiles ni liste. Sur téléphone, les
-// 4 tuiles et la liste restent.
+// les personnes de la carte du centre en sortent, en cartes rangées dessous ; ni tuiles ni liste. Dessous, un panneau
+// en verre : vide, puis les actions de la personne choisie, en cartes. Sur téléphone, les 4 tuiles et la liste restent.
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { test, expect, boot, nav, seedMeetings } from './helpers.js';
+
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 
 /** Une action en retard : « pour vendredi », dans une réunion d'il y a 3 semaines. */
 const lateAction = (page) => page.evaluate(async () => {
@@ -31,18 +35,18 @@ test('suivi des actions (ordinateur) : 4 cartes sobres en carrousel ; les person
   await expect(center.locator('.mcar-badges')).toHaveText('1 en retard');
   // Les personnes d'À faire, sorties de la carte en arrivant : la plus chargée d'abord, « Sans responsable » à la fin
   await expect(who).toHaveClass(/deal/);
-  await expect(who.locator('ul')).toHaveAttribute('aria-label', 'Personnes concernées : À faire');
-  await expect(who.locator('li')).toHaveText([/Julie\s*1 action$/, /Marc\s*1 action$/, /Sans responsable\s*3 actions$/]);
+  await expect(who.locator('[role=group]')).toHaveAttribute('aria-label', 'Personnes concernées : À faire');
+  await expect(who.locator('.ab-pc')).toHaveText([/Julie\s*1 action$/, /Marc\s*1 action$/, /Sans responsable\s*3 actions$/]);
   // Flèche : En retard au centre, ses personnes à la place (choix retenu d'une visite à l'autre)
   await car.locator('.mcar-arrow.next').click();
   await expect(center).toHaveAttribute('data-st', 'overdue');
-  await expect(who.locator('li')).toHaveText([/Sans responsable\s*1 action$/]);
-  await expect(who.locator('ul')).toHaveAttribute('aria-label', 'Personnes concernées : En retard');
+  await expect(who.locator('.ab-pc')).toHaveText([/Sans responsable\s*1 action$/]);
+  await expect(who.locator('[role=group]')).toHaveAttribute('aria-label', 'Personnes concernées : En retard');
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('actions.filters'))).status).toBe('overdue');
   // Points : Faites au centre, personne encore
   await car.locator('.mcar-dot[aria-label="Faites"]').click();
   await expect(center).toHaveAttribute('data-st', 'done');
-  await expect(who.locator('li')).toHaveCount(0);
+  await expect(who.locator('.ab-pc')).toHaveCount(0);
   await expect(who.locator('.ab-deck-none')).toHaveText('Aucune action cochée pour l’instant.');
   // Revenir sur la page : Faites toujours au centre
   await nav(page, 'home');
@@ -64,7 +68,7 @@ test('suivi des actions (ordinateur) : beaucoup de personnes, les 5 premières p
     await window.__app.History.put(d);
   });
   await nav(page, 'actions');
-  const li = page.locator('#ab-car .ab-deck li');
+  const li = page.locator('#ab-car .ab-pc');
   await expect(li).toHaveCount(6);
   await expect(li.first()).toContainText('Hugo');
   await expect(li.first()).toContainText('2 actions');
@@ -78,6 +82,90 @@ test('suivi des actions (ordinateur) : beaucoup de personnes, les 5 premières p
   expect(await page.locator('.ab-page').evaluate((v) => v.scrollWidth - v.clientWidth)).toBeLessThanOrEqual(0);
   // Mouvement réduit : elles apparaissent en fondu, sans voler
   expect(await li.first().evaluate((e) => getComputedStyle(e).animationName)).toBe('ab-deal-fade');
+  // « +3 autres » : les actions de ces 3 personnes, chacune avec son nom ; les cartes arrivent en fondu
+  const glass = page.locator('#ab-glass');
+  await li.last().click();
+  await expect(li.last()).toHaveAttribute('aria-pressed', 'true');
+  await expect(glass.locator('.ab-glass-head h3')).toHaveText('3 autres personnes');
+  await expect(glass.locator('.ab-tile')).toHaveCount(3);
+  expect((await glass.locator('.ab-tile-who').evaluateAll((els) => els.map((e) => e.lastChild.textContent))).sort()).toEqual(['Emma', 'Félix', 'Gaëlle']);
+  expect(await glass.locator('.ab-tile').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('ab-deal-fade');
+});
+
+test.describe('panneau en verre', () => {
+test.use({ bypassCSP: true }); // le navigateur de test seulement : pour injecter axe
+test('suivi des actions (ordinateur) : panneau en verre, vide, puis les actions de la personne choisie', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await boot(page);
+  await seedMeetings(page);
+  await lateAction(page);
+  await nav(page, 'actions');
+  const car = page.locator('#ab-car');
+  const center = car.locator('.mcar-card.is-center');
+  const pc = (name) => car.locator('.ab-pc', { hasText: name });
+  const glass = page.locator('#ab-glass');
+  const tiles = glass.locator('.ab-tile');
+  // Personne de choisi : le panneau est là, sous les personnes, et vide
+  await expect(glass).toBeVisible();
+  await expect(glass).toBeEmpty();
+  expect((await glass.boundingBox()).y).toBeGreaterThan((await car.locator('.ab-deck').boundingBox()).y);
+  expect((await glass.boundingBox()).height).toBeGreaterThanOrEqual(290);
+  await expect(car.locator('.ab-pc[aria-pressed="true"]')).toHaveCount(0);
+  // Au survol d'une personne : pas de cadre de lueur (les cartes sont penchées)
+  await pc('Julie').hover();
+  await page.waitForTimeout(150);
+  await expect(page.locator('.hover-glow')).not.toHaveClass(/\bon\b/);
+  // Julie : sa carte se soulève, les autres passent en retrait ; son action dans le panneau
+  await pc('Julie').click();
+  await expect(pc('Julie')).toHaveAttribute('aria-pressed', 'true');
+  await expect(pc('Julie')).toHaveClass(/\bon\b/);
+  expect(await pc('Marc').evaluate((e) => getComputedStyle(e).filter)).toContain('saturate');
+  await expect(glass.locator('.ab-glass-head h3')).toHaveText('Julie');
+  await expect(glass.locator('.ab-glass-head small')).toHaveText('1 action à faire');
+  await expect(tiles).toHaveCount(1);
+  await expect(tiles.first().locator('p')).toContainText('tu peux t’en charger');
+  await expect(tiles.first().locator('.ab-tile-doc')).toContainText('Point équipe projet Ledona');
+  expect(await tiles.first().locator('.ab-tile-doc i').evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)'); // pastille du dossier
+  // La même, recliquée : le panneau se vide
+  await pc('Julie').click();
+  await expect(pc('Julie')).toHaveAttribute('aria-pressed', 'false');
+  await expect(glass).toBeEmpty();
+  // Sans responsable : 3 actions, la plus en retard d'abord
+  await pc('Sans responsable').click();
+  await expect(glass.locator('.ab-glass-head h3')).toHaveText('Sans responsable');
+  await expect(glass.locator('.ab-glass-head small')).toHaveText('3 actions à faire · 1 en retard');
+  await expect(tiles).toHaveCount(3);
+  await expect(tiles.first().locator('.ab-due')).toHaveClass(/late/);
+  await expect(tiles.first().locator('p')).toContainText('trappes de visite');
+  // En retard au centre : la personne reste choisie, avec son action en retard
+  await car.locator('.mcar-arrow.next').click();
+  await expect(center).toHaveAttribute('data-st', 'overdue');
+  await expect(pc('Sans responsable')).toHaveAttribute('aria-pressed', 'true');
+  await expect(glass.locator('.ab-glass-head small')).toHaveText('1 action en retard');
+  await expect(tiles).toHaveCount(1);
+  await car.locator('.mcar-arrow.prev').click();
+  await expect(center).toHaveAttribute('data-st', 'todo');
+  await expect(tiles).toHaveCount(3);
+  // Accessibilité du panneau rempli, thèmes clair et sombre
+  await page.addStyleTag({ content: '.view.active, .view.active > *, .ab-glass * { animation: none !important; } .hover-glow { display: none !important; }' });
+  await page.addScriptTag({ content: AXE });
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+    const r = await page.evaluate(() => window.axe.run('.ab-page', { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'] }));
+    expect(r.violations.map((v) => `${theme} ${v.id} : ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  }
+  // Cocher une action : faite tout de suite à l'écran, puis elle quitte « À faire » (compteurs à jour)
+  await tiles.first().locator('[data-ab-done]').click();
+  await expect(tiles.first()).toHaveClass(/\bdone\b/);
+  await expect(tiles).toHaveCount(2);
+  await expect(glass.locator('.ab-glass-head small')).toHaveText('2 actions à faire');
+  await expect(car.locator('.mcar-card .ab-num b')).toHaveText(['4', '0', '1', '1']);
+  expect(await page.evaluate(async () => Object.values((await window.__app.History.get('d9')).actionState || {}))).toEqual(['done']);
+  // Ouvrir la réunion d'une action : sur son onglet Actions
+  await tiles.first().locator('[data-ab-open]').click();
+  await expect(page.locator('body')).toHaveAttribute('data-page', 'doc');
+  await expect(page.locator('[data-dtab="actions"]')).toHaveAttribute('aria-selected', 'true');
+});
 });
 
 test('suivi des actions (téléphone) : les 4 tuiles, sans carrousel', async ({ page }) => {

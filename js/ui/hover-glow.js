@@ -7,8 +7,9 @@ const BLOCKS = [
   '.bg-tile', '.spc-item', '.spc-doc', '.cal-ev', '.capture-tiles > button', '.opt-row', '.recent-row', '.picker',
 ].join(', ');
 // Cartes du carrousel de la page Modèles : seule celle du centre, au repos (une voisine est en partie cachée
-// derrière elle, et le cadre de la lueur, plat, traverserait la carte du centre)
-const SKIP = '.glass-btn, .glass-select, .btn, .view, .modal, .toasts, input, textarea, select, .mcar-stage > .mcar-card:not(.is-center), .mcar-stage.moving > .mcar-card';
+// derrière elle, et le cadre de la lueur, plat, traverserait la carte du centre). Personnes de Suivi des actions :
+// cartes penchées et serrées (le cadre droit de la lueur tomberait de travers) ; elles ont leur propre survol.
+const SKIP = '.glass-btn, .glass-select, .btn, .view, .modal, .toasts, input, textarea, select, .mcar-stage > .mcar-card:not(.is-center), .mcar-stage.moving > .mcar-card, .ab-pc';
 const OUTSIDE = '.sidebar, .topbar, .hover-glow';
 
 /**

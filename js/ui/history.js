@@ -86,6 +86,9 @@ export async function renderHistory() {
   const shownN = $('#proj-list-title em'); // (titre de la liste sous les dossiers : les réunions vraiment montrées)
   if (shownN) shownN.textContent = items.length;
   if (!items.length) { list.innerHTML = emptyState({ art: 'search', title: who ? `Aucune réunion où ${who} ${rawQ ? `parle de « ${rawQ} »` : 'parle'}` : `Rien trouvé pour « ${rawQ} »`, text: 'Essaie un autre mot, ou vérifie l’orthographe : la recherche ignore les accents et les majuscules.' }); return; }
+  // (frise de Mes projets, même dossier : elle reste où on l'avait fait défiler)
+  const keepX = list.dataset.folder === state.folder ? list.scrollLeft : 0;
+  list.dataset.folder = state.folder;
   list.innerHTML = '';
   const now = Date.now();
   let group = null;
@@ -173,6 +176,7 @@ export async function renderHistory() {
     };
     list.appendChild(el);
   }
+  if (keepX) list.scrollLeft = keepX;
 }
 
 /** Liste des intervenants (en-tête de Mes projets) ; renvoie l'intervenant choisi, s'il existe encore. */

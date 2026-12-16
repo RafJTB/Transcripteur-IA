@@ -176,7 +176,7 @@ test('ordinateur : sur Mes projets, l’en-tête de l’Accueil avec « Bienvenu
   await expect.poll(() => linked(page)).toBe(true);
   await expect.poll(() => phase(page)).toBeLessThan(20);
 
-  // Longue liste : la page défile, le filament suit le vocal, puis se rétracte quand l'en-tête est sorti
+  // Longue liste : sur Mes projets, la page ne défile pas (les réunions sont en frise, voir projects-carousel.spec)
   await page.evaluate(async () => {
     const base = await window.__app.History.get('d1');
     for (let i = 0; i < 14; i++) await window.__app.History.put({ ...base, id: `long${i}`, title: `Réunion ${i + 1}`, createdAt: Date.now() - (i + 5) * 86400000 });
@@ -185,12 +185,7 @@ test('ordinateur : sur Mes projets, l’en-tête de l’Accueil avec « Bienvenu
   await nav(page, 'projects');
   await expect(page.locator('.proj-row')).toHaveCount(16);
   const view = page.locator('#step-history');
-  await view.evaluate((v) => { v.scrollTop = 100; });
-  await expect.poll(() => atVocal(page)).toBe(true);
-  await view.evaluate((v) => { v.scrollTop = 600; });
-  await expect.poll(() => page.locator('.aura-link').evaluate((e) => e.getBoundingClientRect().width)).toBeLessThan(1);
-  await view.evaluate((v) => { v.scrollTop = 0; });
-  await expect.poll(() => atVocal(page)).toBe(true);
+  expect(await view.evaluate((v) => v.scrollHeight - v.clientHeight)).toBeLessThan(2);
 
   // Historique (même page) : l'en-tête reste en place, avec son propre titre ; la liste seule, sans les dossiers
   await nav(page, 'history');
@@ -200,6 +195,13 @@ test('ordinateur : sur Mes projets, l’en-tête de l’Accueil avec « Bienvenu
   await expect(page.locator('#h-hist')).toBeHidden();
   await expect(page.locator('#proj-car')).toBeHidden();
   await expect(page.locator('#hist-count')).toBeVisible();
+  await expect.poll(() => atVocal(page)).toBe(true);
+  // Sa liste est verticale : la page défile, le filament suit le vocal, puis se rétracte quand l'en-tête est sorti
+  await view.evaluate((v) => { v.scrollTop = 100; });
+  await expect.poll(() => atVocal(page)).toBe(true);
+  await view.evaluate((v) => { v.scrollTop = 600; });
+  await expect.poll(() => page.locator('.aura-link').evaluate((e) => e.getBoundingClientRect().width)).toBeLessThan(1);
+  await view.evaluate((v) => { v.scrollTop = 0; });
   await expect.poll(() => atVocal(page)).toBe(true);
   // Retour sur Mes projets, puis fenêtre étroite (téléphone) : l'en-tête repart sur l'Accueil, le titre revient
   await nav(page, 'projects');

@@ -1,5 +1,6 @@
 // Mes projets (ordinateur) : les dossiers en carrousel, comme la page Modèles. Le dossier au centre choisit les
-// réunions affichées dessous. Sur téléphone (et dans Historique), la colonne des dossiers reste à sa place.
+// réunions affichées dessous, en frise qui défile de côté. Sur téléphone (et dans Historique), la colonne des dossiers
+// et la liste restent à leur place.
 
 import { Folders } from '../cloud.js';
 import { NO_FOLDER_COLOR, dayLabel, folderColor, meetingPeople } from '../projects.js';
@@ -84,7 +85,7 @@ export function renderFolderCarousel(items) {
   // Titre de la liste : le dossier au centre, à sa couleur
   const cur = list[at];
   const title = $('#proj-list-title');
-  if (title) title.innerHTML = `<i style="--c:${cur.color || 'var(--accent-rgb)'}"></i><span>${cur.id === 'all' ? 'Toutes les réunions' : `Réunions · ${esc(cur.name)}`}</span><em>${cur.docs.length}</em><hr />`;
+  if (title) title.innerHTML = `<i style="--c:${cur.color || 'var(--accent-rgb)'}">${cur.id === 'all' ? ICO.all : ICO.folder}</i><span>${cur.id === 'all' ? 'Toutes les réunions' : `Réunions · ${esc(cur.name)}`}</span><em>${cur.docs.length}</em><hr />`;
 
   const dots = list.length <= MAX_DOTS
     ? list.map((c, i) => `<button class="mcar-dot" type="button" data-go="${i}" aria-label="${esc(c.name)}"></button>`).join('')
@@ -105,6 +106,7 @@ export function renderFolderCarousel(items) {
       onSettle: (i, card) => { showPos(box); if (card && card.dataset.fid !== state.folder) { state.folder = card.dataset.fid; renderHistory(); } },
     });
     bindFolderCarousel(box);
+    bindFrise();
   }
   if (html !== shown) { shown = html; box.innerHTML = html; car.mount(at); }
   else if (car.index() !== at) car.mount(at);
@@ -121,6 +123,56 @@ function bindFolderCarousel(box) {
     if (e.target.closest('[data-pc-list]')) {
       const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       $('#proj-list-title')?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+      // (frise : retour à la réunion la plus récente)
+      const list = $('#hist-list');
+      if (list && isFrise(list)) list.scrollTo({ left: 0, behavior: smooth ? 'smooth' : 'auto' });
     }
   });
+}
+
+/** La liste des réunions est en frise (ordinateur, styles.css) : elle défile de côté. */
+const isFrise = (list) => getComputedStyle(list).overflowX === 'auto';
+
+/** Fondus de la frise : à gauche dès qu'on l'a fait défiler, à droite tant qu'il reste des réunions de ce côté. */
+export function friseFade(list = $('#hist-list')) {
+  if (!list) return;
+  const on = isFrise(list);
+  list.classList.toggle('left', on && list.scrollLeft > 2);
+  list.classList.toggle('right', on && list.scrollLeft + list.clientWidth < list.scrollWidth - 2);
+}
+
+/**
+ * La molette fait défiler la frise de côté, en douceur ; arrivée au bout, elle rend la main à la page. Le pavé tactile
+ * (geste de côté) garde son défilement normal. Fondus mis à jour au défilement, au redimensionnement et à chaque
+ * nouvelle liste.
+ */
+function bindFrise() {
+  const list = $('#hist-list');
+  if (!list) return;
+  let to = null, raf = 0, mine = 0;
+  const step = () => {
+    const was = list.scrollLeft;
+    // (autre chose l'a fait défiler entre-temps : clavier, pavé, « Voir les réunions »… on la laisse là)
+    if (Math.abs(was - mine) > 1) { to = null; raf = 0; return; }
+    const d = to - was;
+    list.scrollLeft = was + Math.sign(d) * Math.max(1, Math.abs(d) * 0.2);
+    mine = list.scrollLeft;
+    // (arrivé, ou bloqué au bord : l'animation s'arrête, rien ne tourne au repos)
+    if (Math.abs(to - mine) <= 1 || mine === was) { list.scrollLeft = mine = to; to = null; raf = 0; return; }
+    raf = requestAnimationFrame(step);
+  };
+  list.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || !isFrise(list)) return;
+    const max = list.scrollWidth - list.clientWidth;
+    const from = to ?? list.scrollLeft;
+    const dy = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? list.clientWidth : 1);
+    if (max <= 0 || (dy > 0 && from >= max - 1) || (dy < 0 && from <= 1)) return;
+    e.preventDefault();
+    to = Math.max(0, Math.min(max, from + dy));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { list.scrollLeft = to; to = null; return; }
+    if (!raf) { mine = list.scrollLeft; raf = requestAnimationFrame(step); }
+  }, { passive: false });
+  list.addEventListener('scroll', () => friseFade(list), { passive: true });
+  addEventListener('resize', () => friseFade(list), { passive: true });
+  new MutationObserver(() => friseFade(list)).observe(list, { childList: true });
 }

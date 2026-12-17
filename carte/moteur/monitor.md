@@ -2,7 +2,7 @@
 
 Moniteur en temps réel pendant l'enregistrement :
 
-Fichier : `js/monitor.js` (361 lignes)
+Fichier : `js/monitor.js` (362 lignes)
 
 ## Utilise
 _Aucun autre module._

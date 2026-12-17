@@ -28,7 +28,8 @@ import { applyThemeColors, showModel } from './ui/pages.js';
 import { ASR_CLOUD } from './cloud-asr.js';
 import { cloudKey, saveCloudKey, setCloudEngine, submitKeyForm } from './ui/cloud-engine.js';
 import { bindCompare, closeCompare } from './ui/compare.js';
-import { bindDocVideo, clearAudio, handleFiles, micBusy, monitor, player, recDiscard, recStop, recToggle, recorder, renderCapture, renderRec, renderRecState, selectTab, setAudioFromBlob, setMonitor, setPlayer, videoIdOf } from './ui/recording.js';
+import { bindDocVideo, clearAudio, handleFiles, micBusy, monitor, player, recDiscard, recStop, recToggle, recorder, renderCapture, renderRec, renderRecState, selectTab, setAudioFromBlob, setMonitor, setPlayer, showFocus, videoIdOf } from './ui/recording.js';
+import { closeFocus, focusOpen } from './ui/focus.js';
 import { autoSetup, bindSound, renderAutoInfo, setAutoTune } from './ui/sound.js';
 import { applySpeakers, bindVoices, identifySpeakers, openSpeakerMenu, spkCache } from './ui/speakers.js';
 import { cancel, hideResume, isMine, persist, renderResume, startTranscription } from './ui/transcription.js';
@@ -149,6 +150,11 @@ function bind() {
   $('#rec-stop').onclick = recStop;
   $('#rec-discard').onclick = recDiscard;
   $('#rec-pause').onclick = () => { recorder.state === 'paused' ? recorder.resume() : recorder.pause(); renderRec(); };
+  // Mode focus pendant l'enregistrement : Pause, Arrêter, Réduire (l'appli revient, l'enregistrement continue)
+  $('#fx-pause').onclick = () => $('#rec-pause').click();
+  $('#fx-stop').onclick = () => $('#rec-stop').click();
+  $('#fx-min').onclick = () => { closeFocus({ keep: true }); monitor?.draw(); };
+  $('#rb-focus').onclick = showFocus;
 
   const dz = $('#dropzone');
   $('#file-input').onchange = (e) => { handleFiles(e.target.files); e.target.value = ''; };
@@ -340,6 +346,7 @@ function bind() {
   $$('.drawer').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) closeDrawers(); }));
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    if (focusOpen() && $('#modal').hidden) return $('#fx-min').click();
     closeDrawers();
     if (!$('#modal').hidden) $('#modal-cancel').click();
     else if (!$('#tool').hidden) tool.close();

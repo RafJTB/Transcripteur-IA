@@ -7,11 +7,10 @@ import { DEFAULT_ACCENT, DOCX_URL, buildReport, reportDocx, reportHtml } from '.
 import { $, lsGet, lsSet, state, toast } from './core.js';
 import { shownSegments } from './doc.js';
 import { docActions } from './doc-tabs.js';
-import { setDocTab } from './views.js';
 
 const KEY = 'transcripteur.report';
 const OPTIONS = [
-  ['summary', 'Résumé', 'le texte de l’onglet Résumé IA'],
+  ['summary', 'Résumé', 'le résumé gardé avec cette réunion'],
   ['actions', 'Décisions et actions', 'relevé de l’onglet Actions (qui, quoi, pour quand)'],
   ['transcript', 'Transcription en annexe', 'tout le texte, avec les intervenants'],
   ['timestamps', 'Heures dans la transcription', 'repères 00:12:30 devant chaque intervention'],
@@ -64,10 +63,8 @@ export function openReport() {
   m.innerHTML = `<div class="modal-box report-box" role="dialog" aria-modal="true" aria-labelledby="rep-h">
     <h3 id="rep-h">Compte rendu</h3>
     <p>Un document propre à envoyer après la réunion, fabriqué sur ton appareil.</p>
-    <div class="rep-opts">${OPTIONS.map(([k, label, sub]) => {
-      const off = k === 'summary' && !hasSummary;
-      return `<label class="rep-opt${off ? ' off' : ''}"><input type="checkbox" data-opt="${k}"${opts[k] && !off ? ' checked' : ''}${off ? ' disabled' : ''} /><span><b>${label}</b><small>${off ? 'pas encore de résumé : <button type="button" class="link-btn" data-go-summary>en écrire un ou le demander à Claude</button>' : sub}</small></span></label>`;
-    }).join('')}</div>
+    <div class="rep-opts">${OPTIONS.filter(([k]) => k !== 'summary' || hasSummary).map(([k, label, sub]) =>
+      `<label class="rep-opt"><input type="checkbox" data-opt="${k}"${opts[k] ? ' checked' : ''} /><span><b>${label}</b><small>${sub}</small></span></label>`).join('')}</div>
     <div class="modal-actions"><button class="btn" type="button" data-x>Annuler</button><button class="btn" type="button" data-fmt="pdf">PDF</button><button class="btn primary" type="button" data-fmt="docx">Word (.docx)</button></div>
   </div>`;
   const close = () => m.remove();
@@ -76,7 +73,6 @@ export function openReport() {
   m.addEventListener('change', sync);
   m.addEventListener('click', async (e) => {
     if (e.target === m || e.target.closest('[data-x]')) return close();
-    if (e.target.closest('[data-go-summary]')) { close(); return setDocTab('summary'); }
     const b = e.target.closest('[data-fmt]');
     if (!b) return;
     const include = read();
@@ -105,5 +101,4 @@ export function openReport() {
 
 export function bindReport() {
   $('#btn-report')?.addEventListener('click', () => { $('#export-menu').open = false; openReport(); });
-  $('#act-report')?.addEventListener('click', openReport);
 }

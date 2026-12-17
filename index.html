@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-17-6" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-17-6" />
-  <script src="js/boot.js?v=2026-12-17-6"></script>
+  <meta name="app-version" content="2026-12-17-7" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-17-7" />
+  <script src="js/boot.js?v=2026-12-17-7"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -315,159 +315,181 @@
           </section>
 
           <!-- ===== TRANSCRIPTION (document) ===== -->
-          <section class="view view-doc card result" data-page="doc" id="step-result" aria-label="Transcription">
-            <button class="back" type="button" data-nav="projects"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Retour aux projets</button>
-            <div class="title-row">
-              <input class="title-input" id="result-title" placeholder="Titre de la transcription" aria-label="Titre de la transcription" disabled />
-              <svg class="pencil" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>
-              <span class="grow"></span>
-              <label class="doc-folder-wrap" title="Dossier de cette transcription"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><select id="doc-folder" class="doc-folder" aria-label="Dossier" hidden></select></label>
-            </div>
-            <div class="result-meta" id="result-meta"></div>
-
-            <!-- Enregistrement en cours : le texte arrive en direct -->
-            <div class="rec-bar" id="rec-bar" hidden>
-              <span class="rb-dot"></span>
-              <b id="rb-state">Enregistrement</b>
-              <span class="rb-time" id="rb-time">00:00</span>
-              <span class="lag-chip" id="rb-lag" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><b></b></span>
-              <span class="grow"></span>
-              <button class="btn sm icon-only" id="rb-focus" type="button" aria-label="Plein écran" title="Afficher la transcription en plein écran" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-              <button class="btn sm" id="rb-pause" type="button"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg><span>Pause</span></button>
-              <button class="btn sm danger-solid" id="rb-stop" type="button"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Arrêter</button>
-            </div>
-
-            <div class="progress-block" id="progress-block" hidden>
-              <div class="progress-head"><span id="progress-label">—</span><span id="progress-value"></span><button class="btn xs" id="pb-cancel" type="button">Arrêter</button></div>
-              <div class="bar"><div class="bar-fill" id="progress-fill"></div></div>
-              <div class="progress-sub" id="progress-sub"></div>
-            </div>
-
-            <div class="doc-tabs">
-              <div class="dtabs" role="tablist" aria-label="Sections">
-                <button type="button" role="tab" data-dtab="tr" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Transcription</button>
-                <button type="button" role="tab" data-dtab="analysis" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-4"/></svg>Analyse</button>
-                <button type="button" role="tab" data-dtab="actions" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></svg>Actions</button>
-                <button type="button" role="tab" data-dtab="summary" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 12h6M9 16h6"/></svg>Résumé IA</button>
-                <button type="button" role="tab" data-dtab="translation" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 4-3 8-7 9"/><path d="m13 21 4-9 4 9M14.5 18h5"/></svg>Traduction</button>
+          <!-- Sur ordinateur, l'en-tête (page-hero.js) porte le titre de la réunion, modifiable, et ses infos ; dessous,
+               un panneau : onglets, texte en conversation, lecteur. Sur téléphone, le titre reste au-dessus du panneau. -->
+          <section class="view view-doc result" data-page="doc" id="step-result" aria-label="Transcription" data-hero data-hero-title="" data-hero-sub="">
+            <div class="doc-head">
+              <button class="back" type="button" data-nav="projects"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Retour aux projets</button>
+              <div class="title-row">
+                <input class="title-input" id="result-title" placeholder="Titre de la transcription" aria-label="Titre de la transcription" disabled />
+                <svg class="pencil" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>
               </div>
-              <span class="grow"></span>
-              <label class="search find" id="find-box">
-                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                <input type="search" id="find" placeholder="Rechercher…" aria-label="Rechercher dans le texte (Ctrl + F)" title="Ctrl + F · Entrée : suivant · Maj + Entrée : précédent" disabled />
-                <span class="find-count" id="find-count"></span>
-                <button class="icon-btn xs" id="find-prev" type="button" aria-label="Résultat précédent" hidden><svg viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg></button>
-                <button class="icon-btn xs" id="find-next" type="button" aria-label="Résultat suivant" hidden><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
-              </label>
-              <button class="icon-btn" id="btn-relex" type="button" title="Réappliquer le lexique sur le texte actuel" aria-label="Réappliquer le lexique" disabled><svg viewBox="0 0 24 24"><path d="M4 5h11M4 12h16M4 19h9"/><path d="m17 17 2 2 3-4"/></svg></button>
-              <label class="switch ts-switch" title="Horodatages"><input type="checkbox" id="toggle-ts" checked /><span class="track"></span><svg class="ts-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="sw-lbl">Horodatages</span></label>
-              <label class="switch edit-switch" title="Corriger le texte directement"><input type="checkbox" id="toggle-edit" checked /><span class="track"></span><span class="sw-lbl">Mode édition</span></label>
-              <button class="icon-btn" id="btn-full" type="button" title="Plein écran" aria-label="Plein écran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
             </div>
 
-            <div class="tr-status" id="tr-status" hidden><span class="spin"></span><span id="tr-status-text"></span></div>
-            <div class="tr-status" id="spk-status" hidden><span class="spin"></span><span id="spk-status-text"></span></div>
-
-            <div class="resume" id="resume-block" hidden>
-              <div class="resume-text">
-                <strong id="resume-title">Transcription interrompue</strong>
-                <span id="resume-sub"></span>
+            <section class="card doc-panel" id="doc-panel" aria-label="Contenu de la réunion">
+              <!-- Enregistrement en cours : le texte arrive en direct -->
+              <div class="rec-bar" id="rec-bar" hidden>
+                <span class="rb-dot"></span>
+                <b id="rb-state">Enregistrement</b>
+                <span class="rb-time" id="rb-time">00:00</span>
+                <span class="lag-chip" id="rb-lag" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><b></b></span>
+                <span class="grow"></span>
+                <button class="btn sm icon-only" id="rb-focus" type="button" aria-label="Plein écran" title="Afficher la transcription en plein écran" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+                <button class="btn sm" id="rb-pause" type="button"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg><span>Pause</span></button>
+                <button class="btn sm danger-solid" id="rb-stop" type="button"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Arrêter</button>
               </div>
-              <button class="btn primary sm" id="btn-resume" type="button"><svg viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg>Reprendre</button>
-              <button class="icon-btn" id="btn-resume-dismiss" type="button" title="Ne pas reprendre" aria-label="Ne pas reprendre"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-            </div>
 
-            <!-- Onglet Transcription -->
-            <div class="dpanel dpanel-tr" data-dpanel="tr">
-              <div class="spk-side" id="spk-side">
-                <div class="spk-panel" id="spk-panel" hidden>
-                  <div class="spk-list" id="spk-list"></div>
-                  <div class="spk-tools">
-                    <label class="spk-count" title="Si l’analyse s’est trompée de nombre de personnes, impose-le ici">Personnes
-                      <select id="spk-count" class="select">
-                        <option value="">Auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
-                        <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
-                      </select>
-                    </label>
-                    <button class="icon-btn xs" id="spk-clear" type="button" title="Retirer les intervenants" aria-label="Retirer les intervenants"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+              <div class="progress-block" id="progress-block" hidden>
+                <div class="progress-head"><span id="progress-label">—</span><span id="progress-value"></span><button class="btn xs" id="pb-cancel" type="button">Arrêter</button></div>
+                <div class="bar"><div class="bar-fill" id="progress-fill"></div></div>
+                <div class="progress-sub" id="progress-sub"></div>
+              </div>
+
+              <div class="doc-tabs">
+                <div class="dtabs" role="tablist" aria-label="Sections">
+                  <button type="button" role="tab" data-dtab="tr" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Transcription</button>
+                  <button type="button" role="tab" data-dtab="audio" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>Analyse audio</button>
+                  <button type="button" role="tab" data-dtab="translation" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 4-3 8-7 9"/><path d="m13 21 4-9 4 9M14.5 18h5"/></svg>Traduction</button>
+                </div>
+                <span class="grow"></span>
+                <label class="doc-folder-wrap" title="Dossier de cette transcription"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><select id="doc-folder" class="doc-folder" aria-label="Dossier" hidden></select></label>
+                <label class="search find" id="find-box">
+                  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                  <input type="search" id="find" placeholder="Rechercher…" aria-label="Rechercher dans le texte (Ctrl + F)" title="Ctrl + F · Entrée : suivant · Maj + Entrée : précédent" disabled />
+                  <span class="find-count" id="find-count"></span>
+                  <button class="icon-btn xs" id="find-prev" type="button" aria-label="Résultat précédent" hidden><svg viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg></button>
+                  <button class="icon-btn xs" id="find-next" type="button" aria-label="Résultat suivant" hidden><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+                </label>
+                <details class="menu doc-more" id="doc-more">
+                  <summary class="icon-btn" aria-label="Plus d’options" title="Plus d’options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></summary>
+                  <div class="menu-list">
+                    <label class="mi-switch"><span>Corriger le texte</span><span class="switch"><input type="checkbox" id="toggle-edit" checked /><span class="track"></span></span></label>
+                    <label class="mi-switch"><span>Horodatages</span><span class="switch"><input type="checkbox" id="toggle-ts" checked /><span class="track"></span></span></label>
+                    <button type="button" id="btn-relex" disabled><b>Réappliquer le lexique</b><small>sur le texte actuel</small></button>
+                    <button type="button" id="btn-full"><b>Plein écran</b></button>
+                  </div>
+                </details>
+              </div>
+
+              <div class="tr-status" id="tr-status" hidden><span class="spin"></span><span id="tr-status-text"></span></div>
+              <div class="tr-status" id="spk-status" hidden><span class="spin"></span><span id="spk-status-text"></span></div>
+
+              <div class="resume" id="resume-block" hidden>
+                <div class="resume-text">
+                  <strong id="resume-title">Transcription interrompue</strong>
+                  <span id="resume-sub"></span>
+                </div>
+                <button class="btn primary sm" id="btn-resume" type="button"><svg viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg>Reprendre</button>
+                <button class="icon-btn" id="btn-resume-dismiss" type="button" title="Ne pas reprendre" aria-label="Ne pas reprendre"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+              </div>
+
+              <!-- Onglet Transcription : la conversation (et l'écran enregistré à côté, s'il y en a un) -->
+              <div class="dpanel dpanel-tr" data-dpanel="tr">
+                <div class="transcript" id="transcript" data-ts="on">
+                  <div class="empty" id="empty-state">
+                    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h7"/></svg>
+                    <p>Le texte apparaîtra ici.</p>
                   </div>
                 </div>
-                <button class="btn sm spk-run" id="btn-speakers" type="button" title="Reconnaître les intervenants à leur voix (local)" disabled><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5"/></svg><span class="lbl">Qui parle ?</span></button>
+                <section class="pblock doc-video-block" id="doc-video-block" hidden>
+                  <header class="dv-head"><h3><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg>Écran enregistré</h3><small id="doc-video-size"></small>
+                    <button class="icon-btn xs" id="doc-video-pip" type="button" title="Incrustation (la vidéo reste visible par-dessus les autres fenêtres)" aria-label="Incrustation"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/></svg></button>
+                    <button class="icon-btn xs" id="doc-video-full" type="button" title="Plein écran" aria-label="Plein écran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+                    <button class="icon-btn xs danger" id="doc-video-del" type="button" title="Supprimer la vidéo (garder le son)" aria-label="Supprimer la vidéo"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+                  </header>
+                  <video id="doc-video" muted playsinline preload="metadata"></video>
+                  <div class="dv-remote" id="doc-video-remote" hidden><p>La vidéo est dans ton Google Drive.</p><button class="btn sm" type="button" id="doc-video-get">Télécharger pour la lire ici</button></div>
+                  <p class="dv-drive" id="doc-video-drive"></p>
+                  <p class="dv-note">Suit le lecteur : clique sur une phrase pour voir l’écran à ce moment.</p>
+                </section>
               </div>
-              <div class="transcript" id="transcript" data-ts="on">
-                <div class="verify-bar" id="verify-bar" hidden></div>
-                <div class="empty" id="empty-state">
-                  <svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h7"/></svg>
-                  <p>Le texte apparaîtra ici.</p>
+
+              <!-- Onglet Analyse audio : vérification, qualité, intervenants, qui parle quand -->
+              <div class="dpanel dpanel-scroll" data-dpanel="audio" hidden>
+                <div class="aa-grid">
+                  <div class="aa-meta result-meta" id="result-meta"></div>
+                  <div class="verify-bar aa-card" id="verify-bar" hidden></div>
+                  <section class="aa-card" id="insight-quality">
+                    <h3>Qualité de la transcription</h3>
+                    <div class="donut-row">
+                      <div class="gauge" id="q-gauge"><svg viewBox="0 0 42 42" aria-hidden="true"><circle class="g-track" cx="21" cy="21" r="16"/><circle class="g-fill" id="q-fill" cx="21" cy="21" r="16"/></svg><b id="q-val">—</b></div>
+                      <ul class="qlist" id="q-list"></ul>
+                    </div>
+                  </section>
+                  <section class="aa-card" id="insight-speakers">
+                    <h3>Intervenants</h3>
+                    <div class="donut-row">
+                      <svg class="donut" id="spk-donut" viewBox="0 0 42 42" aria-hidden="true"></svg>
+                      <div class="spk-side" id="spk-side">
+                        <ul class="legend" id="spk-legend"></ul>
+                        <div class="spk-panel" id="spk-panel" hidden>
+                          <div class="spk-list" id="spk-list"></div>
+                          <div class="spk-tools">
+                            <label class="spk-count" title="Si l’analyse s’est trompée de nombre de personnes, impose-le ici">Personnes
+                              <select id="spk-count" class="select">
+                                <option value="">Auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+                                <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
+                              </select>
+                            </label>
+                            <button class="icon-btn xs" id="spk-clear" type="button" title="Retirer les intervenants" aria-label="Retirer les intervenants"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                          </div>
+                        </div>
+                        <button class="btn sm spk-run" id="btn-speakers" type="button" title="Reconnaître les intervenants à leur voix (local)" disabled><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5"/></svg><span class="lbl">Qui parle ?</span></button>
+                      </div>
+                    </div>
+                  </section>
+                  <section class="aa-card aa-timeline" id="spk-timeline" hidden>
+                    <h3>Qui parle quand</h3>
+                    <div class="tl-rows" id="tl-rows" role="img" aria-label="Frise : moments où chaque personne parle"></div>
+                  </section>
                 </div>
-              </div>
-            </div>
-
-            <!-- Onglet Analyse -->
-            <div class="dpanel dpanel-scroll" data-dpanel="analysis" hidden><div class="analysis" id="analysis"></div></div>
-
-            <!-- Onglet Actions -->
-            <div class="dpanel dpanel-scroll" data-dpanel="actions" hidden>
-              <div class="act-box">
-                <div class="sum-intro">
-                  <span class="sum-ico"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></svg></span>
-                  <div><b>Décisions et actions</b><p>Coche ce qui est fait, retire ce qui n’en est pas.</p></div>
-                  <div class="act-btns">
-                    <button class="btn sm" id="act-report" type="button" title="Compte rendu Word ou PDF : résumé, décisions, actions, transcription"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h1"/></svg>Compte rendu</button>
-                    <button class="btn sm" id="act-copy" type="button" title="Copier le relevé (Markdown) pour un mail, Teams ou Notion"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copier</button>
-                    <button class="btn sm claude" id="act-claude" type="button"><svg class="claude-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M10 2.5c.6 5 3.1 7.5 8.1 8.1-5 .6-7.5 3.1-8.1 8.1-.6-5-3.1-7.5-8.1-8.1 5-.6 7.5-3.1 8.1-8.1z"/><path fill="currentColor" stroke="none" opacity=".7" d="M18.5 13.5c.3 2.3 1.4 3.4 3.7 3.7-2.3.3-3.4 1.4-3.7 3.7-.3-2.3-1.4-3.4-3.7-3.7 2.3-.3 3.4-1.4 3.7-3.7z"/></svg>Affiner avec une IA</button>
+                <!-- Mesure du micro (réglage du son, diagnostic) : son graphique n'est plus affiché -->
+                <section class="pblock" id="step-monitor" hidden aria-labelledby="h-monitor">
+                  <h3 id="h-monitor">Moniteur</h3>
+                  <div class="monitor" id="monitor">
+                    <div class="mon-wrap"><canvas id="monitor-canvas" role="img" aria-label="Graphique du volume et de la compréhension du modèle"></canvas></div>
+                    <div class="monitor-states">
+                      <div class="mstate" id="vol-state"><span class="dot"></span><div><strong>Volume</strong><span class="val">—</span></div></div>
+                      <div class="mstate" id="conf-state"><span class="dot"></span><div><strong>Compréhension</strong><span class="val">—</span></div></div>
+                    </div>
+                    <p class="monitor-hint" id="monitor-hint"></p>
                   </div>
-                </div>
-                <div class="actions-list" id="actions"></div>
+                </section>
               </div>
-            </div>
 
-            <!-- Onglet Résumé IA -->
-            <div class="dpanel dpanel-scroll" data-dpanel="summary" hidden>
-              <div class="sum-box">
-                <div class="sum-intro">
-                  <span class="sum-ico"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg></span>
-                  <div><b>Résumé avec Claude</b><p>Choisis un type de résumé, puis colle la réponse ici pour la garder.</p></div>
-                  <button class="btn sm claude" id="btn-claude-tab" type="button"><svg class="claude-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M10 2.5c.6 5 3.1 7.5 8.1 8.1-5 .6-7.5 3.1-8.1 8.1-.6-5-3.1-7.5-8.1-8.1 5-.6 7.5-3.1 8.1-8.1z"/><path fill="currentColor" stroke="none" opacity=".7" d="M18.5 13.5c.3 2.3 1.4 3.4 3.7 3.7-2.3.3-3.4 1.4-3.7 3.7-.3-2.3-1.4-3.4-3.7-3.7 2.3-.3 3.4-1.4 3.7-3.7z"/></svg>Résumer avec une IA</button>
+              <!-- Onglet Traduction -->
+              <div class="dpanel dpanel-scroll" data-dpanel="translation" hidden>
+                <div class="trans-box">
+                  <div class="sum-intro">
+                    <span class="sum-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
+                    <div><b>Traduction en français</b><p id="trans-info">Faite sur ton PC. Les phrases déjà en français ne changent pas.</p></div>
+                    <button class="btn sm primary" id="btn-translate" type="button" title="Traduire la transcription en français (local)" disabled><span class="lbl">Traduire</span></button>
+                  </div>
+                  <span class="label">Texte affiché dans l’onglet Transcription</span>
+                  <div class="seg view-switch" id="view-switch" role="tablist" aria-label="Texte affiché" hidden>
+                    <button type="button" role="tab" data-view="orig" aria-selected="false">Original</button>
+                    <button type="button" role="tab" data-view="tr" aria-selected="true">Français</button>
+                    <button type="button" role="tab" data-view="both" aria-selected="false">Les deux</button>
+                  </div>
+                  <p class="trans-none" id="trans-none">Pas encore de traduction pour cette transcription.</p>
                 </div>
-                <label class="label" for="summary-text">Résumé enregistré</label>
-                <textarea id="summary-text" class="summary-text" placeholder="Colle ici le résumé de Claude…" spellcheck="true"></textarea>
               </div>
-            </div>
 
-            <!-- Onglet Traduction -->
-            <div class="dpanel dpanel-scroll" data-dpanel="translation" hidden>
-              <div class="trans-box">
-                <div class="sum-intro">
-                  <span class="sum-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
-                  <div><b>Traduction en français</b><p id="trans-info">Faite sur ton PC. Les phrases déjà en français ne changent pas.</p></div>
-                  <button class="btn sm primary" id="btn-translate" type="button" title="Traduire la transcription en français (local)" disabled><span class="lbl">Traduire</span></button>
-                </div>
-                <span class="label">Texte affiché dans l’onglet Transcription</span>
-                <div class="seg view-switch" id="view-switch" role="tablist" aria-label="Texte affiché" hidden>
-                  <button type="button" role="tab" data-view="orig" aria-selected="false">Original</button>
-                  <button type="button" role="tab" data-view="tr" aria-selected="true">Français</button>
-                  <button type="button" role="tab" data-view="both" aria-selected="false">Les deux</button>
-                </div>
-                <p class="trans-none" id="trans-none">Pas encore de traduction pour cette transcription.</p>
+              <div class="spk-pop" id="spk-pop" role="menu" hidden></div>
+
+              <div class="player" id="player" hidden>
+                <button class="pl-play" id="pl-play" type="button" aria-label="Lecture" title="Lecture / pause (Espace, ou Ctrl + Espace pendant la saisie)">
+                  <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                  <svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
+                </button>
+                <span class="pl-time" id="pl-time">00:00</span>
+                <canvas class="pl-wave" id="pl-wave" role="slider" aria-label="Position de lecture" tabindex="0"></canvas>
+                <span class="pl-time" id="pl-dur">00:00</span>
+                <button class="icon-btn pl-vol" id="pl-vol" type="button" title="Couper / remettre le son" aria-label="Couper le son"><svg class="i-vol" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><svg class="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 10 4 4M21 10l-4 4"/></svg></button>
+                <button class="pl-speed" id="pl-speed" type="button" title="Vitesse de lecture">1×</button>
+                <audio id="audio-player" preload="metadata"></audio>
               </div>
-            </div>
-
-            <div class="spk-pop" id="spk-pop" role="menu" hidden></div>
-
-            <div class="player" id="player" hidden>
-              <button class="pl-play" id="pl-play" type="button" aria-label="Lecture" title="Lecture / pause (Espace, ou Ctrl + Espace pendant la saisie)">
-                <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                <svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
-              </button>
-              <span class="pl-time" id="pl-time">00:00</span>
-              <canvas class="pl-wave" id="pl-wave" role="slider" aria-label="Position de lecture" tabindex="0"></canvas>
-              <span class="pl-time" id="pl-dur">00:00</span>
-              <button class="icon-btn pl-vol" id="pl-vol" type="button" title="Couper / remettre le son" aria-label="Couper le son"><svg class="i-vol" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><svg class="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 10 4 4M21 10l-4 4"/></svg></button>
-              <button class="pl-speed" id="pl-speed" type="button" title="Vitesse de lecture">1×</button>
-              <button class="icon-btn" id="pl-full" type="button" title="Plein écran" aria-label="Plein écran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-              <audio id="audio-player" preload="metadata"></audio>
-            </div>
+            </section>
           </section>
 
           <!-- ===== MES PROJETS / HISTORIQUE ===== -->
@@ -899,55 +921,6 @@
               </form>
             </section>
           </div>
-          <div class="panel-audio">
-          <header class="panel-head">
-            <span class="num"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></span>
-            <h2>Analyse audio</h2>
-            <button class="icon-btn panel-close" id="panel-close" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-            <button class="icon-btn xs more" type="button" aria-label="Plus d’options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
-          </header>
-
-          <section class="pblock doc-video-block" id="doc-video-block" hidden>
-            <header class="dv-head"><h3><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg>Écran enregistré</h3><small id="doc-video-size"></small>
-              <button class="icon-btn xs" id="doc-video-pip" type="button" title="Incrustation (la vidéo reste visible par-dessus les autres fenêtres)" aria-label="Incrustation"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/></svg></button>
-              <button class="icon-btn xs" id="doc-video-full" type="button" title="Plein écran" aria-label="Plein écran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-              <button class="icon-btn xs danger" id="doc-video-del" type="button" title="Supprimer la vidéo (garder le son)" aria-label="Supprimer la vidéo"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
-            </header>
-            <video id="doc-video" muted playsinline preload="metadata"></video>
-            <div class="dv-remote" id="doc-video-remote" hidden><p>La vidéo est dans ton Google Drive.</p><button class="btn sm" type="button" id="doc-video-get">Télécharger pour la lire ici</button></div>
-            <p class="dv-drive" id="doc-video-drive"></p>
-            <p class="dv-note">Suit le lecteur : clique sur une phrase pour voir l’écran à ce moment.</p>
-          </section>
-
-          <section class="pblock" id="step-monitor" aria-labelledby="h-monitor">
-            <h3 id="h-monitor">Moniteur</h3>
-            <div class="monitor" id="monitor">
-              <div class="mon-wrap"><canvas id="monitor-canvas" role="img" aria-label="Graphique du volume et de la compréhension du modèle"></canvas></div>
-              <div class="monitor-states">
-                <div class="mstate" id="vol-state"><span class="dot"></span><div><strong>Volume</strong><span class="val">—</span></div></div>
-                <div class="mstate" id="conf-state"><span class="dot"></span><div><strong>Compréhension</strong><span class="val">—</span></div></div>
-              </div>
-              <p class="monitor-hint" id="monitor-hint"></p>
-            </div>
-          </section>
-
-          <section class="pblock" id="insight-speakers">
-            <h3>Répartition des intervenants</h3>
-            <div class="donut-row">
-              <svg class="donut" id="spk-donut" viewBox="0 0 42 42" aria-hidden="true"></svg>
-              <ul class="legend" id="spk-legend"></ul>
-            </div>
-          </section>
-
-          <section class="pblock qblock" id="insight-quality">
-            <h3>Qualité de la transcription</h3>
-            <div class="donut-row">
-              <div class="gauge" id="q-gauge"><svg viewBox="0 0 42 42" aria-hidden="true"><circle class="g-track" cx="21" cy="21" r="16"/><circle class="g-fill" id="q-fill" cx="21" cy="21" r="16"/></svg><b id="q-val">—</b></div>
-              <ul class="qlist" id="q-list"></ul>
-            </div>
-          </section>
-
-          </div>
         </aside>
         <div class="asst-grip" id="asst-grip" role="separator" aria-orientation="vertical" aria-controls="asst-panel" aria-label="Largeur de l’Assistant" tabindex="0" title="Glisse pour régler la largeur (double-clic : largeur par défaut)"></div>
       </div>
@@ -1022,6 +995,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-17-6"></script>
+  <script type="module" src="js/app.js?v=2026-12-17-7"></script>
 </body>
 </html>

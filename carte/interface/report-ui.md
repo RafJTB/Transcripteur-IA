@@ -2,7 +2,7 @@
 
 Compte rendu de la réunion ouverte : fenêtre d'options, puis Word (.docx) ou PDF (impression).
 
-Fichier : `js/ui/report-ui.js` (110 lignes)
+Fichier : `js/ui/report-ui.js` (105 lignes)
 
 ## Utilise
 - [[cloud]]
@@ -12,4 +12,3 @@ Fichier : `js/ui/report-ui.js` (110 lignes)
 - [[exporters]]
 - [[perso]]
 - [[report]]
-- [[views]]

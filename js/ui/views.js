@@ -3,7 +3,8 @@
 import { refreshAiAura } from './ai-aura.js';
 import { $, $$, state } from './core.js';
 import { renderAnalytics, renderDashboard, renderQuick } from './dashboard.js';
-import { renderActions, renderAnalysis, renderInsights, renderSummary } from './doc-tabs.js';
+import { renderInsights } from './doc-tabs.js';
+import { refreshHello } from './assistant.js';
 import { renderHistory } from './history.js';
 import { renderModelsPage, renderPerso } from './pages.js';
 import { placeHero } from './page-hero.js';
@@ -19,7 +20,7 @@ import { renderActionBoard } from './actions-board.js';
 const PAGE_OF = { home: 'home', record: 'record', doc: 'doc', projects: 'history', history: 'history', settings: 'settings', analytics: 'analytics', models: 'models', help: 'help', custom: 'custom', spaces: 'spaces', calendar: 'calendar', actions: 'actions' };
 
 /** Affiche une vue (accueil, document, projets / historique, paramètres). */
-/** Téléphone : le panneau « Analyse audio » s'ouvre en plein écran (onglet Analyse). */
+/** Téléphone : le panneau de droite (l'Assistant) s'ouvre en plein écran. */
 export function toggleSheet(open = !document.body.classList.contains('sheet-open')) {
   document.body.classList.toggle('sheet-open', open);
   $('#nav [data-nav="panel"]').classList.toggle('active', open);
@@ -63,6 +64,7 @@ export function setView(name) {
     if (monitor && recorder.state === 'idle' && page !== 'record' && !monitor.blank) { monitor.clearPlayback(); monitor.reset(); }
   }
   renderInsights();
+  refreshHello(); // accueil de l'Assistant : questions sur la réunion ouverte, ou sur toutes
   refreshAiAura(); // autre page : l'aura rejoint le bloc où l'IA travaille, s'il y est
 }
 
@@ -70,9 +72,6 @@ export function setDocTab(tab) {
   state.dtab = tab;
   $$('[data-dtab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.dtab === tab)));
   $$('[data-dpanel]').forEach((p) => (p.hidden = p.dataset.dpanel !== tab));
-  if (tab === 'analysis') renderAnalysis();
-  if (tab === 'summary') renderSummary();
-  if (tab === 'actions') renderActions();
 }
 
 // ======================================================================

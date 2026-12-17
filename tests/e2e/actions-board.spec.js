@@ -39,10 +39,11 @@ test('suivi des actions : compteurs, responsables, cocher (repris dans la réuni
   await page.locator('#ab-copy').click();
   const txt = await page.evaluate(() => navigator.clipboard.readText());
   expect(txt).toMatch(/Julie :\n- \[ \]/);
-  // Ouvrir la réunion d'une action : onglet Actions
+  // Ouvrir la réunion d'une action : sur le passage où elle est dite (éclairé)
   await rows.first().locator('[data-ab-open]').click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'doc');
-  await expect(page.locator('[data-dtab="actions"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('[data-dtab="tr"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#transcript .segment.flash')).toHaveCount(1);
   // Recherche
   await nav(page, 'actions');
   await page.locator('#ab-q').fill('grue');

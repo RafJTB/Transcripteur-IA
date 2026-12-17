@@ -81,5 +81,4 @@ test('ChatGPT et Gemini : consigne complète copiée, bonne adresse ; plus de Co
   }
   // Aucun logo Claude dans les menus et boutons
   expect(await page.evaluate(() => document.body.innerHTML.includes('M11.47 9.25'))).toBe(false);
-  await expect(page.locator('#act-claude')).toContainText('Affiner avec une IA');
 });

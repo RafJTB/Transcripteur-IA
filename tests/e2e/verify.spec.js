@@ -49,6 +49,7 @@ test('vérifier : passages douteux réécoutés, corrigé / à vérifier / valid
   await seed(page);
   await fakeSecondListen(page);
   const bar = page.locator('#verify-bar');
+  await page.locator('[data-dtab="audio"]').click(); // le bandeau est dans l'onglet Analyse audio
   await expect(bar).toContainText('passages douteux');
   await bar.locator('[data-v="quick"]').click();
   await expect(bar).toContainText('Vérifiée');
@@ -67,17 +68,23 @@ test('vérifier : passages douteux réécoutés, corrigé / à vérifier / valid
   await expect(page.locator('.segment.vfix .vmark')).toHaveText('corrigé');
   await expect(page.locator('.segment.vcheck .vmark')).toHaveText('à vérifier');
   await expect(page.locator('.segment.vok')).not.toHaveCount(0);
-  // En-tête : seuls les passages encore douteux sont comptés
-  await expect(page.locator('#result-meta')).toContainText('1 à vérifier');
+  // Onglet Analyse audio : seuls les passages encore douteux sont comptés ; le lien mène au passage
+  await page.locator('[data-dtab="audio"]').click();
+  await expect(page.locator('#q-list [data-tocheck]')).toHaveText('1 passage à vérifier');
+  await page.locator('#q-list [data-tocheck]').click();
+  await expect(page.locator('[data-dtab="tr"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#transcript .segment.vcheck.flash')).toHaveCount(1);
 });
 
 test('annuler une correction, prendre la seconde écoute, garder', async ({ page }) => {
   await boot(page);
   await seed(page);
   await fakeSecondListen(page);
+  await page.locator('[data-dtab="audio"]').click(); // le bandeau est dans l'onglet Analyse audio
   await page.locator('#verify-bar [data-v="quick"]').click();
   await expect(page.locator('#verify-bar')).toContainText('Vérifiée');
-  // Correction : avant / après, puis annulation
+  // Correction (dans le texte) : avant / après, puis annulation
+  await page.locator('[data-dtab="tr"]').click();
   await page.locator('.segment.vfix .vmark').click();
   const pop = page.locator('#v-pop');
   await expect(pop).toContainText('Il faut intégré le scanne dans revite.');
@@ -108,6 +115,7 @@ test('tout réécouter, phrases corrigées à la main intouchables, arrêt possi
     await window.__app.showDoc(d);
   });
   await fakeSecondListen(page);
+  await page.locator('[data-dtab="audio"]').click(); // le bandeau est dans l'onglet Analyse audio
   await page.locator('#verify-bar [data-v="full"]').click();
   await expect(page.locator('#verify-bar')).toContainText('tout le texte');
   const heard = await page.evaluate(() => window.__heard);

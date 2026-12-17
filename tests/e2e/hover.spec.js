@@ -72,9 +72,10 @@ test('survol : la lueur marche aussi sur les pages ajoutées après coup (projet
   const [sx, sy] = await center(page.locator('#proj-car .mcar-card.is-center .pc-stats'));
   await page.mouse.move(sx, sy);
   await expect(glow).toHaveClass(/on/);
-  // Réunion ouverte : la barre de vérification (bloc détecté automatiquement, sans liste)
+  // Réunion ouverte, onglet Analyse audio : la carte de vérification (bloc détecté automatiquement, sans liste)
   await page.locator('.proj-row').first().click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'doc');
+  await page.locator('[data-dtab="audio"]').click();
   const bar = page.locator('.verify-bar');
   await expect(bar).toBeVisible();
   const [vx, vy] = await center(bar);

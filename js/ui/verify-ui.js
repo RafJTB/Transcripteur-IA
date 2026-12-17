@@ -6,7 +6,7 @@ import { decodeToMono16k } from '../audio.js';
 import { fmtClock } from '../exporters.js';
 import { VERIFY, carrySpeakers, compareBlock, planBlocks } from '../verify.js';
 import { $, caps, esc, progress, state, store, toast } from './core.js';
-import { applyLexiconTo, renderMeta, renderSegments } from './doc.js';
+import { applyLexiconTo, renderMeta, renderSegments, showPassage } from './doc.js';
 import { request } from './engine.js';
 import { carryTranslations } from './translation.js';
 import { confirmBigDownload, ensureLoaded, getAudio, persist } from './transcription.js';
@@ -179,10 +179,7 @@ function go(step) {
   const list = issues();
   if (!list.length) return;
   cursor = (cursor + step + list.length) % list.length;
-  const row = document.querySelectorAll('#transcript .segment')[list[cursor].i];
-  row?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  row?.classList.add('flash');
-  setTimeout(() => row?.classList.remove('flash'), 1300);
+  showPassage(list[cursor].i); // (depuis l'onglet Analyse audio : retour au texte)
 }
 
 /** Petite fenêtre sur une phrase corrigée ou douteuse : avant / après, annuler, garder, remplacer, écouter. */

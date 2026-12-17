@@ -303,14 +303,18 @@ test('Accueil : les animations de l’en-tête ne sollicitent pas le processeur 
   // Aucune animation calculée par le processeur : pas de recalcul de styles ni de mise en page à chaque image
   expect((b.RecalcStyleCount - a.RecalcStyleCount) / 4).toBeLessThan(5);
   expect(b.LayoutCount - a.LayoutCount).toBeLessThan(5);
-  // Autre page : l'Accueil est masqué, ses animations sont arrêtées par le navigateur, sans marque « en pause »
-  // (sinon, au retour, toutes ses animations étaient recalculées une seconde fois : arrivée en saccades)
+  // Autre page sans l'en-tête (petit écran : il reste sur l'Accueil, masqué) : ses animations sont arrêtées par le
+  // navigateur, sans marque « en pause » (sinon, au retour, toutes ses animations étaient recalculées une seconde
+  // fois : arrivée en saccades). Sur ordinateur, chaque page a l'en-tête, réunion ouverte comprise.
   await expect(page.locator('.hero')).not.toHaveClass(/hs-off/);
   await seedMeetings(page);
-  await toDoc(page); // (page sans l'en-tête de l'Accueil)
+  await page.setViewportSize({ width: 740, height: 900 });
+  await toDoc(page);
+  await expect(page.locator('[data-page="home"] > .hero')).toHaveCount(1);
   await page.waitForTimeout(300);
   expect(await page.locator('.hero').evaluate((h) => h.getAnimations({ subtree: true }).length)).toBe(0);
   await expect(page.locator('.hero')).not.toHaveClass(/hs-off/);
+  await page.setViewportSize({ width: 1650, height: 900 });
   await nav(page, 'home');
   await expect.poll(() => page.locator('.hero').evaluate((h) => h.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length)).toBeGreaterThan(50);
   // En-tête sorti de l'écran par le défilement : animations en pause, relancées quand il revient
@@ -473,14 +477,15 @@ for (const [w, h, mini] of [[1180, 788, 0], [1650, 900, 0], [1650, 900, 1]]) {
     })).toBe(true);
     // Même rythme que la tête de lecture, animé par transformations / transparence
     expect(await page.locator('.al-run').evaluate((e) => [getComputedStyle(e).animationName, getComputedStyle(e).animationDuration])).toEqual(['al-run', '3.2s']);
-    // Filament seulement sous l'en-tête (Accueil et onglets du menu) ; aura sur toutes les pages
-    await nav(page, 'settings');
-    await expect.poll(() => page.evaluate(() => {
+    // Filament sous l'en-tête, qui est sur chaque page (onglets du menu, réunion ouverte) ; aura sur toutes les pages
+    const atBar = () => page.evaluate(() => {
       const l = document.querySelector('.aura-link').getBoundingClientRect(), b = document.querySelector('.hero-eq i').getBoundingClientRect();
       return Math.abs(l.right - b.left) <= 6;
-    })).toBe(true);
+    });
+    await nav(page, 'settings');
+    await expect.poll(atBar).toBe(true);
     await toDoc(page);
-    await expect(page.locator('.aura-link')).toBeHidden();
+    await expect.poll(atBar).toBe(true);
     await expect(page.locator('.side-aura')).toBeVisible();
   });
 }

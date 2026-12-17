@@ -91,6 +91,7 @@ test('Google Drive : seuls les audios choisis partent, copie du PC retirée ; ch
 
   // « Sur ce PC » → « Google Drive » depuis la pastille
   await page.evaluate(() => window.__app.History.get('loc').then((d) => window.__app.showDoc(d)));
+  await page.locator('[data-dtab="audio"]').click(); // la pastille est dans l'onglet Analyse audio
   await page.locator('#result-meta .store-chip').click();
   await page.locator('#store-pop [data-pick="drive"]').click();
   await page.evaluate(() => window.__app.syncNow());
@@ -100,6 +101,7 @@ test('Google Drive : seuls les audios choisis partent, copie du PC retirée ; ch
   // « Google Drive » → « Sur ce PC » : rapatrié, puis retiré du Drive
   await page.evaluate(() => window.__app.History.get('drv').then((d) => window.__app.showDoc(d)));
   await expect(page.locator('#result-meta .store-chip')).toHaveText('Audio sur Google Drive');
+  await page.locator('[data-dtab="audio"]').click(); // la pastille est dans l'onglet Analyse audio
   await page.locator('#result-meta .store-chip').click();
   await page.locator('#store-pop [data-pick="local"]').click();
   await expect(page.locator('#result-meta .store-chip')).toHaveText('Audio sur ce PC');
@@ -109,6 +111,7 @@ test('Google Drive : seuls les audios choisis partent, copie du PC retirée ; ch
 
   // « Ne pas garder » : effacé ici et dans le Drive
   await page.evaluate(() => window.__app.History.get('old').then((d) => window.__app.showDoc(d)));
+  await page.locator('[data-dtab="audio"]').click(); // la pastille est dans l'onglet Analyse audio
   await page.locator('#result-meta .store-chip').click();
   await page.locator('#store-pop [data-pick="none"]').click();
   await page.locator('#modal-ok').click();
@@ -156,6 +159,7 @@ test('ancien projet → « Sur ce PC » : supprimé du Drive, et pas renvoyé pa
   // Sur ce PC : « Sur ce PC »
   await page.evaluate(() => window.__app.History.get('vieux').then((d) => window.__app.showDoc(d)));
   await expect(page.locator('#result-meta .store-chip')).toHaveText('Audio sur Google Drive');
+  await page.locator('[data-dtab="audio"]').click(); // la pastille est dans l'onglet Analyse audio
   await page.locator('#result-meta .store-chip').click();
   await page.locator('#store-pop [data-pick="local"]').click();
   await expect(page.locator('body')).toContainText('supprimé de ton Google Drive');

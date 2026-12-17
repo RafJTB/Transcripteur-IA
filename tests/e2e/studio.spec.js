@@ -12,9 +12,8 @@ test('studio : l’Assistant à droite, un dock d’icônes nommées, les régla
   await page.setViewportSize({ width: 1869, height: 1083 });
   await boot(page);
   await toRecord(page);
-  // L'Assistant reste à droite ; l'analyse audio n'apparaît que dans une réunion ouverte
+  // L'Assistant reste à droite
   await expect(page.locator('#asst-panel')).toBeVisible();
-  await expect(page.locator('.panel-audio')).toBeHidden();
   // En-tête de l'Accueil, avec le titre de la page
   await expect(page.locator('[data-page="record"] > .hero')).toHaveCount(1);
   await expect(page.locator('.hero-pt')).toHaveText('Nouvelle transcription');

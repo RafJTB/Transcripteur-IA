@@ -1,4 +1,4 @@
-// Une réunion ouverte : onglets, relevé d'actions, export.
+// Une réunion ouverte : en-tête, conversation, onglets, export.
 import { test, expect, boot, seedMeetings } from './helpers.js';
 
 async function openLedona(page) {
@@ -14,22 +14,82 @@ test('transcription affichée avec les intervenants', async ({ page }) => {
   await expect(page.locator('[data-dpanel="tr"]')).toContainText('Julie');
 });
 
-test('onglets Analyse, Actions, Résumé, Traduction', async ({ page }) => {
+test('onglets Transcription, Analyse audio, Traduction (sans Analyse, Actions ni Résumé)', async ({ page }) => {
   await openLedona(page);
-  for (const t of ['analysis', 'actions', 'summary', 'translation', 'tr']) {
+  await expect(page.locator('#step-result .dtabs [role="tab"]')).toHaveText(['Transcription', 'Analyse audio', 'Traduction']);
+  for (const t of ['audio', 'translation', 'tr']) {
     await page.locator(`[data-dtab="${t}"]`).click();
     await expect(page.locator(`[data-dpanel="${t}"]`)).toBeVisible();
   }
+  await expect(page.locator('#actions, #analysis, #summary-text')).toHaveCount(0);
 });
 
-test('onglet Actions : décision et action avec responsable et échéance', async ({ page }) => {
+test('conversation : pastille avec l’initiale, nom et heure à chaque prise de parole', async ({ page }) => {
   await openLedona(page);
-  await page.locator('[data-dtab="actions"]').click();
-  const list = page.locator('#actions');
-  await expect(list).toContainText('scan 3D');
-  await expect(list).toContainText('Revit');
-  await expect(list).toContainText('Julie');
-  await expect(list).toContainText(/vendredi/i);
+  const first = page.locator('#transcript .segment.spk-start').first();
+  await expect(first.locator('.spk')).toHaveAttribute('data-ini', 'R');
+  await expect(first.locator('.who')).toHaveText('Raf');
+  await expect(first.locator('.ts')).toBeVisible();
+  const bubble = await first.locator('.txt').evaluate((e) => parseFloat(getComputedStyle(e).borderTopRightRadius));
+  expect(bubble).toBeGreaterThan(12);
+  // Horodatages masqués (menu « … ») : les bulles gardent leur place à côté de la pastille
+  await page.locator('#doc-more > summary').click();
+  await page.locator('#toggle-ts + .track').click();
+  await expect(page.locator('#transcript')).toHaveAttribute('data-ts', 'off');
+  await expect(first.locator('.ts')).toBeHidden();
+  const [av, txt] = await Promise.all([first.locator('.spk').boundingBox(), first.locator('.txt').boundingBox()]);
+  expect(txt.x).toBeGreaterThan(av.x + av.width);
+  // Un clic ailleurs referme le menu
+  await page.locator('#transcript').click({ position: { x: 5, y: 5 } });
+  await expect(page.locator('#doc-more')).not.toHaveAttribute('open', '');
+});
+
+test('en-tête : titre modifiable de la réunion et ligne d’infos', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 950 });
+  await openLedona(page);
+  const hero = page.locator('#step-result > .hero');
+  await expect(hero.locator('#result-title')).toHaveValue('Point équipe projet Ledona');
+  // (le titre de la page, caché à l'écran par le champ, reste lu par les lecteurs d'écran)
+  await expect(hero.locator('.hero-pt')).toHaveText('Point équipe projet Ledona');
+  expect((await hero.locator('.hero-pt').boundingBox()).width).toBeLessThanOrEqual(1);
+  await expect(hero.locator('.hero-ps')).toHaveText(/^Hier à \d\d:\d\d · 7 min · Raf, Julie et Marc$/);
+  await hero.locator('#result-title').fill('Point Ledona du lundi');
+  await expect.poll(() => page.evaluate(() => window.__app.History.get('d1').then((d) => d.title))).toBe('Point Ledona du lundi');
+  await expect(hero.locator('.hero-pt')).toHaveText('Point Ledona du lundi');
+  // Ailleurs, l'en-tête reprend son titre et le champ retourne dans la page de la réunion
+  await page.locator('.nav [data-nav="projects"]').click();
+  await expect(page.locator('.hero .hero-pt')).toBeVisible();
+  await expect(page.locator('.hero #result-title')).toHaveCount(0);
+});
+
+test('onglet Analyse audio : infos, qualité, intervenants et frise « qui parle quand »', async ({ page }) => {
+  await openLedona(page);
+  await page.locator('[data-dtab="audio"]').click();
+  await expect(page.locator('#result-meta')).toContainText('mots');
+  await expect(page.locator('#q-val')).toHaveText(/\d+ %/);
+  await expect(page.locator('#spk-list input.spk-name')).toHaveCount(3);
+  await expect(page.locator('#spk-list input.spk-name').nth(1)).toHaveValue('Julie');
+  const rows = page.locator('#tl-rows .tl-row');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.first().locator('.tl-name')).toHaveText('Raf');
+  expect(await rows.first().locator('.tl-bar i').count()).toBeGreaterThan(0);
+  // Une seule personne : pas de frise
+  await page.evaluate(() => window.__app.History.get('d2').then((d) => window.__app.showDoc({ ...d, id: 'solo', segments: d.segments.map((s) => ({ ...s, spk: 0 })), speakers: [{ name: 'Marc' }] })));
+  await page.locator('[data-dtab="audio"]').click();
+  await expect(page.locator('#spk-timeline')).toBeHidden();
+});
+
+test('Assistant à droite : il parle de la réunion ouverte, puis revient à sa portée d’avant', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 950 });
+  await openLedona(page);
+  await expect(page.locator('#asst-panel')).toBeVisible();
+  await expect(page.locator('#asst-scope')).toContainText('Point équipe projet Ledona');
+  await expect(page.locator('#chat .chat-sugg button')).toHaveText([/Résume cette réunion/, /Décisions prises/, /Qui fait quoi/]);
+  // Pas retenue : ailleurs (ou après un rechargement), l'Assistant répond de nouveau sur toutes les réunions
+  expect(await page.evaluate(() => localStorage.getItem('assistant.scope') || '')).not.toContain('d1');
+  await page.locator('.nav [data-nav="projects"]').click();
+  await expect(page.locator('#asst-scope')).toContainText('Toutes les réunions');
+  await expect(page.locator('#chat .chat-sugg button').first()).toHaveText(/Décisions de la semaine/);
 });
 
 test('export texte et sous-titres', async ({ page }) => {
@@ -47,31 +107,4 @@ test('export texte et sous-titres', async ({ page }) => {
     expect(txt).toMatch(re);
   }
   expect(await page.evaluate(() => window.__names)).toEqual(['Point_équipe_projet_Ledona.txt', 'Point_équipe_projet_Ledona.srt']);
-});
-
-test('onglet Actions : « dit par », choix du responsable gardé', async ({ page }) => {
-  await boot(page);
-  await seedMeetings(page);
-  await page.evaluate(() => window.__app.History.get('d2').then((d) => window.__app.showDoc(d)));
-  await page.locator('[data-dtab="actions"]').click();
-  const item = page.locator('.act-item', { hasText: 'livraison de la grue' });
-  await expect(item.locator('.act-who')).toHaveText('Qui ? À préciser');
-  await expect(item.locator('.act-by')).toHaveText('dit par Marc');
-  await item.locator('.act-who').click();
-  const pop = page.locator('#who-pop');
-  await expect(pop.locator('[data-pick]').first()).toContainText('Marc');
-  await expect(pop).toContainText('l’a dit');
-  await pop.locator('[data-pick="Marc"]').click();
-  await expect(item.locator('.act-who')).toHaveText('Marc');
-  // Nom libre
-  await item.locator('.act-who').click();
-  await page.locator('#who-pop input').fill('Bureau de contrôle');
-  await page.locator('#who-pop input').press('Enter');
-  await expect(item.locator('.act-who')).toHaveText('Bureau de contrôle');
-  // Gardé avec la réunion
-  await expect.poll(() => page.evaluate(() => window.__app.History.get('d2').then((d) => Object.values(d.actionWho || {})))).toEqual(['Bureau de contrôle']);
-  // Retour à la détection automatique
-  await item.locator('.act-who').click();
-  await page.locator('#who-pop [data-auto]').click();
-  await expect(item.locator('.act-who')).toHaveText('Qui ? À préciser');
 });

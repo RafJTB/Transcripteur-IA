@@ -120,7 +120,7 @@ test('Assistant : relié au logo, des anneaux à la hauteur de son cube ; quand 
   await atVocal(page);
 });
 
-test('filament du logo : suit le menu réduit et la conversation qui défile, absent des autres pages', async ({ page }) => {
+test('filament du logo : suit le menu réduit et la conversation qui défile, sur chaque page avec l’en-tête et l’Assistant', async ({ page }) => {
   await home(page, 1650, 900);
   await expect.poll(() => linked(page)).toBe(true);
   // Menu réduit : l'en-tête s'élargit, le filament se recale
@@ -141,8 +141,8 @@ test('filament du logo : suit le menu réduit et la conversation qui défile, ab
   await expect.poll(async () => Math.abs((await logoLink(page)).dstY - (chat.bottom - 12)) <= 1).toBe(true);
   await toRecord(page); // « Nouvelle transcription » a l'en-tête et l'Assistant : le filament y est
   await expect(page.locator('.logo-link')).toBeVisible();
-  await toDoc(page); // (réunion ouverte : page sans l'en-tête de l'Accueil)
-  await expect(page.locator('.logo-link')).toBeHidden();
+  await toDoc(page); // réunion ouverte : son titre dans l'en-tête, l'Assistant à droite, le filament aussi
+  await expect(page.locator('.logo-link')).toBeVisible();
   await nav(page, 'home');
   await expect(page.locator('.logo-link')).toBeVisible();
 });

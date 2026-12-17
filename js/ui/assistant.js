@@ -12,7 +12,7 @@ import { searchMeetings } from '../insights.js';
 import { aiStart, aiStop, refreshAiAura } from './ai-aura.js';
 import { refreshHoverGlow } from './hover-glow.js';
 import { cubeIcon, makeCube } from './think-cube.js';
-import { $, $$, AI_LOGO, CLAUDE_ICON, ask, caps, esc, fmtMB, fmtShortDur, fold, lsGet, lsSet, relDay, toast, writeClipboard } from './core.js';
+import { $, $$, AI_LOGO, CLAUDE_ICON, ask, caps, esc, fmtMB, fmtShortDur, fold, lsGet, lsSet, relDay, state, toast, writeClipboard } from './core.js';
 import { STAT_ICONS, actionSources, docIcon } from './dashboard.js';
 import { openInClaude } from './doc.js';
 import { isMine, myDocs } from './transcription.js';
@@ -55,9 +55,9 @@ function renderScopeChip() {
   $('#asst-scope-clear').hidden = asstScope.type === 'all';
 }
 
-export function setScope(sc, { quiet = false } = {}) {
+export function setScope(sc, { quiet = false, save = true } = {}) {
   asstScope = sc.type === 'all' ? { type: 'all' } : sc;
-  lsSet('assistant.scope', JSON.stringify(asstScope));
+  if (save) lsSet('assistant.scope', JSON.stringify(asstScope)); // (la portée posée d'office par une réunion ouverte n'est pas retenue)
   conv = null;
   renderScopeChip();
   if (!quiet) {
@@ -137,8 +137,13 @@ export function renderChat() {
     return;
   }
   if (!chatLog.length) {
+    // Sur la page d'une réunion : des questions sur elle (le résumé et les actions passent par l'Assistant)
+    helloDoc = helloDocId();
+    const sugg = helloDoc
+      ? [['Résume cette réunion', 'Résume cette réunion'], ['Quelles décisions ont été prises ?', 'Décisions prises'], ['Qui fait quoi, et pour quand ?', 'Qui fait quoi ?']]
+      : [['Quelles décisions cette semaine ?', 'Décisions de la semaine'], ['Quelles actions restent à faire ?', 'Actions à faire'], ['Questionne-moi sur ces réunions', 'Me questionner']];
     box.innerHTML = `<div class="chat-hello"><span class="bot-ico cube">${cubeIcon()}</span><div><p>Comment je peux t’aider aujourd’hui ?</p>
-      <div class="chat-sugg"><button type="button" data-q="Quelles décisions cette semaine ?">Décisions de la semaine</button><button type="button" data-q="Quelles actions restent à faire ?">Actions à faire</button><button type="button" data-q="Questionne-moi sur ces réunions">Me questionner</button></div></div></div>
+      <div class="chat-sugg">${sugg.map(([q, label]) => `<button type="button" data-q="${esc(q)}"${helloDoc ? ` data-on-doc="${esc(helloDoc)}"` : ''}>${label}</button>`).join('')}</div></div></div>
       <section class="hx-recent" aria-labelledby="hx-recent-t" hidden></section>`;
     placeRestCube(box.querySelector('.chat-hello .bot-ico'));
     fillRecent(box);
@@ -150,6 +155,36 @@ export function renderChat() {
   if (relinkLive) { setRestCube(null); relinkLive(); } else placeRestCube([...box.querySelectorAll('.msg.bot .bot-ico')].at(-1));
   box.scrollTop = box.scrollHeight;
   refreshAiAura();
+}
+
+/** Réunion ouverte (et transcrite) dont l'accueil de l'Assistant propose de parler, sinon null. */
+let helloDoc = null;
+const helloDocId = () => (state.page === 'doc' && state.doc?.segments?.length && state.doc.status !== 'live' && state.doc.status !== 'running' ? state.doc.id : null);
+
+/** Portée posée d'office par la page d'une réunion ({ id, prev }), pour revenir à la précédente en la quittant. */
+let autoScope = null;
+
+/** Changement de page : tant que la conversation est vide, l'Assistant suit la réunion ouverte
+    (« Sur » cette réunion, questions sur elle), puis revient à sa portée d'avant en la quittant. */
+export function refreshHello() {
+  if (chatLog.length || histView) return;
+  const id = helloDocId();
+  const onAuto = autoScope && asstScope.type === 'doc' && asstScope.id === autoScope.id;
+  if (id && !(asstScope.type === 'doc' && asstScope.id === id)) {
+    autoScope = { id, prev: onAuto ? autoScope.prev : asstScope };
+    setScope({ type: 'doc', id, label: state.doc.title || 'Cette réunion' }, { quiet: true, save: false });
+  } else if (!id && autoScope) {
+    const prev = autoScope.prev;
+    autoScope = null;
+    if (onAuto) setScope(prev, { quiet: true, save: false });
+  }
+  if (id !== helloDoc) renderChat();
+}
+
+/** Question d'accueil sur la réunion ouverte : l'Assistant répond sur elle seule. */
+export function askOnDoc(id, q) {
+  if (state.doc?.id === id && !(asstScope.type === 'doc' && asstScope.id === id)) setScope({ type: 'doc', id, label: state.doc.title || 'Cette réunion' }, { quiet: true });
+  return askAssistant(q);
 }
 
 const COPY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';

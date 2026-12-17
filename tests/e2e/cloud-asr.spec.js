@@ -184,9 +184,9 @@ test('page Modèles : carrousel de toutes les IA, même réglage que la carte Tr
   const cards = page.locator('#models-page .mcar-card');
   const center = page.locator('#models-page .mcar-card.is-center');
   // Sur ton appareil, puis en ligne, puis Claude ; le moteur utilisé au centre
-  await expect(cards.locator('h3')).toHaveText(['Rapide', 'Équilibré', 'Précis', 'Temps réel', 'Gemini', 'ChatGPT', 'Groq', 'ElevenLabs', 'Gladia', 'Claude']);
-  await expect(center.locator('h3')).toHaveText('Équilibré');
-  await expect(center.locator('.mcar-cur')).toHaveText('Utilisé');
+  await expect(cards.locator('h3')).toHaveText(['Whisper Base', 'Whisper Small', 'Whisper Large v3 Turbo', 'Voxtral Realtime', 'Gemini', 'ChatGPT', 'Groq', 'ElevenLabs', 'Gladia', 'Claude']);
+  await expect(center.locator('h3')).toHaveText('Whisper Small');
+  await expect(center.locator('.mcar-go')).toHaveText('Modèle actuel');
   // « En ligne » sous les cartes : la première IA en ligne vient au centre
   await page.locator('#models-page .mcar-glabel', { hasText: 'En ligne' }).click();
   await expect(center.locator('h3')).toHaveText('Gemini');
@@ -198,10 +198,8 @@ test('page Modèles : carrousel de toutes les IA, même réglage que la carte Tr
   // ChatGPT a sa clé : choisi tout de suite, et la carte Transcription suit
   await page.locator('#models-page .mcar-arrow.next').click();
   await expect(center.locator('h3')).toHaveText('ChatGPT');
-  await expect(center).toContainText('Toutes les langues');
   await center.locator('[data-use]').click();
   await expect(center).toHaveClass(/current/);
-  await expect(center.locator('.mcar-cur')).toHaveText('Utilisé');
   await expect(center.locator('.mcar-go')).toHaveText('Modèle actuel');
   await expect(page.locator('#pk-label')).toHaveText('ChatGPT');
   await expect(page.locator('.local-pill')).toContainText('En ligne · ChatGPT');
@@ -209,7 +207,7 @@ test('page Modèles : carrousel de toutes les IA, même réglage que la carte Tr
   // Claude : il ne transcrit pas, sa carte mène aux réglages de l'Assistant
   await page.locator('#models-page .mcar-dot[aria-label="Claude"]').click();
   await expect(center.locator('h3')).toHaveText('Claude');
-  await expect(center).toContainText('n’écoute pas l’audio');
+  await expect(page.locator('#models-page .mcar-note')).toContainText('Claude ne transcrit pas : il lit le texte dans l’Assistant.');
   await expect(center.locator('[data-asst-settings]')).toBeVisible();
 });
 

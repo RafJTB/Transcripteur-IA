@@ -8,7 +8,7 @@
 //   Les modèles d'IA sont gardés par la bibliothèque elle-même.
 // - Workers (IA locale) : la CSP de index.html, écrite dans une balise meta, ne s'applique pas à eux.
 //   Leur script reçoit ici la sienne (WORKER_CSP).
-// Version : 2026-12-17-1
+// Version : 2026-12-17-2
 const APP_CACHE = 'rjb-app';
 const CDN_CACHE = 'rjb-cdn';
 
@@ -19,6 +19,7 @@ const APP_FILES = [
   'assets/bg.webp',
   ...['aurore-boreale', 'beton-lumiere', 'bokeh', 'dunes', 'maquette-filaire', 'montagnes-brume', 'nebuleuse', 'ocean-profond',
     'plan-architecte', 'soie', 'topographie', 'ville-nuit'].flatMap((n) => [`assets/fonds/${n}.webp`, `assets/fonds/${n}-mini.webp`]),
+  ...['claude', 'elevenlabs', 'gemini', 'gladia', 'groq', 'mistral', 'openai'].map((n) => `assets/logos/${n}.svg`),
   ...['actionboard', 'actions', 'ai-providers', 'app', 'asr-worker', 'assistant', 'audio', 'boot', 'calendar', 'calibration',
     'claude-export', 'cloud-asr', 'cloud', 'config', 'conversations', 'exporters', 'hero-line', 'history', 'html', 'insights', 'langid', 'lexicon', 'live',
     'llm-worker', 'monitor', 'opus-ogg', 'outlook', 'pcm-worklet', 'perso', 'photo', 'player', 'presentation', 'projects', 'report', 'spaces',

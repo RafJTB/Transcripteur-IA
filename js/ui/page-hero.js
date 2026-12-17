@@ -4,6 +4,8 @@
 // deux entrées du menu (Mes projets / Historique) a un titre et une phrase par entrée : data-hero-title-history…
 // (sinon data-hero-title) ; data-hero="projects" réserverait l'en-tête à une seule des deux.
 // Il est déplacé, pas copié : un seul en-tête dans la page, avec les mêmes animations, mesures et filaments.
+// Page d'une réunion : son titre, modifiable (le champ #result-title, déplacé lui aussi), et sa ligne d'infos
+// (date, durée, intervenants) à la place du titre et de la phrase de l'onglet (heroText).
 
 import { $, state } from './core.js';
 
@@ -27,12 +29,31 @@ export function placeHero(page, name = lastNav) {
     hero.querySelector('.hero-pt').textContent = own('heroTitle');
     hero.querySelector('.hero-ps').textContent = own('heroSub');
   }
+  // Le champ du titre d'une réunion suit l'en-tête : dedans sur sa page, sinon à sa place au-dessus du texte
+  const onDoc = tab?.dataset.page === 'doc';
+  const title = $('#result-title');
+  if (title && onDoc) hero.querySelector('.hero-pt').after(title);
+  else if (title && title.parentElement !== $('.title-row')) $('.title-row')?.prepend(title);
+  hero.classList.toggle('on-doc', onDoc);
   if (tab) requestAnimationFrame(fitTitle); // (une fois la page affichée)
   if (hero.parentElement === where) return;
   where.prepend(hero);
   hero.classList.toggle('on-page', !!tab);
   // Déplacé, il repart de zéro : remesuré (hauteur du vocal, filaments) et recalé sur l'aura
   document.dispatchEvent(new Event('hero-placed'));
+}
+
+/** Titre et phrase d'un onglet qui changent (page d'une réunion : son titre et sa ligne d'infos). */
+export function heroText(page, { title, sub } = {}) {
+  const view = $(`.view[data-hero][data-page="${page}"]`);
+  if (!view) return;
+  if (title != null) view.dataset.heroTitle = title;
+  if (sub != null) view.dataset.heroSub = sub;
+  const hero = $('.hero.on-page');
+  if (hero?.parentElement !== view) return;
+  hero.querySelector('.hero-pt').textContent = view.dataset.heroTitle;
+  hero.querySelector('.hero-ps').textContent = view.dataset.heroSub;
+  requestAnimationFrame(fitTitle);
 }
 
 /**
@@ -66,4 +87,6 @@ export function bindPageHero() {
   const hero = $('.hero');
   if (hero && 'ResizeObserver' in window) new ResizeObserver(fitTitle).observe(hero);
   document.fonts?.ready.then(fitTitle);
+  // Titre d'une réunion modifié : le titre de la page (lu par les lecteurs d'écran) le suit
+  $('#result-title')?.addEventListener('input', (e) => heroText('doc', { title: e.target.value.trim() || state.doc?.title || '' }));
 }

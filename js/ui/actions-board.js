@@ -9,7 +9,7 @@ import { folderColor } from '../projects.js';
 import { $, $$, esc, initials, lsGet, lsSet, state, toast, writeClipboard } from './core.js';
 import { openDoc } from './history.js';
 import { myDocs, persist } from './transcription.js';
-import { setDocTab } from './views.js';
+import { segmentIndexAt, showPassage } from './doc.js';
 
 const PALETTE = ['#818cf8', '#34d399', '#f59e0b', '#f472b6', '#38bdf8', '#a78bfa', '#fb7185', '#2dd4bf'];
 const colorOf = (name) => { let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; };
@@ -257,6 +257,13 @@ async function toggleDone(docId, key, later = 0) {
   else renderActionBoard();
 }
 
+/** Ouvre la réunion d'une action, au passage où elle a été dite. */
+function openPassage(d, key) {
+  const x = all.find((a) => a.docId === d.id && a.key === key);
+  openDoc(d);
+  if (state.page === 'doc') showPassage(segmentIndexAt(x?.start));
+}
+
 export function bindActionBoard() {
   if (!$('#ab-list')) return;
   $('#ab-stats').addEventListener('click', (e) => {
@@ -291,8 +298,7 @@ export function bindActionBoard() {
     if (e.target.closest('[data-ab-open]')) {
       const d = await History.get(t.dataset.doc).catch(() => null);
       if (!d) return;
-      openDoc(d);
-      setDocTab('actions');
+      openPassage(d, t.dataset.key);
     }
   });
   $('#ab-people').addEventListener('click', (e) => {
@@ -319,8 +325,7 @@ export function bindActionBoard() {
     if (e.target.closest('[data-ab-open]')) {
       const d = await History.get(row.dataset.doc).catch(() => null);
       if (!d) return;
-      openDoc(d);
-      setDocTab('actions');
+      openPassage(d, row.dataset.key);
     }
   });
   $('#ab-copy').onclick = async () => {

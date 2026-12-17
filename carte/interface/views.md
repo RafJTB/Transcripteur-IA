@@ -2,11 +2,12 @@
 
 Navigation entre les pages et les onglets.
 
-Fichier : `js/ui/views.js` (91 lignes)
+Fichier : `js/ui/views.js` (90 lignes)
 
 ## Utilise
 - [[actions-board]]
 - [[ai-aura]]
+- [[assistant (interface)]]
 - [[calendar-ui]]
 - [[core]]
 - [[dashboard]]

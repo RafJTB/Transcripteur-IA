@@ -170,10 +170,11 @@ test('suivi des actions (ordinateur) : panneau en verre, vide, puis les actions 
   await expect(glass.locator('.ab-glass-head small')).toHaveText('2 actions à faire');
   await expect(car.locator('.mcar-card .ab-num b')).toHaveText(['4', '0', '1', '1']);
   expect(await page.evaluate(async () => Object.values((await window.__app.History.get('d9')).actionState || {}))).toEqual(['done']);
-  // Ouvrir la réunion d'une action : sur son onglet Actions
+  // Ouvrir la réunion d'une action : sur le passage où elle est dite (éclairé)
   await tiles.first().locator('[data-ab-open]').click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'doc');
-  await expect(page.locator('[data-dtab="actions"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('[data-dtab="tr"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#transcript .segment.flash')).toHaveCount(1);
 });
 });
 

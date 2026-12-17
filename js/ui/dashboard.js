@@ -10,9 +10,9 @@ import { calendarEvents } from './calendar-ui.js';
 import { speakerColor } from '../speakers.js';
 import { aiJob, auraRest, refreshAiAura } from './ai-aura.js';
 import { bindAssistantSize } from './assistant-size.js';
-import { askAssistant, askClaudeAbout, asstAbort, asstBusy, bindAssistantSettings, bindConvs, bindScope, copyAnswer, lastQuestion, newConversation, renderChat, setScope } from './assistant.js';
+import { askAssistant, askClaudeAbout, askOnDoc, asstAbort, asstBusy, bindAssistantSettings, bindConvs, bindScope, copyAnswer, lastQuestion, newConversation, renderChat, setScope } from './assistant.js';
 import { $, $$, CLAUDE_ICON, DAY_MS, autosize, esc, fmtHours, fmtShortDur, modelById, relDay, state, store, toast } from './core.js';
-import { sendToClaude } from './doc.js';
+import { segmentIndexAt, sendToClaude, showPassage } from './doc.js';
 import { editDocPhoto, openDoc } from './history.js';
 import { photoImg, safePhoto } from '../photo.js';
 import { bindPerso, renderModelsPage, showModel } from './pages.js';
@@ -23,7 +23,7 @@ import { player, selectTab } from './recording.js';
 import { renderAutoInfo } from './sound.js';
 import { initSpaces } from './spaces.js';
 import { myDocs } from './transcription.js';
-import { setDocTab, setView, toggleSheet } from './views.js';
+import { setView, toggleSheet } from './views.js';
 
 /** Petite pastille d'évolution (« ↑ 3 cette sem. »). */
 const trend = (txt, kind = 'up') => (txt ? `<span class="trend ${kind}">${kind === 'up' ? '↑' : kind === 'down' ? '↓' : ''} ${esc(txt)}</span>` : '');
@@ -421,7 +421,7 @@ export function bindDashboard() {
   $('#chat-new').addEventListener('click', newConversation);
   $('#chat').addEventListener('click', async (e) => {
     const s = e.target.closest('[data-q]');
-    if (s) return askAssistant(s.dataset.q);
+    if (s) return s.dataset.onDoc ? askOnDoc(s.dataset.onDoc, s.dataset.q) : askAssistant(s.dataset.q);
     if (e.target.closest('[data-claude]')) return askClaudeAbout(lastQuestion);
     const c = e.target.closest('[data-copy]');
     if (c) return copyAnswer(c);
@@ -446,7 +446,7 @@ export function bindDashboard() {
     const o = e.target.closest('[data-open]');
     if (!o) return;
     const d = (await myDocs()).find((x) => x.id === o.dataset.open);
-    if (d) { openDoc(d); setDocTab('actions'); }
+    if (d) { openDoc(d); if (state.page === 'doc') showPassage(segmentIndexAt(Number(o.dataset.t))); } // (au passage où l'action a été dite)
   });
   $('#models-page').addEventListener('click', (e) => {
     const b = e.target.closest('[data-use]');
@@ -487,7 +487,7 @@ function openRecentMenu(btn, d) {
   const pop = document.createElement('div');
   pop.id = 'recent-pop';
   pop.className = 'recent-pop';
-  pop.innerHTML = `<button type="button" data-m="open">Ouvrir</button><button type="button" data-m="actions">Décisions et actions</button><button type="button" data-m="claude">${CLAUDE_ICON}Résumer avec une IA</button><button type="button" data-m="ask">Interroger l’assistant</button><button type="button" data-m="photo">${d.photo ? 'Changer la photo' : 'Ajouter une photo'}</button>${d.photo ? '<button type="button" data-m="nophoto">Retirer la photo</button>' : ''}`;
+  pop.innerHTML = `<button type="button" data-m="open">Ouvrir</button><button type="button" data-m="claude">${CLAUDE_ICON}Résumer avec une IA</button><button type="button" data-m="ask">Interroger l’assistant</button><button type="button" data-m="photo">${d.photo ? 'Changer la photo' : 'Ajouter une photo'}</button>${d.photo ? '<button type="button" data-m="nophoto">Retirer la photo</button>' : ''}`;
   document.body.appendChild(pop);
   const r = btn.getBoundingClientRect();
   pop.style.top = `${Math.min(innerHeight - 140, r.bottom + 6)}px`;
@@ -505,7 +505,6 @@ function openRecentMenu(btn, d) {
       return;
     }
     openDoc(d);
-    if (m === 'actions') setDocTab('actions');
     if (m === 'claude') setTimeout(() => sendToClaude(), 50);
   };
 }
@@ -544,6 +543,6 @@ export async function renderAnalytics() {
   // Actions en cours
   $('#an-actions-sum').textContent = acts.length ? `${open.length} à faire sur ${acts.length}` : '';
   $('#an-actions').innerHTML = open.length
-    ? `<ul class="an-acts">${open.slice(0, 30).map((x) => `<li><button type="button" data-open="${esc(x.doc.id)}"><span class="a-txt">${esc(x.text)}</span><span class="a-meta">${x.who ? `<i class="act-who"><i class="dot"></i>${esc(x.who)}</i>` : ''}${x.date ? `<i class="act-due">${esc(x.date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }))}</i>` : ''}<small>${esc(x.doc.title)} · ${relDay(x.doc.createdAt)}</small></span></button></li>`).join('')}</ul>`
+    ? `<ul class="an-acts">${open.slice(0, 30).map((x) => `<li><button type="button" data-open="${esc(x.doc.id)}" data-t="${x.start ?? ''}"><span class="a-txt">${esc(x.text)}</span><span class="a-meta">${x.who ? `<i class="act-who"><i class="dot"></i>${esc(x.who)}</i>` : ''}${x.date ? `<i class="act-due">${esc(x.date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }))}</i>` : ''}<small>${esc(x.doc.title)} · ${relDay(x.doc.createdAt)}</small></span></button></li>`).join('')}</ul>`
     : `<p class="dash-empty">${acts.length ? 'Tout est fait sur cette période. 👏' : 'Aucune action repérée sur cette période.'}</p>`;
 }

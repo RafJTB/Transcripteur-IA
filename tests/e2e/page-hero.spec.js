@@ -102,12 +102,13 @@ test('ordinateur : sur Modèles, l’en-tête de l’Accueil, même taille et m�
   await toRecord(page);
   await expect(page.locator('[data-page="record"] > .hero')).toHaveCount(1);
   await expect(page.locator('.hero-pt')).toHaveText('Nouvelle transcription');
-  // Page sans en-tête (une réunion ouverte) : il reste sur l'Accueil, ses filaments sont masqués
+  // Une réunion ouverte aussi : l'en-tête porte son titre (modifiable), le filament rejoint l'Assistant
   await seedMeetings(page);
   await toDoc(page);
-  await expect(page.locator('[data-page="home"] > .hero')).toHaveCount(1);
-  await expect(page.locator('.aura-link')).toBeHidden();
-  await expect(page.locator('.logo-link')).toBeHidden();
+  await expect(page.locator('[data-page="doc"] > .hero')).toHaveCount(1);
+  await expect(page.locator('.hero #result-title')).toBeVisible();
+  await expect(page.locator('.aura-link')).toBeVisible();
+  await expect(page.locator('.logo-link')).toBeVisible();
 });
 
 test('téléphone : Modèles garde son propre titre ; la fenêtre élargie, l’en-tête de l’Accueil y vient (et repart)', async ({ page }) => {

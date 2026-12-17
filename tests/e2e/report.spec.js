@@ -32,10 +32,10 @@ test('Word : un vrai .docx avec résumé, décisions, actions et transcription',
   await expect(box).toBeHidden();
 });
 
-test('options gardées ; sans résumé, la case est désactivée avec un lien vers l’onglet', async ({ page }) => {
+test('options gardées ; sans résumé gardé, pas de case Résumé', async ({ page }) => {
   await openLedona(page, null);
   let box = await openDialog(page);
-  await expect(box.locator('[data-opt="summary"]')).toBeDisabled();
+  await expect(box.locator('[data-opt="summary"]')).toHaveCount(0);
   await box.locator('[data-opt="transcript"]').uncheck();
   await expect(box.locator('[data-opt="timestamps"]')).toBeDisabled();
   const [dl] = await Promise.all([page.waitForEvent('download'), box.locator('[data-fmt="docx"]').click()]);
@@ -45,16 +45,14 @@ test('options gardées ; sans résumé, la case est désactivée avec un lien ve
   // Rouvert : le choix « sans transcription » est gardé
   box = await openDialog(page);
   await expect(box.locator('[data-opt="transcript"]')).not.toBeChecked();
-  await box.locator('[data-go-summary]').click();
-  await expect(page.locator('[data-dpanel="summary"]')).toBeVisible();
+  await expect(box.locator('[data-go-summary]')).toHaveCount(0);
 });
 
-test('PDF : page A4 prête à imprimer, depuis l’onglet Actions', async ({ page }) => {
+test('PDF : page A4 prête à imprimer', async ({ page }) => {
   await openLedona(page);
   await page.evaluate(() => { window.__printed = 0; });
-  await page.locator('[data-dtab="actions"]').click();
-  await page.locator('#act-report').click();
-  await page.locator('.report-box [data-fmt="pdf"]').click();
+  const box = await openDialog(page);
+  await box.locator('[data-fmt="pdf"]').click();
   const frame = page.locator('iframe.report-frame');
   await expect(frame).toHaveCount(1);
   const html = await frame.evaluate((f) => f.srcdoc);

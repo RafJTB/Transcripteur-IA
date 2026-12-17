@@ -51,7 +51,7 @@ export async function toRecord(page) {
   await expect(page.locator('body')).toHaveAttribute('data-page', 'record');
 }
 
-/** Ouvre une réunion (page sans l'en-tête de l'Accueil) ; avec seedMeetings, d1 existe. */
+/** Ouvre une réunion (sur ordinateur, son titre dans l'en-tête de l'Accueil) ; avec seedMeetings, d1 existe. */
 export async function toDoc(page, id = 'd1') {
   await page.evaluate((id) => window.__app.History.get(id).then((d) => window.__app.showDoc(d)), id);
   await expect(page.locator('body')).toHaveAttribute('data-page', 'doc');

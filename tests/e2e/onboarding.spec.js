@@ -20,9 +20,9 @@ test('premier lancement : 3 étapes, micro avec niveau, réunion d’exemple ; u
   await expect(ob).toHaveCount(0);
   await expect(page.locator('body')).toHaveAttribute('data-page', 'doc');
   await expect(page.locator('#result-title')).toHaveValue(/Exemple/);
-  // La réunion d'exemple a des actions et des intervenants
-  await page.locator('[data-dtab="actions"]').click();
-  await expect(page.locator('#actions')).toContainText('maquette fluides');
+  // La réunion d'exemple a des intervenants (une pastille par personne) et des actions à suivre
+  await expect(page.locator('#transcript')).toContainText('maquette fluides');
+  expect(new Set(await page.locator('#transcript .segment.spk-start .spk').evaluateAll((l) => l.map((e) => e.dataset.ini))).size).toBeGreaterThan(1);
   // Plus jamais montré ensuite
   await page.reload();
   await page.waitForFunction(() => window.__appBoot && window.__app);

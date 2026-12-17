@@ -2,7 +2,7 @@
 
 Assistant IA : conversation, historique des conversations, périmètre, moteurs (local, Claude, ChatGPT, Gemini) et « Brancher une IA ».
 
-Fichier : `js/ui/assistant.js` (957 lignes)
+Fichier : `js/ui/assistant.js` (992 lignes)
 
 ## Utilise
 - [[ai-aura]]

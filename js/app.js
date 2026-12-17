@@ -20,7 +20,7 @@ import { bindDashboard } from './ui/dashboard.js';
 import { bindPageHero } from './ui/page-hero.js';
 import { tool } from './ui/diagnostic.js';
 import { applyLexiconTo, clearResult, copyText, deleteRecording, exportAs, find, onPlayerTime, renderMeta, renderMonitorState, renderSegments, renderView, saveDoc, sendToClaude, showDoc, shownSegments, updateButtons } from './ui/doc.js';
-import { bindActions, bindSpeakers, bindV3 } from './ui/doc-tabs.js';
+import { bindSpeakers, bindV3 } from './ui/doc-tabs.js';
 import { freeModels, refreshCache, renderEngine, renderLangHint, renderLiveHint, renderModelPick, renderModels, renderStorage, request, signalCrash, startWorker } from './ui/engine.js';
 import { renderHistory, renderLexicon } from './ui/history.js';
 import { bindBell, notifs, notify } from './ui/notifs.js';
@@ -269,19 +269,6 @@ function bind() {
   $('#btn-copy').onclick = copyText;
   $('#btn-claude').onclick = sendToClaude;
   $('#btn-translate').onclick = translateDoc;
-  // Pastille « à vérifier » : passage suivant où le modèle a hésité
-  let checkAt = -1;
-  $('#result-meta').addEventListener('click', (e) => {
-    if (!e.target.closest('.tocheck')) return;
-    const rows = $$('#transcript .segment.low-conf');
-    if (!rows.length) return;
-    checkAt = (checkAt + 1) % rows.length;
-    const row = rows[checkAt];
-    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    row.classList.toggle('flash', false);
-    void row.offsetWidth; // relance l'animation
-    row.classList.toggle('flash', true);
-  });
   bindSpeakers();
   bindVoices();
   bindSettings();
@@ -289,7 +276,6 @@ function bind() {
   bindSpeakerPick();
   $('#help-tour').onclick = () => openOnboarding();
   commitStale();
-  bindActions();
   bindV3();
   bindDashboard();
   bindPageHero();

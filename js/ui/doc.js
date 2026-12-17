@@ -12,12 +12,13 @@ import { speakerColor } from '../speakers.js';
 import { renderDocFolder } from './account.js';
 import { $, $$, CLAUDE_ICON, ask, esc, fmtDuration, fold, lsGet, lsSet, state, toast, writeClipboard } from './core.js';
 import { tool } from './diagnostic.js';
-import { renderAnalysis, renderInsights, renderSummary } from './doc-tabs.js';
+import { renderInsights } from './doc-tabs.js';
 import { renderStorage } from './engine.js';
 import { clearAudio, loadDocVideo, micBusy, monitor, player, recorder } from './recording.js';
 import { renderSpeakers, speakerNames } from './speakers.js';
 import { hideResume, persist } from './transcription.js';
-import { setView } from './views.js';
+import { setDocTab, setView } from './views.js';
+import { heroText } from './page-hero.js';
 import { renderBar } from './verify-ui.js';
 import { audioChipHtml } from './storage-ui.js';
 import { audioPlace } from './cloud-engine.js';
@@ -36,7 +37,6 @@ export function showDoc(doc, { editable = true } = {}) {
   renderMeta();
   renderSegments(state.segments, { editable });
   renderSpeakers();
-  renderSummary();
   renderDocFolder();
   setView('doc');
   renderBar();
@@ -51,7 +51,6 @@ export function clearResult() {
   showWaiting(false);
   renderSegments([], {});
   renderSpeakers();
-  renderSummary();
   renderDocFolder();
   hideResume();
   if (state.page === 'doc') setView('home');
@@ -65,8 +64,6 @@ const META_ICONS = {
   model: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
   time: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/>',
   lang: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
-  conf: '<path d="M20 6 9 17l-5-5"/>',
-  check: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
 };
 
 function metaChip(icon, text, { title = '', cls = '', dev = '' } = {}) {
@@ -74,9 +71,25 @@ function metaChip(icon, text, { title = '', cls = '', dev = '' } = {}) {
   return `<span class="mchip${cls ? ` ${cls}` : ''}"${title ? ` title="${esc(title)}"` : ''}><svg viewBox="0 0 24 24">${META_ICONS[icon]}</svg>${esc(text)}${extra}</span>`;
 }
 
+/** « Aujourd'hui à 14:51 · 28 min · Raf, Julie et Marc » : la ligne sous le titre, dans l'en-tête de la page. */
+export function docLine(d, now = new Date()) {
+  const c = new Date(d.createdAt || Date.now());
+  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(c)) / 864e5);
+  const hour = c.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const when = diff === 0 ? `Aujourd’hui à ${hour}` : diff === 1 ? `Hier à ${hour}`
+    : `${c.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(c.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) })} à ${hour}`;
+  const dur = d.durationS ? (d.durationS < 60 ? `${Math.round(d.durationS)} s` : d.durationS < 3600 ? `${Math.round(d.durationS / 60)} min`
+    : `${Math.floor(d.durationS / 3600)} h ${String(Math.round((d.durationS % 3600) / 60)).padStart(2, '0')}`) : '';
+  const names = (d.speakers || []).map((p) => p.name).filter(Boolean);
+  const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names.at(-1)}` : '';
+  return [when, dur, who].filter(Boolean).join(' · ');
+}
+
 export function renderMeta() {
   const d = state.doc;
   const el = $('#result-meta');
+  heroText('doc', d ? { title: d.title, sub: docLine(d) } : { title: '', sub: '' });
   if (!d) { el.innerHTML = ''; return renderInsights(); }
   const words = state.segments.reduce((n, s) => n + (s.text.match(/\S+/g)?.length || 0), 0);
   const created = new Date(d.createdAt);
@@ -86,8 +99,8 @@ export function renderMeta() {
   const day = created.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
   const hour = created.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   chips.push(metaChip('date', `${day} · ${hour}`,
-    { title: created.toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' }) }));
-  if (d.durationS) chips.push(metaChip('audio', fmtClock(d.durationS), { title: 'Durée de l’audio' }));
+    { cls: 'm-when', title: created.toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' }) }));
+  if (d.durationS) chips.push(metaChip('audio', fmtClock(d.durationS), { cls: 'm-when', title: 'Durée de l’audio' }));
   chips.push(metaChip('words', `${words} mot${words > 1 ? 's' : ''}`));
   const langs = langSummary(state.segments);
   const mainLang = d.language && d.language !== 'auto' ? d.language : 'fr';
@@ -97,19 +110,31 @@ export function renderMeta() {
     chips.push(metaChip('model', d.model.replace(/^Whisper /, ''), { cls: 'model', dev,
       title: `${d.model}${d.device ? ` (${d.device === 'webgpu' ? 'carte graphique, WebGPU' : 'processeur, WASM'})` : ''}${d.processingS ? ` · transcrit en ${fmtDuration(d.processingS)}` : ''}` }));
   }
-  const withC = state.segments.filter((x) => x.conf != null);
-  if (withC.length) {
-    const avg = withC.reduce((a, x) => a + x.conf, 0) / withC.length;
-    const level = avg >= CONF.good ? 'ok' : avg >= CONF.fair ? 'warn' : 'err';
-    chips.push(`<span class="mchip conf conf-${level}" title="Confiance moyenne du modèle dans ce qu’il a écrit" style="--p:${Math.round(avg * 100)}%"><svg viewBox="0 0 24 24">${META_ICONS.conf}</svg>Confiance ${Math.round(avg * 100)} %<i class="meter"></i></span>`);
-    const low = withC.filter((x) => x.conf < CONF.fair && !x.vok && !x.vfix).length + state.segments.filter((x) => x.vcheck && (x.conf == null || x.conf >= CONF.fair)).length;
-    if (low) chips.push(metaChip('check', `${low} à vérifier`, { cls: 'tocheck', title: 'Aller au passage suivant à vérifier (souligné dans le texte)' }));
-  }
   chips.push(audioChipHtml(d));
   el.innerHTML = chips.join('');
   renderInsights();
-  if (state.dtab === 'analysis') renderAnalysis();
 }
+
+/** Montre une phrase dans l'onglet Transcription (au centre, éclairée un instant), et la fait écouter si demandé. */
+export function showPassage(i, { play = false } = {}) {
+  if (!(i >= 0)) return;
+  setDocTab('tr');
+  const row = $$('#transcript .segment')[i];
+  row?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  row?.classList.toggle('flash', false);
+  void row?.offsetWidth; // (relance l'éclairage)
+  row?.classList.toggle('flash', true);
+  setTimeout(() => row?.classList.toggle('flash', false), 1300);
+  if (play && state.audio && state.segments[i]) player.seek(state.segments[i].start, { play: true });
+}
+
+/** Index de la phrase dite au temps t (secondes), pour ouvrir une réunion au bon passage. */
+export const segmentIndexAt = (t) => {
+  const segs = state.segments;
+  if (!segs.length || t == null) return -1;
+  const k = segs.findIndex((s) => s.end > t + 0.05);
+  return k < 0 ? segs.length - 1 : k;
+};
 
 export function langSummary(segs) {
   const n = {};
@@ -155,6 +180,18 @@ export function showWaiting(on) {
   }
 }
 
+/** Initiale d'un nom pour la pastille (« Personne 2 » → 2). */
+const initial = (name) => (/^Personne (\d+)$/.exec(name)?.[1] || [...name.trim()][0] || '?').toUpperCase();
+
+/** Nom d'une prise de parole : pastille (son initiale ; le nom, lu par les lecteurs d'écran) et nom affiché à côté. */
+export function setSpeakerName(row, name) {
+  const chip = $('.spk', row);
+  chip.innerHTML = '<span class="sr-only"></span>';
+  chip.firstChild.textContent = name;
+  chip.dataset.ini = initial(name);
+  $('.who', row).textContent = name;
+}
+
 export function renderSegments(segs, { editable = true } = {}) {
   const t = $('#transcript');
   const typing = $('.typing', t);
@@ -169,7 +206,7 @@ export function renderSegments(segs, { editable = true } = {}) {
     if (!row) {
       row = document.createElement('div');
       row.className = 'segment';
-      row.innerHTML = '<button class="spk" type="button" title="Changer l’intervenant de ce passage"></button><button class="ts" type="button"></button><div class="txt" spellcheck="true"></div><div class="tr" spellcheck="true" lang="fr"></div><button class="vmark" type="button" hidden></button><span class="turn-range"></span>';
+      row.innerHTML = '<button class="spk" type="button" title="Changer l’intervenant de ce passage"></button><span class="who" aria-hidden="true"></span><button class="ts" type="button"></button><div class="txt" spellcheck="true"></div><div class="tr" spellcheck="true" lang="fr"></div><button class="vmark" type="button" hidden></button>';
       t.insertBefore(row, typing || null);
     }
     row.classList.toggle('partial', !editable);
@@ -205,20 +242,15 @@ export function renderSegments(segs, { editable = true } = {}) {
     row.classList.toggle('pending-tr', s.tr == null && !!s.lang && s.lang !== 'fr');
     const trText = s.tr ?? '';
     if (document.activeElement !== tr && tr.textContent !== trText) tr.textContent = trText;
-    // Intervenant : couleur sur toute la ligne, nom au début de chaque prise de parole
+    // Intervenant : à chaque prise de parole, sa pastille (initiale, à sa couleur), son nom et l'heure
     const who = multi && s.spk != null ? people[s.spk] : null;
     row.classList.toggle('has-spk', !!who);
     row.classList.toggle('spk-start', !!who && (i === 0 || segs[i - 1].spk !== s.spk));
     const chip = $('.spk', row);
     if (who) {
       row.style.setProperty('--spk', speakerColor(s.spk));
-      chip.textContent = who.name;
       chip.dataset.i = i;
-      if (row.classList.contains('spk-start')) {
-        let j = i;
-        while (j + 1 < segs.length && segs[j + 1].spk === s.spk) j++;
-        $('.turn-range', row).textContent = `${fmtClock(s.start)} – ${fmtClock(segs[j].end)}`;
-      }
+      setSpeakerName(row, who.name);
     } else row.style.removeProperty('--spk');
   });
   $('#transcript').dataset.edit = state.editMode ? 'on' : 'off';
@@ -532,8 +564,7 @@ export function updateButtons() {
   const showGo = fileJob || (!!state.audio && !recording && state.phase !== 'live');
   btn.hidden = !showGo;
   if ($('#go-hint')) $('#go-hint').hidden = !showGo || busy;
-  $$('[data-export], #btn-report, #act-report, #btn-copy, #btn-relex, #btn-claude, #btn-claude-tab, #btn-translate, #btn-speakers, #act-copy, #act-claude').forEach((b) => (b.disabled = !has));
-  $('#summary-text').disabled = !state.doc;
+  $$('[data-export], #btn-report, #btn-copy, #btn-relex, #btn-claude, #btn-translate, #btn-speakers').forEach((b) => (b.disabled = !has));
   $('#export-menu').classList.toggle('disabled', !has);
   if (!has) $('#export-menu').open = false;
   $('#find').disabled = !state.segments.length;

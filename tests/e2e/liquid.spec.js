@@ -26,8 +26,8 @@ test('verre liquide : la pastille suit l’onglet choisi (menu, document, dossie
   await page.setViewportSize(vp);
   // Onglets d'une réunion
   await page.locator('.proj-row').first().click();
-  await page.locator('[data-dtab="actions"]').click();
-  await expect.poll(() => pillOn(page, '.dtabs', '[data-dtab="actions"]')).toBe('ok');
+  await page.locator('[data-dtab="audio"]').click();
+  await expect.poll(() => pillOn(page, '.dtabs', '[data-dtab="audio"]')).toBe('ok');
 });
 
 const mid = async (loc) => { const b = await loc.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2, b]; };
@@ -68,15 +68,15 @@ test('verre liquide : rester appuyé et glisser, la pastille suit la souris ; au
   await nav(page, 'projects');
   await page.locator('.proj-row').first().click();
   const [tx, ty] = await mid(page.locator('[data-dtab="tr"]'));
-  const [ax2] = await mid(page.locator('[data-dtab="actions"]'));
+  const [ax2] = await mid(page.locator('[data-dtab="translation"]'));
   await page.mouse.move(tx, ty);
   await page.mouse.down();
   await page.mouse.move(ax2, ty, { steps: 10 });
   await page.mouse.up();
-  await expect(page.locator('[data-dtab="actions"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('[data-dtab="translation"]')).toHaveAttribute('aria-selected', 'true');
   // Un simple clic marche toujours
-  await page.locator('[data-dtab="analysis"]').click();
-  await expect(page.locator('[data-dtab="analysis"]')).toHaveAttribute('aria-selected', 'true');
+  await page.locator('[data-dtab="audio"]').click();
+  await expect(page.locator('[data-dtab="audio"]')).toHaveAttribute('aria-selected', 'true');
 });
 
 test('verre liquide : prend la couleur du bloc choisi, sinon reste neutre (couleur du fond)', async ({ page }) => {

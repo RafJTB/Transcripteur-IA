@@ -147,8 +147,6 @@ button { font: inherit; color: inherit; }
 .top-actions .icon-btn { width: 40px; height: 40px; border-radius: 12px; }
 .bell { position: relative; }
 .bell i { width: 8px; }
-#export-btn { height: 42px; padding: 0 16px; border-radius: 13px; font-size: 14px; }
-#export-btn .chev { color: currentColor; }
 
 .content { flex: 1; min-height: 0; display: grid; padding: 0 22px 18px; }
 .views { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -601,7 +599,7 @@ kbd { font: 600 10.5px var(--mono); color: var(--text-2); border: 1px solid var(
 .btn.claude:hover:not(:disabled) { filter: brightness(1.08); border-color: transparent; }
 .btn.claude:disabled { box-shadow: none; }
 
-/* Menu Exporter */
+/* Menus déroulants (« Autres formats », « … ») */
 .menu { position: relative; }
 .menu > summary { list-style: none; }
 .menu > summary::-webkit-details-marker { display: none; }
@@ -996,6 +994,30 @@ kbd { font: 600 10.5px var(--mono); color: var(--text-2); border: 1px solid var(
   .tl-axis { padding-left: 86px; }
 }
 
+/* Onglet PDF : l'état du PDF, les autres formats et le téléchargement, puis ses pages A4 (deux côte à côte) qui défilent */
+.dpanel-pdf:not([hidden]) { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; }
+.pdf-bar { display: flex; align-items: center; gap: 18px; width: min(1000px, 100%); margin: 0 auto; }
+.pdf-state { display: inline-flex; align-items: center; gap: 9px; min-width: 0; font-size: 14px; color: var(--text-2); }
+.pdf-state.ok::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px rgb(34 197 94 / 0.15); }
+.pdf-more > summary { padding: 2px 0; border-radius: 6px; font-size: 13.5px; color: var(--text-2); cursor: pointer; white-space: nowrap;
+  text-decoration: underline; text-decoration-color: rgb(var(--ov) / 0.3); text-underline-offset: 4px; }
+.pdf-more > summary:hover { color: var(--text); text-decoration-color: currentColor; }
+.pdf-more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.pdf-more .menu-list { left: 0; right: auto; min-width: 270px; background: var(--card-solid); } /* (fond plein : il passe sur les pages blanches) */
+.btn.pdf-dl { flex: none; margin-left: auto; height: 42px; padding: 0 20px; gap: 9px; border: 0; border-radius: 13px; font-size: 14.5px; font-weight: 600;
+  color: #18181b; background: #fff; box-shadow: 0 12px 24px -14px rgb(0 0 0 / 0.7); }
+:root[data-theme='light'] .btn.pdf-dl { color: #fff; background: #18181b; }
+.btn.pdf-dl:hover:not(:disabled) { background: #fff; filter: brightness(0.94); }
+:root[data-theme='light'] .btn.pdf-dl:hover:not(:disabled) { background: #18181b; filter: brightness(1.35); }
+.pdf-dl svg { width: 18px; height: 18px; }
+.pdf-pages { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 470px)); justify-content: center; align-content: start; gap: 28px; padding: 4px 6px 30px;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+.pdf-pages:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 14px; }
+.pdf-page { aspect-ratio: 595.28 / 841.89; border-radius: 6px; overflow: hidden; background: #fff; content-visibility: auto; contain-intrinsic-size: auto 660px;
+  box-shadow: 0 0 0 1px rgb(15 23 42 / 0.06), 0 30px 60px -30px rgb(15 23 42 / 0.45), 0 10px 20px -12px rgb(15 23 42 / 0.2); }
+.pdf-page svg { display: block; width: 100%; height: 100%; stroke: none; } /* (pas le trait des icônes : texte et encadré tels que dans le PDF) */
+@container result (max-width: 760px) { .pdf-pages { grid-template-columns: minmax(0, 470px); } }
+
 /* Blocs de l'onglet Analyse audio (et de l'écran enregistré) */
 .pblock h3 { margin: 0 0 10px; font: 600 14px var(--font-display); }
 .donut-row { display: flex; align-items: center; gap: 16px; }
@@ -1270,7 +1292,6 @@ body { background: var(--bg); }
 }
 .theme-btn .i-sun, .theme-btn .i-moon, :root[data-theme='light'] .theme-btn .i-moon { display: block; width: 32px; height: 32px; padding: 7px; border-radius: 99px; color: var(--text-3); transition: background 0.2s, color 0.2s; }
 :root[data-theme='light'] .theme-btn .i-sun, :root:not([data-theme='light']) .theme-btn .i-moon { background: rgb(var(--ov) / 0.12); color: var(--text); }
-body:not([data-page='doc']) #export-menu { display: none; }
 
 /* Boutons */
 .btn.primary { background: linear-gradient(100deg, var(--accent-2), var(--accent)); box-shadow: 0 12px 28px -12px rgb(var(--accent-2-rgb) / 0.95), 0 1px 0 rgb(255 255 255 / 0.25) inset; }
@@ -1706,7 +1727,7 @@ body:not([data-page='doc']) #export-menu { display: none; }
 /* =====================================================================
    Téléphone : navigation en bas, une barre en haut, panneau en plein écran
    ===================================================================== */
-.m-only, .nav button.m-only, .m-brand, .panel-close, #export-btn .m-ico { display: none; }
+.m-only, .nav button.m-only, .m-brand, .panel-close { display: none; }
 @media (hover: none) { .hist-item .icon-btn { opacity: 1; } }
 
 @media (max-width: 760px) {
@@ -1735,9 +1756,6 @@ body:not([data-page='doc']) #export-menu { display: none; }
   .top-search { flex: 1; min-width: 0; }
   .top-actions { gap: 2px; margin-left: 0; }
   .top-actions .icon-btn { width: 38px; height: 38px; }
-  #export-btn { width: 40px; height: 40px; padding: 0; justify-content: center; }
-  #export-btn .lbl, #export-btn .chev { display: none; }
-  #export-btn .m-ico { display: block; }
   .install-btn { display: none !important; }
   .notif-panel { position: fixed; left: 10px; right: 10px; top: calc(58px + env(safe-area-inset-top, 0px)); width: auto; max-height: 70vh; }
   .menu-list { position: fixed; left: auto; right: 10px; top: calc(58px + env(safe-area-inset-top, 0px)); }
@@ -2137,7 +2155,6 @@ body:not([data-page='doc']) #export-menu { display: none; }
 .rep-opt .link-btn { font-size: 12.5px; }
 .rep-opt:has(input:disabled):not(.off) { opacity: 0.55; }
 .report-box .modal-actions { flex-wrap: wrap; }
-.report-frame { position: fixed; right: 0; bottom: 0; width: 0; height: 0; border: 0; visibility: hidden; }
 
 /* Conversation d'un espace */
 .spc-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }

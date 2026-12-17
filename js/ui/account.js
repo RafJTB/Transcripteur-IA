@@ -8,6 +8,7 @@ import { helloText } from './dashboard.js';
 import { clearResult, saveDoc, showDoc, updateButtons } from './doc.js';
 import { renderStorage } from './engine.js';
 import { renderHistory } from './history.js';
+import { renderPdf } from './pdf-tab.js';
 import { notify } from './notifs.js';
 import { clearAudio, loadDocVideo, micBusy } from './recording.js';
 import { isMine, persist } from './transcription.js';
@@ -208,6 +209,7 @@ export async function moveToFolder(doc, value) {
   if (state.doc?.id === d.id) state.doc.folderId = d.folderId;
   renderHistory();
   renderDocFolder();
+  renderPdf(); // le dossier est écrit dans le PDF
 }
 
 export function renderDocFolder() {

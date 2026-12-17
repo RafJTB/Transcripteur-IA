@@ -19,6 +19,7 @@ import { renderSpeakers, speakerNames } from './speakers.js';
 import { hideResume, persist } from './transcription.js';
 import { setDocTab, setView } from './views.js';
 import { heroText } from './page-hero.js';
+import { renderPdf } from './pdf-tab.js';
 import { renderBar } from './verify-ui.js';
 import { audioChipHtml } from './storage-ui.js';
 import { audioPlace } from './cloud-engine.js';
@@ -40,6 +41,7 @@ export function showDoc(doc, { editable = true } = {}) {
   renderDocFolder();
   setView('doc');
   renderBar();
+  renderPdf(); // onglet PDF affiché : le PDF de cette réunion
 }
 
 export function clearResult() {
@@ -71,6 +73,10 @@ function metaChip(icon, text, { title = '', cls = '', dev = '' } = {}) {
   return `<span class="mchip${cls ? ` ${cls}` : ''}"${title ? ` title="${esc(title)}"` : ''}><svg viewBox="0 0 24 24">${META_ICONS[icon]}</svg>${esc(text)}${extra}</span>`;
 }
 
+/** Durée courte : « 45 s », « 28 min », « 1 h 05 ». */
+export const durLabel = (s) => (s < 60 ? `${Math.round(s)} s` : s < 3600 ? `${Math.round(s / 60)} min`
+  : `${Math.floor(s / 3600)} h ${String(Math.round((s % 3600) / 60)).padStart(2, '0')}`);
+
 /** « Aujourd'hui à 14:51 · 28 min · Raf, Julie et Marc » : la ligne sous le titre, dans l'en-tête de la page. */
 export function docLine(d, now = new Date()) {
   const c = new Date(d.createdAt || Date.now());
@@ -79,8 +85,7 @@ export function docLine(d, now = new Date()) {
   const hour = c.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   const when = diff === 0 ? `Aujourd’hui à ${hour}` : diff === 1 ? `Hier à ${hour}`
     : `${c.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(c.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) })} à ${hour}`;
-  const dur = d.durationS ? (d.durationS < 60 ? `${Math.round(d.durationS)} s` : d.durationS < 3600 ? `${Math.round(d.durationS / 60)} min`
-    : `${Math.floor(d.durationS / 3600)} h ${String(Math.round((d.durationS % 3600) / 60)).padStart(2, '0')}`) : '';
+  const dur = d.durationS ? durLabel(d.durationS) : '';
   const names = (d.speakers || []).map((p) => p.name).filter(Boolean);
   const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names.at(-1)}` : '';
   return [when, dur, who].filter(Boolean).join(' · ');
@@ -261,6 +266,7 @@ export function renderSegments(segs, { editable = true } = {}) {
   playingRow = -1;
   find.refresh();
   player?.draw();
+  renderPdf({ wait: 400 }); // onglet PDF affiché pendant une transcription ou une traduction : il suit
 }
 
 // ======================================================================
@@ -564,9 +570,9 @@ export function updateButtons() {
   const showGo = fileJob || (!!state.audio && !recording && state.phase !== 'live');
   btn.hidden = !showGo;
   if ($('#go-hint')) $('#go-hint').hidden = !showGo || busy;
-  $$('[data-export], #btn-report, #btn-copy, #btn-relex, #btn-claude, #btn-translate, #btn-speakers').forEach((b) => (b.disabled = !has));
-  $('#export-menu').classList.toggle('disabled', !has);
-  if (!has) $('#export-menu').open = false;
+  $$('#pdf-dl, [data-export], #btn-report, #btn-copy, #btn-relex, #btn-claude, #btn-translate, #btn-speakers').forEach((b) => (b.disabled = !has));
+  $('#pdf-more').classList.toggle('disabled', !has);
+  if (!has) $('#pdf-more').open = false;
   $('#find').disabled = !state.segments.length;
   $('#result-title').disabled = !state.doc;
   $$('#models input').forEach((i) => (i.disabled = busy || recording));

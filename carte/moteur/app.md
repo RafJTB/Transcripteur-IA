@@ -33,6 +33,7 @@ Fichier : `js/app.js` (460 lignes)
 - [[onboarding]]
 - [[page-hero]]
 - [[pages]]
+- [[pdf-tab]]
 - [[player]]
 - [[presentation]]
 - [[recording]]

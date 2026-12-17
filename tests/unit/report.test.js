@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as D from 'docx';
 import { unzipSync, strFromU8 } from 'fflate';
-import { buildReport, reportHtml, reportDocx, mdBlocks, inlineRuns, transcriptBlocks, metaRows } from '../../js/report.js';
+import { buildReport, reportDocx, mdBlocks, inlineRuns, transcriptBlocks, metaRows } from '../../js/report.js';
 import { extractActions } from '../../js/actions.js';
 
 const T = new Date('2026-11-19T14:30:00').getTime();
@@ -61,15 +61,6 @@ test('buildReport : en-tête, décisions, actions (responsable, échéance), opt
 test('participants anonymes : nombre de personnes', () => {
   const r = buildReport({ ...doc, speakers: [{ name: 'Personne 1' }, { name: 'Personne 2' }] }, {});
   assert.deepEqual(metaRows(r).find(([k]) => k === 'Participants'), ['Participants', '2 personnes']);
-});
-
-test('reportHtml : page A4, texte échappé, sections', () => {
-  const r = buildReport({ ...doc, title: 'Réunion <b>test</b>' }, { actions, now: T });
-  const html = reportHtml(r);
-  assert.match(html, /size: A4/);
-  assert.ok(html.includes('Réunion &lt;b&gt;test&lt;/b&gt;'));
-  assert.ok(!html.includes('<b>test</b>'));
-  for (const s of ['Résumé', 'Décisions', 'Actions', 'Annexe · Transcription', '<b>validé</b>', 'Julie']) assert.ok(html.includes(s), s);
 });
 
 test('reportDocx : un vrai fichier Word avec tout le contenu', async () => {

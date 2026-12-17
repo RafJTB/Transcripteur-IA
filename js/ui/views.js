@@ -8,6 +8,7 @@ import { refreshHello } from './assistant.js';
 import { renderHistory } from './history.js';
 import { renderModelsPage, renderPerso } from './pages.js';
 import { placeHero } from './page-hero.js';
+import { renderPdf } from './pdf-tab.js';
 import { freshSource, monitor, player, recorder } from './recording.js';
 import { renderSpaces } from './spaces.js';
 import { renderCalendar } from './calendar-ui.js';
@@ -72,6 +73,7 @@ export function setDocTab(tab) {
   state.dtab = tab;
   $$('[data-dtab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.dtab === tab)));
   $$('[data-dpanel]').forEach((p) => (p.hidden = p.dataset.dpanel !== tab));
+  if (tab === 'pdf') renderPdf(); // refait à chaque visite : il suit les corrections
 }
 
 // ======================================================================

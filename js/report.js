@@ -1,7 +1,5 @@
-// Compte rendu de réunion : contenu (fonctions pures), puis mise en page Word (.docx) ou page à imprimer en PDF.
+// Compte rendu de réunion : contenu (fonctions pures), puis mise en page Word (.docx).
 // Tout est fabriqué sur l'appareil. La bibliothèque « docx » est chargée seulement pour l'export Word (elle marche hors connexion).
-
-import { esc } from './html.js';
 
 // Copiée dans le site (js/vendor/LICENCES.md). Adresse complète : import() est aussi appelé depuis js/ui/
 export const DOCX_URL = new URL('./vendor/docx.js', import.meta.url).href;
@@ -120,55 +118,6 @@ export function metaRows(r) {
     r.participants.length ? ['Participants', r.participants.join(', ')] : r.unnamed ? ['Participants', `${r.unnamed} personnes`] : null,
     r.folder && ['Projet', r.folder],
   ].filter(Boolean);
-}
-
-const inlineHtml = (t) => inlineRuns(t).map((r) => (r.bold ? `<b>${esc(r.text)}</b>` : esc(r.text))).join('');
-
-/** Page HTML à imprimer (ou à enregistrer en PDF), format A4. */
-export function reportHtml(r, { accent = DEFAULT_ACCENT } = {}) {
-  const meta = metaRows(r).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
-  let summary = '';
-  if (r.summary.length) {
-    let html = '';
-    let list = false;
-    for (const b of r.summary) {
-      if (b.type === 'li') { if (!list) { html += '<ul>'; list = true; } html += `<li>${inlineHtml(b.text)}</li>`; continue; }
-      if (list) { html += '</ul>'; list = false; }
-      html += b.type === 'h' ? `<h3>${inlineHtml(b.text)}</h3>` : `<p>${inlineHtml(b.text)}</p>`;
-    }
-    if (list) html += '</ul>';
-    summary = `<section><h2>Résumé</h2>${html}</section>`;
-  }
-  const decisions = r.include.actions ? `<section><h2>Décisions</h2>${r.decisions.length ? `<ul class="dec">${r.decisions.map((d) => `<li>${esc(d.text)}${d.who ? ` <span class="who">(${esc(d.who)})</span>` : ''}</li>`).join('')}</ul>` : '<p class="none">Aucune décision repérée.</p>'}</section>` : '';
-  const actions = r.include.actions ? `<section><h2>Actions</h2>${r.actions.length ? `<table class="act"><thead><tr><th>Action</th><th>Responsable</th><th>Échéance</th><th>État</th></tr></thead><tbody>${r.actions.map((a) => `<tr${a.done ? ' class="done"' : ''}><td>${esc(a.text)}</td><td>${esc(a.who || '—')}</td><td>${esc(a.due || '—')}</td><td>${a.done ? 'Fait' : 'À faire'}</td></tr>`).join('')}</tbody></table>` : '<p class="none">Aucune action repérée.</p>'}</section>` : '';
-  const transcript = r.transcript.length ? `<section class="annex"><h2>Annexe · Transcription</h2>${r.transcript.map((b) => `<p>${r.include.timestamps ? `<span class="t">${fmtTime(b.start)}</span> ` : ''}${b.who ? `<b>${esc(b.who)} :</b> ` : ''}${esc(b.text)}</p>`).join('')}</section>` : '';
-  const gen = new Date(r.generated).toLocaleDateString('fr-FR');
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(`Compte rendu - ${r.title}`)}</title><style>
-@page { size: A4; margin: 18mm 16mm 18mm; @bottom-left { content: "Compte rendu · ${esc(r.title).replace(/"/g, '')}"; font: 8pt system-ui, sans-serif; color: #8a8f98; } @bottom-right { content: counter(page) " / " counter(pages); font: 8pt system-ui, sans-serif; color: #8a8f98; } }
-* { box-sizing: border-box; }
-html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { margin: 0; font: 10.5pt/1.5 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: #1d2129; }
-header { border-left: 4px solid ${accent}; padding: 2px 0 2px 14px; margin-bottom: 16px; }
-.kicker { margin: 0; font-size: 8.5pt; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: ${accent}; }
-h1 { margin: 4px 0 0; font-size: 20pt; line-height: 1.2; }
-dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; margin: 0 0 22px; padding: 12px 14px; background: #f4f5f8; border-radius: 8px; }
-dl div { min-width: 0; } dt { font-size: 8pt; text-transform: uppercase; letter-spacing: .06em; color: #6b7280; } dd { margin: 1px 0 0; font-weight: 600; }
-section { margin: 0 0 18px; }
-h2 { margin: 0 0 8px; padding-bottom: 4px; font-size: 13pt; color: ${accent}; border-bottom: 1px solid #e3e5ea; break-after: avoid; }
-h3 { margin: 12px 0 4px; font-size: 11pt; break-after: avoid; }
-p { margin: 0 0 6px; } ul { margin: 0 0 8px; padding-left: 20px; } li { margin: 2px 0; }
-.who { color: #6b7280; } .none { color: #6b7280; font-style: italic; }
-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; } th { text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: .05em; color: #6b7280; border-bottom: 1.5px solid #d6d9df; padding: 5px 6px; }
-td { padding: 6px; border-bottom: 1px solid #eceef2; vertical-align: top; } tr { break-inside: avoid; } td:nth-child(2), td:nth-child(3), td:nth-child(4) { white-space: nowrap; width: 1%; }
-tr.done td { color: #6b7280; } tr.done td:first-child { text-decoration: line-through; }
-.annex { break-before: page; } .annex p { font-size: 9.5pt; } .t { color: ${accent}; font-variant-numeric: tabular-nums; font-size: 8.5pt; }
-footer { margin-top: 24px; font-size: 8pt; color: #8a8f98; }
-</style></head><body>
-<header><p class="kicker">Compte rendu de réunion</p><h1>${esc(r.title)}</h1></header>
-<dl>${meta}</dl>
-${summary}${decisions}${actions}${transcript}
-<footer>Compte rendu généré le ${gen} par Transcripteur IA, à partir d’une transcription automatique : à relire avant diffusion.</footer>
-</body></html>`;
 }
 
 /**

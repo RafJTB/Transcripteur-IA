@@ -1,5 +1,5 @@
 // « Résumer avec une IA » : Claude ou Copilot (consigne copiée), transcription longue jointe en fichier.
-import { test, expect, boot, seedMeetings } from './helpers.js';
+import { test, expect, boot, otherFormats, seedMeetings } from './helpers.js';
 
 async function open(page, longText = false) {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -13,7 +13,7 @@ async function open(page, longText = false) {
     window.__opened = [];
     window.open = (u) => { window.__opened.push(u); return {}; };
   }, longText);
-  await page.locator('#export-btn').click();
+  await otherFormats(page);
   await page.locator('#btn-claude').click();
   await expect(page.locator('.ai-pick')).toBeVisible();
 }
@@ -30,7 +30,7 @@ test('Copilot Microsoft 365 : consigne copiée, Copilot ouvert, choix mémorisé
   expect(clip).toContain('<transcription>');
   expect(clip).toContain('scan 3D intérieur');
   // Mémorisé pour la prochaine fois
-  await page.locator('#export-btn').click();
+  await otherFormats(page);
   await page.locator('#btn-claude').click();
   await expect(page.locator('.ai-opt input[value="m365"]')).toBeChecked();
 });
@@ -71,7 +71,7 @@ test('ChatGPT et Gemini : consigne complète copiée, bonne adresse ; plus de Co
   await expect(page.locator('.ai-pick')).not.toContainText('copilot.microsoft.com');
   await expect(page.locator('.ai-pick svg')).toHaveCount(0);
   for (const [name, url] of [['ChatGPT', 'https://chatgpt.com/'], ['Gemini', 'https://gemini.google.com/app']]) {
-    if (name === 'Gemini') { await page.locator('#export-btn').click(); await page.locator('#btn-claude').click(); }
+    if (name === 'Gemini') { await otherFormats(page); await page.locator('#btn-claude').click(); }
     await page.locator('.ai-opt', { hasText: name }).click();
     await expect(page.locator('#ai-privacy')).toContainText(name === 'ChatGPT' ? 'OpenAI' : 'Google');
     await page.locator('#tool-actions button.primary').click();

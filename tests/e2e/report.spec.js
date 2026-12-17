@@ -1,6 +1,6 @@
-// Compte rendu de réunion : fenêtre d'options, fichier Word, page PDF.
+// Compte rendu Word de la réunion (menu « Autres formats » de l'onglet PDF) : fenêtre d'options, fichier .docx.
 import { unzipSync, strFromU8 } from 'fflate';
-import { test, expect, boot, seedMeetings } from './helpers.js';
+import { test, expect, boot, otherFormats, seedMeetings } from './helpers.js';
 
 async function openLedona(page, summary = '## Points clés\n- Scan 3D **validé**\n- Familles BIM génériques') {
   await boot(page);
@@ -15,7 +15,7 @@ async function openLedona(page, summary = '## Points clés\n- Scan 3D **validé*
 }
 
 async function openDialog(page) {
-  await page.locator('#export-btn').click();
+  await otherFormats(page);
   await page.locator('#btn-report').click();
   const box = page.locator('.report-box');
   await expect(box).toBeVisible();
@@ -46,18 +46,6 @@ test('options gardées ; sans résumé gardé, pas de case Résumé', async ({ p
   box = await openDialog(page);
   await expect(box.locator('[data-opt="transcript"]')).not.toBeChecked();
   await expect(box.locator('[data-go-summary]')).toHaveCount(0);
-});
-
-test('PDF : page A4 prête à imprimer', async ({ page }) => {
-  await openLedona(page);
-  await page.evaluate(() => { window.__printed = 0; });
-  const box = await openDialog(page);
-  await box.locator('[data-fmt="pdf"]').click();
-  const frame = page.locator('iframe.report-frame');
-  await expect(frame).toHaveCount(1);
-  const html = await frame.evaluate((f) => f.srcdoc);
-  expect(html).toContain('size: A4');
-  for (const s of ['Compte rendu de réunion', 'Point équipe projet Ledona', '<b>validé</b>', 'Responsable', 'Julie']) expect(html).toContain(s);
 });
 
 test('Word sans jsDelivr : le fichier est créé quand même (bibliothèque copiée dans le site)', async ({ page, context }) => {

@@ -9,7 +9,7 @@ const test = base.extend({});
 test.use({ bypassCSP: true }); // le navigateur de test seulement : pour injecter axe
 test.setTimeout(120_000);
 
-const PAGES = ['home', 'record', 'engine', 'projects', 'doc', 'actions', 'spaces', 'calendar', 'analytics', 'models', 'models-cloud', 'compare', 'custom', 'settings', 'help'];
+const PAGES = ['home', 'record', 'engine', 'projects', 'doc', 'doc-pdf', 'actions', 'spaces', 'calendar', 'analytics', 'models', 'models-cloud', 'compare', 'custom', 'settings', 'help'];
 
 for (const theme of ['dark', 'light']) {
   test(`accessibilité : aucune violation WCAG (thème ${theme === 'dark' ? 'sombre' : 'clair'})`, async ({ page }) => {
@@ -45,6 +45,12 @@ for (const theme of ['dark', 'light']) {
       }
       else if (p === 'custom') { await page.keyboard.press('Escape'); await nav(page, p); }
       else if (p === 'doc') { await nav(page, 'projects'); await page.locator('.proj-row').first().click(); }
+      else if (p === 'doc-pdf') {
+        // Onglet PDF : aperçu des pages et menu « Autres formats » ouvert
+        await page.locator('#step-result .dtabs [data-dtab="pdf"]').click();
+        await page.locator('#pdf-more > summary').click();
+        await expect(page.locator('#pdf-more .menu-list')).toBeVisible();
+      }
       else await nav(page, p);
       // Souris hors du contenu : la lueur au survol, posée par-dessus un bloc, fausserait la mesure du contraste
       await page.mouse.move(1599, 999);

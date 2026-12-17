@@ -532,16 +532,6 @@ export function updateButtons() {
   const showGo = fileJob || (!!state.audio && !recording && state.phase !== 'live');
   btn.hidden = !showGo;
   if ($('#go-hint')) $('#go-hint').hidden = !showGo || busy;
-  const idle = $('#go-idle');
-  if (idle) {
-    const fileTab = $('[data-tab="file"]')?.getAttribute('aria-selected') === 'true';
-    idle.hidden = showGo;
-    idle.innerHTML = recording || state.phase === 'live'
-      ? '<b>Transcription en direct</b>Le texte s’écrit pendant l’enregistrement. Arrête-le pour terminer.'
-      : fileTab
-        ? '<b>Importe un fichier</b>Le bouton « Transcrire » apparaîtra une fois le fichier chargé.'
-        : '<b>Appuie sur le bouton rouge</b>La transcription se fait en direct pendant l’enregistrement, avec les réglages ci-dessus.';
-  }
   $$('[data-export], #btn-report, #act-report, #btn-copy, #btn-relex, #btn-claude, #btn-claude-tab, #btn-translate, #btn-speakers, #act-copy, #act-claude').forEach((b) => (b.disabled = !has));
   $('#summary-text').disabled = !state.doc;
   $('#export-menu').classList.toggle('disabled', !has);

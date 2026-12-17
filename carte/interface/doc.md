@@ -2,7 +2,7 @@
 
 Réunion ouverte : affichage, phrases, recherche, enregistrement, Claude, vues, export.
 
-Fichier : `js/ui/doc.js` (590 lignes)
+Fichier : `js/ui/doc.js` (580 lignes)
 
 ## Utilise
 - [[account]]

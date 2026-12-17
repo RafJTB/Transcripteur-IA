@@ -102,6 +102,8 @@ export function renderEngineTexts() {
   if (co && c) co.textContent = c.company;
   renderGoHint();
   $$('[data-engine-note]').forEach((el) => { el.hidden = !c; });
+  // Sous le dock : « Tout se règle tout seul », remplacé par l'avertissement d'envoi quand une IA en ligne transcrit
+  if ($('#rec-tip')) $('#rec-tip').hidden = !!c;
   renderHeroLine();
 }
 

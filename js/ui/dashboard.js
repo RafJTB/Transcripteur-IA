@@ -382,7 +382,7 @@ export function bindDashboard() {
   }
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-em]')?.dataset.em;
-    if (a === 'record') { setView('record'); selectTab('mic'); }
+    if (a === 'record') setView('record'); // (la scène s'ouvre sur le fichier en attente, sinon sur l'orbe)
     if (a === 'import') { setView('record'); selectTab('file'); $('#file-input').click(); }
   });
   $('#dash-recent').addEventListener('click', async (e) => {

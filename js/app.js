@@ -136,11 +136,12 @@ function bind() {
     }
   };
   syncSide();
-  $$('.seg [data-tab]').forEach((b) => (b.onclick = () => selectTab(b.dataset.tab)));
+  // Dock : Importer passe sur le fichier ; une source (Ma voix, Voix + visio, Visio seule) revient à l'enregistrement
+  $$('#step-source [data-tab]').forEach((b) => (b.onclick = () => selectTab(b.dataset.tab)));
   $$('#capture-seg button').forEach((b) => (b.onclick = () => {
     state.capture = b.dataset.capture;
     store.set('capture', state.capture);
-    renderCapture();
+    selectTab('mic');
     renderRecState();
   }));
   renderCapture();
@@ -317,6 +318,7 @@ function bind() {
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#export-menu')) $('#export-menu').open = false;
     if (!e.target.closest('#model-pick, #cmp')) $('#model-pick').open = false;
+    if (!e.target.closest('#dk-sound, #modal, #tool')) $('#dk-sound').open = false;
   });
   // Raccourcis clavier
   document.addEventListener('keydown', (e) => {

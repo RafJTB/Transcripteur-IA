@@ -285,6 +285,9 @@ export function renderAutoInfo() {
   const el = $('#auto-info');
   $('#toggle-auto').checked = state.autoTune;
   $('#auto-redo').hidden = !state.autoTune;
+  // Dock : point vert sur « Réglages du son » et sur le modèle tant que l'appli les règle seule
+  $('#dk-sound > summary')?.classList.toggle('on', state.autoTune);
+  renderModelPick();
   const m = modelById(state.modelId);
   const manualModel = store.get('model.manual') === '1';
   const model = aiChip('model', AI_ICONS.chip, `${m.label}<em>${manualModel ? 'ton choix' : 'auto'}</em>`, 'Modèle de transcription');

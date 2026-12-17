@@ -2,7 +2,7 @@
 // Modèles » à la place du salut, le vocal animé et ses filaments (barre → vocal, logo → Assistant) ; il revient ensuite
 // sur l'Accueil. La page Modèles n'a plus de bouton « Comparer » et ne défile jamais de côté. Même en-tête sur tous les
 // onglets du menu (« Bienvenue dans Mes projets », « … dans Historique »…) ; seule « Nouvelle transcription » n'en a pas.
-import { test, expect, boot, nav, seedMeetings, toRecord } from './helpers.js';
+import { test, expect, boot, nav, seedMeetings, toRecord, toDoc } from './helpers.js';
 
 const rect = (page, sel) => page.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; });
 
@@ -96,10 +96,15 @@ test('ordinateur : sur Modèles, l’en-tête de l’Accueil, même taille et m�
   await expect.poll(() => atVocal(page)).toBe(true);
   await expect.poll(() => linked(page)).toBe(true);
 
-  // Page sans en-tête (« Nouvelle transcription ») : il reste sur l'Accueil, ses filaments sont masqués
+  // « Nouvelle transcription » a aussi l'en-tête
   await nav(page, 'models');
   await expect(page.locator('[data-page="models"] > .hero')).toHaveCount(1);
   await toRecord(page);
+  await expect(page.locator('[data-page="record"] > .hero')).toHaveCount(1);
+  await expect(page.locator('.hero-pt')).toHaveText('Nouvelle transcription');
+  // Page sans en-tête (une réunion ouverte) : il reste sur l'Accueil, ses filaments sont masqués
+  await seedMeetings(page);
+  await toDoc(page);
   await expect(page.locator('[data-page="home"] > .hero')).toHaveCount(1);
   await expect(page.locator('.aura-link')).toBeHidden();
   await expect(page.locator('.logo-link')).toBeHidden();

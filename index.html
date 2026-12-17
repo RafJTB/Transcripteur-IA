@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-17-3" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-17-3" />
-  <script src="js/boot.js?v=2026-12-17-3"></script>
+  <meta name="app-version" content="2026-12-17-4" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-17-4" />
+  <script src="js/boot.js?v=2026-12-17-4"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -141,43 +141,25 @@
           </section>
 
           <!-- ===== NOUVELLE TRANSCRIPTION : enregistrer, importer, choisir le modèle ===== -->
-          <section class="view view-home" data-page="record">
+          <section class="view view-page" data-page="record" data-hero data-hero-title="Nouvelle transcription" data-hero-sub="Parle, l’appli s’occupe de tout le reste.">
             <div class="home-head">
               <button class="back" type="button" data-nav="home"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Accueil</button>
               <h2>Nouvelle transcription</h2>
             </div>
             <div class="rec-event glass" id="rec-event" hidden></div>
-            <div class="home-grid rec-grid">
-              <!-- 1. SOURCE : enregistrer ou importer -->
-              <section class="card rec-stage" id="step-source" aria-label="Source audio">
-                <header class="stage-top">
-                  <div class="seg stage-tabs" role="tablist" aria-label="Type de source">
-                    <button role="tab" aria-selected="true" data-tab="mic" type="button"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Enregistrer</button>
-                    <button role="tab" aria-selected="false" data-tab="file" type="button"><svg viewBox="0 0 24 24"><path d="M12 15V4m0 0-4 4m4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Importer un fichier</button>
-                  </div>
-                  <p class="auto-info" id="auto-info"></p>
-                </header>
-
-                <div class="tab-panel" data-panel="mic">
-                  <div class="capture-row" id="capture-row" hidden>
-                    <div class="capture-tiles" id="capture-seg" role="tablist" aria-label="Ce qui est enregistré">
-                      <button type="button" role="tab" data-capture="mic" title="Ton micro : réunion en salle, dictée"><span class="ct-ico"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="ct-txt"><b>Ma voix</b><small>Réunion en salle, dictée</small></span></button>
-                      <button type="button" role="tab" data-capture="mix" title="Ton micro et le son de la visio : tous les participants. Au démarrage, choisis l’onglet de la visio (ou « Écran entier » pour Teams / Zoom) et coche « Partager l’audio »."><span class="ct-ico"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="10" rx="2"/><path d="M6 19h6"/><rect x="17" y="9" width="4" height="7" rx="2"/><path d="M19 18v2"/></svg></span><span class="ct-txt"><b>Voix + visio</b><small>Toi et tous les participants</small></span></button>
-                      <button type="button" role="tab" data-capture="system" title="Uniquement le son partagé : webinaire, vidéo, visio où tu ne parles pas. Au démarrage, coche « Partager l’audio »."><span class="ct-ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="m10 8 4 2-4 2z"/></svg></span><span class="ct-txt"><b>Visio seule</b><small>Webinaire, vidéo</small></span></button>
-                    </div>
-                  </div>
-
-                  <div class="rec-hero" id="rec-hero">
-                    <div class="recorder">
-                      <div class="rec-wave" aria-hidden="true"></div>
-                      <button class="rec-btn orb" id="rec-main" type="button" aria-label="Démarrer l’enregistrement">
-                        <span class="rec-core"></span><span class="rec-ico"></span>
-                      </button>
-                      <div class="rec-info">
-                        <div class="rec-time" id="rec-time">00:00</div>
-                        <div class="rec-state" id="rec-state">Prêt à enregistrer</div>
-                        <span class="lag-chip" id="rec-lag" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><b></b></span>
-                      </div>
+            <!-- Studio : la scène (orbe ou fichier) et le dock des réglages, tous automatiques -->
+            <section class="card rec-studio" id="step-source" aria-label="Enregistrer ou importer">
+              <div class="tab-panel rec-scene" data-panel="mic">
+                <div class="rec-hero" id="rec-hero">
+                  <div class="rec-wave" aria-hidden="true"></div>
+                  <div class="recorder">
+                    <button class="rec-btn orb" id="rec-main" type="button" aria-label="Démarrer l’enregistrement">
+                      <span class="rec-core"></span><span class="rec-ico"></span>
+                    </button>
+                    <div class="rec-info">
+                      <div class="rec-time" id="rec-time">00:00</div>
+                      <div class="rec-state" id="rec-state">Prêt à enregistrer</div>
+                      <span class="lag-chip" id="rec-lag" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><b></b></span>
                       <div class="rec-actions" id="rec-actions" hidden>
                         <button class="btn" id="rec-pause" type="button" disabled><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg><span>Pause</span></button>
                         <button class="btn stop" id="rec-stop" type="button" disabled><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Arrêter</span></button>
@@ -185,25 +167,16 @@
                       </div>
                     </div>
                   </div>
-
-                  <div class="stage-strip">
-                    <label class="switch" title="Avant chaque enregistrement : choix du modèle selon ton PC et 3 s de diagnostic pour régler le son (gardé 1 h pour le même micro). Pendant l’enregistrement, le gain se corrige tout seul."><input type="checkbox" id="toggle-auto" /><span class="track"></span>Réglage automatique</label>
-                    <label class="switch video-opt" id="video-opt" hidden title="Garde aussi l’image de l’écran partagé (720p, 5 images/s, ≈ 150 Mo par heure), sur ce PC seulement. Pense à prévenir les participants."><input type="checkbox" id="toggle-video" /><span class="track"></span>Garder la vidéo de l’écran</label>
-                    <span class="grow"></span>
-                    <button class="link-btn" id="auto-redo" type="button">Refaire le diagnostic</button>
-                  </div>
-                  <p class="live-hint" id="live-hint"></p>
                 </div>
+              </div>
 
-                <div class="tab-panel" data-panel="file" hidden>
-                  <label class="dropzone" id="dropzone">
-                    <input type="file" id="file-input" accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.webm,.ogg,.flac,.aac,.mov,.mkv" hidden />
-                    <svg viewBox="0 0 24 24"><path d="M12 15V4m0 0-4 4m4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-                    <strong>Glisse un fichier ici</strong>
-                    <span>ou clique pour parcourir · mp3, wav, m4a, webm, mp4…</span>
-                  </label>
-                </div>
-
+              <div class="tab-panel rec-scene" data-panel="file" hidden>
+                <label class="dropzone" id="dropzone">
+                  <input type="file" id="file-input" accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.webm,.ogg,.flac,.aac,.mov,.mkv" hidden />
+                  <span class="dz-ico"><svg viewBox="0 0 24 24"><path d="M12 15V4m0 0-4 4m4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>
+                  <strong>Glisse un fichier ici</strong>
+                  <span>ou clique pour le choisir · mp3, wav, m4a, mp4…</span>
+                </label>
                 <div class="audio-card" id="audio-card" hidden>
                   <div class="audio-meta">
                     <span class="am-ico"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
@@ -211,69 +184,133 @@
                     <button class="icon-btn danger" id="audio-delete" type="button" title="Supprimer l’enregistrement" aria-label="Supprimer l’enregistrement"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
                     <button class="icon-btn" id="audio-clear" type="button" title="Fermer (l’audio reste dans l’historique)" aria-label="Fermer cet audio"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
                   </div>
-                </div>
-              </section>
-
-              <!-- 2. TRANSCRIPTION -->
-              <section class="card rec-side" id="step-transcribe" aria-labelledby="h-trans">
-                <header class="side-head">
-                  <h2 id="h-trans">Transcription</h2>
-                </header>
-
-                <div class="side-block">
-                  <span class="label">Transcrire avec</span>
-                  <details class="picker-box" id="model-pick">
-                    <summary class="picker" title="Choisir qui transcrit : un modèle sur ton PC ou une IA en ligne">
-                      <span class="pk-ico"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span>
-                      <span class="pk-main"><span class="pk-title"><b id="pk-label">—</b><em id="pk-name"></em></span><small id="pk-sub"></small></span>
-                      <svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
-                    </summary>
-                    <fieldset class="models eng" id="models">
-                      <legend class="sr-only">Transcrire avec</legend>
-                    </fieldset>
-                  </details>
-                  <p class="eng-send" data-engine-note hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span><b>Ton audio sera envoyé à <span id="eng-send-co">Google</span></b> pour être transcrit. Pour un audio confidentiel, choisis un modèle «&nbsp;Sur ton PC&nbsp;».</span></p>
-                </div>
-
-                <div class="side-block">
-                  <span class="label">Langue</span>
-                  <div class="select-wrap"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><select id="lang" class="select" aria-label="Langue parlée"></select></div>
-                  <p class="field-hint" id="lang-hint" hidden>Voxtral détecte la langue tout seul.</p>
-                </div>
-
-                <div class="side-block">
-                  <span class="label">Options</span>
-                  <div class="opt-list">
-                    <label class="opt-row" title="Après chaque transcription, les voix sont comparées pour indiquer qui parle (analyse locale, module de 33 Mo téléchargé une fois).">
-                      <span class="opt-ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 5.5 5.8"/></svg></span>
-                      <span class="opt-txt"><b>Reconnaître qui parle</b><small>Sépare les voix des participants</small></span>
-                      <span class="switch"><input type="checkbox" id="toggle-autospk" /><span class="track"></span></span>
-                    </label>
-                    <label class="opt-row" title="À la fin de chaque transcription, un modèle plus précis réécoute les passages douteux et corrige ce qu’il entend mieux (s’il est déjà téléchargé).">
-                      <span class="opt-ico"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
-                      <span class="opt-txt"><b>Seconde écoute</b><small>Un modèle plus précis vérifie les passages douteux</small></span>
-                      <span class="switch"><input type="checkbox" id="toggle-verify" /><span class="track"></span></span>
-                    </label>
-                    <label class="opt-row" title="Si une autre langue que le français est parlée, chaque phrase est traduite en français automatiquement (traduction locale).">
-                      <span class="opt-ico"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c.5 3 2.5 5.5 5 7M11 5c-.8 3.5-3.2 6.5-7 8"/><path d="m12 21 4.5-10 4.5 10M13.8 17h5.4"/></svg></span>
-                      <span class="opt-txt"><b>Traduire en français</b><small>Si une autre langue est parlée</small></span>
-                      <span class="switch"><input type="checkbox" id="toggle-autotr" /><span class="track"></span></span>
-                    </label>
+                  <div class="side-go">
+                    <button class="btn primary" id="btn-transcribe" type="button" disabled title="Ctrl + Entrée">
+                      <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Transcrire</span>
+                    </button>
+                    <button class="btn" id="btn-cancel" type="button" hidden>Arrêter</button>
+                    <p class="go-hint" id="go-hint"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Traitement local · <kbd>Ctrl</kbd> + <kbd>Entrée</kbd></p>
                   </div>
                 </div>
+              </div>
 
-                <div class="actions side-go">
-                  <p class="go-idle" id="go-idle" hidden></p>
-                  <button class="btn primary" id="btn-transcribe" type="button" disabled title="Ctrl + Entrée">
-                    <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Transcrire</span>
-                  </button>
-                  <button class="btn" id="btn-cancel" type="button" hidden>Arrêter</button>
-                  <p class="go-hint" id="go-hint"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Traitement local · <kbd>Ctrl</kbd> + <kbd>Entrée</kbd></p>
+              <div class="rec-dock" role="toolbar" aria-label="Source et réglages">
+                <div class="dk-grp" id="capture-seg" role="group" aria-label="Ce que tu transcris">
+                  <button type="button" class="dk-btn" data-capture="mic" aria-pressed="true" title="Ma voix : réunion en salle, dictée"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="sr-only">Ma voix</span></button>
+                  <button type="button" class="dk-btn" data-capture="mix" aria-pressed="false" title="Voix + visio : toi et tous les participants. Au démarrage, choisis l’onglet de la visio (ou « Écran entier » pour Teams / Zoom) et coche « Partager l’audio »."><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="10" rx="2"/><path d="M6 19h6"/><rect x="17" y="9" width="4" height="7" rx="2"/><path d="M19 18v2"/></svg><span class="sr-only">Voix + visio</span></button>
+                  <button type="button" class="dk-btn" data-capture="system" aria-pressed="false" title="Visio seule : webinaire, vidéo, visio où tu ne parles pas. Au démarrage, coche « Partager l’audio »."><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="m10 8 4 2-4 2z"/></svg><span class="sr-only">Visio seule</span></button>
+                  <label class="dk-btn dk-tog" id="video-opt" hidden title="Garder la vidéo de l’écran (720p, 5 images/s, ≈ 150 Mo par heure), sur ce PC seulement. Pense à prévenir les participants."><input type="checkbox" class="sr-only" id="toggle-video" /><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg><span class="sr-only">Garder la vidéo de l’écran</span></label>
                 </div>
+                <i class="dk-sep" aria-hidden="true"></i>
+                <div class="dk-grp" role="group" aria-label="Réglages de la transcription">
+                  <details class="dk-pop" id="model-pick">
+                    <summary class="dk-btn dk-auto" title="Choisir qui transcrit : un modèle sur ton PC ou une IA en ligne">
+                      <span class="pk-ico"><img class="pk-logo" src="assets/logos/openai.svg" alt="" width="30" height="30" draggable="false" /></span>
+                      <span class="sr-only">Transcrire avec <b id="pk-label">—</b> <em id="pk-name"></em> <small id="pk-sub"></small></span>
+                    </summary>
+                    <div class="dk-sheet">
+                      <fieldset class="models eng" id="models">
+                        <legend class="sr-only">Transcrire avec</legend>
+                      </fieldset>
+                    </div>
+                  </details>
+                  <label class="dk-btn dk-lang" title="Langue parlée (détectée toute seule, sauf si tu en choisis une)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><select id="lang" aria-label="Langue parlée"></select></label>
+                  <label class="dk-btn dk-tog" title="Reconnaître qui parle : après chaque transcription, les voix sont comparées pour indiquer qui parle (analyse locale, module de 33 Mo téléchargé une fois)."><input type="checkbox" class="sr-only" id="toggle-autospk" /><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 5.5 5.8"/></svg><span class="sr-only">Reconnaître qui parle</span></label>
+                  <label class="dk-btn dk-tog" title="Seconde écoute : à la fin, un modèle plus précis réécoute les passages douteux et corrige ce qu’il entend mieux (s’il est déjà téléchargé)."><input type="checkbox" class="sr-only" id="toggle-verify" /><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span class="sr-only">Seconde écoute</span></label>
+                  <label class="dk-btn dk-tog" title="Traduire en français : si une autre langue est parlée, chaque phrase est traduite (traduction locale)."><input type="checkbox" class="sr-only" id="toggle-autotr" /><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c.5 3 2.5 5.5 5 7M11 5c-.8 3.5-3.2 6.5-7 8"/><path d="m12 21 4.5-10 4.5 10M13.8 17h5.4"/></svg><span class="sr-only">Traduire en français</span></label>
+                  <details class="dk-pop" id="dk-sound">
+                    <summary class="dk-btn dk-auto" title="Réglages du son"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="sr-only">Réglages du son</span></summary>
+                    <div class="dk-sheet">
+                      <div class="dk-head">
+                        <label class="switch" title="Avant chaque enregistrement : choix du modèle selon ton PC et 3 s de diagnostic pour régler le son (gardé 1 h pour le même micro). Pendant l’enregistrement, le gain se corrige tout seul."><input type="checkbox" id="toggle-auto" /><span class="track"></span>Réglage automatique</label>
+                        <button class="link-btn" id="auto-redo" type="button">Refaire le diagnostic</button>
+                      </div>
+                      <p class="auto-info" id="auto-info"></p>
+                      <section class="settings-card" id="step-settings" aria-label="Réglages">
+                        <details class="acc" id="acc-sound">
+                          <summary>
+                            <span class="acc-ico"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span>
+                            <span class="acc-main"><b>Réglages du son</b><small id="sound-sum">Micro par défaut · gain 0 dB</small><span class="chips" id="sound-chips"></span></span>
+                            <svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+                          </summary>
+                          <div class="acc-body sound-ctrl" id="sound-ctrl">
+                            <button class="btn sm wide" id="mic-test" type="button" title="Voir le niveau du micro sur le graphique sans rien enregistrer"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Tester le micro</span></button>
 
+                            <label class="label" for="mic-device">Micro</label>
+                            <select id="mic-device" class="select"><option value="">Micro par défaut</option></select>
+                            <p class="bt-hint" id="bt-hint" hidden><b>Micro Bluetooth :</b> son dégradé (mode mains libres). Mieux : AirPods pour écouter, micro du PC pour parler.</p>
+
+                            <div id="out-row" hidden>
+                              <label class="label" for="out-device">Sortie (écoute de l’enregistrement)</label>
+                              <div class="out-line">
+                                <select id="out-device" class="select"><option value="">Sortie par défaut</option></select>
+                                <button class="btn sm" id="out-test" type="button" title="Jouer un petit son sur cette sortie">Tester</button>
+                              </div>
+                            </div>
+
+                            <div class="gain-row">
+                              <label class="label" for="gain">Gain (amplification)</label>
+                              <output id="gain-val" for="gain">0 dB</output>
+                            </div>
+                            <input type="range" id="gain" class="range" min="-12" max="24" step="1" value="0" />
+                            <div class="range-scale"><span>−12 dB</span><span>0</span><span>+24 dB</span></div>
+                            <div class="sc-actions">
+                              <button class="btn sm" id="gain-auto" type="button" disabled title="Parle quelques secondes (test ou enregistrement), puis clique : le gain est réglé pour que ta voix soit dans la zone verte">Ajuster automatiquement</button>
+                              <button class="btn sm ghost" id="sound-reset" type="button">Réglages par défaut</button>
+                            </div>
+
+                            <div class="sc-toggles">
+                              <label class="switch" title="Le navigateur ajuste lui-même le volume en continu. À couper pour régler le gain à la main."><input type="checkbox" id="opt-agc" /><span class="track"></span>Gain automatique</label>
+                              <label class="switch" title="Atténue les bruits de fond constants (ventilation, clavier, circulation)."><input type="checkbox" id="opt-ns" /><span class="track"></span>Réduction du bruit</label>
+                              <label class="switch" title="Supprime l’écho des haut-parleurs (utile sans casque, en visio)."><input type="checkbox" id="opt-ec" /><span class="track"></span>Annulation d’écho</label>
+                              <label class="switch" title="Coupe les grondements graves sous 90 Hz (chocs sur la table, souffle, moteur)."><input type="checkbox" id="opt-hp" /><span class="track"></span>Filtre des basses</label>
+                            </div>
+                            <p class="sc-hint" id="sc-hint"></p>
+                          </div>
+                        </details>
+
+                        <details class="acc" id="acc-quality">
+                          <summary>
+                            <span class="acc-ico"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>
+                            <span class="acc-main"><b>Optimiser la qualité</b><small>Préréglage PC · diagnostic · calibration</small></span>
+                            <svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+                          </summary>
+                          <div class="acc-body sc-tools">
+                            <button class="btn sm" id="preset-laptop" type="button" title="Applique en un clic les réglages conseillés pour le micro intégré d’un PC portable"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>Optimiser pour le micro du PC</button>
+                            <button class="btn sm" id="tool-diag" type="button" title="Mesure le bruit de fond, l’écart entre ta voix et le bruit, et l’écho de la pièce (≈ 15 s)"><svg viewBox="0 0 24 24"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>Diagnostic de la pièce</button>
+                            <button class="btn sm" id="tool-calib" type="button" title="Tu lis 3 phrases ; chaque lecture teste un réglage et l’app mesure le pourcentage de mots justes (≈ 1 min)"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="m15 17 2 2 4-4"/></svg>Calibrer par dictée</button>
+                          </div>
+                        </details>
+
+                        <details class="acc" id="acc-keys">
+                          <summary>
+                            <span class="acc-ico"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></span>
+                            <span class="acc-main"><b>Raccourcis clavier</b><small><kbd>Espace</kbd> pause · <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> transcrire</small></span>
+                            <svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+                          </summary>
+                          <dl class="acc-body keys">
+                            <dt><kbd>Espace</kbd></dt><dd>Pause / reprise de l’enregistrement, sinon lecture / pause de l’audio</dd>
+                            <dt><kbd>Ctrl</kbd>+<kbd>Espace</kbd></dt><dd>Lecture / pause, même pendant que tu corriges le texte</dd>
+                            <dt><kbd>Ctrl</kbd>+<kbd>Entrée</kbd></dt><dd>Lancer la transcription</dd>
+                            <dt><kbd>Ctrl</kbd>+<kbd>F</kbd></dt><dd>Rechercher dans le texte (<kbd>Entrée</kbd> : suivant)</dd>
+                            <dt><kbd>Échap</kbd></dt><dd>Fermer une fenêtre ou effacer la recherche</dd>
+                          </dl>
+                        </details>
+                      </section>
+                    </div>
+                  </details>
+                </div>
+                <i class="dk-sep" aria-hidden="true"></i>
+                <button type="button" class="dk-btn dk-imp" data-tab="file" aria-pressed="false" title="Importer un fichier audio ou vidéo"><svg viewBox="0 0 24 24"><path d="M12 15V4m0 0-4 4m4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>Importer</span></button>
+              </div>
+              <div class="rec-notes">
+                <p class="rec-tip" id="rec-tip"><i></i><span>Tout se règle tout seul</span></p>
+                <p class="eng-send" data-engine-note hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span><b>Ton audio sera envoyé à <span id="eng-send-co">Google</span></b> pour être transcrit. Pour un audio confidentiel, choisis un modèle «&nbsp;Sur ton PC&nbsp;».</span></p>
+                <p class="field-hint" id="lang-hint" hidden>Voxtral détecte la langue tout seul.</p>
+                <p class="live-hint" id="live-hint"></p>
                 <p class="status-line" id="status-line" role="status" aria-live="polite"></p>
-              </section>
-            </div>
+              </div>
+            </section>
           </section>
 
           <!-- ===== TRANSCRIPTION (document) ===== -->
@@ -908,78 +945,6 @@
             </div>
           </section>
 
-          <!-- RÉGLAGES -->
-          <section class="settings-card" id="step-settings" aria-label="Réglages">
-            <details class="acc" id="acc-sound">
-              <summary>
-                <span class="acc-ico"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span>
-                <span class="acc-main"><b>Réglages du son</b><small id="sound-sum">Micro par défaut · gain 0 dB</small><span class="chips" id="sound-chips"></span></span>
-                <svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
-              </summary>
-              <div class="acc-body sound-ctrl" id="sound-ctrl">
-                <button class="btn sm wide" id="mic-test" type="button" title="Voir le niveau du micro sur le graphique sans rien enregistrer"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Tester le micro</span></button>
-
-                <label class="label" for="mic-device">Micro</label>
-                <select id="mic-device" class="select"><option value="">Micro par défaut</option></select>
-                <p class="bt-hint" id="bt-hint" hidden><b>Micro Bluetooth :</b> son dégradé (mode mains libres). Mieux : AirPods pour écouter, micro du PC pour parler.</p>
-
-                <div id="out-row" hidden>
-                  <label class="label" for="out-device">Sortie (écoute de l’enregistrement)</label>
-                  <div class="out-line">
-                    <select id="out-device" class="select"><option value="">Sortie par défaut</option></select>
-                    <button class="btn sm" id="out-test" type="button" title="Jouer un petit son sur cette sortie">Tester</button>
-                  </div>
-                </div>
-
-                <div class="gain-row">
-                  <label class="label" for="gain">Gain (amplification)</label>
-                  <output id="gain-val" for="gain">0 dB</output>
-                </div>
-                <input type="range" id="gain" class="range" min="-12" max="24" step="1" value="0" />
-                <div class="range-scale"><span>−12 dB</span><span>0</span><span>+24 dB</span></div>
-                <div class="sc-actions">
-                  <button class="btn sm" id="gain-auto" type="button" disabled title="Parle quelques secondes (test ou enregistrement), puis clique : le gain est réglé pour que ta voix soit dans la zone verte">Ajuster automatiquement</button>
-                  <button class="btn sm ghost" id="sound-reset" type="button">Réglages par défaut</button>
-                </div>
-
-                <div class="sc-toggles">
-                  <label class="switch" title="Le navigateur ajuste lui-même le volume en continu. À couper pour régler le gain à la main."><input type="checkbox" id="opt-agc" /><span class="track"></span>Gain automatique</label>
-                  <label class="switch" title="Atténue les bruits de fond constants (ventilation, clavier, circulation)."><input type="checkbox" id="opt-ns" /><span class="track"></span>Réduction du bruit</label>
-                  <label class="switch" title="Supprime l’écho des haut-parleurs (utile sans casque, en visio)."><input type="checkbox" id="opt-ec" /><span class="track"></span>Annulation d’écho</label>
-                  <label class="switch" title="Coupe les grondements graves sous 90 Hz (chocs sur la table, souffle, moteur)."><input type="checkbox" id="opt-hp" /><span class="track"></span>Filtre des basses</label>
-                </div>
-                <p class="sc-hint" id="sc-hint"></p>
-              </div>
-            </details>
-
-            <details class="acc" id="acc-quality">
-              <summary>
-                <span class="acc-ico"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>
-                <span class="acc-main"><b>Optimiser la qualité</b><small>Préréglage PC · diagnostic · calibration</small></span>
-                <svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
-              </summary>
-              <div class="acc-body sc-tools">
-                <button class="btn sm" id="preset-laptop" type="button" title="Applique en un clic les réglages conseillés pour le micro intégré d’un PC portable"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>Optimiser pour le micro du PC</button>
-                <button class="btn sm" id="tool-diag" type="button" title="Mesure le bruit de fond, l’écart entre ta voix et le bruit, et l’écho de la pièce (≈ 15 s)"><svg viewBox="0 0 24 24"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>Diagnostic de la pièce</button>
-                <button class="btn sm" id="tool-calib" type="button" title="Tu lis 3 phrases ; chaque lecture teste un réglage et l’app mesure le pourcentage de mots justes (≈ 1 min)"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="m15 17 2 2 4-4"/></svg>Calibrer par dictée</button>
-              </div>
-            </details>
-
-            <details class="acc" id="acc-keys">
-              <summary>
-                <span class="acc-ico"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></span>
-                <span class="acc-main"><b>Raccourcis clavier</b><small><kbd>Espace</kbd> pause · <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> transcrire</small></span>
-                <svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
-              </summary>
-              <dl class="acc-body keys">
-                <dt><kbd>Espace</kbd></dt><dd>Pause / reprise de l’enregistrement, sinon lecture / pause de l’audio</dd>
-                <dt><kbd>Ctrl</kbd>+<kbd>Espace</kbd></dt><dd>Lecture / pause, même pendant que tu corriges le texte</dd>
-                <dt><kbd>Ctrl</kbd>+<kbd>Entrée</kbd></dt><dd>Lancer la transcription</dd>
-                <dt><kbd>Ctrl</kbd>+<kbd>F</kbd></dt><dd>Rechercher dans le texte (<kbd>Entrée</kbd> : suivant)</dd>
-                <dt><kbd>Échap</kbd></dt><dd>Fermer une fenêtre ou effacer la recherche</dd>
-              </dl>
-            </details>
-          </section>
           </div>
         </aside>
         <div class="asst-grip" id="asst-grip" role="separator" aria-orientation="vertical" aria-controls="asst-panel" aria-label="Largeur de l’Assistant" tabindex="0" title="Glisse pour régler la largeur (double-clic : largeur par défaut)"></div>
@@ -1043,6 +1008,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-17-3"></script>
+  <script type="module" src="js/app.js?v=2026-12-17-4"></script>
 </body>
 </html>

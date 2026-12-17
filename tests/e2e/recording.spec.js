@@ -1,6 +1,6 @@
 // Enregistrement au micro (faux micro de Chromium) et import d'un fichier audio.
 // Le téléchargement des modèles est bloqué : on vérifie que l'audio est gardé et que l'appli reste utilisable.
-import { test, expect, boot } from './helpers.js';
+import { test, expect, boot, nav } from './helpers.js';
 
 test.use({
   launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
@@ -69,14 +69,15 @@ test('page « Nouvelle transcription » : fond d’écran visible, et pas l’au
   await page.locator('[data-tab="file"]').click();
   await page.setInputFiles('#file-input', { name: 'reunion-test.wav', mimeType: 'audio/wav', buffer: makeWav() });
   await expect(page.locator('#audio-card')).toBeVisible();
-  await page.locator('[data-tab="mic"]').click();
-  await page.locator('section[data-page="record"] .back').click();
+  await page.locator('[data-capture="mic"]').click();
+  await expect(page.locator('#rec-main')).toBeVisible();
+  await nav(page, 'home');
   await page.locator('#nav-rec').click();
   await expect(page.locator('#audio-card')).toBeVisible();
 
   // Audio d'une réunion déjà transcrite (ouverte depuis les projets) : page vide
   await page.evaluate(() => { window.__app.state.audio.docId = 'd-deja-transcrite'; });
-  await page.locator('section[data-page="record"] .back').click();
+  await nav(page, 'home');
   await page.locator('#nav-rec').click();
   await expect(page.locator('#audio-card')).toBeHidden();
   expect(await page.evaluate(() => window.__app.state.audio)).toBeNull();
@@ -86,15 +87,17 @@ test('une seule action à la fois : bouton rouge pour enregistrer, « Transcrire
   await blockModels(page);
   await boot(page);
   await page.locator('#nav-rec').click();
-  // Rien à transcrire : pas de bouton « Transcrire », une indication à la place
+  // Rien à transcrire : le bouton rouge, pas de bouton « Transcrire »
+  await expect(page.locator('#rec-main')).toBeVisible();
   await expect(page.locator('#btn-transcribe')).toBeHidden();
-  await expect(page.locator('#go-idle')).toContainText('bouton rouge');
-  // Onglet fichier, avant l'import
+  // « Importer », avant l'import : la zone de dépôt, toujours pas de « Transcrire »
   await page.locator('[data-tab="file"]').click();
-  await expect(page.locator('#go-idle')).toContainText('Importe un fichier');
+  await expect(page.locator('[data-tab="file"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#dropzone')).toBeVisible();
+  await expect(page.locator('#rec-main')).toBeHidden();
   await expect(page.locator('#btn-transcribe')).toBeHidden();
-  // Fichier chargé : « Transcrire » apparaît, l'indication disparaît
+  // Fichier chargé : « Transcrire » apparaît à la place de la zone de dépôt
   await page.setInputFiles('#file-input', { name: 'reunion-test.wav', mimeType: 'audio/wav', buffer: makeWav() });
   await expect(page.locator('#btn-transcribe')).toBeVisible();
-  await expect(page.locator('#go-idle')).toBeHidden();
+  await expect(page.locator('#dropzone')).toBeHidden();
 });

@@ -2,7 +2,7 @@
 // l'Accueil. L'Assistant, lui, est relié au logo de l'en-tête (des anneaux à la hauteur de son cube).
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { test, expect, boot, nav, seedMeetings, toRecord } from './helpers.js';
+import { test, expect, boot, nav, seedMeetings, toRecord, toDoc } from './helpers.js';
 
 /** Faux serveur Claude qui met `ms` à répondre : l'Assistant « rédige » pendant ce temps. */
 async function slowClaude(page, ms) {
@@ -139,7 +139,9 @@ test('filament du logo : suit le menu réduit et la conversation qui défile, ab
   await page.locator('#chat').evaluate((box) => { box.scrollTop = 0; });
   const chat = await rect(page, '#chat');
   await expect.poll(async () => Math.abs((await logoLink(page)).dstY - (chat.bottom - 12)) <= 1).toBe(true);
-  await toRecord(page); // (page sans l'en-tête de l'Accueil)
+  await toRecord(page); // « Nouvelle transcription » a l'en-tête et l'Assistant : le filament y est
+  await expect(page.locator('.logo-link')).toBeVisible();
+  await toDoc(page); // (réunion ouverte : page sans l'en-tête de l'Accueil)
   await expect(page.locator('.logo-link')).toBeHidden();
   await nav(page, 'home');
   await expect(page.locator('.logo-link')).toBeVisible();

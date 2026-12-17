@@ -2,7 +2,7 @@
 
 Réglages du son et réglage automatique.
 
-Fichier : `js/ui/sound.js` (403 lignes)
+Fichier : `js/ui/sound.js` (406 lignes)
 
 ## Utilise
 - [[audio]]

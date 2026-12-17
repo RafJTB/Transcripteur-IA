@@ -45,10 +45,16 @@ export async function nav(page, name) {
   await expect(page.locator('body')).toHaveAttribute('data-page', PAGE_OF[name] || name);
 }
 
-/** Page « Nouvelle transcription » (bouton « Transcrire ») : sur ordinateur, la seule du menu sans l'en-tête de l'Accueil. */
+/** Page « Nouvelle transcription » (bouton « Transcrire »). */
 export async function toRecord(page) {
   await page.locator('#nav-rec').click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'record');
+}
+
+/** Ouvre une réunion (page sans l'en-tête de l'Accueil) ; avec seedMeetings, d1 existe. */
+export async function toDoc(page, id = 'd1') {
+  await page.evaluate((id) => window.__app.History.get(id).then((d) => window.__app.showDoc(d)), id);
+  await expect(page.locator('body')).toHaveAttribute('data-page', 'doc');
 }
 
 const DAY = 86400000;

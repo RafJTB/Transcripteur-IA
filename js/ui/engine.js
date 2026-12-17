@@ -4,7 +4,7 @@ import { renderSettings } from './settings-ui.js';
 import { DEFAULT_MODEL, MODELS, isStreaming, pickVariant } from '../config.js';
 import { fmtClock } from '../exporters.js';
 import { aiProgress } from './ai-aura.js';
-import { $, $$, AI_LOGO, ask, caps, esc, fmtBytes, fmtDuration, fmtMB, fmtShortDur, modelById, progress, state, toast } from './core.js';
+import { $, $$, AI_LOGO, ask, caps, esc, fmtBytes, fmtDuration, fmtMB, fmtShortDur, modelById, progress, state, store, toast } from './core.js';
 import { ASR_CLOUD, ASR_IDS, fmtRate } from '../cloud-asr.js';
 import { cloudEngine, cloudKey, priceFor, renderEngineTexts } from './cloud-engine.js';
 import { applyLexiconTo, renderSegments } from './doc.js';
@@ -165,7 +165,6 @@ export function renderEngine() {
 }
 
 const CHECK = '<svg class="eng-ck" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>';
-const CHIP = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>';
 const LOCAL_C = '139 92 246';
 
 /** Formulaire de la clé API, sous le moteur en ligne choisi qui n'en a pas encore. */
@@ -230,34 +229,32 @@ export function renderModels() {
 
 /** Ligne résumée du moteur choisi (le détail s'ouvre au clic). */
 export function renderModelPick() {
-  const ico = $('#model-pick .pk-ico');
   const p = cloudEngine();
+  const m = modelById(state.modelId);
   if (p) {
     const c = ASR_CLOUD[p];
     const d = state.audio?.durationS;
-    if (ico) {
-      ico.innerHTML = AI_LOGO[p];
-      ico.className = `pk-ico brand${p === 'gemini' ? ' fill' : ''}`;
-      ico.style.setProperty('--c', c.color);
-    }
     $('#pk-label').textContent = c.label;
     $('#pk-name').textContent = 'en ligne';
     $('#pk-sub').textContent = !cloudKey(p) ? 'Clé API à ajouter' : d ? `${priceFor(p, d)} pour ${fmtShortDur(d)}` : `${fmtRate(p)} · facturé par ${c.company}`;
-    return;
+  } else {
+    const v = state.caps ? pickVariant(m, caps()) : m.variants.webgpu;
+    $('#pk-label').textContent = m.label;
+    $('#pk-name').textContent = m.name;
+    const size = v ? fmtMB(v.sizeMB) : '';
+    $('#pk-sub').textContent = !state.caps ? 'Détection du matériel…'
+      : !v ? 'Indisponible sur ce PC'
+      : state.cache[m.id] ? `Prêt · ${size} en cache` : `À télécharger · ${size}`;
   }
-  if (ico && ico.classList.contains('brand')) {
-    ico.innerHTML = CHIP;
-    ico.className = 'pk-ico';
-    ico.style.removeProperty('--c');
+  // Bouton du dock : le vrai logo de l'IA qui transcrit, le détail au survol, un point vert si l'appli l'a choisie seule
+  const logo = $('#model-pick .pk-logo');
+  const file = `assets/logos/${p || (m.id === 'voxtral' ? 'mistral' : 'openai')}.svg`;
+  if (logo && logo.getAttribute('src') !== file) logo.setAttribute('src', file);
+  const sum = $('#model-pick summary');
+  if (sum) {
+    sum.title = `Transcrire avec ${$('#pk-label').textContent} ${$('#pk-name').textContent} · ${$('#pk-sub').textContent}`;
+    sum.classList.toggle('on', !p && state.autoTune && store.get('model.manual') !== '1');
   }
-  const m = modelById(state.modelId);
-  const v = state.caps ? pickVariant(m, caps()) : m.variants.webgpu;
-  $('#pk-label').textContent = m.label;
-  $('#pk-name').textContent = m.name;
-  const size = v ? fmtMB(v.sizeMB) : '';
-  $('#pk-sub').textContent = !state.caps ? 'Détection du matériel…'
-    : !v ? 'Indisponible sur ce PC'
-    : state.cache[m.id] ? `Prêt · ${size} en cache` : `À télécharger · ${size}`;
 }
 
 export function renderLangHint() {

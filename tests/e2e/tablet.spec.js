@@ -1,5 +1,5 @@
 // iPad (et tablettes) : barre d'icônes avec libellés ; panneau à droite en paysage, sous la page en portrait.
-import { test, expect, boot, nav, seedMeetings, toRecord } from './helpers.js';
+import { test, expect, boot, nav, seedMeetings, toDoc } from './helpers.js';
 
 const box = (page, sel) => page.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom }; });
 const noSideScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
@@ -306,7 +306,8 @@ test('Accueil : les animations de l’en-tête ne sollicitent pas le processeur 
   // Autre page : l'Accueil est masqué, ses animations sont arrêtées par le navigateur, sans marque « en pause »
   // (sinon, au retour, toutes ses animations étaient recalculées une seconde fois : arrivée en saccades)
   await expect(page.locator('.hero')).not.toHaveClass(/hs-off/);
-  await toRecord(page); // (page sans l'en-tête de l'Accueil)
+  await seedMeetings(page);
+  await toDoc(page); // (page sans l'en-tête de l'Accueil)
   await page.waitForTimeout(300);
   expect(await page.locator('.hero').evaluate((h) => h.getAnimations({ subtree: true }).length)).toBe(0);
   await expect(page.locator('.hero')).not.toHaveClass(/hs-off/);
@@ -478,7 +479,7 @@ for (const [w, h, mini] of [[1180, 788, 0], [1650, 900, 0], [1650, 900, 1]]) {
       const l = document.querySelector('.aura-link').getBoundingClientRect(), b = document.querySelector('.hero-eq i').getBoundingClientRect();
       return Math.abs(l.right - b.left) <= 6;
     })).toBe(true);
-    await toRecord(page);
+    await toDoc(page);
     await expect(page.locator('.aura-link')).toBeHidden();
     await expect(page.locator('.side-aura')).toBeVisible();
   });

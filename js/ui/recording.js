@@ -48,11 +48,12 @@ export async function setAudioFromBlob(blob, name, { audioId = null, pcm = null,
  * Page « Nouvelle transcription » : on part d'une page vide. L'audio d'une réunion déjà
  * transcrite (ouverte depuis les projets, ou enregistrée en direct) n'y reste pas affiché ;
  * il est toujours dans le projet. Un audio pas encore transcrit (import, enregistrement
- * sans direct) est gardé, pour pouvoir cliquer sur « Transcrire ».
+ * sans direct) est gardé, pour pouvoir cliquer sur « Transcrire » : la scène s'ouvre alors sur lui, sinon sur l'orbe.
  */
 export function freshSource() {
-  if (micBusy() || state.phase !== 'idle' || !state.audio?.docId) return;
-  clearAudio();
+  if (micBusy() || state.phase !== 'idle') return;
+  if (state.audio?.docId) clearAudio();
+  selectTab(state.audio ? 'file' : 'mic');
 }
 
 export function clearAudio() {
@@ -107,9 +108,11 @@ export function handleFiles(files) {
   setAudioFromBlob(f, f.name);
 }
 
+/** Scène de la page « Nouvelle transcription » : l'orbe (name = 'mic') ou le fichier à importer ('file'). */
 export function selectTab(name) {
-  $$('.seg [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
-  $$('.tab-panel').forEach((p) => (p.hidden = p.dataset.panel !== name));
+  $$('#step-source [data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === name)));
+  $$('#step-source .tab-panel').forEach((p) => (p.hidden = p.dataset.panel !== name));
+  renderCapture();
   updateButtons();
 }
 
@@ -396,6 +399,7 @@ export async function recStop() {
   } else {
     await setAudioFromBlob(r.blob, name, { audioId });
     if (rec.event && state.audio) state.audio.event = rec.event;
+    if (state.audio) selectTab('file'); // enregistré sans direct : il attend sur la scène, avec « Transcrire »
   }
 }
 
@@ -598,11 +602,13 @@ const tx_deleteVideo = (audioId) => Audios.removeOnly(videoIdOf(audioId)).catch(
 
 export function renderCapture() {
   const m = captureMode();
-  $('#capture-row').hidden = !canCaptureSystem();
-  $('#video-opt').hidden = m === 'mic';
+  const file = $('#step-source [data-panel="file"]')?.hidden === false;
+  $('#video-opt').hidden = m === 'mic' || file;
   $('#toggle-video').disabled = micBusy();
   $$('#capture-seg button').forEach((b) => {
-    b.setAttribute('aria-selected', String(b.dataset.capture === m));
+    // (navigateur sans capture du son d'une visio : seul « Ma voix » reste)
+    b.hidden = b.dataset.capture !== 'mic' && !canCaptureSystem();
+    b.setAttribute('aria-pressed', String(!file && b.dataset.capture === m));
     b.disabled = micBusy();
   });
 }
@@ -618,12 +624,16 @@ function heroLevel(l) {
   heroAt = now;
   hero.style.setProperty('--lvl', heroLvl.toFixed(3));
 }
+// (onde de la largeur de la scène, plus haute au centre, aux couleurs d'un arc-en-ciel doux, du corail au violet)
 function ensureWave() {
   const w = $('#rec-hero .rec-wave');
   if (!w || w.childElementCount) return;
-  w.innerHTML = Array.from({ length: 90 }, (_, i) => {
-    const v = Math.abs(Math.sin(i * 0.37 + 2) * 0.55 + Math.sin(i * 0.11 + 4) * 0.35 + Math.sin(i * 1.7) * 0.1);
-    return `<i style="--h:${Math.round((0.12 + v * 0.88) * 100)}%"></i>`;
+  const n = 110;
+  w.innerHTML = Array.from({ length: n }, (_, i) => {
+    const x = i / (n - 1);
+    const v = Math.abs(Math.sin(i * 0.37) * Math.cos(i * 0.11)) * (0.35 + 0.65 * Math.sin(Math.PI * x));
+    const hue = Math.round(18 + x * 250);
+    return `<i style="--h:${(6 + v * 79).toFixed(1)}%;--c1:hsl(${hue} 85% 62%);--c2:hsl(${hue + 30} 80% 55%)"></i>`;
   }).join('');
 }
 

@@ -162,8 +162,8 @@ test('compte vide : ni carrousel ni colonne des dossiers, la page vide et ses bo
   await expect(page.locator('#hist-list')).toContainText('Aucune réunion pour l’instant');
 });
 
-test('Mes projets (ordinateur) : réunions en frise sous les dossiers ; la page ne défile pas, la molette fait défiler la frise', async ({ page }) => {
-  await page.setViewportSize({ width: 1873, height: 1088 });
+test('Mes projets (ordinateur) : réunions en frise sous les dossiers, dans un panneau en verre ; la page ne défile pas, la molette fait défiler la frise', async ({ page }) => {
+  await page.setViewportSize({ width: 1869, height: 1083 }); // (l'écran de Raf)
   await boot(page);
   // 12 réunions, sur plusieurs mois
   await page.evaluate(async () => {
@@ -185,6 +185,22 @@ test('Mes projets (ordinateur) : réunions en frise sous les dossiers ; la page 
   await expect(rows.first().locator('.pr-txt small')).toBeVisible();
   // Une étiquette par période, sur la ligne du temps
   expect(await list.locator('.proj-group').count()).toBeGreaterThan(1);
+  // Le tout dans un panneau en verre, le même que celui de Suivi des actions : titre, intervenants et corbeille compris
+  const panel = page.locator('#step-history > .proj-layout');
+  const pb = await panel.boundingBox();
+  for (const sel of ['#proj-list-title', '.proj-spk', '#hist-clear']) {
+    const b = await page.locator(sel).boundingBox();
+    expect(b.y > pb.y + 8 && b.x > pb.x + 8 && b.x + b.width < pb.x + pb.width - 8, sel).toBe(true);
+  }
+  const fb = await list.boundingBox();
+  expect(fb.x >= pb.x && fb.x + fb.width <= pb.x + pb.width + 0.5 && fb.y + fb.height <= pb.y + pb.height + 0.5).toBe(true);
+  const look = (sel) => page.locator(sel).evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.borderTopColor, c.borderTopLeftRadius, c.boxShadow]; });
+  expect(await look('#step-history > .proj-layout')).toEqual(await look('#ab-glass'));
+  // Survol du panneau, sur la ligne du titre : la lueur fait le tour du panneau
+  const tb = await page.locator('#proj-list-title').boundingBox();
+  await page.mouse.move(pb.x + pb.width * 0.55, tb.y + tb.height / 2);
+  await expect(page.locator('.hover-glow')).toHaveClass(/\bon\b/);
+  await expect.poll(async () => { const g = await page.locator('.hover-glow').boundingBox(); return Math.abs(g.y - pb.y) + Math.abs(g.height - pb.height); }).toBeLessThan(2);
   // Au repos : fondu à droite seulement (il reste des réunions de ce côté)
   expect(await list.evaluate((l) => l.scrollWidth - l.clientWidth)).toBeGreaterThan(300);
   await expect(list).toHaveClass(/\bright\b/);

@@ -4045,13 +4045,20 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 @property --pf-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --pf-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @media (min-width: 1024px) {
-  #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) > .proj-layout { flex: 1 1 0; min-height: 230px; display: flex; flex-direction: column; align-items: stretch; }
+  /* Le panneau en verre (le même que celui de Suivi des actions) : un seul bloc, celui de la frise, qui remonte sous
+     son titre ; le titre (hauteur fixe, sur une ligne) est posé dessus. 18px : l'écart entre les blocs de la page. */
+  #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) > .proj-head { position: relative; z-index: 1; flex: none; height: 44px; margin-top: 19px; padding: 0 28px; flex-wrap: nowrap; animation-delay: 0.07s;
+    pointer-events: none; } /* (survol du titre : la lueur passe au panneau) */
+  #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) > .proj-head :is(label, button) { pointer-events: auto; }
+  #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) > .proj-layout { flex: 1 1 0; min-height: 250px; display: flex; flex-direction: column; align-items: stretch; animation-delay: 0.07s;
+    margin-top: calc(-18px - 44px - 19px); padding: calc(18px + 44px + 8px) 0 0; border-radius: var(--radius);
+    background: var(--card); border: 1px solid var(--glass-line); box-shadow: 0 1px 0 var(--glass-hi) inset; }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .proj-list-title { gap: 14px; font: 700 20px/1.15 var(--font-display); letter-spacing: -0.01em; }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .proj-list-title em { padding: 3px 10px; border-radius: 99px; font: 650 13px var(--font); letter-spacing: 0; color: var(--text-2); background: rgb(var(--ov) / 0.08); }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .proj-list-title hr { display: none; }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .hist-list { container: frise / size; flex: 1; min-height: 0; display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: max-content; align-content: start; column-gap: 18px;
-    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; margin: 0 -2px; padding: 10px 40px 20px;
-    background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.15), rgb(var(--accent-rgb) / 0.55) 12%, rgb(var(--accent-rgb) / 0.55) 88%, rgb(var(--accent-rgb) / 0.15)) 0 23px / 100% 2px no-repeat local;
+    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; margin: 0; padding: 6px 28px 20px;
+    background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.15), rgb(var(--accent-rgb) / 0.55) 12%, rgb(var(--accent-rgb) / 0.55) 88%, rgb(var(--accent-rgb) / 0.15)) 28px 19px / calc(100% - 56px) 2px no-repeat local;
     transition: --pf-l 0.25s ease, --pf-r 0.25s ease;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--pf-l), #000 calc(100% - var(--pf-r)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--pf-l), #000 calc(100% - var(--pf-r)), transparent); }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .hist-list.left { --pf-l: 70px; }
@@ -4064,13 +4071,13 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .proj-group em { color: inherit; }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .proj-group em::before { content: '· '; }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .proj-group hr { display: none; }
-  #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .hist-item.proj-row { position: relative; width: 320px; margin-top: 38px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr;
-    grid-template-areas: 'ico when end' 'txt txt txt' 'who who chips'; align-items: center; gap: 10px 8px; padding: 12px 14px 15px 16px; border-radius: 20px;
+  #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .hist-item.proj-row { position: relative; width: 320px; margin-top: 34px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'ico when end' 'txt txt txt' 'who who chips'; align-items: center; gap: 8px; padding: 11px 14px 13px 16px; border-radius: 20px;
     background: var(--card); border: 1px solid var(--glass-line); box-shadow: var(--shadow); -webkit-backdrop-filter: none; backdrop-filter: none; transition: translate 0.25s var(--ease), border-color 0.2s; }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .hist-item.proj-row:hover { translate: 0 -3px; border-color: rgb(var(--fc) / 0.5); }
   /* (la tige et le point qui accrochent la carte à la ligne du temps) */
-  #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .proj-row::before { content: ''; position: absolute; left: 50%; top: -24px; width: 2px; height: 23px; translate: -50% 0; background: rgb(var(--fc) / 0.6); }
-  #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .proj-row::after { content: ''; position: absolute; left: 50%; top: -31px; width: 12px; height: 12px; translate: -50% 0; border-radius: 50%; background: rgb(var(--fc)); box-shadow: 0 0 0 4px rgb(var(--card-solid-rgb) / 0.9), 0 0 14px rgb(var(--fc) / 0.8); }
+  #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .proj-row::before { content: ''; position: absolute; left: 50%; top: -20px; width: 2px; height: 19px; translate: -50% 0; background: rgb(var(--fc) / 0.6); }
+  #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .proj-row::after { content: ''; position: absolute; left: 50%; top: -27px; width: 12px; height: 12px; translate: -50% 0; border-radius: 50%; background: rgb(var(--fc)); box-shadow: 0 0 0 4px rgb(var(--card-solid-rgb) / 0.9), 0 0 14px rgb(var(--fc) / 0.8); }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .pr-when { grid-area: when; display: flex; align-items: baseline; gap: 5px; min-width: 0; }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .pr-when :is(b, small) { margin: 0; font: 650 12.5px var(--font); color: var(--text-2); }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .pr-when small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -4089,11 +4096,11 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .pr-ico svg { width: 16px; height: 16px; }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .pr-txt { grid-area: txt; align-self: start; }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .pr-txt b { font-size: 15.5px; line-height: 1.35; }
-  #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .pr-txt small { margin-top: 7px; font-size: 12.5px; line-height: 1.45; color: var(--text-2); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .pr-txt small { margin-top: 5px; font-size: 12.5px; line-height: 1.45; color: var(--text-2); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .pr-who { grid-area: who; display: flex; flex-direction: row; align-items: center; gap: 10px; align-self: end; }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .pr-share { flex: 1; }
   #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .pr-chips { grid-area: chips; align-self: end; padding: 0; }
-  @container frise (max-height: 206px) { #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .pr-txt small { display: none; } }
+  @container frise (max-height: 195px) { #step-history[data-mode='projects']:has(> .hero ~ .proj-car:not([hidden])) .pr-txt small { display: none; } }
 }
 :is(.proj-car, .ab-car) .mcar-act { margin-top: auto; padding-top: 8px; }
 .pc-tools { display: flex; justify-content: center; gap: 18px; }

@@ -17,6 +17,7 @@ import { cloudConsent, cloudEngine, cloudKey } from './cloud-engine.js';
 import { carryTranslations, liveTranslate } from './translation.js';
 import { takeRecordingEvent } from './calendar-ui.js';
 import { stopVerify } from './verify-ui.js';
+import { closeFocus, focusLevel, focusOpen, focusTime, openFocus, renderFocus, renderFocusRec } from './focus.js';
 import { applyAudioChoice, askAudioStorage } from './storage-ui.js';
 
 // ======================================================================
@@ -142,6 +143,7 @@ export const recorder = new Recorder({
   onTick(s) {
     $('#rec-time').textContent = fmtClock(s);
     $('#rb-time').textContent = fmtClock(s);
+    focusTime(fmtClock(s));
     if (state.live) { renderRecState(); renderLag(); }
   },
   // Chaque seconde, le morceau compressé est sauvegardé : rien n'est perdu si l'onglet plante.
@@ -241,6 +243,19 @@ async function recStart() {
   if (live) startLive(rec);
   renderRec();
   renderLag(true);
+  showFocus(); // l'appli s'efface : seule la transcription reste, en grand
+}
+
+/** Mode focus (transcription en direct en plein écran), avec le texte déjà dit. */
+export function showFocus() {
+  if (!micBusy()) return;
+  openFocus();
+  focusText();
+}
+function focusText(shown) {
+  const l = state.live;
+  if (!shown) shown = l ? applyLexiconTo([...l.committed, ...l.tentative.map((x) => ({ ...x, tentative: true }))]) : [];
+  renderFocus(shown, { live: !!l, ready: !!l?.ready, failed: !!l?.failed });
 }
 
 function startLive(rec) {
@@ -310,9 +325,10 @@ export function renderLive() {
   if (!s) return;
   const t = $('#transcript');
   const nearBottom = t.scrollHeight - t.scrollTop - t.clientHeight < 80;
-  const segs = [...s.committed, ...s.tentative.map((x) => ({ ...x, tentative: true }))];
-  renderSegments(applyLexiconTo(segs), { editable: false });
+  const segs = applyLexiconTo([...s.committed, ...s.tentative.map((x) => ({ ...x, tentative: true }))]);
+  renderSegments(segs, { editable: false });
   if (nearBottom) t.scrollTop = t.scrollHeight;
+  if (focusOpen()) focusText(segs);
   renderRecState();
   liveTranslate(s);
 }
@@ -485,6 +501,7 @@ export function renderRecState() {
     else text += ' · direct';
   }
   $('#rec-state').textContent = text;
+  if (focusOpen() && !l?.committed.length && !l?.tentative.length) focusText([]); // (message d'attente : modèle prêt, direct interrompu…)
 }
 
 // ======================================================================
@@ -623,6 +640,7 @@ function heroLevel(l) {
   if (now - heroAt < 60) return;
   heroAt = now;
   hero.style.setProperty('--lvl', heroLvl.toFixed(3));
+  focusLevel(heroLvl.toFixed(3));
 }
 // (onde de la largeur de la scène, plus haute au centre, aux couleurs d'un arc-en-ciel doux, du corail au violet)
 function ensureWave() {
@@ -666,6 +684,9 @@ export function renderRec() {
   $('#rb-state').textContent = s === 'paused' ? 'En pause' : 'Enregistrement en cours';
   $('#rb-pause span').textContent = s === 'paused' ? 'Reprendre' : 'Pause';
   if (s === 'idle') $('#rb-time').textContent = '00:00';
+  renderFocusRec(s);
+  if (s === 'idle') closeFocus();
+  $('#rb-focus').hidden = s === 'idle' || focusOpen();
   renderCapture();
   renderSound();
   updateButtons();

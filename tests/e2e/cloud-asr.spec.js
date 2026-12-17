@@ -230,7 +230,7 @@ test.describe('enregistrement au micro', () => {
     await page.locator('#modal-ok').click();
     await expect.poll(() => page.evaluate(() => window.__app.recorderState())).toBe('recording');
     await page.waitForTimeout(2500);
-    await page.locator('#rb-stop').click();
+    await page.locator('#fx-stop').click();
     await expect.poll(() => page.evaluate(() => window.__app.recorderState()), { timeout: 15_000 }).toBe('idle');
     const box = page.locator('.store-box');
     if (await box.isVisible().catch(() => false)) await page.keyboard.press('Escape');

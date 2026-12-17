@@ -20,7 +20,7 @@ async function record(page) {
   await page.locator('#rec-main').click();
   await expect.poll(() => page.evaluate(() => window.__app.recorderState())).toBe('recording');
   await page.waitForTimeout(1500);
-  await page.locator('#rb-stop').click();
+  await page.locator('#fx-stop').click();
 }
 
 /** Réunion terminée avec son audio (pour tester sans transcription réelle). */

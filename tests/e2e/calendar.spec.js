@@ -63,7 +63,7 @@ test('import .ics : semaine affichée, puis « Enregistrer » relie la transcrip
   await page.locator('#rec-main').click();
   await expect.poll(() => page.evaluate(() => window.__app.recorderState())).toBe('recording');
   await page.waitForTimeout(1500);
-  await page.locator('#rb-stop').click();
+  await page.locator('#fx-stop').click();
   await expect.poll(() => page.evaluate(() => window.__app.recorderState()), { timeout: 15_000 }).toBe('idle');
   // Fin de l'enregistrement (la transcription finale ne peut pas se faire ici : modèles bloqués)
   await expect.poll(() => page.evaluate(async () => (await window.__app.History.list())[0]?.status), { timeout: 20_000 }).not.toMatch(/live|running/);
@@ -88,7 +88,7 @@ test('sans réunion choisie : l’enregistrement se relie à la réunion en cour
   await page.locator('#nav-rec').evaluate((b) => b.click());
   await page.locator('#rec-main').click();
   await expect(page.locator('body')).toContainText('Enregistrement relié à « Point équipe projet Ledona »');
-  await page.locator('#rb-stop').click();
+  await page.locator('#fx-stop').click();
   await expect.poll(() => page.evaluate(async () => (await window.__app.History.list())[0]?.event?.title), { timeout: 15_000 }).toBe('Point équipe projet Ledona');
 });
 

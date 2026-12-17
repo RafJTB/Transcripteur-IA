@@ -45,7 +45,7 @@ for (const mode of ['system', 'mix']) {
     await expect.poll(() => page.evaluate(() => window.__app.recorderState()), { timeout: 20_000 }).toBe('recording');
     // Une seule fenêtre de partage, et le son partagé est bien branché
     expect((await page.evaluate(() => window.__calls)).filter((c) => c === 'partage')).toHaveLength(1);
-    await page.locator('#rb-stop').click();
+    await page.locator('#fx-stop').click();
     await expect.poll(() => page.evaluate(() => window.__app.recorderState()), { timeout: 15_000 }).toBe('idle');
   });
 }

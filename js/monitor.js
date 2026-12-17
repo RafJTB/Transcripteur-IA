@@ -194,7 +194,8 @@ export class Monitor {
 
   _tick() {
     const now = performance.now();
-    if (now - this._lastDraw > 60) { this._lastDraw = now; this.draw(); }
+    // (mode focus : le graphique est caché sous le flou, on ne le redessine pas pour rien)
+    if (now - this._lastDraw > 60 && !document.body.classList.contains('focus-on')) { this._lastDraw = now; this.draw(); }
     this._emit();
   }
 

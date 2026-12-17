@@ -36,7 +36,7 @@ test('micro : enregistrer puis arrêter garde l’audio dans un projet', async (
   await page.waitForTimeout(2500);
   // Enregistrement en direct : on passe sur la page de la réunion, avec la barre d'enregistrement
   await expect(page.locator('#rb-time')).not.toHaveText('00:00');
-  await page.locator('#rb-stop').click();
+  await page.locator('#fx-stop').click();
   await expect.poll(() => page.evaluate(() => window.__app.recorderState()), { timeout: 15_000 }).toBe('idle');
   // Un projet avec son audio (même si la transcription ne peut pas se faire ici)
   // (l'audio est rangé juste après l'arrêt : on attend qu'il y soit)

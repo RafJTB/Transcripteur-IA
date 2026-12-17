@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-17-4" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-17-4" />
-  <script src="js/boot.js?v=2026-12-17-4"></script>
+  <meta name="app-version" content="2026-12-17-5" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-17-5" />
+  <script src="js/boot.js?v=2026-12-17-5"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -331,6 +331,7 @@
               <span class="rb-time" id="rb-time">00:00</span>
               <span class="lag-chip" id="rb-lag" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><b></b></span>
               <span class="grow"></span>
+              <button class="btn sm icon-only" id="rb-focus" type="button" aria-label="Plein écran" title="Afficher la transcription en plein écran" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
               <button class="btn sm" id="rb-pause" type="button"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg><span>Pause</span></button>
               <button class="btn sm danger-solid" id="rb-stop" type="button"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Arrêter</button>
             </div>
@@ -1006,8 +1007,20 @@
     </div>
   </div>
 
+  <div class="focus" id="focus" role="dialog" aria-modal="true" aria-label="Transcription en direct" tabindex="-1" hidden>
+    <div class="fx-top">
+      <span class="fx-dot" aria-hidden="true"></span><b id="fx-state">En direct</b><span class="fx-time" id="fx-time">00:00</span>
+      <button class="fx-min" id="fx-min" type="button" aria-label="Réduire" title="Réduire (Échap) : l’enregistrement continue"><svg viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></button>
+    </div>
+    <div class="fx-text" id="fx-text"></div>
+    <div class="fx-bar">
+      <button class="fx-btn" id="fx-pause" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg><span>Pause</span></button>
+      <button class="fx-btn fx-stop" id="fx-stop" type="button"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Arrêter</span></button>
+    </div>
+  </div>
+
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-17-4"></script>
+  <script type="module" src="js/app.js?v=2026-12-17-5"></script>
 </body>
 </html>

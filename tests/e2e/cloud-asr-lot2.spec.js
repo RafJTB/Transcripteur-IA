@@ -256,19 +256,16 @@ test('clés propres à la transcription : ElevenLabs limitée à « Speech to Te
   expect(await page.evaluate(() => [localStorage.getItem('assistant.key.gemini'), localStorage.getItem('assistant.key.openai')])).toEqual([null, null]);
 });
 
-test('page Modèles : 5 IA en ligne avec leur prix (dont l’euro pour Gladia), retirer une clé propre à la transcription', async ({ page }) => {
+test('page Modèles : 5 IA en ligne avec leur vrai logo, retirer une clé propre à la transcription', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('transcripteur.asr.key.groq', 'gsk_test'));
   await blockModels(page);
   await boot(page);
   await nav(page, 'models');
   const card = (name) => page.locator('#models-page .mcar-card', { has: page.locator('h3', { hasText: name }) });
   await expect(page.locator('#models-page .mcar-grp[data-grp="cloud"] .mcar-dot')).toHaveCount(6); // 5 IA qui transcrivent, et Claude
-  await expect(card('Groq').locator('.mc-price')).toHaveText('≈ 0,04 $ l’heure');
-  await expect(card('Groq')).toContainText('Le moins cher');
-  await expect(card('ElevenLabs').locator('.mc-price')).toHaveText('≈ 0,20 $ l’heure');
-  await expect(card('ElevenLabs')).toContainText('Lexique : +20 %');
-  await expect(card('Gladia').locator('.mc-price')).toHaveText('≈ 0,16 € l’heure');
-  await expect(card('ChatGPT')).not.toContainText('Le moins cher');
+  for (const [name, logo] of [['Gemini', 'gemini'], ['ChatGPT', 'openai'], ['Groq', 'groq'], ['ElevenLabs', 'elevenlabs'], ['Gladia', 'gladia']]) {
+    await expect(card(name).locator('img.mdl-logo')).toHaveAttribute('src', `assets/logos/${logo}.svg`);
+  }
   await page.locator('#models-page .mcar-dot[aria-label="Groq"]').click();
   await expect(card('Groq')).toHaveClass(/is-center/);
   await card('Groq').locator('[data-forget]').click();

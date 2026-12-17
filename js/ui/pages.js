@@ -2,9 +2,8 @@
 
 import { ACCENTS, BACKGROUNDS, BG_CATS, DEFAULTS as PERSO_DEFAULTS, accentVars, applyPerso, customImage, loadPerso, saveCustomImage, savePerso, shrinkImage } from '../perso.js';
 import { MODELS, isStreaming, pickVariant } from '../config.js';
-import { $, $$, AI_LOGO, caps, esc, fmtMB, state, store, toast } from './core.js';
-import { ASR_CLOUD, ASR_IDS, fmtRate } from '../cloud-asr.js';
-import { PROVIDERS } from '../ai-providers.js';
+import { $, $$, caps, esc, state, store, toast } from './core.js';
+import { ASR_CLOUD, ASR_IDS } from '../cloud-asr.js';
 import { cloudEngine, cloudKey } from './cloud-engine.js';
 import { keyForm } from './engine.js';
 import { Auth, Sync } from '../cloud.js';
@@ -217,48 +216,15 @@ export function showModel(id, { key = false } = {}) {
 }
 
 const I = {
-  bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
-  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
-  disk: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
   check: '<path d="m5 12 5 5 9-10"/>',
-  scale: '<path d="M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0z"/>',
-  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
-  wave: '<path d="M3 12h3l2-6 4 12 3-9 2 3h4"/>',
-  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
-  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>',
-  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
-  chat: '<path d="M21 12a8 8 0 0 1-11.8 7L4 20.5l1.5-4.6A8 8 0 1 1 21 12z"/>',
-  text: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
-  key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>',
-  warn: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
-  star: '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1-4.5-4.3 6.1-.8z"/>',
   chev: '<path d="m9 6 6 6-6 6"/>',
 };
 const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
-const chip = (icon, text, cls = '') => `<span class="mcar-chip${cls ? ` ${cls}` : ''}">${svg(icon)}<span>${text}</span></span>`;
 
-const MODEL_ICONS = [
-  '<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
-  '<svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0z"/></svg>',
-  '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>',
-  '<svg viewBox="0 0 24 24"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>',
-];
-// Deux points forts par moteur (le 3e est la taille, ou le prix)
-const LOCAL_CHIPS = {
-  base: [['bolt', 'Très rapide'], ['lock', 'Reste sur ton appareil']],
-  small: [['scale', 'Bon en français'], ['lock', 'Reste sur ton appareil']],
-  turbo: [['target', 'Le plus précis'], ['lock', 'Reste sur ton appareil']],
-  voxtral: [['wave', 'Vrai temps réel'], ['globe', 'Langue détectée seule']],
-};
-const CLOUD_TAGS = {
-  gemini: [['book', 'Tient compte du lexique'], ['clock', 'Mots horodatés']],
-  openai: [['globe', 'Toutes les langues'], ['book', 'Tient compte du lexique']],
-  groq: [['tag', 'Le moins cher'], ['bolt', 'Très rapide']],
-  elevenlabs: [['target', 'Très précis'], ['book', 'Lexique : +20 %']],
-  gladia: [['flag', 'Entreprise française'], ['book', 'Lexique inclus']],
-};
+// Vrais logos des IA (assets/logos, provenance dans assets/logos/LISEZMOI.md). Chaque carte prend la couleur de son
+// logo ; les logos noir et blanc (OpenAI, ElevenLabs, Gladia) donnent une carte neutre (.mono : noire en thème clair,
+// blanche en thème sombre).
+const LOGO_COLOR = { gemini: '49 134 255', claude: '217 119 87', mistral: '250 80 15', groq: '244 62 1' };
 
 /** Couleur de bouton à texte blanc lisible (contraste ≥ 4,6:1) : celle du logo, assombrie s'il le faut. */
 export function ink(rgb) {
@@ -271,16 +237,12 @@ export function ink(rgb) {
   return '0 0 0';
 }
 
+/** Carte d'une IA : son logo, son nom et son bouton, rien d'autre. */
 function card(it) {
-  const badges = `${it.current ? `<span class="mcar-cur">${svg('check')}Utilisé</span>` : ''}${it.reco ? `<span class="mcar-reco">${svg('star')}Recommandé</span>` : ''}`;
-  // Carte d'une IA en ligne : aux couleurs de son logo (les modèles de l'appareil gardent la couleur d'accent, celle de leur logo)
-  return `<section class="glass mcar-card${it.color ? ' tinted' : ''}${it.current ? ' current' : ''}${it.off ? ' off' : ''}" data-id="${it.id}" data-group="${it.group}" data-name="${esc(it.name)}" data-note="${esc(it.note)}" role="group" aria-roledescription="diapositive" aria-label="${esc(it.name)}"${it.color ? ` style="--c:${it.color};--kb:${ink(it.color)}"` : ''}>
-    ${badges ? `<div class="mcar-badges">${badges}</div>` : ''}
-    <span class="mcar-logo mc-ico${it.brand ? ` brand${it.fill ? ' fill' : ''}` : ''}">${it.logo}</span>
+  const c = LOGO_COLOR[it.logo];
+  return `<section class="glass mcar-card mdl-card ${c ? 'tinted' : 'mono'}${it.current ? ' current' : ''}${it.off ? ' off' : ''}" data-id="${it.id}" data-group="${it.group}" data-name="${esc(it.name)}" data-note="${esc(it.note)}"${it.reco ? ' data-reco' : ''} role="group" aria-roledescription="diapositive" aria-label="${esc(it.name)}"${c ? ` style="--c:${c};--kb:${ink(c)}"` : ''}>
+    <img class="mdl-logo" src="assets/logos/${it.logo}.svg" alt="" width="120" height="120" draggable="false">
     <h3>${esc(it.name)}</h3>
-    <small class="mcar-sub">${esc(it.sub)}</small>
-    <p>${esc(it.desc)}</p>
-    <div class="mcar-chips">${it.chips}</div>
     <div class="mcar-act">${it.act}</div>
   </section>`;
 }
@@ -288,26 +250,24 @@ function card(it) {
 /** Bouton principal : « Sélectionner », ou l'état du moteur quand il ne peut pas l'être. */
 const goBtn = (use, { current = false, off = false, label = 'Sélectionner' } = {}) => current
   ? `<button class="btn mcar-go is-cur" type="button" disabled>${svg('check')}Modèle actuel</button>`
-  : `<button class="btn primary mcar-go" type="button" data-use="${use}"${off ? ' disabled' : ''}>${label}${svg('chev')}</button>`;
+  : `<button class="btn primary mcar-go" type="button" data-use="${use}"${off ? ' disabled' : ''}>${label}${off ? '' : svg('chev')}</button>`;
 
 function modelItems() {
   const auto = state.autoTune && store.get('model.manual') !== '1';
   const cloud = cloudEngine();
   const reco = state.caps ? autoModelFor(caps()).id : null;
-  const local = MODELS.map((m, mi) => {
+  const local = MODELS.map((m) => {
     const v = state.caps ? pickVariant(m, caps()) : m.variants.webgpu;
     const off = !!state.caps && !v;
     const current = !cloud && m.id === state.modelId;
-    const cached = state.cache[m.id];
     const slow = m.heavy && state.caps && !caps().webgpu && !off;
-    const chips = LOCAL_CHIPS[m.id].map(([i, t]) => chip(i, t)).join('')
-      + (cached ? chip('check', 'Déjà téléchargé', 'ok') : chip('disk', `${fmtMB((v || m.variants.webgpu).sizeMB)} à télécharger`))
-      + (slow ? chip('warn', 'Lent sans carte graphique', 'warn') : '') + (off ? chip('warn', 'Carte graphique requise', 'warn') : '');
     return {
-      id: m.id, group: 'local', name: m.label, sub: `${m.name} · gratuit`, logo: MODEL_ICONS[mi % MODEL_ICONS.length],
-      desc: m.description, chips, current, off, reco: m.id === reco,
-      act: goBtn(m.id, { current, off }) + (cached && !off ? `<button class="mc-clear" type="button" data-clear="${m.id}">Supprimer du cache</button>` : ''),
-      note: `Ton audio reste sur ton appareil.${state.autoTune ? (auto ? ' Choisir un modèle met en pause le réglage automatique.' : ' Réglage automatique en pause : c’est ton choix qui compte.') : ''}`,
+      // Whisper (OpenAI) et Voxtral (Mistral) : le nom de l'IA, sans l'éditeur entre parenthèses
+      id: m.id, group: 'local', name: m.name.replace(/\s*\(.*\)$/, ''), logo: m.id === 'voxtral' ? 'mistral' : 'openai',
+      current, off, reco: m.id === reco,
+      act: goBtn(m.id, { current, off, label: off ? 'Carte graphique requise' : 'Sélectionner' })
+        + (state.cache[m.id] && !off ? `<button class="mc-clear" type="button" data-clear="${m.id}">Supprimer du cache</button>` : ''),
+      note: `${slow ? 'Lent sans carte graphique. ' : ''}Ton audio reste sur ton appareil.${state.autoTune ? (auto ? ' Choisir un modèle met en pause le réglage automatique.' : ' Réglage automatique en pause : c’est ton choix qui compte.') : ''}`,
     };
   });
   const online = ASR_IDS.map((p) => {
@@ -315,20 +275,16 @@ function modelItems() {
     const current = cloud === p;
     const key = !!cloudKey(p);
     const open = keyOpen === p || (current && !key);
-    const chips = chip('tag', `≈ ${fmtRate(p).replace(' / h', ' l’heure')}`, 'mc-price') + CLOUD_TAGS[p].map(([i, t]) => chip(i, t)).join('');
     return {
-      id: `cloud:${p}`, group: 'cloud', name: c.label, sub: `${c.sub} · en ligne`, logo: AI_LOGO[p], brand: true, fill: p === 'gemini', color: c.color,
-      desc: c.description, chips, current,
+      id: `cloud:${p}`, group: 'cloud', name: c.label, logo: p, current,
       act: open && !key ? keyForm(p, { id: `mc-key-${p}` }) : goBtn(`cloud:${p}`, { current, label: key ? 'Sélectionner' : 'Ajouter ma clé' }) + (key ? `<button class="mc-clear" type="button" data-forget="${p}">Retirer la clé</button>` : ''),
       note: `Ton audio part chez ${c.company} avec ta clé, sans passer par l’appli${c.erased ? ', qui l’y fait ensuite effacer.' : `. Facturé par ${c.company}.`}`,
     };
   });
   const claude = {
-    id: 'claude', group: 'cloud', name: 'Claude', sub: 'Anthropic · pour l’Assistant', logo: AI_LOGO.claude, brand: true, color: PROVIDERS.claude.color,
-    desc: 'Claude n’écoute pas l’audio : il ne transcrit pas. Il lit le texte une fois la transcription faite, dans l’Assistant, pour répondre à tes questions sur tes réunions.',
-    chips: chip('chat', 'Dans l’Assistant') + chip('text', 'Lit le texte') + (cloudKey('claude') ? chip('check', 'Clé ajoutée', 'ok') : chip('key', 'Clé à ajouter')),
+    id: 'claude', group: 'cloud', name: 'Claude', logo: 'claude',
     act: '<button class="btn mcar-go" type="button" data-asst-settings>Réglages de l’Assistant</button>',
-    note: 'Les clés de Gemini et de ChatGPT servent aussi à l’Assistant.',
+    note: 'Claude ne transcrit pas : il lit le texte dans l’Assistant. Les clés de Gemini et de ChatGPT y servent aussi.',
   };
   return [...local, ...online, claude];
 }

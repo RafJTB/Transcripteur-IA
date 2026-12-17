@@ -12,19 +12,19 @@ test('carrousel : moteur utilisé au centre, flèches, points, groupes, clavier 
   await page.setViewportSize({ width: 1440, height: 900 });
   await boot(page);
   await nav(page, 'models');
-  await expect(centerName(page)).toHaveText('Équilibré');
-  await expect(center(page).locator('.mcar-cur')).toHaveText('Utilisé');
-  await expect(page.locator('#models-page .mcar-live')).toHaveText('Équilibré, 2 sur 10');
-  // Un seul « Recommandé » : le modèle que le réglage automatique conseille pour cet appareil
-  await expect(page.locator('#models-page .mcar-reco')).toHaveCount(1);
-  await expect(page.locator('#models-page .mcar-card:has(.mcar-reco)')).toHaveAttribute('data-group', 'local');
+  await expect(centerName(page)).toHaveText('Whisper Small');
+  await expect(center(page).locator('.mcar-go')).toHaveText('Modèle actuel');
+  await expect(page.locator('#models-page .mcar-live')).toHaveText('Whisper Small, 2 sur 10');
+  // Un seul modèle marqué « recommandé » (sans texte affiché) : celui que le réglage automatique conseille pour cet appareil
+  await expect(page.locator('#models-page .mcar-card[data-reco]')).toHaveCount(1);
+  await expect(page.locator('#models-page .mcar-card[data-reco]')).toHaveAttribute('data-group', 'local');
   // Flèches : précédente grisée sur la première carte
   await page.locator('#models-page .mcar-arrow.prev').click();
-  await expect(centerName(page)).toHaveText('Rapide');
+  await expect(centerName(page)).toHaveText('Whisper Base');
   await expect(page.locator('#models-page .mcar-arrow.prev')).toBeDisabled();
   await page.locator('#models-page .mcar-arrow.next').click();
   await page.locator('#models-page .mcar-arrow.next').click();
-  await expect(centerName(page)).toHaveText('Précis');
+  await expect(centerName(page)).toHaveText('Whisper Large v3 Turbo');
   // Points groupés : « En ligne » amène la première IA en ligne ; le groupe affiché est mis en avant
   await expect(page.locator('#models-page .mcar-grp[data-grp="local"]')).toHaveClass(/on/);
   await page.locator('#models-page .mcar-glabel', { hasText: 'En ligne' }).click();
@@ -42,17 +42,17 @@ test('carrousel : moteur utilisé au centre, flèches, points, groupes, clavier 
   await expect(page.locator('#models-page .mcar-arrow.next')).toBeDisabled();
   // Espace : carte suivante, et retour au début après la dernière ; Maj + Espace : carte précédente
   await page.keyboard.press('Space');
-  await expect(centerName(page)).toHaveText('Rapide');
+  await expect(centerName(page)).toHaveText('Whisper Base');
   await page.keyboard.press('Shift+Space');
   await expect(centerName(page)).toHaveText('Claude');
   await page.keyboard.press('Home');
-  await expect(centerName(page)).toHaveText('Rapide');
+  await expect(centerName(page)).toHaveText('Whisper Base');
   // Espace marche aussi juste après avoir cliqué « Modèles » dans le menu (sans cliquer dans la page)
   await nav(page, 'home');
   await page.locator('#nav [data-nav="models"]').click();
   await expect(page.locator('#nav [data-nav="models"]')).toBeFocused();
   await page.keyboard.press('Space');
-  await expect(centerName(page)).toHaveText('Équilibré');
+  await expect(centerName(page)).toHaveText('Whisper Small');
   await expect(page.locator('body')).toHaveAttribute('data-page', 'models');
 });
 
@@ -60,8 +60,8 @@ test('carrousel : une carte de côté vient au centre d’un clic, sans que son 
   await page.setViewportSize({ width: 1440, height: 900 });
   await boot(page);
   await nav(page, 'models');
-  await expect(centerName(page)).toHaveText('Équilibré');
-  await expect(page.locator('#models-page .mcar-reco')).toHaveCount(1); // appareil connu : la page ne se redessine plus
+  await expect(centerName(page)).toHaveText('Whisper Small');
+  await expect(page.locator('#models-page .mcar-card[data-reco]')).toHaveCount(1); // appareil connu : la page ne se redessine plus
   // Les cartes de côté sont cachées aux lecteurs d'écran et hors de la tabulation
   await expect(page.locator('#models-page .mcar-card[data-id="base"]')).toHaveAttribute('aria-hidden', 'true');
   await expect(page.locator('#models-page .mcar-card[data-id="base"] [data-use]')).toHaveAttribute('tabindex', '-1');
@@ -71,7 +71,7 @@ test('carrousel : une carte de côté vient au centre d’un clic, sans que son 
   const btn = page.locator('#models-page .mcar-card[data-id="base"] [data-use]');
   const r = await btn.boundingBox();
   await page.mouse.click(r.x + 20, r.y + r.height / 2);
-  await expect(centerName(page)).toHaveText('Rapide');
+  await expect(centerName(page)).toHaveText('Whisper Base');
   await expect(page.locator('#models-page .mcar-card[data-id="small"]')).toHaveClass(/current/);
   await expect(btn).not.toHaveAttribute('tabindex', '-1');
   await expect(page.locator('#models-page .mcar-card[data-id="small"]')).toHaveAttribute('aria-hidden', 'true');
@@ -91,7 +91,7 @@ test('carrousel : glisser à la souris change de carte ; la touche Espace écrit
   await page.setViewportSize({ width: 1440, height: 900 });
   await boot(page);
   await nav(page, 'models');
-  await expect(page.locator('#models-page .mcar-reco')).toHaveCount(1); // appareil connu : la page ne se redessine plus
+  await expect(page.locator('#models-page .mcar-card[data-reco]')).toHaveCount(1); // appareil connu : la page ne se redessine plus
   await settled(page);
   const st = await page.locator('#models-page .mcar-stage').boundingBox();
   const y = st.y + 120;
@@ -100,7 +100,7 @@ test('carrousel : glisser à la souris change de carte ; la touche Espace écrit
   await page.mouse.move(st.x + st.width / 2 - 40, y, { steps: 6 });
   await page.waitForTimeout(150); // une pause avant de lâcher : glisser simple, sans lancer (qui sauterait plusieurs cartes)
   await page.mouse.up();
-  await expect(centerName(page)).toHaveText('Précis');
+  await expect(centerName(page)).toHaveText('Whisper Large v3 Turbo');
   // Gemini sans clé : le champ s'ouvre ; Espace y écrit une espace au lieu de faire défiler les cartes
   await page.locator('#models-page .mcar-dot[aria-label="Gemini"]').click();
   await center(page).locator('[data-use]').click();
@@ -115,17 +115,17 @@ test('carrousel : 2 voisines de chaque côté sur grand écran, 1 sur portable, 
   await page.setViewportSize({ width: 1900, height: 1000 });
   await boot(page);
   await nav(page, 'models');
-  await page.locator('#models-page .mcar-dot[aria-label="Temps réel"]').click();
-  await expect.poll(() => shown(page)).toEqual(['Équilibré', 'Précis', 'Temps réel', 'Gemini', 'ChatGPT']);
+  await page.locator('#models-page .mcar-dot[aria-label="Voxtral Realtime"]').click();
+  await expect.poll(() => shown(page)).toEqual(['Whisper Small', 'Whisper Large v3 Turbo', 'Voxtral Realtime', 'Gemini', 'ChatGPT']);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect.poll(() => shown(page)).toEqual(['Précis', 'Temps réel', 'Gemini']);
+  await expect.poll(() => shown(page)).toEqual(['Whisper Large v3 Turbo', 'Voxtral Realtime', 'Gemini']);
   // Tout tient à l'écran, note comprise : la page ne défile pas (sinon un clic sur un point la décale)
   await expect(page.locator('#models-page .mcar-tip .tip-key')).toBeInViewport();
   await page.locator('#models-page .mcar-dot[aria-label="ChatGPT"]').click(); // note sur deux lignes
   await expect.poll(() => page.evaluate(() => { const v = document.querySelector('.view.active'); return v.scrollHeight - v.clientHeight; })).toBeLessThanOrEqual(0);
-  await page.locator('#models-page .mcar-dot[aria-label="Temps réel"]').click();
+  await page.locator('#models-page .mcar-dot[aria-label="Voxtral Realtime"]').click();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(() => shown(page)).toEqual(['Temps réel']);
+  await expect.poll(() => shown(page)).toEqual(['Voxtral Realtime']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await expect(page.locator('#models-page .mcar-arrow.next')).toBeHidden(); // au doigt : on fait glisser, ou on touche un point
 });
@@ -159,7 +159,7 @@ test('carrousel : le mouvement ne passe que par la carte graphique (transform, o
   // Mouvements réduits : les cartes changent de place sans glisser
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('#models-page .mcar-arrow.next').click();
-  await expect(centerName(page)).toHaveText('Temps réel');
+  await expect(centerName(page)).toHaveText('Voxtral Realtime');
   const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.('#models-page .mcar-stage') && a.transitionProperty === 'transform').length);
   expect(moving).toBe(0);
 });
@@ -178,21 +178,21 @@ test('glisser à la souris : les cartes suivent le pointeur en continu, puis la 
   await page.setViewportSize({ width: 1440, height: 900 });
   await boot(page);
   await nav(page, 'models');
-  await expect(page.locator('#models-page .mcar-reco')).toHaveCount(1);
+  await expect(page.locator('#models-page .mcar-card[data-reco]')).toHaveCount(1);
   await settled(page);
   const h = await center(page).locator('h3').boundingBox();
-  const x0 = await cardX(page, 'Équilibré');
+  const x0 = await cardX(page, 'Whisper Small');
   // Pendant le geste : la carte suit la souris (pas de saut d'une carte à l'autre)
   await slowDrag(page, h.x + h.width / 2, h.y + h.height / 2, -90);
   await expect(page.locator('#models-page .mcar-stage')).toHaveClass(/dragging/);
-  const mid = await cardX(page, 'Équilibré');
+  const mid = await cardX(page, 'Whisper Small');
   expect(mid).toBeLessThan(x0 - 50);
   expect(mid).toBeGreaterThan(x0 - 130);
-  await expect(centerName(page)).toHaveText('Équilibré'); // rien n'est posé tant qu'on tient
+  await expect(centerName(page)).toHaveText('Whisper Small'); // rien n'est posé tant qu'on tient
   // Pause puis relâcher : pas de lancer, la carte la plus proche (la suivante) se pose
   await page.waitForTimeout(150);
   await page.mouse.up();
-  await expect(centerName(page)).toHaveText('Précis');
+  await expect(centerName(page)).toHaveText('Whisper Large v3 Turbo');
   await expect(page.locator('#models-page .mcar-stage')).not.toHaveClass(/dragging/);
   // Un tout petit glisser : la carte revient au centre
   await settled(page);
@@ -201,7 +201,7 @@ test('glisser à la souris : les cartes suivent le pointeur en continu, puis la 
   await page.waitForTimeout(150);
   await page.mouse.up();
   await settled(page);
-  await expect(centerName(page)).toHaveText('Précis');
+  await expect(centerName(page)).toHaveText('Whisper Large v3 Turbo');
   // Au repos, la carte du centre n'a aucune transformation (texte net) et n'est plus « en mouvement »
   await expect(center(page)).toHaveCSS('transform', 'none');
   await expect(page.locator('#models-page .mcar-stage')).not.toHaveClass(/moving/);
@@ -222,10 +222,10 @@ test('pavé tactile : les cartes suivent les deux doigts, puis la plus proche se
   await page.setViewportSize({ width: 1440, height: 900 });
   await boot(page);
   await nav(page, 'models');
-  await expect(page.locator('#models-page .mcar-reco')).toHaveCount(1);
+  await expect(page.locator('#models-page .mcar-card[data-reco]')).toHaveCount(1);
   await settled(page);
   const h = await center(page).locator('h3').boundingBox();
-  const x0 = await cardX(page, 'Équilibré');
+  const x0 = await cardX(page, 'Whisper Small');
   // Deux doigts vers la gauche : des petits pas de molette horizontale, toutes les 16 ms (comme un pavé tactile)
   const swipe = (total, step) => page.evaluate(async ([total, step, x, y]) => {
     const t = document.elementFromPoint(x, y);
@@ -235,29 +235,29 @@ test('pavé tactile : les cartes suivent les deux doigts, puis la plus proche se
     }
     await new Promise(requestAnimationFrame);
     // Lu dans la page, à l'instant même : un aller-retour avec le test peut dépasser la pause qui pose la carte
-    const r = document.querySelector('#models-page .mcar-card[data-name="Équilibré"]').getBoundingClientRect();
+    const r = document.querySelector('#models-page .mcar-card[data-name="Whisper Small"]').getBoundingClientRect();
     return { x: r.left + r.width / 2, name: document.querySelector('#models-page .mcar-card.is-center h3').textContent, dragging: document.querySelector('#models-page .mcar-stage').classList.contains('dragging') };
   }, [total, step, h.x + h.width / 2, h.y + h.height / 2]);
   // En plein geste : la carte s'est déplacée d'autant (elle suit les doigts), sans encore changer de carte.
   // Machine saturée : une pause de plus de 140 ms entre deux pas pose la carte (voulu) ; on refait alors le geste.
   await expect(async () => {
     await expect(page.locator('#models-page .mcar-stage')).not.toHaveClass(/dragging/);
-    if (await centerName(page).textContent() !== 'Équilibré') await page.locator('#models-page .mcar-dot[aria-label="Équilibré"]').click();
-    await expect(centerName(page)).toHaveText('Équilibré');
+    if (await centerName(page).textContent() !== 'Whisper Small') await page.locator('#models-page .mcar-dot[aria-label="Whisper Small"]').click();
+    await expect(centerName(page)).toHaveText('Whisper Small');
     await settled(page);
     const mid = await swipe(120, 10);
     expect(mid.x).toBeLessThan(x0 - 80);
     expect(mid.x).toBeGreaterThan(x0 - 160);
-    expect(mid.name).toBe('Équilibré');
+    expect(mid.name).toBe('Whisper Small');
     expect(mid.dragging).toBe(true);
   }).toPass({ timeout: 30_000 });
-  await expect(centerName(page)).toHaveText('Précis'); // les doigts s'arrêtent : la suivante se pose
+  await expect(centerName(page)).toHaveText('Whisper Large v3 Turbo'); // les doigts s'arrêtent : la suivante se pose
   await expect(page.locator('#models-page .mcar-stage')).not.toHaveClass(/dragging/);
   // Un petit mouvement ne change pas de carte
   await settled(page);
   await swipe(20, 5);
   await page.waitForTimeout(400);
-  await expect(centerName(page)).toHaveText('Précis');
+  await expect(centerName(page)).toHaveText('Whisper Large v3 Turbo');
   await expect(center(page)).toHaveCSS('transform', 'none');
 });
 
@@ -308,7 +308,7 @@ test('écran d’ordinateur : le carrousel au milieu de la place libre, la note 
     const n = document.querySelector('#models-page .mcar-note'), v = document.querySelector('.view.active');
     return { head: r('.hero').bottom, stage: r('#models-page .mcar-stage').top, tip: r('#models-page .mcar-tip').bottom, note: r('#models-page .mcar-note'), view: r('.view.active').bottom, cut: n.scrollWidth > n.clientWidth, scroll: v.scrollHeight - v.clientHeight };
   });
-  for (const name of ['Équilibré', 'Gemini', 'ElevenLabs', 'Gladia', 'Claude']) {
+  for (const name of ['Whisper Small', 'Gemini', 'ElevenLabs', 'Gladia', 'Claude']) {
     await page.locator(`#models-page .mcar-dot[aria-label="${name}"]`).click();
     const g = await geo();
     expect(g.note.height, name).toBeLessThan(24); // une seule ligne
@@ -322,7 +322,7 @@ test('écran d’ordinateur : le carrousel au milieu de la place libre, la note 
   // Portable courant (1536 × 864) et petit écran (1280 px de large) : la page tient, la note entière sur une ligne
   for (const [w, hh] of [[1536, 864], [1280, 900]]) {
     await page.setViewportSize({ width: w, height: hh });
-    for (const name of ['Rapide', 'ElevenLabs', 'Gladia']) {
+    for (const name of ['Whisper Base', 'ElevenLabs', 'Gladia']) {
       await page.locator(`#models-page .mcar-dot[aria-label="${name}"]`).click();
       const g = await geo();
       expect(g.cut, `${w} ${name}`).toBe(false);
@@ -332,30 +332,54 @@ test('écran d’ordinateur : le carrousel au milieu de la place libre, la note 
   }
 });
 
-test('carte du centre aux couleurs de son logo : la marque de l’IA en ligne, l’accent pour les modèles de l’appareil', async ({ page }) => {
+test('cartes : le vrai logo de chaque IA et son nom, rien d’autre ; la carte du centre prend la couleur du logo', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await boot(page);
   await nav(page, 'models');
-  await expect(page.locator('#models-page .mcar-reco')).toHaveCount(1); // appareil connu : la page ne se redessine plus
+  await expect(page.locator('#models-page .mcar-card[data-reco]')).toHaveCount(1); // appareil connu : la page ne se redessine plus
   await settled(page);
+  // Chaque carte : le logo (fichier local), le nom, le bouton ; ni description, ni points forts, ni pastille
+  const cards = await page.evaluate(() => [...document.querySelectorAll('#models-page .mcar-card')].map((c) => ({
+    name: c.querySelector('h3').textContent, logo: c.querySelector('img.mdl-logo').getAttribute('src'), alt: c.querySelector('img.mdl-logo').alt,
+    parts: [...c.children].map((e) => e.tagName.toLowerCase() + (e.classList.length ? `.${e.classList[0]}` : '')).join(' '),
+  })));
+  const logo = (f) => `assets/logos/${f}.svg`;
+  expect(cards.map((c) => [c.name, c.logo])).toEqual([
+    ['Whisper Base', logo('openai')], ['Whisper Small', logo('openai')], ['Whisper Large v3 Turbo', logo('openai')], ['Voxtral Realtime', logo('mistral')],
+    ['Gemini', logo('gemini')], ['ChatGPT', logo('openai')], ['Groq', logo('groq')], ['ElevenLabs', logo('elevenlabs')], ['Gladia', logo('gladia')], ['Claude', logo('claude')],
+  ]);
+  for (const c of cards) {
+    expect(c.parts, c.name).toBe('img.mdl-logo h3 div.mcar-act');
+    expect(c.alt, c.name).toBe(''); // le nom est écrit juste dessous : le logo n'est pas relu
+  }
+  // Les logos se chargent (fichiers présents)
+  expect(await page.evaluate(() => Promise.all([...document.querySelectorAll('#models-page img.mdl-logo')].map((i) => i.decode().then(() => i.naturalWidth > 0, () => false))))).not.toContain(false);
   const look = () => center(page).evaluate((c) => {
     const s = getComputedStyle(c), b = c.querySelector('.btn.primary');
     return { border: s.borderTopColor, button: b ? getComputedStyle(b).backgroundImage : '', text: b ? getComputedStyle(b).color : '' };
   });
-  // Modèle de l'appareil : son logo est à la couleur d'accent, la carte aussi
-  const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim().split(/\s+/).join(', '));
-  await expect.poll(async () => (await look()).border).toBe(`rgba(${accent}, 0.6)`);
-  // ElevenLabs : violet, comme son logo (bouton assez foncé pour un texte blanc lisible)
-  await page.locator('#models-page .mcar-dot[aria-label="ElevenLabs"]').click();
-  await expect.poll(async () => (await look()).border).toBe('rgba(192, 38, 211, 0.6)');
+  // Logo noir et blanc (OpenAI) : carte neutre, blanche en thème sombre, bouton blanc à texte foncé
+  await expect.poll(async () => (await look()).border).toBe('rgba(236, 236, 242, 0.6)');
+  await page.locator('#models-page .mcar-dot[aria-label="Whisper Base"]').click();
+  await expect.poll(async () => (await look()).text).toBe('rgb(11, 11, 16)');
+  expect((await look()).button).toContain('rgb(255, 255, 255)');
+  // Groq : orange, comme son logo (bouton assez foncé pour un texte blanc lisible)
+  await page.locator('#models-page .mcar-dot[aria-label="Groq"]').click();
+  await expect.poll(async () => (await look()).border).toBe('rgba(244, 62, 1, 0.6)');
   let l = await look();
-  expect(l.button).toContain('rgb(192, 38, 211)');
+  expect(l.button).toContain('rgb(215, 55, 1)');
   expect(l.text).toBe('rgb(255, 255, 255)');
-  // Gladia : turquoise, assombri pour le bouton
-  await page.locator('#models-page .mcar-dot[aria-label="Gladia"]').click();
-  await expect.poll(async () => (await look()).border).toBe('rgba(6, 182, 212, 0.6)');
+  // Gemini : bleu, assombri pour le bouton
+  await page.locator('#models-page .mcar-dot[aria-label="Gemini"]').click();
+  await expect.poll(async () => (await look()).border).toBe('rgba(49, 134, 255, 0.6)');
+  expect((await look()).button).toContain('rgb(41, 113, 214)');
+  // Thème clair : ElevenLabs (noir et blanc) donne une carte et un bouton noirs
+  await page.locator('#btn-theme').click();
+  await page.locator('#models-page .mcar-dot[aria-label="ElevenLabs"]').click();
+  await expect.poll(async () => (await look()).border).toBe('rgba(24, 24, 27, 0.45)');
   l = await look();
-  expect(l.button).toContain('rgb(4, 124, 144)');
+  expect(l.button).toContain('rgb(39, 39, 42)');
+  expect(l.text).toBe('rgb(255, 255, 255)');
 });
 
 test('barre sous le carrousel : « Sur ton appareil » et « En ligne » sur une ligne, flèches entières, même sur une page étroite', async ({ page }) => {

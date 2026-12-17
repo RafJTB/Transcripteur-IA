@@ -41,6 +41,12 @@ test('chaque fond d’écran du catalogue est gardé', () => {
   assert.deepEqual(fonds.filter((f) => !files.includes(f)), []);
 });
 
+test('chaque logo d’IA (page Modèles) est gardé', () => {
+  const logos = readdirSync(new URL('assets/logos/', root)).filter((f) => f.endsWith('.svg')).map((f) => `assets/logos/${f}`);
+  assert.ok(logos.length >= 7);
+  assert.deepEqual(logos.filter((f) => !files.includes(f)), []);
+});
+
 test('CDN : seules les adresses avec un numéro de version sont gardées', () => {
   const cdn = sandbox.__cdn;
   assert.ok(cdn.test('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js'));

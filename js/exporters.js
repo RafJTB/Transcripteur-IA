@@ -64,7 +64,7 @@ export function toSrt(segments, { speakers = null } = {}) {
 }
 
 export function download(filename, content, mime) {
-  const blob = new Blob([content], { type: `${mime};charset=utf-8` });
+  const blob = new Blob([content], { type: typeof content === 'string' ? `${mime};charset=utf-8` : mime });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = filename;

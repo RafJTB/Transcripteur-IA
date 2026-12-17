@@ -57,6 +57,13 @@ export async function toDoc(page, id = 'd1') {
   await expect(page.locator('body')).toHaveAttribute('data-page', 'doc');
 }
 
+/** Réunion ouverte : onglet PDF, puis le menu « Autres formats » (Word, texte, sous-titres, copier, IA). */
+export async function otherFormats(page) {
+  await page.locator('#step-result .dtabs [data-dtab="pdf"]').click();
+  await page.locator('#pdf-more > summary').click();
+  await expect(page.locator('#pdf-more .menu-list')).toBeVisible();
+}
+
 const DAY = 86400000;
 /** Réunions d'exemple, enregistrées dans l'historique de l'appli. */
 export async function seedMeetings(page) {

@@ -63,6 +63,24 @@ Empreintes SHA-256 des fichiers d'origine (identiques sur npm et sur jsDelivr, v
 | `anthropic-sdk.js` | @anthropic-ai/sdk 1.5.0, avec @opentelemetry/api 1.10.0, standardwebhooks 1.4.2 | Apache-2.0 (standardwebhooks : MIT) | https://github.com/anthropics/anthropic-sdk-typescript |
 | `transformers.js` | @huggingface/transformers 4.3.2, avec @huggingface/jinja 0.5.10, @huggingface/tokenizers 0.2.0, onnxruntime-common 1.30.0, onnxruntime-web 1.31.0-dev.20260914-8d85527a0 | Apache-2.0 (jinja et onnxruntime : MIT) | https://github.com/huggingface/transformers.js |
 | `ort-wasm-simd-threaded.asyncify.js`, `ort-wasm-simd-threaded.js` | onnxruntime-web 1.31.0-dev.20260914-8d85527a0 | MIT | https://github.com/microsoft/onnxruntime |
+| `helvetica-widths.js` | pdfkit 0.21.0 (mesures des polices Adobe Helvetica et Helvetica-Bold) | MIT ; mesures Adobe, mention de copyright gardée | https://github.com/foliojs/pdfkit |
+
+## Largeurs des lettres du PDF
+
+`helvetica-widths.js` donne la largeur de chaque lettre d'Helvetica et d'Helvetica-Bold, deux des polices standard du PDF (tout lecteur de PDF les a, le fichier n'en embarque aucune). `js/pdf.js` s'en sert pour couper les lignes du PDF de l'onglet PDF au bon endroit. Ce sont les mesures d'Adobe (fichiers AFM des 14 polices standard, mention de copyright d'Adobe gardée en tête du fichier), lues dans le paquet npm pdfkit et rangées dans l'ordre de l'encodage WinAnsi par `tools/pdf-fonts.mjs`. Ce n'est pas du code de pdfkit : seulement 2 × 256 nombres.
+
+Pour le refaire (dans un dossier de travail, hors du dépôt ; deux passages donnent le même fichier) :
+
+```bash
+npm pack pdfkit@0.21.0
+```
+
+```bash
+mkdir pdfkit && tar xzf pdfkit-0.21.0.tgz -C pdfkit
+node <dépôt>/tools/pdf-fonts.mjs pdfkit/package
+```
+
+SHA-256 de `pdfkit-0.21.0.tgz` : `3af3c0dc28b1da1efbaf99f54a672e5b1d86163a479807faf9226aed9f839f81` ; de `helvetica-widths.js` : `5fdfd4e795dd511922819e2475c838e5271c92772558bf8c0191d71aa9b49e4d`
 
 ## Police du chrono (hors de ce dossier)
 

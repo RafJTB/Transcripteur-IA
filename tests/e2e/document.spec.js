@@ -1,5 +1,5 @@
 // Une réunion ouverte : en-tête, conversation, onglets, export.
-import { test, expect, boot, seedMeetings } from './helpers.js';
+import { test, expect, boot, otherFormats, seedMeetings } from './helpers.js';
 
 async function openLedona(page) {
   await boot(page);
@@ -14,10 +14,10 @@ test('transcription affichée avec les intervenants', async ({ page }) => {
   await expect(page.locator('[data-dpanel="tr"]')).toContainText('Julie');
 });
 
-test('onglets Transcription, Analyse audio, Traduction (sans Analyse, Actions ni Résumé)', async ({ page }) => {
+test('onglets Transcription, Analyse audio, Traduction, PDF (sans Analyse, Actions ni Résumé)', async ({ page }) => {
   await openLedona(page);
-  await expect(page.locator('#step-result .dtabs [role="tab"]')).toHaveText(['Transcription', 'Analyse audio', 'Traduction']);
-  for (const t of ['audio', 'translation', 'tr']) {
+  await expect(page.locator('#step-result .dtabs [role="tab"]')).toHaveText(['Transcription', 'Analyse audio', 'Traduction', 'PDF']);
+  for (const t of ['audio', 'translation', 'pdf', 'tr']) {
     await page.locator(`[data-dtab="${t}"]`).click();
     await expect(page.locator(`[data-dpanel="${t}"]`)).toBeVisible();
   }
@@ -101,7 +101,7 @@ test('export texte et sous-titres', async ({ page }) => {
     HTMLAnchorElement.prototype.click = function () { if (this.download) window.__names.push(this.download); return click.call(this); };
   });
   for (const [fmt, re] of [['txt', /scan 3D intérieur/], ['srt', /00:01:00,000 --> /]]) {
-    await page.locator('#export-btn').click();
+    await otherFormats(page);
     const [dl] = await Promise.all([page.waitForEvent('download'), page.locator(`[data-export="${fmt}"]`).click()]);
     const txt = await (await dl.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8'));
     expect(txt).toMatch(re);

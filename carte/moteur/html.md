@@ -1,6 +1,6 @@
 <!-- Note générée par node tools/carte.mjs : ne pas modifier à la main. -->
 
-Outils HTML sans DOM, partagés par l'interface et les modules purs (assistant, compte rendu).
+Outils HTML sans DOM, partagés par l'interface et les modules purs (assistant, PDF).
 
 Fichier : `js/html.js` (8 lignes)
 

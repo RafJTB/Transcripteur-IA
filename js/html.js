@@ -1,4 +1,4 @@
-// Outils HTML sans DOM, partagés par l'interface et les modules purs (assistant, compte rendu).
+// Outils HTML sans DOM, partagés par l'interface et les modules purs (assistant, PDF).
 
 /**
  * Texte sûr à placer dans du HTML ou dans un attribut entre guillemets doubles :

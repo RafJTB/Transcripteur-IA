@@ -18,6 +18,7 @@ import { bindAccount, bindInstall, clearMine, syncNow } from './ui/account.js';
 import { $, $$, ask, caps, fmtMB, modelById, state, status, store, toast } from './ui/core.js';
 import { bindDashboard } from './ui/dashboard.js';
 import { bindPageHero } from './ui/page-hero.js';
+import { bindPdfTab } from './ui/pdf-tab.js';
 import { tool } from './ui/diagnostic.js';
 import { applyLexiconTo, clearResult, copyText, deleteRecording, exportAs, find, onPlayerTime, renderMeta, renderMonitorState, renderSegments, renderView, saveDoc, sendToClaude, showDoc, shownSegments, updateButtons } from './ui/doc.js';
 import { bindSpeakers, bindV3 } from './ui/doc-tabs.js';
@@ -280,6 +281,7 @@ function bind() {
   bindDashboard();
   bindPageHero();
   bindDocVideo();
+  bindPdfTab();
   $$('#view-switch [data-view]').forEach((b) => (b.onclick = () => {
     state.view = b.dataset.view;
     store.set('view', state.view);
@@ -303,12 +305,10 @@ function bind() {
   });
   $('#find-prev').onclick = (e) => { e.preventDefault(); find.step(-1); };
   $('#find-next').onclick = (e) => { e.preventDefault(); find.step(1); };
-  // Menu Exporter : fermé après un choix ou un clic ailleurs, inactif sans texte
   $('#free-models')?.addEventListener('click', freeModels);
-  $('#export-btn').addEventListener('click', (e) => { if ($('#export-menu').classList.contains('disabled')) e.preventDefault(); });
-  $$('#export-menu [data-export]').forEach((b) => b.addEventListener('click', () => ($('#export-menu').open = false)));
+  // Menu « Autres formats » (onglet PDF) : inactif sans texte
+  $('#pdf-more > summary').addEventListener('click', (e) => { if ($('#pdf-more').classList.contains('disabled')) e.preventDefault(); });
   document.addEventListener('click', (e) => {
-    if (!e.target.closest('#export-menu')) $('#export-menu').open = false;
     if (!e.target.closest('#model-pick, #cmp')) $('#model-pick').open = false;
     if (!e.target.closest('#dk-sound, #modal, #tool')) $('#dk-sound').open = false;
   });

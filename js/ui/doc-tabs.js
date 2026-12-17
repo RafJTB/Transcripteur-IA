@@ -142,8 +142,6 @@ export function bindV3() {
   // Menu « … » : se referme en cliquant ailleurs, ou sur une commande (pas sur un interrupteur)
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#doc-more')) $('#doc-more').open = false; });
   $('#btn-relex').addEventListener('click', () => ($('#doc-more').open = false));
-  // Menu Exporter : se referme après Copier / Claude
-  $$('#btn-copy, #btn-claude').forEach((b) => b.addEventListener('click', () => ($('#export-menu').open = false)));
   // Loupe : reste ouverte tant qu'une recherche est saisie
   $('#find').addEventListener('input', (e) => $('#find-box').classList.toggle('has-q', !!e.target.value));
   setDocTab('tr');

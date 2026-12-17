@@ -225,6 +225,10 @@ const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 // logo ; les logos noir et blanc (OpenAI, ElevenLabs, Gladia) donnent une carte neutre (.mono : noire en thème clair,
 // blanche en thème sombre).
 const LOGO_COLOR = { gemini: '49 134 255', claude: '217 119 87', mistral: '250 80 15', groq: '244 62 1' };
+/** Nom lisible d'un modèle (« whisper-large-v3-turbo » → « Large v3 Turbo » sous « Whisper »), sans répéter le nom de l'IA. */
+const modelLabel = (id, ai) => String(id).replace(/^.*\//, '').replace(/-ONNX$/i, '').replace(/-\d{4}(?=-|$)/, '')
+  .split(/[-_]/).map((w) => (/^gpt$/i.test(w) ? 'GPT' : /^v\d/.test(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ')
+  .replace(/(\d) (?=\d)/g, '$1.').replace(new RegExp(`^${ai} `, 'i'), '');
 
 /** Couleur de bouton à texte blanc lisible (contraste ≥ 4,6:1) : celle du logo, assombrie s'il le faut. */
 export function ink(rgb) {
@@ -237,12 +241,13 @@ export function ink(rgb) {
   return '0 0 0';
 }
 
-/** Carte d'une IA : son logo, son nom et son bouton, rien d'autre. */
+/** Carte d'une IA : son logo, son nom, le modèle utilisé et son bouton ; un motif d'ondes discret derrière le logo. */
 function card(it) {
   const c = LOGO_COLOR[it.logo];
   return `<section class="glass mcar-card mdl-card ${c ? 'tinted' : 'mono'}${it.current ? ' current' : ''}${it.off ? ' off' : ''}" data-id="${it.id}" data-group="${it.group}" data-name="${esc(it.name)}" data-note="${esc(it.note)}"${it.reco ? ' data-reco' : ''} role="group" aria-roledescription="diapositive" aria-label="${esc(it.name)}"${c ? ` style="--c:${c};--kb:${ink(c)}"` : ''}>
-    <img class="mdl-logo" src="assets/logos/${it.logo}.svg" alt="" width="120" height="120" draggable="false">
-    <h3>${esc(it.name)}</h3>
+    <span class="mdl-mark"><img class="mdl-logo" src="assets/logos/${it.logo}.svg" alt="" width="120" height="120" draggable="false"></span>
+    <h3>${esc(it.ai || it.name)}</h3>
+    <small class="mdl-model">${esc(it.model)}</small>
     <div class="mcar-act">${it.act}</div>
   </section>`;
 }
@@ -262,8 +267,10 @@ function modelItems() {
     const current = !cloud && m.id === state.modelId;
     const slow = m.heavy && state.caps && !caps().webgpu && !off;
     return {
-      // Whisper (OpenAI) et Voxtral (Mistral) : le nom de l'IA, sans l'éditeur entre parenthèses
-      id: m.id, group: 'local', name: m.name.replace(/\s*\(.*\)$/, ''), logo: m.id === 'voxtral' ? 'mistral' : 'openai',
+      // Whisper (OpenAI) et Voxtral (Mistral) : le nom de l'IA en titre, le modèle dessous ; name (points, lecteur
+      // d'écran) garde les deux, pour distinguer les trois Whisper
+      id: m.id, group: 'local', name: m.name.replace(/\s*\(.*\)$/, ''), ai: m.name.split(' ')[0], model: modelLabel(m.repo, m.name.split(' ')[0]),
+      logo: m.id === 'voxtral' ? 'mistral' : 'openai',
       current, off, reco: m.id === reco,
       act: goBtn(m.id, { current, off, label: off ? 'Carte graphique requise' : 'Sélectionner' })
         + (state.cache[m.id] && !off ? `<button class="mc-clear" type="button" data-clear="${m.id}">Supprimer du cache</button>` : ''),
@@ -276,13 +283,13 @@ function modelItems() {
     const key = !!cloudKey(p);
     const open = keyOpen === p || (current && !key);
     return {
-      id: `cloud:${p}`, group: 'cloud', name: c.label, logo: p, current,
+      id: `cloud:${p}`, group: 'cloud', name: c.label, model: modelLabel(c.model, c.label), logo: p, current,
       act: open && !key ? keyForm(p, { id: `mc-key-${p}` }) : goBtn(`cloud:${p}`, { current, label: key ? 'Sélectionner' : 'Ajouter ma clé' }) + (key ? `<button class="mc-clear" type="button" data-forget="${p}">Retirer la clé</button>` : ''),
       note: `Ton audio part chez ${c.company} avec ta clé, sans passer par l’appli${c.erased ? ', qui l’y fait ensuite effacer.' : `. Facturé par ${c.company}.`}`,
     };
   });
   const claude = {
-    id: 'claude', group: 'cloud', name: 'Claude', logo: 'claude',
+    id: 'claude', group: 'cloud', name: 'Claude', model: modelLabel(localStorage.getItem('assistant.model') || 'claude-opus-5-5', 'Claude'), logo: 'claude',
     act: '<button class="btn mcar-go" type="button" data-asst-settings>Réglages de l’Assistant</button>',
     note: 'Claude ne transcrit pas : il lit le texte dans l’Assistant. Les clés de Gemini et de ChatGPT y servent aussi.',
   };
@@ -318,7 +325,6 @@ export function renderModelsPage() {
       </div>
       <p class="mcar-live sr-only" aria-live="polite"></p>
     </div>
-    <p class="mcar-tip glass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span class="tip-key">Appuie sur la touche <b>Espace</b> pour parcourir les modèles</span><span class="tip-touch">Fais glisser pour parcourir les modèles</span></p>
     <p class="mcar-note"></p>`;
   modelCar.mount(active);
   if (keep) { const i = box.querySelector(`.eng-key[data-p="${keep.p}"] input`); if (i) i.value = keep.v; }

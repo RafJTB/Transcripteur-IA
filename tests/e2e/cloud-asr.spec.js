@@ -184,8 +184,8 @@ test('page Modèles : carrousel de toutes les IA, même réglage que la carte Tr
   const cards = page.locator('#models-page .mcar-card');
   const center = page.locator('#models-page .mcar-card.is-center');
   // Sur ton appareil, puis en ligne, puis Claude ; le moteur utilisé au centre
-  await expect(cards.locator('h3')).toHaveText(['Whisper Base', 'Whisper Small', 'Whisper Large v3 Turbo', 'Voxtral Realtime', 'Gemini', 'ChatGPT', 'Groq', 'ElevenLabs', 'Gladia', 'Claude']);
-  await expect(center.locator('h3')).toHaveText('Whisper Small');
+  await expect(cards.locator('h3')).toHaveText(['Whisper', 'Whisper', 'Whisper', 'Voxtral', 'Gemini', 'ChatGPT', 'Groq', 'ElevenLabs', 'Gladia', 'Claude']);
+  await expect(center).toHaveAttribute('data-name', 'Whisper Small');
   await expect(center.locator('.mcar-go')).toHaveText('Modèle actuel');
   // « En ligne » sous les cartes : la première IA en ligne vient au centre
   await page.locator('#models-page .mcar-glabel', { hasText: 'En ligne' }).click();
@@ -203,7 +203,7 @@ test('page Modèles : carrousel de toutes les IA, même réglage que la carte Tr
   await expect(center.locator('.mcar-go')).toHaveText('Modèle actuel');
   await expect(page.locator('#pk-label')).toHaveText('ChatGPT');
   await expect(page.locator('.local-pill')).toContainText('En ligne · ChatGPT');
-  await expect(cards.filter({ hasText: 'Whisper Small' })).not.toHaveClass(/current/); // aucun modèle local utilisé
+  await expect(page.locator('#models-page .mcar-card[data-name="Whisper Small"]')).not.toHaveClass(/current/); // aucun modèle local utilisé
   // Claude : il ne transcrit pas, sa carte mène aux réglages de l'Assistant
   await page.locator('#models-page .mcar-dot[aria-label="Claude"]').click();
   await expect(center.locator('h3')).toHaveText('Claude');

@@ -8,7 +8,7 @@
 //   Les modèles d'IA sont gardés par la bibliothèque elle-même.
 // - Workers (IA locale) : la CSP de index.html, écrite dans une balise meta, ne s'applique pas à eux.
 //   Leur script reçoit ici la sienne (WORKER_CSP).
-// Version : 2026-12-17-5
+// Version : 2026-12-17-6
 const APP_CACHE = 'rjb-app';
 const CDN_CACHE = 'rjb-cdn';
 
@@ -16,7 +16,7 @@ const CDN_CACHE = 'rjb-cdn';
 const APP_FILES = [
   './', 'index.html', 'confidentialite.html', 'styles.css', 'manifest.webmanifest', 'logo.svg',
   'icons/favicon-32.png', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/icon.svg', 'icons/logo-120.png',
-  'assets/bg.webp',
+  'assets/bg.webp', 'assets/fonts/sora-300.woff2',
   ...['aurore-boreale', 'beton-lumiere', 'bokeh', 'dunes', 'maquette-filaire', 'montagnes-brume', 'nebuleuse', 'ocean-profond',
     'plan-architecte', 'soie', 'topographie', 'ville-nuit'].flatMap((n) => [`assets/fonds/${n}.webp`, `assets/fonds/${n}-mini.webp`]),
   ...['claude', 'elevenlabs', 'gemini', 'gladia', 'groq', 'mistral', 'openai'].map((n) => `assets/logos/${n}.svg`),

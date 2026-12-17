@@ -1,6 +1,9 @@
-// Page « Nouvelle transcription » sur ordinateur : la scène (onde, orbe) et le dock des réglages, tous automatiques.
-import { test, expect, boot, nav, toRecord } from './helpers.js';
+// Page « Nouvelle transcription » sur ordinateur : la scène (bouton blanc, aura, chrono en verre) et le dock des réglages, tous automatiques.
+import { test, expect, boot, nav, toRecord, seedMeetings } from './helpers.js';
 import { blockModels } from './cloud-fixtures.js';
+
+// Faux micro de Chromium (un bip), pour voir le bouton et l'aura pendant l'enregistrement
+test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } });
 
 const noScroll = (page) => page.locator('section[data-page="record"]').evaluate((v) => v.scrollHeight - v.clientHeight);
 
@@ -15,11 +18,11 @@ test('studio : l’Assistant à droite, un dock d’icônes nommées, les régla
   // En-tête de l'Accueil, avec le titre de la page
   await expect(page.locator('[data-page="record"] > .hero')).toHaveCount(1);
   await expect(page.locator('.hero-pt')).toHaveText('Nouvelle transcription');
-  // La scène : l'orbe, le chrono, l'onde visible
+  // La scène : le bouton, l'aura derrière lui, le chrono ; plus d'onde multicolore
   await expect(page.locator('#rec-main')).toBeVisible();
   await expect(page.locator('#rec-time')).toHaveText('00:00');
-  expect(await page.locator('.rec-wave i').count()).toBeGreaterThan(50);
-  expect((await page.locator('.rec-wave').boundingBox()).height).toBeGreaterThan(80);
+  await expect(page.locator('.rec-wave')).toHaveCount(0);
+  expect((await page.locator('.rec-aura').boundingBox()).height).toBeGreaterThan(250);
   // Le dock : chaque icône a un nom
   const dock = page.getByRole('toolbar', { name: 'Source et réglages' });
   for (const name of ['Ma voix', 'Voix + visio', 'Visio seule', 'Importer']) await expect(dock.getByRole('button', { name, exact: true })).toBeVisible();
@@ -79,7 +82,7 @@ test('studio : l’Assistant à droite, un dock d’icônes nommées, les régla
 });
 
 for (const [w, h] of [[1366, 768], [1280, 720]]) {
-  test(`studio ${w}×${h} : dock sur une ligne, onde visible, sans défilement`, async ({ page }) => {
+  test(`studio ${w}×${h} : dock sur une ligne, aura visible, sans défilement`, async ({ page }) => {
     await blockModels(page);
     await page.setViewportSize({ width: w, height: h });
     await boot(page);
@@ -88,8 +91,75 @@ for (const [w, h] of [[1366, 768], [1280, 720]]) {
     await page.locator('[data-capture="mix"]').click(); // (le plus d'icônes : la vidéo s'ajoute)
     const tops = await page.locator('.rec-dock > *:not([hidden])').evaluateAll((l) => l.filter((e) => getComputedStyle(e).display !== 'none').map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)));
     expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2);
-    expect((await page.locator('.rec-wave').boundingBox()).height).toBeGreaterThan(60);
+    expect((await page.locator('.rec-aura').boundingBox()).height).toBeGreaterThan(200);
     expect(await noScroll(page)).toBeLessThanOrEqual(0);
     expect(await page.locator('section[data-page="record"]').evaluate((v) => v.scrollWidth - v.clientWidth)).toBeLessThanOrEqual(0);
   });
 }
+
+test('studio : bouton blanc (micro, puis carré d’arrêt), aura qui suit la voix, chrono Sora dans un bloc de verre', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1869, height: 1083 }, permissions: ['microphone'] });
+  const page = await ctx.newPage();
+  await blockModels(page);
+  await page.addInitScript(() => { localStorage.setItem('transcripteur.auto', '0'); localStorage.setItem('transcripteur.capture', 'mic'); });
+  await boot(page);
+  await toRecord(page);
+  const orb = page.locator('#rec-main');
+  const op = (sel) => page.locator(sel).evaluate((e) => Number(getComputedStyle(e).opacity));
+  // Au repos : un disque blanc avec un micro, sans rouge
+  expect(await orb.evaluate((b) => getComputedStyle(b).backgroundColor)).toMatch(/rgba?\(255, 255, 255/);
+  await expect.poll(() => op('#rec-main .orb-mic')).toBe(1);
+  expect(await op('#rec-main .orb-stop')).toBe(0);
+  // L'aura tourne doucement (sauf mouvements réduits)
+  expect(await page.locator('.rec-aura').evaluate((a) => getComputedStyle(a).animationName)).toBe('rec-aura');
+  // Le chrono : police Sora (fichier du site), chiffres de même largeur, dans un bloc de verre
+  const time = page.locator('#rec-time');
+  expect(await page.evaluate(async () => (await document.fonts.load("300 60px 'Sora'")).length)).toBe(1);
+  expect(await time.evaluate((t) => getComputedStyle(t).fontFamily)).toMatch(/^"?Sora/);
+  expect(await time.evaluate((t) => getComputedStyle(t).fontVariantNumeric)).toBe('tabular-nums');
+  expect(await time.evaluate((t) => getComputedStyle(t).backdropFilter)).toContain('blur');
+  const tb = await time.boundingBox(), ob = await orb.boundingBox();
+  expect(tb.y).toBeGreaterThan(ob.y + ob.height); // sous le bouton
+  expect(Math.abs(tb.x + tb.width / 2 - (ob.x + ob.width / 2))).toBeLessThan(2); // centré
+  // Le bas du studio au niveau du menu et de l'Assistant
+  const bottom = (sel) => page.locator(sel).evaluate((e) => e.getBoundingClientRect().bottom);
+  const side = await bottom('.sidebar');
+  expect(Math.abs(await bottom('.rec-studio') - side)).toBeLessThanOrEqual(1);
+  expect(Math.abs(await bottom('aside.panel') - side)).toBeLessThanOrEqual(1);
+  // Pendant l'enregistrement (sans direct : la page reste affichée) : le micro devient un carré d'arrêt, l'aura grossit avec la voix
+  await page.evaluate(() => { window.__app.state.caps = null; });
+  await orb.click();
+  await expect.poll(() => page.evaluate(() => window.__app.recorderState())).toBe('recording');
+  await expect(orb).toHaveAttribute('aria-label', 'Arrêter l’enregistrement');
+  await expect.poll(() => op('#rec-main .orb-stop')).toBe(1);
+  expect(await op('#rec-main .orb-mic')).toBe(0);
+  await expect.poll(() => page.locator('#rec-hero').evaluate((h) => Number(h.style.getPropertyValue('--lvl')))).toBeGreaterThan(0); // (faux micro : un bip)
+  await expect.poll(() => page.locator('.rec-aura').evaluate((a) => Number(getComputedStyle(a).scale))).toBeGreaterThan(1);
+  await ctx.close();
+});
+
+test('studio : aura immobile si les mouvements sont réduits', async ({ page }) => {
+  await blockModels(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await boot(page);
+  await toRecord(page);
+  expect(await page.locator('.rec-aura').evaluate((a) => getComputedStyle(a).animationName)).toBe('none');
+});
+
+test('ordinateur : les grands blocs descendent au niveau du menu et de l’Assistant (Modèles, Suivi des actions, Mes projets)', async ({ page }) => {
+  await blockModels(page);
+  await page.setViewportSize({ width: 1869, height: 1083 });
+  await boot(page);
+  await seedMeetings(page);
+  await page.reload();
+  const bottom = (sel) => page.locator(sel).evaluate((e) => e.getBoundingClientRect().bottom);
+  for (const [name, sel] of [['models', '.models-page'], ['actions', '.ab-glass'], ['projects', '#step-history > .proj-layout']]) {
+    await nav(page, name);
+    await expect(page.locator(sel)).toBeVisible();
+    const side = await bottom('.sidebar');
+    // (les blocs arrivent en montant : on attend la fin de leur entrée)
+    await expect.poll(async () => Math.abs(await bottom(sel) - side), { message: name }).toBeLessThanOrEqual(1);
+    expect(Math.abs(await bottom('aside.panel') - side), name).toBeLessThanOrEqual(1);
+  }
+});

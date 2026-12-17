@@ -49,7 +49,7 @@ export async function setAudioFromBlob(blob, name, { audioId = null, pcm = null,
  * Page « Nouvelle transcription » : on part d'une page vide. L'audio d'une réunion déjà
  * transcrite (ouverte depuis les projets, ou enregistrée en direct) n'y reste pas affiché ;
  * il est toujours dans le projet. Un audio pas encore transcrit (import, enregistrement
- * sans direct) est gardé, pour pouvoir cliquer sur « Transcrire » : la scène s'ouvre alors sur lui, sinon sur l'orbe.
+ * sans direct) est gardé, pour pouvoir cliquer sur « Transcrire » : la scène s'ouvre alors sur lui, sinon sur le bouton du micro.
  */
 export function freshSource() {
   if (micBusy() || state.phase !== 'idle') return;
@@ -109,7 +109,7 @@ export function handleFiles(files) {
   setAudioFromBlob(f, f.name);
 }
 
-/** Scène de la page « Nouvelle transcription » : l'orbe (name = 'mic') ou le fichier à importer ('file'). */
+/** Scène de la page « Nouvelle transcription » : le bouton du micro (name = 'mic') ou le fichier à importer ('file'). */
 export function selectTab(name) {
   $$('#step-source [data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === name)));
   $$('#step-source .tab-panel').forEach((p) => (p.hidden = p.dataset.panel !== name));
@@ -630,7 +630,7 @@ export function renderCapture() {
   });
 }
 
-// Forme d'onde de la scène : des barres fixes dont la hauteur suit le niveau réel du micro.
+// Niveau du micro : l'aura de la scène et le point du mode focus grossissent avec la voix.
 let heroLvl = 0, heroAt = 0;
 function heroLevel(l) {
   const hero = $('#rec-hero');
@@ -642,22 +642,9 @@ function heroLevel(l) {
   hero.style.setProperty('--lvl', heroLvl.toFixed(3));
   focusLevel(heroLvl.toFixed(3));
 }
-// (onde de la largeur de la scène, plus haute au centre, aux couleurs d'un arc-en-ciel doux, du corail au violet)
-function ensureWave() {
-  const w = $('#rec-hero .rec-wave');
-  if (!w || w.childElementCount) return;
-  const n = 110;
-  w.innerHTML = Array.from({ length: n }, (_, i) => {
-    const x = i / (n - 1);
-    const v = Math.abs(Math.sin(i * 0.37) * Math.cos(i * 0.11)) * (0.35 + 0.65 * Math.sin(Math.PI * x));
-    const hue = Math.round(18 + x * 250);
-    return `<i style="--h:${(6 + v * 79).toFixed(1)}%;--c1:hsl(${hue} 85% 62%);--c2:hsl(${hue + 30} 80% 55%)"></i>`;
-  }).join('');
-}
 
 export function renderRec() {
   const s = micBusy() ? recorder.state : 'idle';
-  ensureWave();
   const hero = $('#rec-hero');
   if (hero) {
     hero.classList.toggle('live', s !== 'idle');

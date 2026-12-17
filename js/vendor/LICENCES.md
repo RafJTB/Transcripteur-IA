@@ -63,3 +63,19 @@ Empreintes SHA-256 des fichiers d'origine (identiques sur npm et sur jsDelivr, v
 | `anthropic-sdk.js` | @anthropic-ai/sdk 1.5.0, avec @opentelemetry/api 1.10.0, standardwebhooks 1.4.2 | Apache-2.0 (standardwebhooks : MIT) | https://github.com/anthropics/anthropic-sdk-typescript |
 | `transformers.js` | @huggingface/transformers 4.3.2, avec @huggingface/jinja 0.5.10, @huggingface/tokenizers 0.2.0, onnxruntime-common 1.30.0, onnxruntime-web 1.31.0-dev.20260914-8d85527a0 | Apache-2.0 (jinja et onnxruntime : MIT) | https://github.com/huggingface/transformers.js |
 | `ort-wasm-simd-threaded.asyncify.js`, `ort-wasm-simd-threaded.js` | onnxruntime-web 1.31.0-dev.20260914-8d85527a0 | MIT | https://github.com/microsoft/onnxruntime |
+
+## Police du chrono (hors de ce dossier)
+
+`assets/fonts/sora-300.woff2` est la police Sora (graisse 300, caractères latins), utilisée par les chronos de l'enregistrement. C'est le fichier `files/sora-latin-300-normal.woff2` du paquet npm `@fontsource/sora` 5.3.1, copié tel quel. Licence SIL Open Font License 1.1, texte complet dans `assets/fonts/sora-OFL.txt`. Source : https://github.com/sora-xor/sora-font
+
+```bash
+npm pack @fontsource/sora@5.3.1
+```
+
+```bash
+tar xzf fontsource-sora-5.3.1.tgz
+cp package/files/sora-latin-300-normal.woff2 sora-300.woff2
+cp package/LICENSE sora-OFL.txt
+```
+
+SHA-256 de `sora-300.woff2` : `3d1bb919fb7e9ff994c9d0792a3a12713869d88f6e9ec3df9209330f2f96a80e`

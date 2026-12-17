@@ -47,6 +47,12 @@ test('chaque logo d’IA (page Modèles) est gardé', () => {
   assert.deepEqual(logos.filter((f) => !files.includes(f)), []);
 });
 
+test('chaque police (chrono) est gardée', () => {
+  const fonts = readdirSync(new URL('assets/fonts/', root)).filter((f) => f.endsWith('.woff2')).map((f) => `assets/fonts/${f}`);
+  assert.ok(fonts.length >= 1);
+  assert.deepEqual(fonts.filter((f) => !files.includes(f)), []);
+});
+
 test('CDN : seules les adresses avec un numéro de version sont gardées', () => {
   const cdn = sandbox.__cdn;
   assert.ok(cdn.test('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js'));

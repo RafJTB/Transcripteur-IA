@@ -33,8 +33,6 @@
   --err-text: var(--err); /* rouge des textes « danger » (menus) */
   --rec: #f0475b;
   --rec-rgb: 240 71 91;
-  --rec-btn-1: rgb(60 52 130 / 0.6);
-  --rec-btn-2: rgb(30 25 75 / 0.6);
   --glow-1: rgb(99 102 241 / 0.10);
   --glow-2: rgb(124 58 237 / 0.06);
   --side-1: #151a3f;
@@ -80,8 +78,6 @@
   --err-text: #c42a41; /* #dc3a4f n'atteint que 4,3:1 sur un menu blanc */
   --rec: #e0324a;
   --rec-rgb: 224 50 74;
-  --rec-btn-1: rgb(255 255 255 / 0.9);
-  --rec-btn-2: rgb(240 238 255 / 0.8);
   --glow-1: rgb(99 102 241 / 0.06);
   --glow-2: rgb(124 58 237 / 0.03);
   --shadow: 0 1px 0 var(--glass-hi) inset, 0 18px 46px -26px rgb(46 34 120 / 0.35);
@@ -228,16 +224,6 @@ button { font: inherit; color: inherit; }
 
 /* ---------- Recorder ---------- */
 .recorder { display: flex; align-items: center; gap: 18px; }
-.rec-btn {
-  position: relative; border-radius: 50%; cursor: pointer; flex: none;
-  background: radial-gradient(circle at 30% 25%, var(--rec-btn-1), var(--rec-btn-2)); border: 1px solid var(--line-2);
-  display: grid; place-items: center; transition: transform 0.2s var(--ease), box-shadow 0.3s;
-}
-.rec-btn:hover { transform: scale(1.03); }
-.rec-core { width: 28px; height: 28px; border-radius: 50%; background: var(--rec); transition: all 0.3s var(--ease); box-shadow: 0 0 18px rgb(var(--rec-rgb) / 0.5); }
-.rec-btn.recording { box-shadow: 0 0 0 6px rgb(var(--rec-rgb) / 0.12), 0 0 0 var(--pulse, 0px) rgb(var(--rec-rgb) / 0.18); }
-.rec-btn.recording .rec-core { width: 24px; height: 24px; border-radius: 6px; }
-.rec-btn.paused .rec-core { background: var(--warn); box-shadow: 0 0 14px rgb(var(--warn-rgb) / 0.4); }
 .rec-info { flex: 1; min-width: 0; }
 .rec-time { font: 600 30px/1 var(--mono); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .rec-state { color: var(--text-3); font-size: 13px; margin: 6px 0 10px; }
@@ -538,8 +524,6 @@ kbd { font: 600 10.5px var(--mono); color: var(--text-2); border: 1px solid var(
 .icon-btn.xs svg { width: 14px; height: 14px; }
 
 /* Enregistrement en cours */
-#step-source[data-rec='recording'] .rec-time { color: var(--rec); }
-#step-source[data-rec='paused'] .rec-time { color: var(--warn); }
 .recorder { padding: 2px 0 12px; }
 .rec-btn { width: 68px; height: 68px; }
 
@@ -871,7 +855,7 @@ kbd { font: 600 10.5px var(--mono); color: var(--text-2); border: 1px solid var(
 .rec-bar.paused b { color: var(--warn); }
 .rb-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rec); animation: blink 1.2s infinite; }
 .rec-bar.paused .rb-dot { background: var(--warn); animation: none; }
-.rb-time { font: 600 13px var(--mono); color: var(--text-2); }
+.rb-time { font: 300 14px/1 'Sora', var(--font-display); font-variant-numeric: tabular-nums; color: var(--text-2); }
 .btn.danger-solid { background: var(--rec); border-color: transparent; color: #fff; }
 .btn.danger-solid:hover:not(:disabled) { filter: brightness(1.08); background: var(--rec); }
 .view-doc .progress-block { margin: 0 0 12px; }
@@ -2363,22 +2347,18 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
 .rec-studio > .rec-scene[hidden] { display: none; }
 .rec-studio > .rec-scene[data-panel='mic'] { position: relative; min-height: 206px; }
 
-/* Scène : anneaux discrets et onde centrés sur l'orbe ; le chrono sous l'orbe, sans décaler son centre.
+/* Scène : un bouton blanc, une aura violette qui tourne doucement derrière (elle grossit avec la voix),
+   et le chrono dans un bloc de verre sous le bouton, sans décaler son centre.
    (calque qui remplit la scène : sa taille ne dépend pas de son contenu, ses mesures en cqh restent justes) */
-.rec-hero { --cy: 46%; --orb: clamp(76px, 25cqh, 132px); container-type: size; position: absolute; inset: 0; border-radius: 20px; overflow: hidden; isolation: isolate; }
-.rec-hero::before { content: ''; position: absolute; left: 50%; top: var(--cy); z-index: -1; width: min(900px, 170cqh); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle closest-side, rgb(var(--rec-rgb) / 0.12), transparent 30%), repeating-radial-gradient(circle closest-side, transparent 0 44px, rgb(var(--ov) / 0.07) 44px 45.5px);
-  -webkit-mask-image: radial-gradient(circle closest-side, #000 15%, transparent 80%); mask-image: radial-gradient(circle closest-side, #000 15%, transparent 80%); }
-.rec-wave { position: absolute; left: 0; right: 0; top: var(--cy); z-index: -1; height: min(190px, 46cqh); translate: 0 -50%; display: flex; align-items: center; gap: 4px; padding: 0 6px; opacity: 0.55; pointer-events: none; transition: opacity 0.4s;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 calc(50% - 150px), transparent calc(50% - 112px), transparent calc(50% + 112px), #000 calc(50% + 150px), #000 88%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 calc(50% - 150px), transparent calc(50% - 112px), transparent calc(50% + 112px), #000 calc(50% + 150px), #000 88%, transparent); }
-.rec-wave i { flex: 1; height: var(--h); min-height: 3px; border-radius: 4px; background: linear-gradient(180deg, var(--c1), var(--c2)); transition: transform 0.12s linear; }
-.rec-hero.live .rec-wave { opacity: 0.75; }
-.rec-hero.live .rec-wave i { transform: scaleY(calc(0.15 + var(--lvl, 0) * 0.9)); }
-.rec-hero.paused .rec-wave { opacity: 0.3; }
+.rec-hero { --cy: 46%; --orb: clamp(84px, 25cqh, 128px); container-type: size; position: absolute; inset: 0; border-radius: 20px; overflow: hidden; isolation: isolate; }
+.rec-aura { position: absolute; left: 50%; top: var(--cy); z-index: -1; width: calc(var(--orb) * 3.1); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 0deg, #818cf8, #a78bfa, #c4b5fd, #93c5fd, #818cf8); filter: blur(36px); opacity: 0.6;
+  animation: rec-aura 16s linear infinite; transition: scale 0.12s linear, opacity 0.4s; }
+.rec-hero.live .rec-aura { scale: calc(1 + var(--lvl, 0) * 0.25); opacity: 0.72; }
+.rec-hero.paused .rec-aura { scale: 1; opacity: 0.4; animation-play-state: paused; }
+@keyframes rec-aura { to { rotate: 360deg; } }
 .rec-hero .recorder { position: absolute; left: 50%; top: var(--cy); translate: -50% -50%; display: block; padding: 0; }
-.rec-hero .rec-info { position: absolute; left: 50%; top: calc(100% + clamp(8px, 4cqh, 22px)); translate: -50% 0; width: max-content; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-.rec-hero .rec-time { font: 600 clamp(32px, 10cqh, 56px)/1 var(--mono); letter-spacing: 0.02em; color: var(--text); }
+.rec-hero .rec-info { position: absolute; left: 50%; top: calc(100% + clamp(14px, 4cqh, 30px)); translate: -50% 0; width: max-content; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .rec-hero .rec-state { margin: 0; font-size: 14px; color: var(--text-2); }
 .rec-hero .rec-info .lag-chip { margin: 0; }
 .rec-hero .rec-actions { display: flex; gap: 10px; justify-content: center; margin-top: 4px; }
@@ -2386,37 +2366,42 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
 .rec-hero .rec-actions .btn { height: 40px; padding: 0 16px; border-radius: 12px; }
 .rec-hero .rec-actions .btn.stop { background: var(--rec); border-color: transparent; color: #fff; box-shadow: 0 12px 26px -12px rgb(var(--rec-rgb) / 0.9); }
 .rec-hero .rec-actions .btn.icon-only { width: 40px; padding: 0; }
-#step-source[data-rec='recording'] .rec-hero .rec-time { color: var(--text); }
-.rec-hero .rec-btn.orb, .rec-hero .rec-btn.orb.recording { width: var(--orb); height: var(--orb);
-  box-shadow: 0 0 0 14px rgb(var(--card-solid-rgb) / 0.75), 0 0 0 15px rgb(var(--ov) / 0.08), 0 30px 60px -20px rgb(var(--rec-rgb) / 0.6); }
-.rec-hero .rec-btn.orb .rec-core, .rec-hero .rec-btn.orb.recording .rec-core { width: calc(var(--orb) * 0.55); height: calc(var(--orb) * 0.55); }
 
-/* L'orbe : une goutte rouge qui ondule en continu */
-.rec-btn.orb { position: relative; width: 116px; height: 116px; border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; isolation: isolate; cursor: pointer;
-  background: radial-gradient(circle at 50% 30%, var(--rec-btn-1), var(--rec-btn-2) 72%);
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.12) inset, 0 -8px 18px rgb(0 0 0 / 0.3) inset, 0 24px 50px -16px rgb(0 0 0 / 0.8); transition: transform 0.2s var(--ease); }
+/* Le bouton : un disque blanc, micro au repos, carré d'arrêt pendant l'enregistrement */
+.rec-btn.orb { position: relative; flex: none; width: var(--orb, 116px); height: var(--orb, 116px); border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #18181b;
+  background: rgb(255 255 255 / 0.96);
+  box-shadow: inset 0 -6px 14px rgb(99 102 241 / 0.1), 0 0 0 1px rgb(255 255 255 / 0.9), 0 24px 50px -18px rgb(76 29 149 / 0.45); transition: transform 0.2s var(--ease); }
 .rec-btn.orb:hover { transform: scale(1.04); }
 .rec-btn.orb:active { transform: scale(0.97); }
 .rec-btn.orb:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
-.rec-btn.orb .rec-core { position: relative; width: 66px; height: 66px; border-radius: 50%; z-index: 1;
-  background: radial-gradient(circle at 35% 30%, #ffc2ca 0, #ff5f73 25%, #ef2d4a 55%, #b0123a 85%);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.18) inset, 0 -6px 12px rgb(120 0 20 / 0.45) inset;
-  animation: orb-morph 4.8s ease-in-out infinite, orb-hue 4.8s ease-in-out infinite; transition: background 0.4s; }
-.rec-btn.orb .rec-core::before { content: ''; position: absolute; inset: -14px; border-radius: inherit; z-index: -1; background: inherit; filter: blur(16px); opacity: 0.7; }
-.rec-btn.orb .rec-core::after { content: ''; position: absolute; left: 20%; top: 14%; width: 46%; height: 30%; border-radius: 50%; background: linear-gradient(180deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0)); }
-.rec-btn.orb .rec-ico { position: absolute; z-index: 2; width: 18px; height: 18px; border-radius: 5px; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / 0.3); opacity: 0; transform: scale(0.5); transition: opacity 0.3s, transform 0.3s var(--ease); }
-.rec-btn.orb.recording { box-shadow: 0 1px 0 rgb(255 255 255 / 0.12) inset, 0 -8px 18px rgb(0 0 0 / 0.3) inset, 0 24px 50px -16px rgb(0 0 0 / 0.8), 0 0 0 10px rgb(var(--rec-rgb) / 0.08); }
-.rec-btn.orb.recording .rec-core { width: 66px; height: 66px; border-radius: 50%; animation-duration: 2.4s, 2.4s; }
-.rec-btn.orb.recording .rec-ico { opacity: 1; transform: none; }
-.rec-btn.orb.paused .rec-core { background: radial-gradient(circle at 35% 30%, #ffe2a8 0, #fbbf4c 30%, #e09a1e 65%, #a8680a 90%); animation-play-state: paused; }
-.rec-btn.orb.paused .rec-ico { width: 18px; height: 20px; border-radius: 0; background: linear-gradient(90deg, #fff 0 35%, transparent 35% 65%, #fff 65%); box-shadow: none; }
-@keyframes orb-morph {
-  0%, 100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; transform: rotate(0deg) scale(1); }
-  25% { border-radius: 58% 42% 55% 45% / 45% 58% 42% 55%; transform: rotate(20deg) scale(1.05); }
-  50% { border-radius: 45% 55% 42% 58% / 56% 44% 56% 44%; transform: rotate(0deg) scale(0.97); }
-  75% { border-radius: 54% 46% 60% 40% / 42% 55% 45% 58%; transform: rotate(-20deg) scale(1.04); } }
-@keyframes orb-hue { 0%, 100% { filter: hue-rotate(0deg) saturate(1); } 50% { filter: hue-rotate(-14deg) saturate(1.15); } }
-@media (prefers-reduced-motion: reduce) { .rec-btn.orb .rec-core { animation: none; } .rec-wave i { transition: none; } }
+.rec-btn.orb svg { grid-area: 1 / 1; width: 34%; height: 34%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: opacity 0.25s, transform 0.3s var(--ease); }
+.rec-btn.orb .orb-stop { fill: currentColor; stroke: none; opacity: 0; transform: scale(0.4); }
+.rec-btn.orb.recording .orb-mic { opacity: 0; transform: scale(0.4); }
+.rec-btn.orb.recording .orb-stop { opacity: 1; transform: none; }
+
+/* Le chrono : police Sora fine, dans un bloc de verre liquide (reflets sur les bords, teinté par l'aura) */
+@font-face { font-family: 'Sora'; font-style: normal; font-weight: 300; font-display: swap; src: url('assets/fonts/sora-300.woff2') format('woff2'); }
+.rec-hero .rec-time { position: relative; isolation: isolate; padding: 0.2em 0.55em 0.24em; border-radius: 0.42em;
+  font: 300 clamp(44px, 12.5cqh, 74px)/1 'Sora', var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--text);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04) 55%, rgb(255 255 255 / 0.08));
+  -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
+  box-shadow: inset 0 1.5px 0.5px rgb(255 255 255 / 0.4), inset 0 -1px 1px rgb(255 255 255 / 0.14), inset 1.5px 0 0.5px rgb(255 255 255 / 0.18), inset -1.5px 0 0.5px rgb(255 255 255 / 0.14),
+    inset 0 0 24px rgb(255 255 255 / 0.05), 0 0 0 0.5px rgb(255 255 255 / 0.22), 0 24px 46px -22px rgb(0 0 0 / 0.7), 0 4px 12px -6px rgb(0 0 0 / 0.3); }
+.rec-hero .rec-time::before { content: ''; position: absolute; inset: 1px 1px 50%; z-index: -1; border-radius: inherit; border-bottom-left-radius: 50% 30%; border-bottom-right-radius: 50% 30%; pointer-events: none;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0)); }
+[data-theme='light'] .rec-hero .rec-time { background: linear-gradient(180deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.1) 55%, rgb(255 255 255 / 0.2));
+  -webkit-backdrop-filter: blur(14px) saturate(1.8); backdrop-filter: blur(14px) saturate(1.8);
+  box-shadow: inset 0 1.5px 0.5px rgb(255 255 255 / 0.95), inset 0 -1.5px 1px rgb(255 255 255 / 0.55), inset 1.5px 0 0.5px rgb(255 255 255 / 0.5), inset -1.5px 0 0.5px rgb(255 255 255 / 0.4),
+    inset 0 0 24px rgb(255 255 255 / 0.35), 0 0 0 0.5px rgb(255 255 255 / 0.8), 0 24px 46px -22px rgb(76 29 149 / 0.45), 0 4px 12px -6px rgb(15 23 42 / 0.16); }
+[data-theme='light'] .rec-hero .rec-time::before { background: linear-gradient(180deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0)); }
+@media (prefers-reduced-motion: reduce) { .rec-aura { animation: none; transition: none; } .rec-hero.live .rec-aura { scale: 1; } }
+
+/* Sur ordinateur, le bas du studio (et des autres grands blocs) au niveau du menu et de l'Assistant.
+   (la page descend de sa marge du bas, gardée : les blocs y montent à leur arrivée sans faire défiler la page) */
+@media (min-width: 1101px) and (min-height: 700px) {
+  .content { padding-bottom: 14px; }
+  .view.active:is([data-page='record'], [data-page='models'], [data-page='actions'], [data-page='history']) { margin-bottom: -8px; }
+}
 
 /* Fichier : une grande zone de dépôt ; une fois chargé, sa carte et « Transcrire » à la place */
 .rec-studio > .rec-scene[data-panel='file'] { align-items: center; justify-content: center; padding: 4px 0 8px; }
@@ -2518,7 +2503,7 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
 .fx-dot::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; background: rgb(255 77 99 / 0.28); transform: scale(calc(0.45 + var(--lvl, 0) * 1.1)); transition: transform 0.12s linear; }
 .focus.paused .fx-dot { background: rgb(255 255 255 / 0.5); }
 .focus.paused .fx-dot::after { transform: scale(0); }
-.fx-time { font: 600 15px/1 var(--mono); font-variant-numeric: tabular-nums; color: #fff; }
+.fx-time { font: 300 17px/1 'Sora', var(--font-display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: #fff; }
 .fx-min { margin-left: auto; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 13px; display: grid; place-items: center; cursor: pointer; color: #fff; background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); transition: background 0.2s; }
 .fx-min:hover { background: rgb(255 255 255 / 0.16); }
 .fx-min svg, .fx-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

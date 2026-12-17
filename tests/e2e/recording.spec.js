@@ -25,7 +25,7 @@ test('micro : enregistrer puis arrêter garde l’audio dans un projet', async (
   await boot(page);
   await page.locator('#nav-rec').click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'record');
-  // Au repos : seul l'orbe est proposé, pas de Pause / Arrêter grisés
+  // Au repos : seul le bouton du micro est proposé, pas de Pause / Arrêter grisés
   await expect(page.locator('#rec-actions')).toBeHidden();
   await page.locator('#rec-main').click();
   await expect.poll(() => page.evaluate(() => window.__app.recorderState())).toBe('recording');
@@ -83,11 +83,11 @@ test('page « Nouvelle transcription » : fond d’écran visible, et pas l’au
   expect(await page.evaluate(() => window.__app.state.audio)).toBeNull();
 });
 
-test('une seule action à la fois : bouton rouge pour enregistrer, « Transcrire » seulement pour un fichier chargé', async ({ page }) => {
+test('une seule action à la fois : bouton du micro pour enregistrer, « Transcrire » seulement pour un fichier chargé', async ({ page }) => {
   await blockModels(page);
   await boot(page);
   await page.locator('#nav-rec').click();
-  // Rien à transcrire : le bouton rouge, pas de bouton « Transcrire »
+  // Rien à transcrire : le bouton du micro, pas de bouton « Transcrire »
   await expect(page.locator('#rec-main')).toBeVisible();
   await expect(page.locator('#btn-transcribe')).toBeHidden();
   // « Importer », avant l'import : la zone de dépôt, toujours pas de « Transcrire »

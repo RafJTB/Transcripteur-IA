@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-17-5" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-17-5" />
-  <script src="js/boot.js?v=2026-12-17-5"></script>
+  <meta name="app-version" content="2026-12-17-6" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-17-6" />
+  <script src="js/boot.js?v=2026-12-17-6"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -151,10 +151,11 @@
             <section class="card rec-studio" id="step-source" aria-label="Enregistrer ou importer">
               <div class="tab-panel rec-scene" data-panel="mic">
                 <div class="rec-hero" id="rec-hero">
-                  <div class="rec-wave" aria-hidden="true"></div>
+                  <div class="rec-aura" aria-hidden="true"></div>
                   <div class="recorder">
                     <button class="rec-btn orb" id="rec-main" type="button" aria-label="Démarrer l’enregistrement">
-                      <span class="rec-core"></span><span class="rec-ico"></span>
+                      <svg class="orb-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+                      <svg class="orb-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="3.5"/></svg>
                     </button>
                     <div class="rec-info">
                       <div class="rec-time" id="rec-time">00:00</div>
@@ -1021,6 +1022,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-17-5"></script>
+  <script type="module" src="js/app.js?v=2026-12-17-6"></script>
 </body>
 </html>

@@ -1,12 +1,9 @@
 // Accueil (tableau de bord) et page Analyses.
 
 import { emptyState } from './empty.js';
-import { Auth, Folders } from '../cloud.js';
+import { Folders } from '../cloud.js';
 import { dashStats, periodStart, speakerTotals, topicShares, weeklyMinutes } from '../insights.js';
 import { extractActions } from '../actions.js';
-import { collectActions } from '../actionboard.js';
-import { SLOGAN_ONLINE, heroLine } from '../hero-line.js';
-import { calendarEvents } from './calendar-ui.js';
 import { speakerColor } from '../speakers.js';
 import { aiJob, auraRest, refreshAiAura } from './ai-aura.js';
 import { bindAssistantSize } from './assistant-size.js';
@@ -17,7 +14,7 @@ import { editDocPhoto, openDoc } from './history.js';
 import { photoImg, safePhoto } from '../photo.js';
 import { bindPerso, renderModelsPage, showModel } from './pages.js';
 import { ASR_CLOUD } from '../cloud-asr.js';
-import { cloudEngine, cloudKey, setCloudEngine } from './cloud-engine.js';
+import { cloudKey, setCloudEngine } from './cloud-engine.js';
 import { renderModels } from './engine.js';
 import { player, selectTab } from './recording.js';
 import { renderAutoInfo } from './sound.js';
@@ -137,12 +134,6 @@ function insightsHtml(docs) {
     </div>`;
 }
 
-export function helloText() {
-  const h = new Date().getHours();
-  const name = Auth.user()?.name?.split(/[\s@]/)[0];
-  return `${h >= 18 || h < 5 ? 'Bonsoir' : 'Bonjour'}${name ? ` ${name}` : ''} ! 👋`;
-}
-
 // N'écrire dans la page que ce qui a changé : au retour sur l'Accueil (données identiques), rien n'est réécrit
 // ni recalculé, et l'arrivée de la page reste fluide (la pastille du menu ne « saute » plus sur iPad).
 const shown = new WeakMap();
@@ -155,29 +146,10 @@ function setHtml(el, html) {
 function setText(el, text) { if (el && el.textContent !== text) el.textContent = text; }
 function setVar(el, name, value) { if (el && el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value); }
 
-/** Phrase de l'en-tête : réunion imminente, actions en retard, bilan de la semaine… (chiffres en gras, cliquables). */
-let heroDocs = [];
-export function renderHeroLine(docs = heroDocs) {
-  heroDocs = docs;
-  const el = $('#hero-sub');
-  if (!el) return;
-  let events = [];
-  try { events = calendarEvents(); } catch { /* agenda indisponible */ }
-  let { kind, parts } = heroLine({ docs, actions: collectActions(docs), events });
-  if (kind === 'slogan' && cloudEngine()) parts = [SLOGAN_ONLINE];
-  if (el.dataset.kind !== kind) el.dataset.kind = kind;
-  const changed = setHtml(el, parts.map((p) => {
-    if (typeof p === 'string') return esc(p);
-    const attr = p.nav ? ` data-nav="${esc(p.nav)}"` : p.doc ? ` data-hero-doc="${esc(p.doc)}"` : p.rec ? ` data-rec-ev="${esc(p.rec)}"` : '';
-    return attr ? `<button type="button" class="hero-link"${attr}>${esc(p.b)}</button>` : `<b>${esc(p.b)}</b>`;
-  }).join(''));
-  if (changed) fitHeroLine(true);
-}
-
 /**
- * Phrase sur une seule ligne : si elle dépasse, la taille du texte est réduite juste ce qu'il faut (12 px au minimum).
- * Mesure coûteuse (toute la page est recalculée) : refaite seulement si la phrase ou la place disponible a changé
- * (force : polices chargées, phrase réécrite).
+ * Phrase de l'en-tête de l'Accueil sur une seule ligne : si elle dépasse, la taille du texte est réduite juste ce qu'il
+ * faut (12 px au minimum). Mesure coûteuse (toute la page est recalculée) : refaite seulement si la place disponible a
+ * changé (force : polices chargées).
  */
 let fitted = '';
 export function fitHeroLine(force = false) {
@@ -213,8 +185,6 @@ export async function renderDashboard() {
   const t = ++dashToken;
   const docs = await myDocs();
   if (t !== dashToken) return;
-  setText($('#hero-hello'), helloText());
-  renderHeroLine(docs);
   setHtml($('#dash-stats'), statTiles(docs, dashStats(docs)));
   setHtml($('#dash-recent'), recentRows(docs));
   $('#dash-recent').removeAttribute('aria-busy');
@@ -317,16 +287,6 @@ function fitEq(hero, eq) {
 }
 
 export function bindDashboard() {
-  // Phrase de l'en-tête : lien vers une réunion, et mise à jour chaque minute (réunion qui approche…)
-  document.addEventListener('click', async (e) => {
-    const n = e.target.closest('.hero-link[data-nav]');
-    if (n) { setView(n.dataset.nav); return; }
-    const b = e.target.closest('[data-hero-doc]');
-    if (!b) return;
-    const d = (await myDocs()).find((x) => x.id === b.dataset.heroDoc);
-    if (d) openDoc(d);
-  });
-  setInterval(() => { if (state.page === 'home' && document.visibilityState === 'visible') renderHeroLine(); }, 60000);
   // Économie : animations de l'en-tête en pause dès qu'il n'est plus visible (page défilée, autre vue)
   const heroEl = $('.hero');
   // (Accueil masqué par une autre page : ses animations sont déjà arrêtées par le navigateur. Le marquer « en pause »
@@ -371,7 +331,7 @@ export function bindDashboard() {
     }, { capture: true, passive: true });
     const ro = new ResizeObserver(() => { fitHeroLine(); place(); });
     ro.observe(hero);
-    ro.observe($('.hero-txt')); // la phrase change (données, taille ajustée) : le vocal monte ou descend
+    ro.observe($('.hero-txt')); // la phrase passe sur deux lignes (ou revient sur une) : le vocal monte ou descend
     // L'en-tête arrive en glissant (12 px) : on remesure une fois en place
     hero.addEventListener('animationend', (ev) => { if (ev.target === hero) place(); });
     // Passé sur un autre onglet (page-hero.js) : vocal et filaments remesurés une fois la page affichée, et ses

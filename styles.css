@@ -3518,9 +3518,6 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 @media (min-width: 1280px) { .hs-tile { --k: calc(var(--hs) * 1.16); } }
 
 /* Phrase de l'en-tête : chiffres et noms en gras, cliquables quand ils mènent quelque part */
-.hero-sub b { color: var(--text); font-weight: 700; }
-.hero-link { display: inline; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--text); cursor: pointer; text-decoration: underline; text-decoration-color: rgb(var(--sel-a) / 0.6); text-decoration-thickness: 2px; text-underline-offset: 3px; transition: color 0.15s, text-decoration-color 0.15s; }
-.hero-link:hover { color: var(--accent-text); text-decoration-color: rgb(var(--sel-a)); }
 
 /* Économie : animations de l'en-tête en pause quand il n'est pas à l'écran (page défilée, fenêtre réduite…) */
 .hero.hs-off, .hero.hs-off *, .hero.hs-off *::before, .hero.hs-off *::after,
@@ -3607,7 +3604,6 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 /* Phrase de l'en-tête : toujours sur une seule ligne (taille ajustée si besoin), arrêtée avant le logo */
 @media (min-width: 761px) {
   .hero-sub { white-space: nowrap; }
-  .hero-sub .hero-link { white-space: nowrap; }
   .hero-sub.wrap { white-space: normal; text-wrap: balance; } /* trop étroit même en 12 px : deux lignes équilibrées */
 }
 @media (min-width: 761px) and (max-width: 1279px) {
@@ -3981,8 +3977,10 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .hero-pt, .hero-ps { display: none; }
 .hero.on-page #hero-hello, .hero.on-page #hero-sub { display: none; }
 .hero.on-page .hero-pt, .hero.on-page .hero-ps { display: block; }
-/* Titre de l'onglet sur une ligne, comme le salut : un peu plus petit quand l'en-tête est étroit (portable, Assistant ouvert) */
+/* Titre de l'onglet sur une ligne, comme celui de l'Accueil : un peu plus petit quand l'en-tête est étroit (portable,
+   Assistant ouvert ; page-hero.js réduit la taille juste ce qu'il faut) */
 .hero.on-page .hero-pt { white-space: nowrap; }
+@media (min-width: 761px) { #hero-hello { white-space: nowrap; } }
 @container hero (max-width: 600px) { .hero.on-page .hero-pt { font-size: 28px; } }
 .view > .hero ~ .mdl-head { display: none; }
 /* Les autres onglets : leur titre est dans l'en-tête ; il ne reste dessous que leurs commandes (« Copier la liste »,

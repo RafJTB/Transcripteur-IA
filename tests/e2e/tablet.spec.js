@@ -269,21 +269,20 @@ test('Accueil : logo et orbite calés à droite, orbite entière dans le bloc', 
   expect(ratio).toBeLessThan(0.85);
 });
 
-test('Accueil : la phrase de l’en-tête donne l’information du moment (slogan si aucune réunion)', async ({ page }) => {
+test('Accueil : « Bienvenue dans Transcripteur IA » et la phrase du tableau de bord, avec ou sans réunions', async ({ page }) => {
   await page.setViewportSize({ width: 1650, height: 900 });
   await boot(page);
-  await expect(page.locator('#hero-sub')).toHaveText('Transforme tes réunions en informations exploitables, 100 % sur ton appareil.');
+  const title = page.locator('#hero-hello'), sub = page.locator('#hero-sub');
+  await expect(title).toHaveText('Bienvenue dans Transcripteur IA');
+  await expect(sub).toHaveText('Votre tableau de bord pour garder une vue d’ensemble de votre activité.');
+  // Avec des réunions (et des actions en retard) : même titre, même phrase, rien de cliquable dedans
   await seedMeetings(page);
   await page.reload();
   await page.waitForFunction(() => window.__appBoot && window.__app);
-  const sub = page.locator('#hero-sub');
-  await expect(sub).toHaveAttribute('data-kind', /week|overdue/);
-  await expect(sub.locator('.hero-link').first()).toBeVisible();
-  // Le lien mène à la bonne page
-  const first = sub.locator('.hero-link').first();
-  const to = await first.getAttribute('data-nav');
-  await first.click();
-  await expect(page.locator('body')).toHaveAttribute('data-page', to === 'projects' ? 'history' : to);
+  await expect(page.locator('#dash-recent .recent-row').first()).toBeVisible();
+  await expect(title).toHaveText('Bienvenue dans Transcripteur IA');
+  await expect(sub).toHaveText('Votre tableau de bord pour garder une vue d’ensemble de votre activité.');
+  await expect(sub.locator('button, b')).toHaveCount(0);
 });
 
 test('Accueil : les animations de l’en-tête ne sollicitent pas le processeur (tout sur la carte graphique)', async ({ page, context }) => {
@@ -408,40 +407,42 @@ test('verre liquide : la pastille se déplace par transformations (sa taille n�
   })).toBe(true);
 });
 
+/** Titre et phrase de l'en-tête de l'Accueil : nombre de lignes, fin du texte, taille ; bord gauche du logo. */
+const heroText = (page) => page.evaluate(() => {
+  const line = (sel) => {
+    const el = document.querySelector(sel), rg = document.createRange(); rg.selectNodeContents(el);
+    return { lignes: new Set([...rg.getClientRects()].map((x) => Math.round(x.top))).size, fin: rg.getBoundingClientRect().right, taille: parseFloat(getComputedStyle(el).fontSize) };
+  };
+  const t = [...document.querySelectorAll('.hs-tile, .hero-art > .hero-tile')].find((x) => x.offsetWidth).getBoundingClientRect();
+  return { titre: line('#hero-hello'), phrase: line('#hero-sub'), logo: t.left };
+});
+
+// (Pas 1080 px : la phrase y tient sur une ligne en 12 px tout juste ; selon le rendu des polices, elle passe sur deux.)
 for (const [w, h] of [[1180, 788], [1133, 720], [820, 1150], [1440, 900]]) {
-  test(`en-tête ${w}×${h} : la phrase tient sur une seule ligne, avant le logo`, async ({ page }) => {
+  test(`en-tête ${w}×${h} : le titre et la phrase tiennent chacun sur une ligne, avant le logo`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await boot(page);
-    await seedMeetings(page);
-    await page.reload();
-    await page.waitForFunction(() => window.__appBoot && window.__app);
-    // La phrase la plus longue possible du bilan de la semaine
-    await page.evaluate(() => { document.querySelector('#hero-sub').innerHTML = 'Cette semaine : <button class="hero-link">12 réunions</button>, <b>12 h 40</b> transcrites et <button class="hero-link">128 actions à suivre</button>.'; });
-    await page.evaluate(() => import('./js/ui/dashboard.js').then((m) => m.fitHeroLine()));
-    const r = await page.evaluate(() => {
-      const el = document.querySelector('#hero-sub'), rg = document.createRange(); rg.selectNodeContents(el);
-      const t = [...document.querySelectorAll('.hs-tile, .hero-art > .hero-tile')].find((x) => x.offsetWidth).getBoundingClientRect();
-      return { lignes: rg.getClientRects().length && Math.round(rg.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)), fin: rg.getBoundingClientRect().right, logo: t.left, taille: parseFloat(getComputedStyle(el).fontSize) };
-    });
-    expect(r.lignes).toBe(1);
-    expect(r.fin).toBeLessThan(r.logo - 8);
-    expect(r.taille).toBeGreaterThanOrEqual(12);
+    await expect.poll(async () => {
+      const r = await heroText(page);
+      return [r.titre.lignes, r.phrase.lignes, r.titre.fin < r.logo - 8, r.phrase.fin < r.logo - 8];
+    }).toEqual([1, 1, true, true]);
+    const r = await heroText(page);
+    expect(r.titre.taille).toBeGreaterThanOrEqual(20);
+    expect(r.phrase.taille).toBeGreaterThanOrEqual(12);
   });
 }
 
-for (const [w, h] of [[1024, 768], [1080, 810], [1280, 800]]) {
-  test(`en-tête ${w}×${h} : trop étroit pour une ligne, la phrase passe sur deux lignes au lieu de glisser sous le logo`, async ({ page }) => {
+for (const [w, h] of [[1024, 768], [1280, 800]]) {
+  test(`en-tête ${w}×${h} : trop étroit pour une ligne, la phrase passe sur deux lignes au lieu de glisser sous le logo ; le titre reste sur une`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await boot(page);
-    await page.evaluate(() => import('./js/ui/dashboard.js').then((m) => m.fitHeroLine(true)));
-    const r = await page.evaluate(() => {
-      const el = document.querySelector('#hero-sub'), rg = document.createRange(); rg.selectNodeContents(el);
-      const t = document.querySelector('.hs-tile').getBoundingClientRect();
-      return { lignes: new Set([...rg.getClientRects()].map((x) => Math.round(x.top))).size, fin: rg.getBoundingClientRect().right, logo: t.left, taille: parseFloat(getComputedStyle(el).fontSize) };
-    });
-    expect(r.lignes).toBe(2);
-    expect(r.fin).toBeLessThan(r.logo - 24);
-    expect(r.taille).toBeGreaterThanOrEqual(13);
+    await expect.poll(async () => {
+      const r = await heroText(page);
+      return [r.titre.lignes, r.phrase.lignes, r.titre.fin < r.logo - 8, r.phrase.fin < r.logo - 24];
+    }).toEqual([1, 2, true, true]);
+    const r = await heroText(page);
+    expect(r.titre.taille).toBeGreaterThanOrEqual(20);
+    expect(r.phrase.taille).toBeGreaterThanOrEqual(13);
   });
 }
 

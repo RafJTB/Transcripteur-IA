@@ -4,7 +4,6 @@ import { NO_FOLDER_COLOR, folderColor } from '../projects.js';
 import { Audios, History } from '../history.js';
 import { Auth, Folders, Sync, redirectUri } from '../cloud.js';
 import { $, ask, askText, esc, initials, state, toast, writeClipboard } from './core.js';
-import { helloText } from './dashboard.js';
 import { clearResult, saveDoc, showDoc, updateButtons } from './doc.js';
 import { renderStorage } from './engine.js';
 import { renderHistory } from './history.js';
@@ -42,7 +41,6 @@ function syncLabel(short = false) {
 /** Carte du compte (barre latérale) et carte « Compte Google » (Paramètres). */
 function renderAccount() {
   const u = Auth.user();
-  if (state.page === 'home') $('#hero-hello').textContent = helloText();
   const card = $('#user-card');
   card.classList.toggle('signed-out', !u);
   card.dataset.sync = u ? Sync.status : '';

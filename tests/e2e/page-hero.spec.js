@@ -56,13 +56,13 @@ test('ordinateur : sur Modèles, l’en-tête de l’Accueil, même taille et m�
   await nav(page, 'models');
   const hero = page.locator('.hero');
   await expect(page.locator('[data-page="models"] > .hero')).toHaveCount(1);
-  // Le titre et la phrase de l'onglet à la place du salut et de la phrase de l'Accueil (plus de « Bonjour »)
+  // Le titre et la phrase de l'onglet à la place de ceux de l'Accueil (plus de « Bienvenue dans Transcripteur IA »)
   await expect(hero.locator('.hero-pt')).toHaveText('Bienvenue dans Modèles');
   await expect(hero.locator('.hero-pt')).toBeVisible();
   await expect(hero.locator('.hero-ps')).toHaveText('Choisis l’IA qui transcrit tes réunions.');
   await expect(page.locator('#hero-hello')).toBeHidden();
   await expect(page.locator('#hero-sub')).toBeHidden();
-  await expect(page.locator('.view.active')).not.toContainText('Bonjour', { useInnerText: true });
+  await expect(page.locator('.view.active')).not.toContainText('Bienvenue dans Transcripteur IA', { useInnerText: true });
   await expect(page.getByRole('heading', { name: 'Modèles', exact: true })).toBeHidden();
   // Même bloc, même place, même taille ; titre aligné sur le salut de l'Accueil, à la même taille
   await settled(page);
@@ -89,8 +89,9 @@ test('ordinateur : sur Modèles, l’en-tête de l’Accueil, même taille et m�
   await nav(page, 'home');
   await expect(page.locator('[data-page="home"] > .hero')).toHaveCount(1);
   await expect(page.locator('#hero-hello')).toBeVisible();
-  await expect(page.locator('#hero-hello')).toHaveText(/^(Bonjour|Bonsoir).* ! 👋$/);
+  await expect(page.locator('#hero-hello')).toHaveText('Bienvenue dans Transcripteur IA');
   await expect(page.locator('#hero-sub')).toBeVisible();
+  await expect(page.locator('#hero-sub')).toHaveText('Votre tableau de bord pour garder une vue d’ensemble de votre activité.');
   await expect(page.locator('.hero-pt')).toBeHidden();
   await expect(page.locator('.hero-ps')).toBeHidden();
   await expect.poll(() => atVocal(page)).toBe(true);
@@ -162,7 +163,7 @@ test('ordinateur : sur Mes projets, l’en-tête de l’Accueil avec « Bienvenu
   await expect(hero.locator('.hero-pt')).toHaveText('Bienvenue dans Mes projets');
   await expect(hero.locator('.hero-ps')).toHaveText('Retrouve toutes tes réunions, rangées par dossier.');
   await expect(page.locator('#hero-hello')).toBeHidden();
-  await expect(hero).not.toContainText('Bonjour', { useInnerText: true });
+  await expect(hero).not.toContainText('Bienvenue dans Transcripteur IA', { useInnerText: true });
   await expect(page.locator('#h-hist')).toBeHidden();
   // Même bloc, même place, même taille ; titre aligné sur le salut de l'Accueil, à la même taille
   await settled(page);

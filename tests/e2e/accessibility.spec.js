@@ -61,7 +61,15 @@ for (const theme of ['dark', 'light']) {
       await page.mouse.move(1599, 999);
       await page.waitForTimeout(400);
       // Mesurer une fois les fondus d'apparition terminés (un texte en plein fondu paraît pâle) ; les animations en boucle sont ignorées
-      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+      // (au plus 5 s : une animation restée en attente ne doit pas bloquer toute la mesure ; elle est signalée dans le journal)
+      const stuck = await page.evaluate(() => {
+        const list = document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity);
+        const done = Promise.all(list.map((a) => a.finished.catch(() => {}))).then(() => []);
+        const late = new Promise((r) => setTimeout(() => r(list.filter((a) => a.playState !== 'finished' && a.playState !== 'idle')
+          .map((a) => `${a.animationName || a.transitionProperty || 'script'} ${a.playState} ${a.effect?.target?.id || a.effect?.target?.className}`)), 5000));
+        return Promise.race([done, late]);
+      });
+      if (stuck.length) console.log(`${p} : animations encore en cours après 5 s →`, stuck.join(' | '));
       await page.evaluate((s) => { if (!window.axe) (0, eval)(s); }, AXE);
       // Fiche « Comparer » : mesurée seule (la liste « Transcrire avec », ouverte dessous et voilée, est mesurée à l'étape engine)
       const v = await page.evaluate(async (only) => (await window.axe.run(only || document, { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'], resultTypes: ['violations'] }))

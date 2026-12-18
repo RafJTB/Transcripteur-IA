@@ -58,6 +58,14 @@ export function createCarousel(box, { navKey = '', onSettle = null } = {}) {
     st.style.setProperty('--cw', `${cw}px`);
   }
 
+  /** Barre des points trop étroite (écran plus petit, police plus large) : on garde les familles, sans leurs points ; puis sans les flèches. */
+  function fitNav() {
+    const nav = box?.querySelector('.mcar-nav');
+    if (!nav?.querySelector('.mcar-glabel')) return; // sans familles, les points sont le seul repère : on les garde
+    nav.classList.remove('tight', 'bare');
+    for (const c of ['tight', 'bare']) if (nav.scrollWidth > nav.clientWidth + 1) nav.classList.add(c);
+  }
+
   /** Distance (px) d'une carte à la suivante, près du centre : un glisser de cette longueur avance d'une carte. */
   const unit = () => Math.max(120, geo.cw * geo.X[1]);
 
@@ -169,6 +177,7 @@ export function createCarousel(box, { navKey = '', onSettle = null } = {}) {
     pos = cur;
     measure();
     paint(false);
+    fitNav();
     settleCenter();
   }
 
@@ -303,7 +312,8 @@ export function createCarousel(box, { navKey = '', onSettle = null } = {}) {
     }, { passive: false });
 
     // La largeur disponible change (fenêtre, menu réduit, Assistant agrandi) : on replace sans animer
-    new ResizeObserver(() => { if (stage()) { measure(); paint(false); } }).observe(box);
+    new ResizeObserver(() => { if (stage()) { measure(); paint(false); fitNav(); } }).observe(box);
+    document.fonts?.ready.then(fitNav); // libellés mesurés une fois la police chargée
   }
 
   bind();

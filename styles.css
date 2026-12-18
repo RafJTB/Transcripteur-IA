@@ -4259,6 +4259,13 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .mcar-grp.on { background: rgb(var(--ov) / 0.07); }
 .mcar-glabel { border: 0; background: none; padding: 5px 8px 5px 10px; font-size: 13px; font-weight: 600; color: var(--text-3); cursor: pointer; border-radius: 99px; white-space: nowrap; }
 .mcar-grp.on .mcar-glabel { color: var(--accent-text); }
+/* Pas la place pour tous les points (mesuré par carousel.js) : on garde les familles, chacune mène à sa première carte ; puis sans les flèches */
+.mcar-nav.tight .mcar-dot { display: none; }
+.mcar-nav.tight .mcar-dots { gap: 2px; }
+.mcar-nav.tight .mcar-grp { padding: 0; }
+.mcar-nav.tight .mcar-glabel { padding: 6px 9px; }
+.mcar-nav.bare { justify-content: center; }
+.mcar-nav.bare .mcar-arrow { display: none; }
 /* Barre très étroite (ou police plus large que prévu) : flèches, points et libellés se resserrent ; les règles du téléphone, plus bas, priment */
 @container (max-width: 600px) {
   .mcar-arrow { width: 40px; height: 40px; }
@@ -4356,14 +4363,4 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .pd-sl { padding: 0 12px; }
   .pd-sl input { width: 76px; }
 }
-/* Points : sans place pour tous, on garde les familles (chacune mène à son premier fond) */
-@container (max-width: 900px) {
-  .perso-car .mcar-dot { display: none; }
-  .perso-car .mcar-dots { gap: 2px; }
-  .perso-car .mcar-grp { padding: 0; }
-  .perso-car .mcar-glabel { padding: 6px 9px; }
-}
-@container (max-width: 600px) {
-  .perso-car .mcar-arrow { display: none; }
-  .perso-car .mcar-nav { justify-content: center; }
-}
+

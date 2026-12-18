@@ -50,6 +50,7 @@ export async function nav(page, name) {
  * et attend qu'il soit appliqué (il s'applique tout seul une fois posé).
  */
 export async function pickBg(page, cat, id) {
+  if (await page.locator('.pd-pop[open]').count()) await page.keyboard.press('Escape'); // une fenêtre du dock ouverte couvre la barre des familles
   await page.locator(`#bg-car .mcar-grp[data-grp="${cat}"] .mcar-glabel`).click();
   for (let i = 0; i < 8 && (await page.locator('#bg-car .pb-card.is-center').getAttribute('data-bg')) !== id; i++) {
     await page.locator('#bg-car .mcar-arrow.next').click();

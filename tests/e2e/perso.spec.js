@@ -4,7 +4,7 @@ import { test, expect, boot, nav, pickBg } from './helpers.js';
 const perso = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('transcripteur.perso') || '{}'));
 const box = (page, sel) => page.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; });
 
-for (const [w, h] of [[1869, 1083], [1536, 864], [1280, 800]]) {
+for (const [w, h] of [[1869, 1083], [1600, 1000], [1536, 864], [1280, 800]]) {
   test(`personnalisation ${w} × ${h} : tout tient sur l'écran, sans défiler`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.addInitScript(() => localStorage.setItem('transcripteur.perso', JSON.stringify({ bg: 'dunes' })));
@@ -21,6 +21,11 @@ for (const [w, h] of [[1869, 1083], [1536, 864], [1280, 800]]) {
     await page.waitForTimeout(600); // fin de l'arrivée de la page
     const view = await page.locator('.view.active').evaluate((v) => v.scrollHeight - v.clientHeight);
     expect(view).toBeLessThanOrEqual(0);
+    // Rien ne dépasse sur le côté : la barre des familles se resserre si tous les points n'y tiennent pas
+    expect(await page.locator('.view.active').evaluate((v) => v.scrollWidth - v.clientWidth)).toBeLessThanOrEqual(0);
+    expect(await page.locator('#bg-car .mcar-nav').evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(1);
+    await expect(page.locator('#bg-car .mcar-glabel')).toHaveCount(6);
+    for (const l of await page.locator('#bg-car .mcar-glabel').all()) await expect(l).toBeVisible();
     const [v, dock, next, img, card] = await Promise.all(['.view.active', '.perso-dock', '#bg-car .mcar-arrow.next', '#bg-car .pb-card.is-center .pb-img', '#bg-car .pb-card.is-center'].map((s) => box(page, s)));
     expect(dock.bottom).toBeLessThanOrEqual(v.bottom + 0.5);
     expect(dock.right).toBeLessThanOrEqual(v.right + 0.5);

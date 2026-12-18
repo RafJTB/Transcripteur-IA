@@ -85,6 +85,14 @@ test('le PDF suit la réunion : titre, heures, noms des personnes, réunion long
   expect(n).toBeGreaterThan(2);
   await expect(page.locator('#pdf-state')).toHaveText(`PDF prêt · ${n} pages`);
   expect(await page.locator('#pdf-pages .pdf-page').last().locator('text').allTextContents()).toContain(`${n} / ${n}`);
+  // Chaque page garde sa hauteur entière (A4) et aucune ne passe sur une autre
+  const boxes = await page.locator('#pdf-pages .pdf-page').evaluateAll((els) => els.map((e) => {
+    const r = e.getBoundingClientRect();
+    return { x: r.left, y: r.top, w: r.width, h: r.height };
+  }));
+  for (const b of boxes) expect(b.h / b.w).toBeCloseTo(841.89 / 595.28, 1);
+  const overlap = (a, b) => a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) expect(overlap(boxes[i], boxes[j]), `pages ${i + 1} et ${j + 1}`).toBe(false);
 });
 
 test('autre alphabet : le PDF le signale ; Autres formats se referme après un choix', async ({ page, context }) => {

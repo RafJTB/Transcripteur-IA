@@ -24,6 +24,36 @@ test('onglets Transcription, Analyse audio, Traduction, PDF (sans Analyse, Actio
   await expect(page.locator('#actions, #analysis, #summary-text')).toHaveCount(0);
 });
 
+test('colonne étroite (petit écran, Assistant agrandi) : les onglets tiennent sur une ligne, rien de coupé ; l’onglet ouvert garde son nom', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openLedona(page);
+  const tabs = page.locator('#step-result .dtabs [role="tab"]');
+  // Mesures : la barre, chaque onglet, et ce qu'il y a à leur droite (dossier, recherche, menu « … »)
+  const layout = () => page.evaluate(() => {
+    const bar = document.querySelector('#step-result .doc-tabs').getBoundingClientRect();
+    const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width }; };
+    const items = [...document.querySelectorAll('#step-result .doc-tabs > *')].filter((e) => e.offsetWidth > 0).map(box);
+    const tabs = [...document.querySelectorAll('#step-result .dtabs [role="tab"]')].map((b) => ({ ...box(b), fs: parseFloat(getComputedStyle(b).fontSize), on: b.getAttribute('aria-selected') === 'true' }));
+    return { bar: box(document.querySelector('#step-result .doc-tabs')), items, tabs, scrolls: document.querySelector('#step-result .dtabs').scrollWidth > document.querySelector('#step-result .dtabs').clientWidth + 1 };
+  });
+  for (const t of ['tr', 'pdf']) {
+    await page.locator(`#step-result [data-dtab="${t}"]`).click();
+    await expect(page.locator(`[data-dpanel="${t}"]`)).toBeVisible();
+    const { bar, items, tabs: ts, scrolls } = await layout();
+    expect(scrolls).toBe(false);
+    for (const e of [...items, ...ts]) { expect(e.l).toBeGreaterThanOrEqual(bar.l - 1); expect(e.r).toBeLessThanOrEqual(bar.r + 1); }
+    // Une seule ligne
+    expect(Math.max(...ts.map((e) => e.t)) - Math.min(...ts.map((e) => e.t))).toBeLessThan(2);
+    // L'onglet ouvert montre son nom ; les autres, leur icône (le nom reste dans l'info-bulle)
+    for (const e of ts) expect(e.fs > 0).toBe(e.on);
+  }
+  await expect(page.locator('#step-result [data-dtab="pdf"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#step-result [data-dtab="audio"]')).toHaveAttribute('title', 'Analyse audio');
+  await expect(page.locator('#step-result [data-dtab="audio"] svg')).toBeVisible();
+  // Les noms restent lus par les lecteurs d'écran
+  await expect(tabs).toHaveText(['Transcription', 'Analyse audio', 'Traduction', 'PDF']);
+});
+
 test('conversation : pastille avec l’initiale, nom et heure à chaque prise de parole', async ({ page }) => {
   await openLedona(page);
   const first = page.locator('#transcript .segment.spk-start').first();

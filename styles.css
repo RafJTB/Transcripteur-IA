@@ -1010,7 +1010,7 @@ kbd { font: 600 10.5px var(--mono); color: var(--text-2); border: 1px solid var(
 .btn.pdf-dl:hover:not(:disabled) { background: #fff; filter: brightness(0.94); }
 :root[data-theme='light'] .btn.pdf-dl:hover:not(:disabled) { background: #18181b; filter: brightness(1.35); }
 .pdf-dl svg { width: 18px; height: 18px; }
-.pdf-pages { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 470px)); justify-content: center; align-content: start; gap: 28px; padding: 4px 6px 30px;
+.pdf-pages { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 470px)); grid-auto-rows: max-content; /* (chaque rangée a la hauteur entière de ses pages) */ justify-content: center; align-content: start; gap: 28px; padding: 4px 6px 30px;
   -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
 .pdf-pages:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 14px; }
 .pdf-page { aspect-ratio: 595.28 / 841.89; border-radius: 6px; overflow: hidden; background: #fff; content-visibility: auto; contain-intrinsic-size: auto 660px;
@@ -1135,12 +1135,15 @@ img.avatar { object-fit: cover; }
 .install-btn { height: 40px; border-radius: 12px; gap: 8px; }
 .set-card a, .acc-note a { color: var(--accent); }
 
-/* Colonne très étroite (panneau ouvert sur petit PC) : les onglets défilent, la barre reste sur une ligne */
+/* Colonne très étroite (petit PC, ou Assistant agrandi) : la barre reste sur une ligne, sans rien de caché. L'onglet ouvert
+   garde son nom ; les autres montrent leur icône (leur nom est dans l'info-bulle, et lu par les lecteurs d'écran). */
 @media (min-width: 761px) {
   @container result (max-width: 760px) {
     .doc-tabs { flex-wrap: nowrap; }
-    .dtabs { flex: 0 1 auto; min-width: 0; overflow-x: auto; mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
-    .dtabs button { flex: none; }
+    .dtabs, .dtabs button { flex: none; }
+    .dtabs button svg { display: block; }
+    .dtabs button[aria-selected='false'] { gap: 0; padding: 0 11px; font-size: 0; }
+    .doc-folder { max-width: 150px; }
   }
 }
 
@@ -1623,15 +1626,15 @@ body { background: var(--bg); }
 
 /* ---------- Assistant agrandi (bouton de son en-tête) : sa colonne s'élargit, la page reste à côté ----------
    Largeur choisie avec la poignée (--asst-w, 720 px par défaut), jamais sous 360 px, et la page garde au moins 600 px.
-   Ordinateur et tablette en paysage seulement ; pas sur l'enregistrement ni sur un document (pas d'Assistant à côté). */
+   Ordinateur et tablette en paysage seulement, sur toutes les pages (l'Assistant est à côté de chacune). */
 .asst-grow .i-shrink, .asst-wide .asst-grow .i-grow { display: none; }
 .asst-wide .asst-grow .i-shrink { display: block; }
 .asst-wide .asst-grow { background: var(--accent-soft); color: var(--accent-text); }
 .asst-grip { display: none; }
 @media (max-width: 1023px) { .pcard.assistant .asst-grow { display: none; } }
 @media (min-width: 1024px) {
-  .asst-wide body:not([data-page='record']):not([data-page='doc']) .content { position: relative; grid-template-columns: minmax(0, 1fr) max(360px, min(var(--asst-w, 720px), 100% - 618px)); }
-  .asst-wide body:not([data-page='record']):not([data-page='doc']) .asst-grip { display: block; }
+  .asst-wide .content { position: relative; grid-template-columns: minmax(0, 1fr) max(360px, min(var(--asst-w, 720px), 100% - 618px)); }
+  .asst-wide .asst-grip { display: block; }
   .asst-grip {
     position: absolute; grid-column: 2; grid-row: 1; top: 50%; left: -12px; z-index: 2; width: 6px; height: 56px; margin-top: -28px;
     border-radius: 6px; background: rgb(var(--ov) / 0.22); cursor: col-resize; touch-action: none; outline: none; transition: background 0.15s;

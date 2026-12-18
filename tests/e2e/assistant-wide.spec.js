@@ -23,7 +23,7 @@ const linkedToCard = (page) => page.evaluate(() => {
   return Math.abs(d.left + d.width / 2 - c.left) <= 2;
 });
 
-test('agrandir l’Assistant : sa colonne s’élargit à côté de la page ; gardé au rechargement et sur les autres pages ; réduire', async ({ page }) => {
+test('agrandir l’Assistant : sa colonne s’élargit à côté de la page ; gardé au rechargement et sur toutes les pages (réunion comprise) ; réduire', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('assistant.engine', 'search'));
   await page.setViewportSize({ width: 1869, height: 1000 });
   await boot(page);
@@ -53,11 +53,15 @@ test('agrandir l’Assistant : sa colonne s’élargit à côté de la page ; ga
   // Partout où l'Assistant est à côté de la page…
   await nav(page, 'actions');
   expect(await panelW(page)).toBe(720);
-  // … mais pas sur un document (le panneau d'analyse y garde sa largeur)
+  // … y compris sur une réunion ouverte et sur Nouvelle transcription (l'Assistant est à côté d'elles aussi)
   await page.evaluate(() => window.__app.History.get('d1').then((d) => window.__app.showDoc(d)));
   await expect(page.locator('body')).toHaveAttribute('data-page', 'doc');
-  expect(await panelW(page)).toBe(360);
-  await expect(grip).toBeHidden();
+  expect(await sizes(page)).toEqual({ panel: 720, page: 815, wide: true });
+  await expect(grip).toBeVisible();
+  await page.locator('#nav-rec').click();
+  await expect(page.locator('body')).toHaveAttribute('data-page', 'record');
+  expect(await sizes(page)).toEqual({ panel: 720, page: 815, wide: true });
+  await expect(grip).toBeVisible();
   await nav(page, 'home');
   expect(await panelW(page)).toBe(720);
   await grow.click();

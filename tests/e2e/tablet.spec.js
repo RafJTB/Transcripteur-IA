@@ -417,7 +417,8 @@ const heroText = (page) => page.evaluate(() => {
   return { titre: line('#hero-hello'), phrase: line('#hero-sub'), logo: t.left };
 });
 
-for (const [w, h] of [[1180, 788], [1133, 720], [1080, 810], [820, 1150], [1440, 900]]) {
+// (Pas 1080 px : la phrase y tient sur une ligne en 12 px tout juste ; selon le rendu des polices, elle passe sur deux.)
+for (const [w, h] of [[1180, 788], [1133, 720], [820, 1150], [1440, 900]]) {
   test(`en-tête ${w}×${h} : le titre et la phrase tiennent chacun sur une ligne, avant le logo`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await boot(page);

@@ -10,7 +10,6 @@ const GROUPS = [
   ['.seg', 'button', (b) => b.getAttribute('aria-selected') === 'true'],
   ['#set-nav', '[data-set]', (b) => b.classList.contains('on')],
   ['.proj-side .folder-bar', '.fchip[data-folder]', (b) => b.classList.contains('active')],
-  ['#bg-cats', '.bg-cat', (b) => b.classList.contains('on')],
 ];
 
 const reduce = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

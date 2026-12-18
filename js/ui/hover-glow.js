@@ -4,7 +4,7 @@
 
 const BLOCKS = [
   '.proj-row', '.proj-side .fchip', '#set-nav [data-set]', '.proj-side', '.card', '.glass', '.settings-card', '.set-card', '.hero-tile', '.audio-card', '.stat-tile', '.proj-card',
-  '.bg-tile', '.spc-item', '.spc-doc', '.cal-ev', '.recent-row',
+  '.spc-item', '.spc-doc', '.cal-ev', '.recent-row',
 ].join(', ');
 // Cartes du carrousel de la page Modèles : seule celle du centre, au repos (une voisine est en partie cachée
 // derrière elle, et le cadre de la lueur, plat, traverserait la carte du centre). Personnes de Suivi des actions :

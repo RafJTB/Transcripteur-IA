@@ -1568,19 +1568,6 @@ body { background: var(--bg); }
 @media (hover: none) { .view.hist-card .proj-card .pc-del, .pc-open { opacity: 1; } }
 
 /* ---------- Personnalisation ---------- */
-.bg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-.bg-tile { display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; text-align: left; font-size: 13px; font-weight: 500; }
-.bg-tile .sw { position: relative; aspect-ratio: 16 / 10; border-radius: 14px; border: 1px solid var(--glass-line); box-shadow: var(--shadow); overflow: hidden; transition: transform 0.15s, box-shadow 0.15s; }
-.bg-tile:hover .sw { transform: translateY(-2px); }
-.bg-tile.active .sw { box-shadow: 0 0 0 2px var(--accent), var(--shadow); border-color: transparent; }
-.bg-tile.active .sw::after { content: ''; position: absolute; right: 8px; top: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 14px no-repeat; }
-.bg-tile .sw.uni { background: var(--bg); }
-.bg-tile .sw.add { display: grid; place-items: center; border: 1.5px dashed var(--line-2); background: rgb(var(--ov) / 0.04); box-shadow: none; color: var(--text-2); }
-.bg-tile .sw.add svg { width: 26px; height: 26px; }
-.bg-tile small { color: var(--text-3); font-weight: 400; }
-.perso-sliders { display: flex; flex-direction: column; gap: 16px; max-width: 640px; }
-.perso-row { display: grid; grid-template-columns: 210px 1fr 64px; align-items: center; gap: 16px; font-size: 14px; }
-.perso-row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); font-size: 13px; }
 
 /* Couleur d'accent */
 .accent-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -1591,8 +1578,6 @@ body { background: var(--bg); }
 .acc-sw.custom i { background: conic-gradient(#ef4444, #f59e0b, #22c55e, #06b6d4, #6366f1, #d946ef, #ef4444); }
 .acc-sw input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
 .accent-name { font-size: 13px; color: var(--text-2); margin-left: 4px; }
-.accent-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
-.accent-preview .fchip { pointer-events: none; }
 
 /* ---------- Assistant : réponse en direct ---------- */
 .typing { display: flex !important; gap: 4px; padding: 4px 0; margin: 0 !important; }
@@ -1864,9 +1849,6 @@ body { background: var(--bg); }
   .an-bar b { display: none; }
   .m-links { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
   .m-links .btn { flex: 1 1 40%; }
-  .perso-row { grid-template-columns: 1fr 56px; gap: 6px 12px; }
-  .perso-row span { grid-column: 1 / -1; }
-  .bg-grid { grid-template-columns: repeat(2, 1fr); }
   .panel-dash { flex-direction: column; flex-wrap: nowrap; min-height: 0; }
   .panel-dash > .pcard { flex: none; }
   .assistant { min-height: 380px; }
@@ -2438,7 +2420,7 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
 .go-hint kbd { font: 600 11px var(--font); padding: 1px 6px; border-radius: 6px; border: 1px solid rgb(var(--ov) / 0.16); color: var(--text-3); }
 
 /* Dock : sources | réglages automatiques | Importer */
-.rec-dock { position: relative; z-index: 2; max-width: 100%; margin-top: 10px; padding: 9px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; border-radius: 26px;
+.rec-dock, .perso-dock { position: relative; z-index: 2; max-width: 100%; margin-top: 10px; padding: 9px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; border-radius: 26px;
   background: rgb(var(--card-solid-rgb) / 0.62); box-shadow: 0 0 0 1px rgb(var(--ov) / 0.1), 0 24px 44px -28px rgb(15 23 42 / 0.6); }
 .dk-grp { display: flex; align-items: center; gap: 8px; }
 .dk-sep { width: 1px; height: 30px; margin: 0 4px; background: rgb(var(--ov) / 0.14); }
@@ -2805,13 +2787,6 @@ label.set-row:hover, .set-link:hover { background: rgb(var(--ov) / 0.04); }
 }
 
 /* Catalogue de fonds d'écran : familles */
-.bg-cats { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 14px; }
-.bg-cat { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid rgb(var(--ov) / 0.12); background: rgb(var(--ov) / 0.04); color: var(--text-2); font: 600 12.5px var(--font); cursor: pointer; transition: background 0.15s, color 0.15s; }
-.bg-cat:hover { color: var(--text); background: rgb(var(--ov) / 0.08); }
-.bg-cat small { font-size: 11px; font-weight: 600; color: var(--text-3); }
-.bg-cat.on { color: #fff; border-color: transparent; background: linear-gradient(100deg, rgb(var(--sel-a) / 0.95), rgb(var(--sel-b) / 0.8)); }
-.bg-cat.on small { color: rgb(255 255 255 / 0.8); }
-.bg-tile .sw { background-size: cover; background-position: center; }
 
 /* Barre latérale : rubriques */
 .nav-head { display: block; margin: 14px 12px 2px; font: 700 11px var(--font); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
@@ -2853,7 +2828,6 @@ html.lg-refract .lg-pill { -webkit-backdrop-filter: url(#lg-refract) blur(8px) s
 .nav > .lg-pill { border-radius: 13px; }
 .seg > .lg-pill { border-radius: 9px; }
 .dtabs > .lg-pill { border-radius: 11px; }
-#bg-cats > .lg-pill { border-radius: 99px; }
 #set-nav > .lg-pill, .proj-side .folder-bar > .lg-pill { border-radius: 12px; }
 /* thème clair : verre blanc, plus de contraste */
 :root[data-theme='light'] .lg-pill {
@@ -2862,10 +2836,7 @@ html.lg-refract .lg-pill { -webkit-backdrop-filter: url(#lg-refract) blur(8px) s
 @media (prefers-reduced-motion: reduce) { .lg-pill { transition: opacity 0.2s; } }
 
 /* Personnalisation : présentation synchronisée entre navigateurs */
-.look-sync { padding: 14px 18px; }
 .look-row { display: flex; align-items: center; gap: 14px; cursor: pointer; }
-.look-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; color: #fff; background: linear-gradient(135deg, #3b82f6, rgb(59 130 246 / 0.55)); }
-.look-ic svg { width: 19px; height: 19px; }
 .look-txt { flex: 1; min-width: 0; }
 .look-txt b { display: block; font-size: 14.5px; font-weight: 600; }
 .look-txt small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--text-3); line-height: 1.45; }
@@ -4288,6 +4259,13 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .mcar-grp.on { background: rgb(var(--ov) / 0.07); }
 .mcar-glabel { border: 0; background: none; padding: 5px 8px 5px 10px; font-size: 13px; font-weight: 600; color: var(--text-3); cursor: pointer; border-radius: 99px; white-space: nowrap; }
 .mcar-grp.on .mcar-glabel { color: var(--accent-text); }
+/* Pas la place pour tous les points (mesuré par carousel.js) : on garde les familles, chacune mène à sa première carte ; puis sans les flèches */
+.mcar-nav.tight .mcar-dot { display: none; }
+.mcar-nav.tight .mcar-dots { gap: 2px; }
+.mcar-nav.tight .mcar-grp { padding: 0; }
+.mcar-nav.tight .mcar-glabel { padding: 6px 9px; }
+.mcar-nav.bare { justify-content: center; }
+.mcar-nav.bare .mcar-arrow { display: none; }
 /* Barre très étroite (ou police plus large que prévu) : flèches, points et libellés se resserrent ; les règles du téléphone, plus bas, priment */
 @container (max-width: 600px) {
   .mcar-arrow { width: 40px; height: 40px; }
@@ -4322,3 +4300,67 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .mcar-dot { width: 16px; }
   .mcar-glabel { font-size: 12px; padding: 4px 4px 4px 8px; white-space: normal; } /* très petit téléphone : sur deux lignes plutôt que coupé */
 }
+
+/* =====================================================================
+   Personnalisation : les fonds en carrousel (comme Modèles), la couleur et les effets dans un dock en bas
+   ===================================================================== */
+.perso-page { container: perso / inline-size; overflow-x: hidden; }
+.perso-car { min-width: 0; }
+.perso-car .mcar-nav { max-width: none; }
+.pb-card { gap: 4px; padding: 12px 12px 18px; }
+/* Aperçu : la vignette, puis l'image en grand une fois la carte au centre */
+.pb-img { display: block; flex: none; width: 100%; aspect-ratio: 1 / 1.32; border-radius: 16px; background: var(--img) center / cover no-repeat; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
+.pb-card.is-center .pb-img.hd { background-image: var(--hd), var(--img); }
+.pb-img.uni { background: var(--bg); }
+.pb-img.add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 0; border: 1.5px dashed var(--line-2); background: rgb(var(--ov) / 0.04); box-shadow: none; color: var(--text-2); font: 600 15px var(--font); cursor: pointer; }
+.pb-img.add:hover { color: var(--text); background: rgb(var(--ov) / 0.07); }
+.pb-img.add svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.pb-card h3 { margin: 12px 6px 0; font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb-card .mcar-sub { margin: 0 6px; font-size: 14px; }
+.pb-card .mcar-sub .link-btn { font-size: 14px; }
+.pb-card .mcar-badges { top: 22px; right: 22px; }
+.pb-card .mcar-cur { background: linear-gradient(rgb(var(--ok-rgb) / 0.16), rgb(var(--ok-rgb) / 0.16)), rgb(var(--card-solid-rgb) / 0.88); }
+/* Dock : couleurs | flou, voile, panneaux | lueur, synchronisation, réinitialiser (noms au survol) */
+.perso-dock { align-self: center; margin-top: 0; padding: 9px 14px; }
+.pd-sws { gap: 4px; }
+.pd-sws .acc-sw { width: 34px; height: 34px; padding: 3px; }
+.pd-sl { display: flex; align-items: center; gap: 8px; height: 50px; padding: 0 14px; border-radius: 16px; background: rgb(var(--ov) / 0.05); color: var(--text-2); transition: color 0.2s, background 0.2s; }
+.pd-sl:hover, .pd-sl:focus-within { color: var(--text); background: rgb(var(--ov) / 0.08); }
+.pd-sl svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.pd-sl input { width: 96px; }
+/* Fenêtres du dock : au-dessus, calées sur le bord droit du bouton (elles restent dans la page) */
+.pd-pop > .dk-sheet { left: auto; right: -14px; translate: none; width: min(440px, 86vw); padding: 16px; background: rgb(var(--card-solid-rgb)); } /* opaque : les cartes du carrousel ne transparaissent pas */
+.pd-sheet-h { display: block; margin: 0 2px 12px; font-size: 14.5px; color: var(--text); }
+.pd-sheet .hover-seg { display: flex; }
+.pd-sheet .hover-seg button { flex: 1; }
+.pd-sheet .accent-row { gap: 6px; }
+.pd-sheet .acc-sw { width: 34px; height: 34px; }
+.pd-sheet .accent-name { flex-basis: 100%; margin: 4px 0 0 2px; font-size: 12.5px; color: var(--text-3); }
+.look-sync .look-txt small { margin-top: 4px; }
+/* Ordinateur : tout tient sur l'écran, les cartes prennent la hauteur libre entre l'en-tête et le dock */
+@media (min-width: 1024px) {
+  .perso-page > .perso-car { flex: 1 1 0; min-height: 0; container-type: size; display: flex; flex-direction: column; }
+  .perso-car .mcar { margin-block: auto; }
+  .pb-img { aspect-ratio: auto; height: max(120px, min(calc((var(--cw, 300px) - 24px) * 1.32), calc(100cqh - 182px))); }
+}
+/* Colonne plus étroite (portable, Assistant agrandi) : curseurs plus courts, puis le dock sur deux lignes */
+@container perso (max-width: 1150px) {
+  .pd-sl input { width: 72px; }
+  .pd-sl { padding: 0 12px; }
+}
+@container perso (max-width: 1060px) {
+  .perso-dock { row-gap: 8px; }
+  .perso-dock .dk-sep { display: none; }
+  .pd-sws { flex-basis: 100%; justify-content: center; } /* les couleurs en haut, les effets et les boutons dessous */
+}
+/* Téléphone : aperçu en largeur, familles et dock repliés sur plusieurs lignes (rien n'est coupé) */
+@media (max-width: 760px) {
+  .pb-img { aspect-ratio: 4 / 3; }
+  .perso-car .mcar-dots { flex-wrap: wrap; justify-content: center; }
+  .perso-dock { padding: 9px; }
+  .perso-dock .dk-sep { display: none; }
+  .perso-dock .dk-grp { flex-wrap: wrap; justify-content: center; }
+  .pd-sl { padding: 0 12px; }
+  .pd-sl input { width: 76px; }
+}
+

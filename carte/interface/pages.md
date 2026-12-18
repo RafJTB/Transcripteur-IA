@@ -2,7 +2,7 @@
 
 Pages Personnalisation et Modèles.
 
-Fichier : `js/ui/pages.js` (342 lignes)
+Fichier : `js/ui/pages.js` (422 lignes)
 
 ## Utilise
 - [[carousel]]

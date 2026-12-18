@@ -1,5 +1,5 @@
 // Présentation retrouvée sur un autre navigateur (via le Google Drive de l'utilisateur).
-import { test, expect, boot, nav } from './helpers.js';
+import { test, expect, boot, nav, pickBg } from './helpers.js';
 import { fakeDrive } from './mocks/drive.js';
 
 const signedIn = () => {
@@ -16,14 +16,12 @@ test('présentation : réglée sur un navigateur, retrouvée sur un autre (fond,
   await expect(page.locator('#look-sync')).toBeChecked();
   await expect(page.locator('#look-sync-info')).toContainText('raf@exemple.fr');
   // Réglages faits ici : fond « plan d'architecte », accent vert, image personnelle, thème clair
-  await page.locator('#bg-cats [data-cat="archi"]').click();
-  await page.locator('#bg-grid [data-bg="plan-architecte"]').click();
+  await pickBg(page, 'archi', 'plan-architecte');
   await page.locator('#accent-row [data-accent="#059669"]').click();
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC', 'base64');
   await page.locator('#bg-file').setInputFiles({ name: 'mon-fond.png', mimeType: 'image/png', buffer: png });
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('transcripteur.perso')).bg)).toBe('custom');
-  await page.locator('#bg-cats [data-cat="archi"]').click();
-  await page.locator('#bg-grid [data-bg="plan-architecte"]').click();
+  await pickBg(page, 'archi', 'plan-architecte');
   await page.locator('#btn-theme').click();
   const theme = await page.evaluate(() => document.documentElement.dataset.theme);
   await page.evaluate(() => window.__app.syncNow());
@@ -66,12 +64,13 @@ test('présentation : synchronisation désactivable', async ({ page, context }) 
   await context.addInitScript(signedIn);
   await boot(page);
   await nav(page, 'custom');
+  await page.locator('#pd-sync > summary').click();
   await page.locator('.look-row').click();
   await expect(page.locator('#look-sync')).not.toBeChecked();
   await expect(page.locator('#look-sync-info')).toContainText('Désactivé');
   await page.evaluate(() => window.__app.syncNow());
   const before = JSON.stringify(looks(files).map((f) => f.appProperties.u));
-  await page.locator('#bg-grid [data-bg="dunes"]').click();
+  await pickBg(page, 'nature', 'dunes');
   await page.evaluate(() => window.__app.syncNow());
   expect(JSON.stringify(looks(files).map((f) => f.appProperties.u))).toBe(before); // rien d'envoyé après la désactivation
 });
@@ -154,6 +153,7 @@ test('ancienne version : une présentation par défaut déjà envoyée automatiq
   // « Envoyée », ou « À jour » si une synchro lancée en même temps revérifie juste après : dans les deux cas
   // le Drive a la bonne présentation (vérifié juste au-dessus)
   await expect(pb.locator('#look-status')).toContainText(/Envoyée|À jour/);
+  await pb.locator('#pd-sync > summary').click();
   await pb.locator('#look-push').click();
   await expect(pb.locator('.toast').filter({ hasText: 'Présentation envoyée' })).toBeVisible();
   await b.close();

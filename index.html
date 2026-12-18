@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-18-2" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-18-2" />
-  <script src="js/boot.js?v=2026-12-18-2"></script>
+  <meta name="app-version" content="2026-12-18-3" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-18-3" />
+  <script src="js/boot.js?v=2026-12-18-3"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -641,44 +641,45 @@
           </section>
 
           <!-- ===== PERSONNALISATION ===== -->
-          <section class="view view-page" data-page="custom" data-hero data-hero-title="Bienvenue dans Personnalisation" data-hero-sub="Fond, couleurs et effets : l’appli à ton image.">
+          <section class="view view-page perso-page" data-page="custom" data-hero data-hero-title="Bienvenue dans Personnalisation" data-hero-sub="Fond, couleurs et effets : l’appli à ton image.">
             <div class="home-head"><h2>Personnalisation</h2></div>
-            <section class="glass dash-card look-sync">
-              <label class="look-row">
-                <span class="look-ic"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/><path d="m9.5 13.5 2 2 3.5-4"/></svg></span>
-                <span class="look-txt"><b>Retrouver ma présentation sur mes autres navigateurs</b><small id="look-sync-info"></small><small class="look-status" id="look-status"></small></span>
-                <span class="switch"><input type="checkbox" id="look-sync" /><span class="track"></span></span>
-              </label>
-              <div class="look-actions" id="look-actions"><button class="btn sm" type="button" id="look-push">Envoyer cette présentation</button><span>À faire depuis le navigateur qui a la bonne présentation : les autres la reçoivent à leur prochaine synchronisation.</span></div>
-            </section>
-            <section class="glass dash-card">
-              <header class="dash-head"><h3>Fond d’écran</h3><span class="dash-sub" id="bg-count"></span></header>
-              <div class="bg-cats" id="bg-cats" role="tablist" aria-label="Familles de fonds"></div>
-              <div class="bg-grid" id="bg-grid"></div>
-              <input type="file" id="bg-file" accept="image/*" hidden />
-            </section>
-            <section class="glass dash-card">
-              <header class="dash-head"><h3>Couleur d’accent</h3></header>
-              <div class="accent-row" id="accent-row"></div>
-              <div class="accent-preview" aria-hidden="true"><span class="fchip active">Onglet sélectionné <small>3</small></span><span class="btn primary sm">Bouton principal</span><span class="link-btn">Lien</span></div>
-            </section>
-            <section class="glass dash-card">
-              <header class="dash-head"><h3>Survol des blocs</h3></header>
-              <div class="seg hover-seg" id="hover-mode" role="tablist" aria-label="Blocs concernés">
-                <button type="button" role="tab" data-hover="all">Tous les blocs</button>
-                <button type="button" role="tab" data-hover="click">Blocs cliquables</button>
-                <button type="button" role="tab" data-hover="off">Désactivé</button>
+            <div class="perso-car" id="bg-car"></div>
+            <input type="file" id="bg-file" accept="image/*" hidden />
+            <div class="perso-dock" role="toolbar" aria-label="Couleur et effets">
+              <div class="dk-grp pd-sws" id="accent-row" role="group" aria-label="Couleur d’accent"></div>
+              <i class="dk-sep" aria-hidden="true"></i>
+              <div class="dk-grp" role="group" aria-label="Effets">
+                <label class="pd-sl" id="perso-blur-w" title="Flou du fond"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8.5" stroke-dasharray="2.2 2.8"/></svg><input type="range" class="range" id="perso-blur" min="0" max="40" step="1" aria-label="Flou du fond" /></label>
+                <label class="pd-sl" id="perso-veil-w" title="Assombrir le fond"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg><input type="range" class="range" id="perso-veil" min="0" max="200" step="5" aria-label="Assombrir le fond" /></label>
+                <label class="pd-sl" id="perso-panel-w" title="Opacité des panneaux"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg><input type="range" class="range" id="perso-panel" min="0" max="400" step="5" aria-label="Opacité des panneaux" /></label>
               </div>
-              <div class="accent-row" id="hover-row"></div>
-            </section>
-            <section class="glass dash-card">
-              <header class="dash-head"><h3>Effets</h3><button class="link-btn" id="perso-reset" type="button">Réinitialiser</button></header>
-              <div class="perso-sliders">
-                <label class="perso-row"><span>Flou du fond</span><input type="range" class="range" id="perso-blur" min="0" max="40" step="1" /><output id="perso-blur-v"></output></label>
-                <label class="perso-row"><span id="perso-veil-l">Assombrissement du fond</span><input type="range" class="range" id="perso-veil" min="0" max="200" step="5" /><output id="perso-veil-v"></output></label>
-                <label class="perso-row"><span>Opacité des panneaux</span><input type="range" class="range" id="perso-panel" min="0" max="400" step="5" /><output id="perso-panel-v"></output></label>
+              <i class="dk-sep" aria-hidden="true"></i>
+              <div class="dk-grp">
+                <details class="dk-pop pd-pop" id="pd-glow">
+                  <summary class="dk-btn" title="Lueur au survol des blocs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="2.4"/></svg><span class="sr-only">Lueur au survol des blocs</span></summary>
+                  <div class="dk-sheet pd-sheet">
+                    <b class="pd-sheet-h">Lueur au survol</b>
+                    <div class="seg hover-seg" id="hover-mode" role="tablist" aria-label="Blocs concernés">
+                      <button type="button" role="tab" data-hover="all">Tous les blocs</button>
+                      <button type="button" role="tab" data-hover="click">Cliquables</button>
+                      <button type="button" role="tab" data-hover="off">Aucun</button>
+                    </div>
+                    <div class="accent-row" id="hover-row"></div>
+                  </div>
+                </details>
+                <details class="dk-pop pd-pop" id="pd-sync">
+                  <summary class="dk-btn" title="Sur tous mes navigateurs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/><path d="m9.5 13.5 2 2 3.5-4"/></svg><span class="sr-only">Sur tous mes navigateurs</span></summary>
+                  <div class="dk-sheet pd-sheet look-sync">
+                    <label class="look-row">
+                      <span class="look-txt"><b>Sur tous mes navigateurs</b><small id="look-sync-info"></small><small class="look-status" id="look-status"></small></span>
+                      <span class="switch"><input type="checkbox" id="look-sync" /><span class="track"></span></span>
+                    </label>
+                    <div class="look-actions" id="look-actions"><button class="btn sm" type="button" id="look-push">Envoyer cette présentation</button><span>Depuis le navigateur qui a la bonne présentation.</span></div>
+                  </div>
+                </details>
+                <button class="dk-btn" type="button" id="perso-reset" title="Revenir aux réglages de départ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span class="sr-only">Revenir aux réglages de départ</span></button>
               </div>
-            </section>
+            </div>
           </section>
 
           <!-- ===== AIDE ===== -->
@@ -693,7 +694,7 @@
               <details class="glass help-item"><summary>À quoi sert l’onglet Actions ?</summary><p>Il relève les décisions (« on valide », « on part sur ») et les actions (« tu peux… », « je m’en occupe »), avec le responsable et l’échéance. Coche ce qui est fait ; pour un relevé reformulé, « Affiner avec une IA ».</p></details>
               <details class="glass help-item"><summary>Mes données sont-elles envoyées quelque part ?</summary><p>Par défaut, non : l’audio et la transcription restent sur ton appareil. Exceptions, seulement si tu le choisis : la transcription par une IA en ligne (Gemini, ChatGPT, Groq, ElevenLabs ou Gladia, avec ta clé : l’audio part directement chez ce service), la sauvegarde dans <b>ton</b> Google Drive (compte Google) et l’envoi du texte à l’IA que tu choisis (« Résumer avec une IA », assistant). <a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p></details>
               <details class="glass help-item"><summary>Comment marche l’assistant ?</summary><p>Il cherche d’abord les passages utiles dans tes réunions (décisions, actions, extraits), puis un modèle de langage rédige la réponse en citant ses sources (les petits numéros, cliquables). Par défaut, ce modèle tourne <b>sur ton appareil</b> (Qwen3, téléchargé une fois) : rien n’est envoyé. Sans carte graphique, une réponse prend de 20 s à 1 min. Pour des réponses plus fines, choisis Claude avec ta clé API dans Paramètres → Assistant IA.</p></details>
-              <details class="glass help-item"><summary>Changer le fond d’écran ?</summary><p>Page <b>Personnalisation</b> : choisis un fond ou importe ta propre image, puis règle le flou, l’assombrissement et l’opacité des panneaux.</p></details>
+              <details class="glass help-item"><summary>Changer le fond d’écran ?</summary><p>Page <b>Personnalisation</b> : fais défiler les fonds, celui du centre s’applique tout seul (« Ton image » pour importer la tienne). En bas, règle la couleur, le flou, l’assombrissement et l’opacité des panneaux.</p></details>
               <details class="glass help-item"><summary>Installer l’appli sur l’ordinateur ou le téléphone ?</summary><p>Ordinateur (Chrome, Edge) : bouton « Installer l’appli » en haut. Android : menu ⋮ → « Installer l’application ». iPhone (Safari) : Partager → « Sur l’écran d’accueil ».</p></details>
               <details class="glass help-item"><summary>Ça marche sans internet ?</summary><p>Oui, après une première visite en ligne : l’appli s’ouvre, tes projets restent là et la transcription sur ton PC fonctionne, à condition d’avoir déjà téléchargé le modèle une fois (page <b>Modèles</b>). L’IA en ligne, la sauvegarde Drive, les espaces partagés et le calendrier attendent le retour du réseau.</p></details>
               <details class="glass help-item"><summary>Le menu saccade ou la pastille saute ?</summary><p>Lance une mesure, change plusieurs fois de page avec le menu (vers le haut et vers le bas), puis fais une capture d’écran du cadre qui s’affiche et envoie-la au support. Rien n’est envoyé automatiquement.</p><p><button class="btn sm" type="button" id="help-fluid">Mesurer la fluidité</button></p></details>
@@ -1005,6 +1006,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-18-2"></script>
+  <script type="module" src="js/app.js?v=2026-12-18-3"></script>
 </body>
 </html>

@@ -16,8 +16,15 @@ import { autoModelFor } from './sound.js';
 import { createCarousel } from './carousel.js';
 
 // ---------- Page Personnalisation ----------
-let bgCat = 'all'; // famille affichée dans le catalogue de fonds
-const PLUS_ICON = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+// Les fonds en carrousel (comme la page Modèles), un groupe de points par famille ; la couleur, les effets,
+// la lueur au survol et la synchronisation dans un dock en bas. Le fond qui se pose au centre s'applique tout seul.
+const PLUS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const FAMILIES = [...BG_CATS, ['mine', 'Ton image']];
+let bgCar = null;
+let carKey = ''; // cartes du dernier rendu : le carrousel n'est refait que si elles changent (image importée)
+let applyT = 0; // fond posé au centre, appliqué une fois la carte posée (l'animation reste fluide)
+let shownBg = null; // fond utilisé au dernier rendu : s'il change ailleurs (réinitialisation, autre navigateur), il vient au centre
+
 /** Enregistre les réglages, avec ce que le petit script en tête de page applique avant l'affichage. */
 function persist(p) {
   p.css = (BACKGROUNDS.find((b) => b.id === p.bg) || BACKGROUNDS[0]).css;
@@ -47,7 +54,7 @@ export function applyRemoteLook() {
   toast('Ta présentation a été importée depuis ton Google Drive.', 'ok', 4000);
 }
 
-/** Ligne « Retrouver ma présentation sur mes autres navigateurs ». */
+/** Fenêtre « Sur tous mes navigateurs » du dock. */
 export function renderLookSync() {
   const el = $('#look-sync-info');
   if (!el) return;
@@ -60,61 +67,133 @@ export function renderLookSync() {
     : { out: `Envoyée dans ton Drive le ${at}.`, in: `Importée depuis ton Drive le ${at}.`, same: `À jour (vérifiée le ${at}).`, error: `Échec le ${at} : ${st.extra}` }[st.kind] || '';
   $('#look-actions').hidden = !u || !Look.enabled();
   el.textContent = !Look.enabled() ? 'Désactivé : cette présentation reste propre à ce navigateur.'
-    : u ? `Thème, fond, couleurs et effets sont enregistrés dans le Google Drive de ${u.email} et appliqués sur tes autres navigateurs connectés à ce compte.`
+    : u ? `Thème, fond, couleurs et effets suivent le compte ${u.email} sur tes autres navigateurs.`
       : 'Connecte-toi à Google (en bas à gauche) : ta présentation te suivra sur tes autres navigateurs.';
+  $('#pd-sync > summary')?.classList.toggle('on', !!u && Look.enabled());
 }
+
+/** Les fonds dans l'ordre des familles, puis « Ton image ». */
+function bgItems() {
+  const img = customImage();
+  return [
+    ...BG_CATS.flatMap(([cat, fam]) => BACKGROUNDS.filter((b) => b.cat === cat).map((b) => ({ ...b, fam }))),
+    { id: 'custom', label: 'Ton image', cat: 'mine', fam: img ? 'Importée' : 'Depuis ton ordinateur', img },
+  ];
+}
+
+/** Une carte : l'aperçu du fond (la vignette, puis l'image en grand une fois au centre), son nom et sa famille. */
+function bgCard(b) {
+  let pic;
+  if (b.id === 'custom') {
+    pic = b.img
+      ? `<span class="pb-img" style="--img:url('${b.img}')"></span>`
+      : `<button class="pb-img add" type="button" data-import>${PLUS_ICON}<span>Choisir une image</span></button>`;
+  } else if (b.id === 'uni') pic = '<span class="pb-img uni"></span>';
+  else if (b.thumb) pic = `<span class="pb-img hd" style="--img:url('${esc(b.thumb)}');--hd:${esc(b.css)}"></span>`;
+  else pic = `<span class="pb-img" style="--img:${esc(b.css)}"></span>`;
+  const sub = b.id === 'custom' && b.img
+    ? `<span class="mcar-sub">${esc(b.fam)} · <button class="link-btn" type="button" data-import>Changer</button></span>`
+    : `<span class="mcar-sub">${esc(b.fam)}</span>`;
+  return `<section class="glass mcar-card pb-card" data-bg="${b.id}" data-group="${b.cat}" data-name="${esc(b.label)}" role="group" aria-roledescription="diapositive" aria-label="${esc(b.label)}">
+    ${pic}<h3>${esc(b.label)}</h3>${sub}</section>`;
+}
+
+/** Badge « Actuel » sur la carte du fond utilisé. */
+function markCurrent(bg) {
+  const box = $('#bg-car');
+  box.querySelectorAll('.pb-card').forEach((c) => {
+    const on = c.dataset.bg === bg;
+    c.classList.toggle('current', on);
+    const badge = c.querySelector('.mcar-badges');
+    if (on && !badge) c.insertAdjacentHTML('afterbegin', `<span class="mcar-badges"><span class="mcar-cur">${svg('check')}Actuel</span></span>`);
+    if (!on) badge?.remove();
+  });
+}
+
+/** Carrousel des fonds : refait seulement si les cartes changent ; sinon, le fond utilisé vient au centre. */
+function renderBgCarousel(p) {
+  const box = $('#bg-car');
+  const items = bgItems();
+  const idx = Math.max(0, items.findIndex((b) => b.id === p.bg));
+  const key = items.map((b) => b.id).join() + (items.at(-1).img || '').length;
+  if (key !== carKey) {
+    carKey = key;
+    bgCar ??= createCarousel(box, { navKey: 'custom', onSettle: (i, c) => chooseBg(c) });
+    const dot = (b, i) => `<button class="mcar-dot" type="button" data-go="${i}" aria-label="${esc(b.label)}"></button>`;
+    const groups = FAMILIES.map(([g, label]) => {
+      const from = items.findIndex((b) => b.cat === g);
+      return `<span class="mcar-grp" data-grp="${g}"><button class="mcar-glabel" type="button" data-group-go="${from}">${esc(label)}</button>${items.filter((b) => b.cat === g).map((b, k) => dot(b, from + k)).join('')}</span>`;
+    }).join('');
+    box.innerHTML = `<div class="mcar" role="region" aria-roledescription="carrousel" aria-label="Fonds d’écran" tabindex="0">
+        <div class="mcar-stage">${items.map(bgCard).join('')}</div>
+        <div class="mcar-nav">
+          <button class="mcar-arrow prev glass-btn" type="button" aria-label="Fond précédent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+          <div class="mcar-dots">${groups}</div>
+          <button class="mcar-arrow next glass-btn" type="button" aria-label="Fond suivant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>
+        <p class="mcar-live sr-only" aria-live="polite"></p>
+      </div>`;
+    bgCar.mount(idx);
+  } else if (p.bg !== shownBg && bgCar.index() !== idx) bgCar.go(idx);
+  shownBg = p.bg;
+  markCurrent(p.bg);
+}
+
+/** Le fond posé au centre devient le fond de l'appli (« Ton image » vide : rien à appliquer). */
+function chooseBg(c) {
+  clearTimeout(applyT);
+  applyT = 0;
+  const bg = c?.dataset.bg;
+  if (!bg || (bg === 'custom' && !customImage()) || loadPerso().bg === bg) return;
+  applyT = setTimeout(() => { applyT = 0; setPerso({ bg }); }, 320);
+}
+
+/** Pastille de couleur (accent ou lueur). */
+const swatch = (hex, label, attr, on) => {
+  const v = accentVars(hex).dark;
+  return `<button type="button" class="acc-sw${on ? ' active' : ''}" ${attr}="${hex}" title="${esc(label)}" aria-label="${esc(label)}" aria-pressed="${on}" style="--a:rgb(${v['--sel-a']});--b:${hex}"><i></i></button>`;
+};
 
 export function renderPerso() {
   renderLookSync();
-  const grid = $('#bg-grid');
-  if (!grid) return;
+  if (!$('#bg-car')) return;
   const p = loadPerso();
-  const img = customImage();
-  // Familles : « Tous », puis chaque famille ; la famille du fond actuel est proposée à l'ouverture
-  const cats = [['all', 'Tous'], ...BG_CATS, ['mine', 'Ton image']];
-  if (!cats.some(([k]) => k === bgCat)) bgCat = 'all';
-  const nOf = (k) => (k === 'all' ? BACKGROUNDS.length : k === 'mine' ? '' : BACKGROUNDS.filter((b) => b.cat === k).length);
-  $('#bg-cats').innerHTML = cats.map(([k, label]) => `<button type="button" role="tab" class="bg-cat${bgCat === k ? ' on' : ''}" data-cat="${k}" aria-selected="${bgCat === k}">${esc(label)}${nOf(k) !== '' ? `<small>${nOf(k)}</small>` : ''}</button>`).join('');
-  $('#bg-count').textContent = `${BACKGROUNDS.length} fonds`;
-  const shown = BACKGROUNDS.filter((b) => bgCat === 'all' || b.cat === bgCat);
-  const sw = (b) => (b.id === 'uni' ? '' : b.thumb ? `background-image:url('${esc(b.thumb)}')` : `background:${esc(b.css)};background-size:cover;background-position:center`);
-  grid.innerHTML = (bgCat === 'mine' ? [] : shown).map((b) => `<button class="bg-tile${p.bg === b.id ? ' active' : ''}" type="button" data-bg="${b.id}"><span class="sw${b.id === 'uni' ? ' uni' : ''}" style="${sw(b)}"></span>${esc(b.label)}</button>`).join('')
-    + (bgCat === 'all' || bgCat === 'mine'
-      ? (img
-        ? `<button class="bg-tile${p.bg === 'custom' ? ' active' : ''}" type="button" data-bg="custom"><span class="sw" style="background-image:url('${img}')"></span>Ton image <small>· <span data-change>changer</span></small></button>`
-        : `<button class="bg-tile" type="button" data-import><span class="sw add">${PLUS_ICON}</span>Importer une image</button>`)
-      : '');
+  renderBgCarousel(p);
+  // Couleur d'accent : les couleurs proposées, puis la tienne
   const cur = (p.accent || ACCENTS[0].hex).toLowerCase();
   const known = ACCENTS.find((a) => a.hex === cur);
-  $('#accent-row').innerHTML = ACCENTS.map((a) => {
-    const v = accentVars(a.hex).dark;
-    return `<button type="button" class="acc-sw${a.hex === cur ? ' active' : ''}" data-accent="${a.hex}" title="${esc(a.label)}" aria-label="${esc(a.label)}" style="--a:rgb(${v['--sel-a']});--b:${a.hex}"><i></i></button>`;
-  }).join('') + `<label class="acc-sw custom${known ? '' : ' active'}" title="Couleur personnalisée"><i></i><input type="color" id="accent-custom" value="${cur}" aria-label="Couleur personnalisée" /></label><span class="accent-name">${esc(known ? known.label : `Personnalisée (${cur})`)}</span>`;
-  // Survol des blocs
+  $('#accent-row').innerHTML = ACCENTS.map((a) => swatch(a.hex, a.label, 'data-accent', a.hex === cur)).join('')
+    + `<label class="acc-sw custom${known ? '' : ' active'}" title="${esc(known ? 'Couleur personnalisée' : `Couleur personnalisée (${cur})`)}"><i></i><input type="color" id="accent-custom" value="${cur}" aria-label="Couleur personnalisée" /></label>`;
+  // Lueur au survol : blocs concernés et couleur
   const hm = ['all', 'click', 'off'].includes(p.hover) ? p.hover : 'all';
   document.querySelectorAll('#hover-mode [data-hover]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.hover === hm)));
+  $('#pd-glow > summary').classList.toggle('on', hm !== 'off');
   const hc = p.hoverColor === 'accent' ? '' : (p.hoverColor || '').toLowerCase();
   const hAuto = !p.hoverColor, hAcc = p.hoverColor === 'accent';
   const hKnown = ACCENTS.find((a) => a.hex === hc);
-  const accHex = (p.accent || ACCENTS[0].hex).toLowerCase();
-  const accV = accentVars(accHex).dark;
+  const accV = accentVars(cur).dark;
   $('#hover-row').classList.toggle('off', hm === 'off');
-  $('#hover-row').innerHTML = `<button type="button" class="acc-sw auto${hAuto ? ' active' : ''}" data-hcolor="" title="Automatique : la couleur du bloc survolé" aria-label="Automatique : la couleur du bloc survolé"><i></i></button>`
-    + `<button type="button" class="acc-sw same${hAcc ? ' active' : ''}" data-hcolor="accent" title="Comme la couleur d’accent" aria-label="Comme la couleur d’accent" style="--a:rgb(${accV['--sel-a']});--b:${accHex}"><i></i></button>`
-    + ACCENTS.map((a) => {
-      const v = accentVars(a.hex).dark;
-      return `<button type="button" class="acc-sw${a.hex === hc ? ' active' : ''}" data-hcolor="${a.hex}" title="${esc(a.label)}" aria-label="${esc(a.label)}" style="--a:rgb(${v['--sel-a']});--b:${a.hex}"><i></i></button>`;
-    }).join('')
-    + `<label class="acc-sw custom${hc && !hKnown ? ' active' : ''}" title="Couleur personnalisée"><i></i><input type="color" id="hover-custom" value="${hc || accHex}" aria-label="Couleur personnalisée du survol" /></label><span class="accent-name">${esc(hAuto ? 'Automatique : la couleur du bloc survolé' : hAcc ? 'Comme la couleur d’accent' : hKnown ? hKnown.label : `Personnalisée (${hc})`)}</span>`;
+  $('#hover-row').innerHTML = `<button type="button" class="acc-sw auto${hAuto ? ' active' : ''}" data-hcolor="" title="Automatique : la couleur du bloc survolé" aria-label="Automatique : la couleur du bloc survolé" aria-pressed="${hAuto}"><i></i></button>`
+    + `<button type="button" class="acc-sw same${hAcc ? ' active' : ''}" data-hcolor="accent" title="Comme la couleur d’accent" aria-label="Comme la couleur d’accent" aria-pressed="${hAcc}" style="--a:rgb(${accV['--sel-a']});--b:${cur}"><i></i></button>`
+    + ACCENTS.map((a) => swatch(a.hex, a.label, 'data-hcolor', a.hex === hc)).join('')
+    + `<label class="acc-sw custom${hc && !hKnown ? ' active' : ''}" title="Couleur personnalisée"><i></i><input type="color" id="hover-custom" value="${hc || cur}" aria-label="Couleur personnalisée de la lueur" /></label><span class="accent-name">${esc(hAuto ? 'Automatique : la couleur du bloc survolé' : hAcc ? 'Comme la couleur d’accent' : hKnown ? hKnown.label : `Personnalisée (${hc})`)}</span>`;
+  // Effets : le nom et la valeur au survol (le fond s'éclaircit en thème clair)
   const light = document.documentElement.dataset.theme === 'light';
-  $('#perso-blur').value = p.blur;
-  $('#perso-blur-v').textContent = `${p.blur} px`;
-  $('#perso-veil').value = p.veil;
-  $('#perso-veil-l').textContent = light ? 'Éclaircissement du fond' : 'Assombrissement du fond';
-  $('#perso-veil-v').textContent = `${p.veil} %`;
-  $('#perso-panel').value = p.panel;
-  // Opacité réelle des panneaux dans le thème affiché
-  $('#perso-panel-v').textContent = `${Math.min(100, Math.round((light ? 28 : 16) * (p.panel / 100)))} %`;
+  const veil = light ? 'Éclaircir le fond' : 'Assombrir le fond';
+  const panel = Math.min(100, Math.round((light ? 28 : 16) * (p.panel / 100))); // opacité réelle dans le thème affiché
+  const slider = (id, value, label, shown) => {
+    $(id).value = value;
+    $(id).setAttribute('aria-label', label);
+    $(`${id}-w`).title = `${label} : ${shown}`;
+  };
+  slider('#perso-blur', p.blur, 'Flou du fond', `${p.blur} px`);
+  slider('#perso-veil', p.veil, veil, `${p.veil} %`);
+  slider('#perso-panel', p.panel, 'Opacité des panneaux', `${panel} %`);
+}
+
+/** Ferme les fenêtres du dock (lueur, synchronisation), sauf celle donnée. */
+function closePops(keep = null) {
+  document.querySelectorAll('.pd-pop[open]').forEach((d) => { if (d !== keep) d.open = false; });
 }
 
 export function bindPerso() {
@@ -132,17 +211,9 @@ export function bindPerso() {
     $('#look-push').disabled = true;
     try { await Sync.run(); toast(Look.status()?.kind === 'error' ? `Envoi impossible : ${Look.status().extra}` : 'Présentation envoyée dans ton Google Drive.', Look.status()?.kind === 'error' ? 'err' : 'ok', 4500); } catch (e) { toast(e.message, 'err', 6000); } finally { $('#look-push').disabled = false; renderLookSync(); }
   };
-  $('#bg-cats').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-cat]');
-    if (!b) return;
-    bgCat = b.dataset.cat;
-    renderPerso();
-  });
-  $('#bg-grid').addEventListener('click', (e) => {
-    const t = e.target.closest('[data-bg], [data-import]');
-    if (!t) return;
-    if (t.hasAttribute('data-import') || e.target.closest('[data-change]')) return $('#bg-file').click();
-    setPerso({ bg: t.dataset.bg });
+  // « Ton image » : choisir ou changer l'image (sur la carte du centre)
+  $('#bg-car').addEventListener('click', (e) => {
+    if (e.target.closest('.mcar-card.is-center [data-import]')) $('#bg-file').click();
   });
   $('#bg-file').onchange = async (e) => {
     const f = e.target.files?.[0];
@@ -169,7 +240,7 @@ export function bindPerso() {
   live('#perso-blur', 'blur');
   live('#perso-veil', 'veil');
   live('#perso-panel', 'panel');
-  $('#perso-reset').onclick = () => setPerso({ ...PERSO_DEFAULTS });
+  $('#perso-reset').onclick = () => { closePops(); setPerso({ ...PERSO_DEFAULTS }); };
   $('#accent-row').addEventListener('click', (e) => {
     const b = e.target.closest('[data-accent]');
     if (b) setPerso({ accent: b.dataset.accent === ACCENTS[0].hex ? null : b.dataset.accent });
@@ -182,7 +253,7 @@ export function bindPerso() {
   $('#accent-row').addEventListener('change', (e) => {
     if (e.target.id === 'accent-custom') setPerso({ accent: e.target.value.toLowerCase() });
   });
-  // Survol des blocs : blocs concernés et couleur
+  // Lueur au survol : blocs concernés et couleur
   $('#hover-mode').addEventListener('click', (e) => {
     const b = e.target.closest('[data-hover]');
     if (b) setPerso({ hover: b.dataset.hover });
@@ -196,6 +267,15 @@ export function bindPerso() {
   });
   $('#hover-row').addEventListener('change', (e) => {
     if (e.target.id === 'hover-custom') setPerso({ hoverColor: e.target.value.toLowerCase() });
+  });
+  // Fenêtres du dock : une seule ouverte ; un clic ailleurs ou Échap les ferme
+  document.querySelectorAll('.pd-pop').forEach((d) => d.addEventListener('toggle', () => { if (d.open) closePops(d); }));
+  document.addEventListener('click', (e) => { if (!e.target.closest('.pd-pop')) closePops(); });
+  document.addEventListener('keydown', (e) => {
+    const d = e.key === 'Escape' && document.querySelector('.pd-pop[open]');
+    if (!d) return;
+    d.open = false;
+    d.querySelector('summary').focus({ preventScroll: true });
   });
   // Le libellé et l'opacité affichée dépendent du thème
   $('#btn-theme').addEventListener('click', () => setTimeout(() => { applyPerso(); applyThemeColors(); renderPerso(); }));

@@ -45,6 +45,19 @@ export async function nav(page, name) {
   await expect(page.locator('body')).toHaveAttribute('data-page', PAGE_OF[name] || name);
 }
 
+/**
+ * Personnalisation : pose le fond id au centre du carrousel (le nom de sa famille, puis la flèche « suivant »),
+ * et attend qu'il soit appliqué (il s'applique tout seul une fois posé).
+ */
+export async function pickBg(page, cat, id) {
+  await page.locator(`#bg-car .mcar-grp[data-grp="${cat}"] .mcar-glabel`).click();
+  for (let i = 0; i < 8 && (await page.locator('#bg-car .pb-card.is-center').getAttribute('data-bg')) !== id; i++) {
+    await page.locator('#bg-car .mcar-arrow.next').click();
+  }
+  await expect(page.locator('#bg-car .pb-card.is-center')).toHaveAttribute('data-bg', id);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('transcripteur.perso') || '{}').bg)).toBe(id);
+}
+
 /** Page « Nouvelle transcription » (bouton « Transcrire »). */
 export async function toRecord(page) {
   await page.locator('#nav-rec').click();

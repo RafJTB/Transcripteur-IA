@@ -9,7 +9,7 @@ const test = base.extend({});
 test.use({ bypassCSP: true }); // le navigateur de test seulement : pour injecter axe
 test.setTimeout(120_000);
 
-const PAGES = ['home', 'record', 'engine', 'projects', 'doc', 'doc-pdf', 'actions', 'spaces', 'calendar', 'analytics', 'models', 'models-cloud', 'compare', 'custom', 'settings', 'help'];
+const PAGES = ['home', 'record', 'engine', 'projects', 'doc', 'doc-pdf', 'actions', 'spaces', 'calendar', 'analytics', 'models', 'models-cloud', 'compare', 'custom', 'custom-glow', 'custom-sync', 'settings', 'help'];
 
 for (const theme of ['dark', 'light']) {
   test(`accessibilité : aucune violation WCAG (thème ${theme === 'dark' ? 'sombre' : 'clair'})`, async ({ page }) => {
@@ -44,6 +44,11 @@ for (const theme of ['dark', 'light']) {
         await expect(page.locator('#cmp')).toBeVisible();
       }
       else if (p === 'custom') { await page.keyboard.press('Escape'); await nav(page, p); }
+      else if (p === 'custom-glow' || p === 'custom-sync') {
+        // Fenêtres du dock de Personnalisation : lueur au survol, synchronisation entre navigateurs
+        await page.locator(`#pd-${p.slice(7)} > summary`).click();
+        await expect(page.locator(`#pd-${p.slice(7)} .dk-sheet`)).toBeVisible();
+      }
       else if (p === 'doc') { await nav(page, 'projects'); await page.locator('.proj-row').first().click(); }
       else if (p === 'doc-pdf') {
         // Onglet PDF : aperçu des pages et menu « Autres formats » ouvert

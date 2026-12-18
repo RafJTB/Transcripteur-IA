@@ -2,14 +2,13 @@
 
 Compte Google, synchronisation, dossiers, installation.
 
-Fichier : `js/ui/account.js` (360 lignes)
+Fichier : `js/ui/account.js` (358 lignes)
 
 ## Utilise
 - [[assistant (interface)]]
 - [[cloud]]
 - [[conversations]]
 - [[core]]
-- [[dashboard]]
 - [[doc]]
 - [[engine]]
 - [[history]]

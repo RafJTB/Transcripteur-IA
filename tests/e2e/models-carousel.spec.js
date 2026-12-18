@@ -301,7 +301,7 @@ test('écran d’ordinateur : le carrousel au milieu de la place libre, la note 
     expect(g.note.height, name).toBeLessThan(24); // une seule ligne
     expect(g.cut, name).toBe(false);
     expect(g.view - g.note.bottom, name).toBeLessThan(20); // tout en bas
-    // Sous l'en-tête « Bonjour » (page-hero.spec.js) : autant de place au-dessus du carrousel qu'en dessous de l'astuce
+    // Sous l'en-tête de l'Accueil (page-hero.spec.js) : autant de place au-dessus du carrousel qu'en dessous de l'astuce
     expect(g.stage - g.head).toBeGreaterThan(30);
     expect(Math.abs((g.stage - g.head) - (g.note.top - g.tip))).toBeLessThan(30);
     expect(g.scroll).toBeLessThanOrEqual(0);

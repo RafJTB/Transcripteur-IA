@@ -4,7 +4,6 @@
 
 import { ASR_CLOUD, asrKeyName, asrWho, checkKey, costFor, fmtCost, fmtRate } from '../cloud-asr.js';
 import { $, $$, ask, lsGet, lsSet, state, store, toast } from './core.js';
-import { renderHeroLine } from './dashboard.js';
 
 export const cloudKey = (p) => lsGet(asrKeyName(p), '');
 export const saveCloudKey = (p, v) => lsSet(asrKeyName(p), v);
@@ -104,7 +103,6 @@ export function renderEngineTexts() {
   $$('[data-engine-note]').forEach((el) => { el.hidden = !c; });
   // Sous le dock : « Tout se règle tout seul », remplacé par l'avertissement d'envoi quand une IA en ligne transcrit
   if ($('#rec-tip')) $('#rec-tip').hidden = !!c;
-  renderHeroLine();
 }
 
 /** Où l'audio de cette transcription a été transcrit (pour les textes de confidentialité). */

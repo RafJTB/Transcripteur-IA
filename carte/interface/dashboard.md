@@ -2,15 +2,13 @@
 
 Accueil (tableau de bord) et page Analyses.
 
-Fichier : `js/ui/dashboard.js` (549 lignes)
+Fichier : `js/ui/dashboard.js` (509 lignes)
 
 ## Utilise
-- [[actionboard]]
 - [[actions]]
 - [[ai-aura]]
 - [[assistant (interface)]]
 - [[assistant-size]]
-- [[calendar-ui]]
 - [[cloud]]
 - [[cloud-asr]]
 - [[cloud-engine]]
@@ -18,7 +16,6 @@ Fichier : `js/ui/dashboard.js` (549 lignes)
 - [[doc]]
 - [[empty]]
 - [[engine]]
-- [[hero-line]]
 - [[history (interface)]]
 - [[insights]]
 - [[pages]]

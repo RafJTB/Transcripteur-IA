@@ -35,7 +35,7 @@ export function placeHero(page, name = lastNav) {
   if (title && onDoc) hero.querySelector('.hero-pt').after(title);
   else if (title && title.parentElement !== $('.title-row')) $('.title-row')?.prepend(title);
   hero.classList.toggle('on-doc', onDoc);
-  if (tab) requestAnimationFrame(fitTitle); // (une fois la page affichée)
+  requestAnimationFrame(fitTitle); // (une fois la page affichée ; sur l'Accueil, rien si sa largeur n'a pas changé)
   if (hero.parentElement === where) return;
   where.prepend(hero);
   hero.classList.toggle('on-page', !!tab);
@@ -57,7 +57,7 @@ export function heroText(page, { title, sub } = {}) {
 }
 
 /**
- * Titre ou phrase d'onglet trop longs pour la place à gauche du logo (« Bienvenue dans Personnalisation » sur un
+ * Titre ou phrase trop longs pour la place à gauche du logo (« Bienvenue dans Personnalisation » sur un
  * portable, ou Assistant ouvert) : un peu plus petits, toujours sur une ligne, plutôt que cachés sous le logo. Sous la
  * taille minimale, la phrase passe sur deux lignes (comme celle de l'Accueil, dashboard.js fitHeroLine).
  */
@@ -73,9 +73,24 @@ function fit(el, min) {
   el.style.fontSize = `${Math.max(min, size)}px`;
   if (size < min && el.matches('.hero-sub')) el.classList.add('wrap');
 }
-function fitTitle() {
-  const hero = $('.hero.on-page');
+/**
+ * Titre de l'Accueil (« Bienvenue dans Transcripteur IA ») : sur une ligne lui aussi, comme celui des onglets. Remesuré
+ * seulement si la largeur de l'en-tête a changé (force : police chargée), pour que le retour sur l'Accueil reste fluide.
+ */
+let homeW = -1;
+function fitHome(hero, force) {
+  const t = $('#hero-hello');
+  if (!t) return;
+  if (!wide.matches) { t.style.fontSize = ''; homeW = -1; return; }
+  const w = hero.offsetWidth;
+  if (!w || (!force && w === homeW)) return;
+  homeW = w;
+  fit(t, 20);
+}
+function fitTitle(force) {
+  const hero = $('.hero');
   if (!hero) return;
+  if (!hero.classList.contains('on-page')) { fitHome(hero, force === true); return; }
   fit(hero.querySelector('.hero-pt'), 20);
   fit(hero.querySelector('.hero-ps'), 13);
 }
@@ -86,7 +101,7 @@ export function bindPageHero() {
   // En-tête qui change de largeur (fenêtre, Assistant ouvert ou fermé), police chargée : le titre se réajuste
   const hero = $('.hero');
   if (hero && 'ResizeObserver' in window) new ResizeObserver(fitTitle).observe(hero);
-  document.fonts?.ready.then(fitTitle);
+  document.fonts?.ready.then(() => fitTitle(true));
   // Titre d'une réunion modifié : le titre de la page (lu par les lecteurs d'écran) le suit
   $('#result-title')?.addEventListener('input', (e) => heroText('doc', { title: e.target.value.trim() || state.doc?.title || '' }));
 }

@@ -533,10 +533,10 @@ Modèle de seconde écoute : le plus précis disponible sur l'appareil (Whisper 
 - **Premier lancement** : il faut accéder à `cdn.jsdelivr.net` (moteur de calcul, 27 Mo) et `huggingface.co` (modèles). Si le proxy de l’entreprise les bloque, voir « Si le réseau de l’entreprise bloque Hugging Face » ci-dessous.
 - **Vitesse** : avec WebGPU, compter environ 5 à 20× le temps réel pour Small selon la carte graphique ; en WASM (CPU seul, mesuré ici sur 2 threads) : ~5× le temps réel pour Base, ~1 à 2× pour Small ; un PC récent à 8 cœurs ira environ 2× plus vite. Large v3 Turbo n’est réaliste qu’avec WebGPU.
 - **Durée conseillée** : jusqu’à ~1 h par fichier. Au-delà, ça fonctionne mais la mémoire (audio décodé ≈ 230 Mo/heure) et le temps deviennent contraignants : découpe en plusieurs fichiers.
-- **Précision** : Whisper est bon en français sur une voix claire ; il se trompe sur les sigles et noms propres (d’où le lexique), sur la parole superposée et les mauvais micros. Pas d’identification des locuteurs.
+- **Précision** : Whisper est bon en français sur une voix claire ; il se trompe sur les sigles et noms propres (d’où le lexique), sur la parole superposée et les mauvais micros. La reconnaissance de qui parle peut confondre deux voix proches (voir « Qui parle ? »).
 - **Stockage** : l'audio d'origine est conservé avec chaque transcription (nécessaire pour reprendre et réécouter). Un enregistrement micro pèse environ 0,5 Mo/min ; un fichier importé garde sa taille. Supprime ce dont tu n'as plus besoin.
 - **Direct** : sans carte graphique, seul le modèle Rapide suit le rythme de la parole ; les autres prennent du retard (le texte est complété à l'arrêt).
-- **Langue** : Transformers.js ne détecte pas la langue automatiquement ; elle doit être choisie.
+- **Langue** : la langue est détectée par blocs de 30 s, parmi les 14 langues de l’appli ; une phrase à cheval sur deux blocs de langues différentes peut être mal transcrite (voir « Langue détectée et traduction automatique en français »).
 - **Voix lointaines** : la détection de voix s'adapte au bruit de fond de la pièce (6 dB au-dessus), les
   passages oubliés par Whisper (il s'arrête parfois après la 1re phrase d'un bloc bruité) sont retranscrits,
   et pour Voxtral les voix faibles sont amplifiées (sans saturation). La qualité baisse quand même avec la

@@ -90,3 +90,15 @@ test('aucune barre de défilement visible, sur aucune page', async ({ page }) =>
     expect(r, name).toEqual({ visible: [], space: [] });
   }
 });
+
+test('téléphone : le logo en haut est le T blanc sur sa tuile violette, lisible en thème clair comme en sombre', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const theme of ['light', 'dark']) {
+    await page.addInitScript((t) => localStorage.setItem('transcripteur.theme', t), theme);
+    await boot(page);
+    const logo = page.locator('.m-brand');
+    await expect(logo).toBeVisible();
+    expect(await logo.evaluate((e) => getComputedStyle(e).backgroundImage)).toContain('linear-gradient');
+    expect(await logo.locator('svg path').evaluate((e) => getComputedStyle(e).stroke)).toBe('none');
+  }
+});

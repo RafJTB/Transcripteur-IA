@@ -3271,6 +3271,8 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 }
 .side-rec:hover { filter: brightness(1.08); box-shadow: 0 16px 30px -12px rgb(var(--sel-b) / 1), inset 0 1px 0 rgb(255 255 255 / 0.4); }
 .side-rec:active { transform: scale(0.97); }
+/* Nouvelle transcription ouverte : le bouton est la page en cours, entouré d'un anneau */
+.side-rec.active { box-shadow: 0 0 0 3px rgb(var(--sel-a) / 0.38), 0 12px 26px -12px rgb(var(--sel-b) / 0.95), inset 0 1px 0 rgb(255 255 255 / 0.32); }
 .side-rec svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2.4; fill: none; stroke-linecap: round; }
 /* Menu réduit (ordinateur) et tablette : un carré « + », comme sur la maquette */
 @media (min-width: 1280px) { .side-mini .side-rec { width: 54px; height: 48px; margin: 0 auto 12px; padding: 0; } .side-mini .side-rec span { display: none; } }

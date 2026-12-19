@@ -102,3 +102,34 @@ test('téléphone : le logo en haut est le T blanc sur sa tuile violette, lisibl
     expect(await logo.locator('svg path').evaluate((e) => getComputedStyle(e).stroke)).toBe('none');
   }
 });
+
+test('menu : la page ouverte ou sa page parente est allumée (Transcrire, Mes projets, Paramètres sur téléphone)', async ({ page }) => {
+  const lit = () => page.evaluate(() => [...document.querySelectorAll('#nav [data-nav].active, #nav-rec.active')].map((b) => b.dataset.nav || b.id));
+  await boot(page);
+  await seedMeetings(page);
+  // Ordinateur : Nouvelle transcription allume « Transcrire », pas l'Accueil
+  await page.locator('#nav-rec').click();
+  await expect(page.locator('body')).toHaveAttribute('data-page', 'record');
+  expect(await lit()).toEqual(['nav-rec']);
+  await expect(page.locator('#nav-rec')).toHaveAttribute('aria-current', 'page');
+  await nav(page, 'actions');
+  expect(await lit()).toEqual(['actions']);
+  await expect(page.locator('#nav [data-nav="actions"]')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('#nav-rec')).not.toHaveAttribute('aria-current', 'page');
+  // Une réunion ouverte : Mes projets
+  await page.evaluate(() => window.__app.History.get('d1').then((d) => window.__app.showDoc(d)));
+  await expect(page.locator('body')).toHaveAttribute('data-page', 'doc');
+  expect(await lit()).toEqual(['projects']);
+  // Téléphone : les pages absentes de la barre du bas allument Paramètres, d'où on les ouvre
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const p of ['actions', 'calendar', 'analytics', 'models', 'custom', 'spaces', 'help']) {
+    await nav(page, p);
+    expect(await lit(), p).toEqual(['settings']);
+  }
+  await nav(page, 'home');
+  expect(await lit()).toEqual(['home']);
+  // Retour sur ordinateur sur une page de Paramètres : elle retrouve son bouton dans le menu
+  await nav(page, 'calendar');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(lit).toEqual(['calendar']);
+});

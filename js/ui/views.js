@@ -31,6 +31,27 @@ export function toggleSheet(open = !document.body.classList.contains('sheet-open
   } else setView(state.page === 'history' ? ($('#step-history').dataset.mode === 'projects' ? 'projects' : 'history') : state.page);
 }
 
+const phone = matchMedia('(max-width: 760px)');
+/**
+ * Le menu allume la page ouverte, ou sa page parente : une réunion → Mes projets ; Nouvelle transcription → le bouton
+ * « Transcrire » ; sur téléphone, une page absente de la barre du bas (Actions, Calendrier…) → Paramètres, d'où on l'ouvre.
+ */
+function markNav(page = state.page, name = page === 'history' ? ($('#step-history').dataset.mode || 'history') : page) {
+  let key = page === 'doc' ? 'projects' : page === 'record' ? null : name;
+  const btn = key && $(`#nav [data-nav="${key}"]`);
+  if (key && phone.matches && (!btn || !btn.getClientRects().length)) key = 'settings';
+  $$('#nav [data-nav]').forEach((b) => {
+    const on = b.dataset.nav === key;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  const rec = $('#nav-rec');
+  rec?.classList.toggle('active', page === 'record');
+  if (page === 'record') rec?.setAttribute('aria-current', 'page'); else rec?.removeAttribute('aria-current');
+}
+// Passage ordinateur ↔ téléphone (fenêtre redimensionnée, tablette tournée) : la page parente peut changer
+phone.addEventListener('change', () => { if (!document.body.classList.contains('sheet-open')) markNav(); });
+
 export function setView(name) {
   if (document.body.classList.contains('sheet-open')) { document.body.classList.remove('sheet-open'); $('#nav [data-nav="panel"]')?.classList.remove('active'); }
   const page = PAGE_OF[name] || 'home';
@@ -39,8 +60,7 @@ export function setView(name) {
   document.body.dataset.page = page;
   placeHero(page, name); // en-tête « Bonjour » : en tête de l'onglet s'il est marqué data-hero, sinon sur l'Accueil
   $$('.view').forEach((v) => v.classList.toggle('active', v.dataset.page === page));
-  const navKey = page === 'doc' ? 'projects' : page === 'record' ? 'home' : name;
-  $$('#nav [data-nav]').forEach((b) => b.classList.toggle('active', b.dataset.nav === navKey));
+  markNav(page, name);
   if (page === 'history') {
     $('#h-hist').textContent = name === 'projects' ? 'Mes projets' : 'Historique';
     $('#step-history').dataset.mode = name === 'projects' ? 'projects' : 'history';

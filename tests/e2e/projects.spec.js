@@ -50,12 +50,36 @@ test('Mes projets : chronologie, dossiers en couleur, ranger, filtrer, supprimer
   await expect(page.locator('body')).toHaveAttribute('data-page', 'record');
 });
 
-test('Historique : même liste, sans la colonne des dossiers', async ({ page }) => {
+test('Historique a rejoint Mes projets : plus d’entrée à part ; la recherche du haut ouvre Mes projets, sur tous les projets', async ({ page }) => {
   await boot(page);
   await seedMeetings(page);
-  await nav(page, 'history');
-  await expect(page.locator('.proj-row')).toHaveCount(2);
-  await expect(page.locator('.proj-side')).toBeHidden();
+  await expect(page.locator('#nav [data-nav="history"]')).toHaveCount(0);
+  await expect(page.locator('#nav [data-nav]', { hasText: 'Historique' })).toHaveCount(0);
+  // Un dossier choisi dans Mes projets, puis la recherche depuis une autre page : tous les projets
+  await page.evaluate(() => { window.__app.Folders.add('Ledona'); });
+  await nav(page, 'projects');
+  await page.locator('#proj-car .mcar-dot[aria-label="Ledona"]').click();
+  await expect(page.locator('#proj-car .mcar-card.is-center')).toHaveAttribute('data-name', 'Ledona');
+  await nav(page, 'settings');
+  await page.locator('#hist-search').fill('dalle');
+  await expect(page.locator('body')).toHaveAttribute('data-page', 'history');
+  await expect(page.locator('#nav [data-nav="projects"]')).toHaveClass(/\bactive\b/);
+  await expect(page.locator('.proj-row')).toHaveCount(1);
+  await expect(page.locator('.proj-row')).toContainText('Gros Œuvre');
+});
+
+test('téléphone : « Actions » dans la barre du bas, à la place d’Historique', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page);
+  const bar = await page.locator('#nav [data-nav]').evaluateAll((bs) => bs.filter((b) => b.getClientRects().length).map((b) => getComputedStyle(b, '::after').content.replace(/^"|"$/g, '').replace(/^none$/, '') || b.textContent.trim()));
+  expect(bar).toEqual(['Accueil', 'Mes projets', 'Actions', 'Analyse', 'Paramètres']);
+  // Pas de doublon dans les raccourcis de Paramètres
+  await page.locator('#nav [data-nav="settings"]').click();
+  await expect(page.locator('.m-links [data-nav]')).toHaveCount(6);
+  await expect(page.locator('.m-links [data-nav="actions"]')).toHaveCount(0);
+  await page.locator('#nav [data-nav="actions"]').click();
+  await expect(page.locator('body')).toHaveAttribute('data-page', 'actions');
+  await expect(page.locator('#nav [data-nav="actions"]')).toHaveClass(/\bactive\b/);
 });
 
 test('Mes projets sur petit écran : la colonne des dossiers (nouveau, choisir, outils)', async ({ page }) => {

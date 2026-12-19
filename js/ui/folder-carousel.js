@@ -1,5 +1,5 @@
 // Mes projets (ordinateur) : les dossiers en carrousel, comme la page Modèles. Le dossier au centre choisit les
-// réunions affichées dessous, en frise qui défile de côté. Sur téléphone (et dans Historique), la colonne des dossiers
+// réunions affichées dessous, en frise qui défile de côté. Sur téléphone, la colonne des dossiers
 // et la liste restent à leur place.
 
 import { Folders } from '../cloud.js';

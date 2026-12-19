@@ -1,8 +1,8 @@
 // En-tête de l'Accueil en haut des onglets marqués data-hero (ordinateur) : même bloc, même taille et même place
 // (vocal, ondes, logo en orbite, filament de l'aura et filament vers l'Assistant), avec le titre et la phrase de
 // l'onglet (data-hero-title, data-hero-sub) à la place du salut et de la phrase de l'Accueil. Une vue partagée par
-// deux entrées du menu (Mes projets / Historique) a un titre et une phrase par entrée : data-hero-title-history…
-// (sinon data-hero-title) ; data-hero="projects" réserverait l'en-tête à une seule des deux.
+// plusieurs entrées du menu pourrait avoir un titre et une phrase par entrée : data-hero-title-<entrée>…
+// (sinon data-hero-title) ; data-hero="<entrée>" réserverait l'en-tête à une seule d'entre elles.
 // Il est déplacé, pas copié : un seul en-tête dans la page, avec les mêmes animations, mesures et filaments.
 // Page d'une réunion : son titre, modifiable (le champ #result-title, déplacé lui aussi), et sa ligne d'infos
 // (date, durée, intervenants) à la place du titre et de la phrase de l'onglet (heroText).

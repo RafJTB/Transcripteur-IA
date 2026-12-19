@@ -55,7 +55,7 @@ test('Rubriques du menu : Collaboration, Préférences, et un style distinct des
   // Ordre : chaque rubrique suivie de ses onglets
   const order = await page.evaluate(() => [...document.querySelectorAll('#nav > .nav-head, #nav > button.d-only, #nav > button:not(.m-only)')]
     .filter((e) => getComputedStyle(e).display !== 'none').map((e) => (e.matches('.nav-head') ? `# ${e.textContent.trim()}` : e.dataset.nav)));
-  expect(order).toEqual(['home', '# Gestion', 'projects', 'actions', 'calendar', 'history', '# Collaboration', 'spaces', '# Intelligence', 'analytics', 'models', '# Préférences', 'custom', 'settings', 'help']);
+  expect(order).toEqual(['home', '# Gestion', 'projects', 'actions', 'calendar', '# Collaboration', 'spaces', '# Intelligence', 'analytics', 'models', '# Préférences', 'custom', 'settings', 'help']);
   // Style : un trait de séparation, un repère dégradé, un texte plus petit et plus discret que les onglets
   const s = await page.evaluate(() => {
     const h = document.querySelector('#nav .nav-head'), b = document.querySelector('#nav [data-nav="projects"]');

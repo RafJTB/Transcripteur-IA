@@ -238,7 +238,7 @@ test('tablette en portrait : pas de filament du logo (l’Assistant est sous l�
 test('autre onglet (l’en-tête y est aussi) : le bloc qui travaille garde son aura, relié au logo comme sur l’Accueil ; mouvements réduits : contour fixe', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await home(page, 1650, 900);
-  await nav(page, 'history');
+  await nav(page, 'projects');
   await page.evaluate(async () => (await import('/js/ui/ai-aura.js')).aiStart('assistant', () => document.querySelector('.pcard.assistant')));
   const card = page.locator('.pcard.assistant');
   await expect(card).toHaveClass(/ai-on/);

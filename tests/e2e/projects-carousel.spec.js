@@ -127,7 +127,7 @@ test('carrousel des dossiers : nouveau, renommer, supprimer puis Annuler', async
   await expect(page.locator('.modal:visible')).toHaveCount(0); // (ni « Renommer » ni « Supprimer » de la carte de côté)
 });
 
-test('carrousel des dossiers : beaucoup de dossiers (position au lieu des points), Historique et petit écran sans carrousel', async ({ page }) => {
+test('carrousel des dossiers : beaucoup de dossiers (position au lieu des points), petit écran sans carrousel', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await boot(page);
   await seedMeetings(page);
@@ -141,11 +141,6 @@ test('carrousel des dossiers : beaucoup de dossiers (position au lieu des points
   await expect(page.locator('#proj-car .pc-pos')).toHaveText(`2 / ${n}`);
   // Pas de barre de défilement horizontale avec les cartes rangées de côté
   expect(await page.evaluate(() => { const v = document.querySelector('#step-history'); return v.scrollWidth - v.clientWidth; })).toBeLessThanOrEqual(0);
-  // Historique : la liste seule
-  await nav(page, 'history');
-  await expect(car(page)).toBeHidden();
-  await expect(page.locator('#proj-list-title')).toBeHidden();
-  await expect(page.locator('#hist-count')).toBeVisible();
   // Petit écran : la colonne des dossiers d'avant
   await page.setViewportSize({ width: 740, height: 900 });
   await nav(page, 'projects');
@@ -231,9 +226,4 @@ test('Mes projets (ordinateur) : réunions en frise sous les dossiers, dans un p
   // Une carte ouvre sa réunion
   await rows.first().locator('.pr-txt b').click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'doc');
-  // Historique garde sa liste verticale
-  await nav(page, 'history');
-  const hr = page.locator('#hist-list .proj-row');
-  await expect(hr.nth(1)).toBeVisible();
-  await expect.poll(() => hr.evaluateAll((rs) => rs[1].getBoundingClientRect().top - rs[0].getBoundingClientRect().top)).toBeGreaterThan(20);
 });

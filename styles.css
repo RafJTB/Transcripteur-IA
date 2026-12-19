@@ -1114,7 +1114,6 @@ img.avatar { object-fit: cover; }
 /* Dossiers (Mes projets) */
 .folder-row { display: flex; align-items: center; gap: 8px; }
 .folder-bar { display: flex; flex-wrap: wrap; flex: 1; min-width: 0; }
-#step-history[data-mode='history'] .folder-row { display: none; }
 .fchip { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
 .fchip svg { width: 15px; height: 15px; }
 .fchip:hover { color: var(--text); border-color: rgb(var(--accent-rgb) / 0.4); }
@@ -1734,6 +1733,8 @@ body { background: var(--bg); }
   .nav { flex: 1; flex-direction: row; justify-content: space-around; gap: 2px; }
   .nav button { flex: 1; min-width: 0; height: 52px; padding: 0 2px; flex-direction: column; justify-content: center; gap: 3px; font-size: 10.5px; border-radius: 14px; color: var(--text-2); }
   .nav button span { display: block; white-space: nowrap; }
+  .nav button[data-short] span { display: none; } /* (nom court sous l'icône : « Actions ») */
+  .nav button[data-short]::after { content: attr(data-short); white-space: nowrap; }
   .nav button svg { width: 21px; height: 21px; }
   .nav button.active { background: rgb(99 102 241 / 0.24); border-color: transparent; }
   .nav button.m-only { display: flex; }
@@ -2567,8 +2568,6 @@ body.focus-on .toasts { top: 20px; bottom: auto; }
 #step-history .proj-head .hist-count { font-size: 14px; color: var(--text-2); }
 #step-history .proj-head .hist-count b { color: var(--text); font-weight: 650; }
 .proj-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 18px; align-items: start; min-height: 0; }
-#step-history[data-mode='history'] .proj-layout { grid-template-columns: minmax(0, 1fr); }
-#step-history[data-mode='history'] .proj-side { display: none; }
 
 /* Colonne des dossiers */
 .proj-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 20px;

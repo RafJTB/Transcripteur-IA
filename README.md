@@ -219,7 +219,7 @@ Fond photo flouté et panneaux en **verre dépoli** (violet), en mode **clair** 
 
 - **Barre latérale** :
   - **Accueil** : tableau de bord (voir ci-dessous) ;
-  - **Mes projets** et **Historique** : les transcriptions enregistrées ;
+  - **Mes projets** : les transcriptions enregistrées, rangées par dossier, avec le filtre par intervenant (l'ancien « Historique » y est réuni) ;
   - **Analyses** : volume par semaine, temps de parole par personne, sujets, **actions en cours** de toutes les réunions ;
   - **Modèles** : les modèles de transcription, leur taille, s'ils sont téléchargés, et le choix du modèle ;
   - **Paramètres** (compte, voix connues, moteur, lexique, stockage) et **Aide** (questions courantes).
@@ -272,7 +272,7 @@ Fond photo flouté et panneaux en **verre dépoli** (violet), en mode **clair** 
 
 **Sur téléphone** (écran de moins de 760 px) :
 
-- navigation en bas (Accueil, Mes projets, Historique, **Analyse**, Paramètres) et une seule barre en haut ;
+- navigation en bas (Accueil, Mes projets, **Actions**, **Analyse**, Paramètres) et une seule barre en haut ; les autres pages s'ouvrent depuis Paramètres ;
 - l'onglet **Analyse** ouvre en plein écran le moniteur, les intervenants, la qualité et les réglages du son ;
 - dans une transcription : intervenants en bandeau horizontal, texte en pleine largeur, onglets qui
   défilent, lecteur collé en bas de l'écran ;

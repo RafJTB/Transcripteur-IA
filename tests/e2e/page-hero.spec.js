@@ -194,24 +194,12 @@ test('ordinateur : sur Mes projets, l’en-tête de l’Accueil avec « Bienvenu
   const view = page.locator('#step-history');
   expect(await view.evaluate((v) => v.scrollHeight - v.clientHeight)).toBeLessThan(2);
 
-  // Historique (même page) : l'en-tête reste en place, avec son propre titre ; la liste seule, sans les dossiers
-  await nav(page, 'history');
-  await expect(page.locator('#step-history > .hero')).toHaveCount(1);
-  await expect(hero.locator('.hero-pt')).toHaveText('Bienvenue dans Historique');
-  await expect(hero.locator('.hero-ps')).toHaveText('Toutes tes réunions, de la plus récente à la plus ancienne.');
-  await expect(page.locator('#h-hist')).toBeHidden();
-  await expect(page.locator('#proj-car')).toBeHidden();
-  await expect(page.locator('#hist-count')).toBeVisible();
-  await expect.poll(() => atVocal(page)).toBe(true);
-  // Sa liste est verticale : la page défile, le filament suit le vocal, puis se rétracte quand l'en-tête est sorti
-  await view.evaluate((v) => { v.scrollTop = 100; });
-  await expect.poll(() => atVocal(page)).toBe(true);
-  await view.evaluate((v) => { v.scrollTop = 600; });
-  await expect.poll(() => page.locator('.aura-link').evaluate((e) => e.getBoundingClientRect().width)).toBeLessThan(1);
-  await view.evaluate((v) => { v.scrollTop = 0; });
-  await expect.poll(() => atVocal(page)).toBe(true);
-  // Retour sur Mes projets, puis fenêtre étroite (téléphone) : l'en-tête repart sur l'Accueil, le titre revient
-  await nav(page, 'projects');
+  // Plus d'Historique à part : son ancienne adresse (la recherche du haut) ouvre Mes projets, sur tous les projets
+  await page.evaluate(async () => (await import('/js/ui/views.js')).setView('history'));
+  await expect(hero.locator('.hero-pt')).toHaveText('Bienvenue dans Mes projets');
+  await expect(page.locator('#proj-car')).toBeVisible();
+  await expect(page.locator('#nav [data-nav="projects"]')).toHaveClass(/\bactive\b/);
+  // Fenêtre étroite (téléphone) : l'en-tête repart sur l'Accueil, le titre revient
   await expect(page.locator('#step-history > .hero')).toHaveCount(1);
   await page.setViewportSize({ width: 700, height: 900 });
   await expect(page.locator('[data-page="home"] > .hero')).toHaveCount(1);
@@ -245,7 +233,7 @@ test('portables : sur Mes projets, l’en-tête a la taille de celui de l’Accu
   }
 });
 
-const TABS = { actions: 'Suivi des actions', calendar: 'Calendrier', history: 'Historique', spaces: 'Espaces partagés', analytics: 'Analyses', custom: 'Personnalisation', settings: 'Paramètres', help: 'Aide' };
+const TABS = { actions: 'Suivi des actions', calendar: 'Calendrier', projects: 'Mes projets', spaces: 'Espaces partagés', analytics: 'Analyses', custom: 'Personnalisation', settings: 'Paramètres', help: 'Aide' };
 /** Bord droit du texte lui-même (pas de sa boîte). */
 const textRight = (page, sel) => page.locator(sel).evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return Math.max(...[...r.getClientRects()].map((x) => x.right)); });
 
@@ -291,13 +279,11 @@ test('tous les onglets (ordinateur et portable) : l’en-tête de l’Accueil, �
   // Paramètres : l'astuce du micro passe dans la phrase de l'en-tête
   await nav(page, 'settings');
   await expect(page.locator('.hero-ps')).toContainText('Le micro se règle au moment de transcrire');
-  // Mes projets ↔ Historique (même page) : le titre change, l'en-tête ne bouge pas ; titre réduit puis rendu à sa taille
+  // Mes projets : titre réduit (Personnalisation) puis rendu à sa taille
   await nav(page, 'custom');
   const small = await page.locator('.hero-pt').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
   await nav(page, 'projects');
   await expect(page.locator('.hero-pt')).toHaveText('Bienvenue dans Mes projets');
   await expect.poll(() => page.locator('.hero-pt').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThan(small);
-  await nav(page, 'history');
-  await expect(page.locator('.hero-pt')).toHaveText('Bienvenue dans Historique');
   await expect(page.locator('#step-history > .hero')).toHaveCount(1);
 });

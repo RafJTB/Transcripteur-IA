@@ -122,7 +122,7 @@ test('menu : la page ouverte ou sa page parente est allumée (Transcrire, Mes pr
   expect(await lit()).toEqual(['projects']);
   // Téléphone : les pages absentes de la barre du bas allument Paramètres, d'où on les ouvre
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const p of ['actions', 'calendar', 'analytics', 'models', 'custom', 'spaces', 'help']) {
+  for (const p of ['calendar', 'analytics', 'models', 'custom', 'spaces', 'help']) {
     await nav(page, p);
     expect(await lit(), p).toEqual(['settings']);
   }

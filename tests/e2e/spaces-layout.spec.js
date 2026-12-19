@@ -231,7 +231,7 @@ for (const [w, h] of [[1486, 850], [390, 800]]) {
     await page.setViewportSize({ width: w, height: h });
     await open(page, context, { nDocs: 14 });
     const flashes = [];
-    for (const name of ['spaces', 'home', 'history', 'settings', 'actions', 'analytics', 'calendar', 'models', 'custom', 'help']) {
+    for (const name of ['spaces', 'home', 'projects', 'settings', 'actions', 'analytics', 'calendar', 'models', 'custom', 'help']) {
       await nav(page, name === 'home' ? 'help' : 'home');
       await page.waitForTimeout(650);
       const m = await page.evaluate((n) => new Promise((ok) => {

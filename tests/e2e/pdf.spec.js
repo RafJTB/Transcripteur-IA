@@ -111,3 +111,16 @@ test('autre alphabet : le PDF le signale ; Autres formats se referme après un c
   await expect(page.locator('#pdf-more .menu-list')).toBeHidden();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('東京');
 });
+
+test('téléphone : « PDF prêt · 1 page » sur une seule ligne, le bouton Télécharger en dessous, sur toute la largeur', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPdf(page);
+  const st = page.locator('#pdf-state');
+  await expect(st).toHaveText('PDF prêt · 1 page');
+  const lineH = parseFloat(await st.evaluate((e) => getComputedStyle(e).lineHeight)) || 20;
+  expect((await st.boundingBox()).height).toBeLessThan(lineH * 1.6); // une seule ligne, pas un mot par ligne
+  const [s, more, dl, bar] = await Promise.all(['#pdf-state', '#pdf-more > summary', '.btn.pdf-dl', '.pdf-bar'].map((q) => page.locator(q).boundingBox()));
+  expect(s.x + s.width).toBeLessThanOrEqual(more.x); // « Autres formats » à côté, sans chevauchement
+  expect(dl.y).toBeGreaterThanOrEqual(more.y + more.height); // le bouton passe dessous
+  expect(dl.width).toBeGreaterThan(bar.width - 2);
+});

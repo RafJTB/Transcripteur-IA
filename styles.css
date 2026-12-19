@@ -996,8 +996,8 @@ kbd { font: 600 10.5px var(--mono); color: var(--text-2); border: 1px solid var(
 
 /* Onglet PDF : l'état du PDF, les autres formats et le téléchargement, puis ses pages A4 (deux côte à côte) qui défilent */
 .dpanel-pdf:not([hidden]) { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; }
-.pdf-bar { display: flex; align-items: center; gap: 18px; width: min(1000px, 100%); margin: 0 auto; }
-.pdf-state { display: inline-flex; align-items: center; gap: 9px; min-width: 0; font-size: 14px; color: var(--text-2); }
+.pdf-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; width: min(1000px, 100%); margin: 0 auto; }
+.pdf-state { display: inline-flex; align-items: center; gap: 9px; min-width: 0; font-size: 14px; color: var(--text-2); white-space: nowrap; } /* (jamais un mot par ligne sur téléphone) */
 .pdf-state.ok::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px rgb(34 197 94 / 0.15); }
 .pdf-more > summary { padding: 2px 0; border-radius: 6px; font-size: 13.5px; color: var(--text-2); cursor: pointer; white-space: nowrap;
   text-decoration: underline; text-decoration-color: rgb(var(--ov) / 0.3); text-underline-offset: 4px; }
@@ -1017,6 +1017,8 @@ kbd { font: 600 10.5px var(--mono); color: var(--text-2); border: 1px solid var(
   box-shadow: 0 0 0 1px rgb(15 23 42 / 0.06), 0 30px 60px -30px rgb(15 23 42 / 0.45), 0 10px 20px -12px rgb(15 23 42 / 0.2); }
 .pdf-page svg { display: block; width: 100%; height: 100%; stroke: none; } /* (pas le trait des icônes : texte et encadré tels que dans le PDF) */
 @container result (max-width: 760px) { .pdf-pages { grid-template-columns: minmax(0, 470px); } }
+/* Écran étroit : l'état et « Autres formats » sur une ligne, le bouton de téléchargement en dessous, sur toute la largeur */
+@container result (max-width: 520px) { .btn.pdf-dl { flex: 1 1 100%; justify-content: center; } }
 
 /* Blocs de l'onglet Analyse audio (et de l'écran enregistré) */
 .pblock h3 { margin: 0 0 10px; font: 600 14px var(--font-display); }

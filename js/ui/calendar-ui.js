@@ -160,7 +160,7 @@ function setupHtml(c, inline = false) {
       <div class="cal-choice">
         <b>${ICON.ms} Outlook / Microsoft 365</b>
         <small>Mis à jour automatiquement. Un compte pro ou d’école peut demander l’accord du service informatique.</small>
-        ${conf ? `<button class="btn primary" type="button" data-cal="connect">${ICON.ms}Se connecter avec Microsoft</button>` : '<p class="an-note">À faire une fois : inscrire l’appli chez Microsoft (gratuit, 10 min), voir ci-dessous.</p>'}
+        ${conf ? `<button class="btn primary" type="button" data-cal="connect">${ICON.ms}Se connecter avec Microsoft</button>` : '<p class="an-note">À faire une fois : inscrire l’appli chez Microsoft (gratuit, 10 min), voir « Pour l’administrateur » ci-dessous.</p>'}
         ${Outlook.connected() ? `<button class="link-btn" type="button" data-cal="signout">Se déconnecter (${esc(Outlook.user()?.email || '')})</button>` : ''}
       </div>
       <div class="cal-choice">
@@ -170,8 +170,8 @@ function setupHtml(c, inline = false) {
         ${c.source === 'ics' ? '<button class="link-btn" type="button" data-cal="clear">Retirer le calendrier importé</button>' : ''}
       </div>
     </div>
-    <details class="cal-guide"${conf ? '' : ' open'}>
-      <summary>Inscrire l’appli chez Microsoft${conf ? ' (déjà fait)' : ''}</summary>
+    <details class="cal-guide">
+      <summary>Pour l’administrateur : inscrire l’appli chez Microsoft${conf ? ' (déjà fait)' : ''}</summary>
       <ol>
         <li>Ouvre <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener">Microsoft Entra → Inscriptions d’applications</a> (ou portal.azure.com) avec ton compte Microsoft, puis <b>Nouvelle inscription</b>.</li>
         <li>Nom : <i>Transcripteur IA</i>. Types de comptes : <b>comptes dans un annuaire organisationnel et comptes Microsoft personnels</b>.</li>

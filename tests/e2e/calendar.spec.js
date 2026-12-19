@@ -141,7 +141,13 @@ test('Outlook : identifiant de l’appli, connexion Microsoft (PKCE), agenda lu'
   const seen = await fakeMicrosoft(page);
   await boot(page);
   await nav(page, 'calendar');
-  await expect(page.locator('.cal-guide')).toHaveAttribute('open', '');
+  // Le guide (jargon d'administrateur) est replié ; on l'ouvre pour saisir l'identifiant
+  const guide = page.locator('.cal-guide');
+  await expect(guide).not.toHaveAttribute('open', '');
+  await expect(guide.locator('summary')).toHaveText('Pour l’administrateur : inscrire l’appli chez Microsoft');
+  await expect(page.locator('#cal-client')).toBeHidden();
+  await guide.locator('summary').click();
+  await expect(page.locator('#cal-client')).toBeVisible();
   await page.fill('#cal-client', 'pas-un-id');
   await page.locator('[data-cal="save-client"]').click();
   await expect(page.locator('body')).toContainText('ressemble à');

@@ -94,7 +94,7 @@ test('suivi des actions (ordinateur) : beaucoup de personnes, les 5 premières p
 
 test.describe('panneau en verre', () => {
 test.use({ bypassCSP: true }); // le navigateur de test seulement : pour injecter axe
-test('suivi des actions (ordinateur) : panneau en verre, vide, puis les actions de la personne choisie', async ({ page }) => {
+test('suivi des actions (ordinateur) : panneau en verre, les actions de tout le monde, puis celles de la personne choisie', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   await boot(page);
   await seedMeetings(page);
@@ -105,9 +105,13 @@ test('suivi des actions (ordinateur) : panneau en verre, vide, puis les actions 
   const pc = (name) => car.locator('.ab-pc', { hasText: name });
   const glass = page.locator('#ab-glass');
   const tiles = glass.locator('.ab-tile');
-  // Personne de choisi : le panneau est là, sous les personnes, et vide
+  // Personne de choisi : le panneau est là, sous les personnes, avec les actions de tout le monde (le nom sur chaque carte)
   await expect(glass).toBeVisible();
-  await expect(glass).toBeEmpty();
+  await expect(glass.locator('.ab-glass-head h3')).toHaveText('Tout le monde');
+  await expect(glass.locator('.ab-glass-head small')).toHaveText('5 actions à faire · 1 en retard');
+  await expect(tiles).toHaveCount(5);
+  await expect(tiles.locator('.ab-tile-who')).toHaveCount(5);
+  await expect(tiles.locator('.ab-tile-who', { hasText: 'Julie' })).toHaveCount(1);
   expect((await glass.boundingBox()).y).toBeGreaterThan((await car.locator('.ab-deck').boundingBox()).y);
   expect((await glass.boundingBox()).height).toBeGreaterThanOrEqual(290);
   // Le verre des autres panneaux (même fond que l'en-tête), sans ombre portée : la page la coupait en bas (bord sombre)
@@ -133,10 +137,11 @@ test('suivi des actions (ordinateur) : panneau en verre, vide, puis les actions 
   await expect(tiles.first().locator('p')).toContainText('tu peux t’en charger');
   await expect(tiles.first().locator('.ab-tile-doc')).toContainText('Point équipe projet Ledona');
   expect(await tiles.first().locator('.ab-tile-doc i').evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)'); // pastille du dossier
-  // La même, recliquée : le panneau se vide
+  // La même, recliquée : retour à tout le monde
   await pc('Julie').click();
   await expect(pc('Julie')).toHaveAttribute('aria-pressed', 'false');
-  await expect(glass).toBeEmpty();
+  await expect(glass.locator('.ab-glass-head h3')).toHaveText('Tout le monde');
+  await expect(tiles).toHaveCount(5);
   // Sans responsable : 3 actions, la plus en retard d'abord
   await pc('Sans responsable').click();
   await expect(glass.locator('.ab-glass-head h3')).toHaveText('Sans responsable');

@@ -47,7 +47,7 @@ const MAX_WHO = 6; // cartes de personnes au plus (la dernière devient « +N au
 let car = null;
 let carHtml = ''; // cartes affichées (pour ne pas les refaire si rien n'a changé)
 let whoHtml = '';
-// Personne choisie sous le carrousel : son nom, '' (sans responsable), MORE (celles de « +N autres ») ou null (aucune)
+// Personne choisie sous le carrousel : son nom, '' (sans responsable), MORE (celles de « +N autres ») ou null (tout le monde)
 const MORE = '\n+';
 let sel = null;
 let restNames = new Set(); // les personnes regroupées dans « +N autres »
@@ -112,18 +112,18 @@ function markWho() {
 const DONE_LBL = { todo: 'à faire', overdue: 'en retard', soon: 'pour cette semaine', done: 'faite' };
 
 /**
- * Le panneau en verre sous le carrousel : les actions de la personne choisie, dans l'état du centre (vide si personne
- * n'est choisi). Elles arrivent en cascade quand la personne ou l'état changent ; sinon (une action cochée), sans bouger.
+ * Le panneau en verre sous le carrousel : les actions de la personne choisie, dans l'état du centre (celles de tout le
+ * monde si personne n'est choisi, avec le nom sur chaque carte). Elles arrivent en cascade quand la personne ou l'état changent ; sinon (une action cochée), sans bouger.
  */
 function renderGlass() {
   const box = $('#ab-glass');
   if (!box) return;
   const k = CARDS.find((x) => x.st === f.status) || CARDS[0];
-  if (sel == null) { box.innerHTML = ''; box.classList.remove('in'); glassKey = ''; return; }
-  const key = `${k.st}|${sel}`;
-  const items = sortActions(sets()[k.st].filter((x) => (sel === MORE ? restNames.has(x.who || '') : (x.who || '') === sel)));
+  const all = sel == null, named = all || sel === MORE; // (plusieurs personnes : le nom sur chaque carte)
+  const key = `${k.st}|${all ? '*' : sel}`;
+  const items = sortActions(sets()[k.st].filter((x) => (all || (sel === MORE ? restNames.has(x.who || '') : (x.who || '') === sel))));
   const n = items.length, late = items.filter((x) => x.overdue).length;
-  const [ini, name, a] = sel === MORE ? [`+${restNames.size}`, `${restNames.size} autres personnes`, '#64748b']
+  const [ini, name, a] = all ? ['∗', 'Tout le monde', '#6366f1'] : sel === MORE ? [`+${restNames.size}`, `${restNames.size} autres personnes`, '#64748b']
     : sel ? [esc(initials(sel).slice(0, 2)), esc(sel), colorOf(sel)] : ['?', 'Sans responsable', '#94a3b8'];
   const allF = Folders.raw();
   const day = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
@@ -134,7 +134,7 @@ function renderGlass() {
     return `<article class="ab-tile${x.done ? ' done' : ''}" style="--k:${Math.min(i++, 12)}" data-doc="${esc(x.docId)}" data-key="${esc(x.key)}">
       <header>${when ? `<span class="ab-due${x.overdue ? ' late' : x.soon ? ' soon' : ''}">${ICON.soon}${esc(when)}</span>` : '<span></span>'}<button type="button" class="ab-tile-chk" data-ab-done aria-pressed="${x.done}" aria-label="${lbl}" title="${lbl}">${ICON.check}</button></header>
       <p>${esc(x.text)}</p>
-      ${sel === MORE ? `<span class="ab-tile-who"><i style="--a:${x.who ? colorOf(x.who) : '#94a3b8'}" aria-hidden="true">${x.who ? esc(initials(x.who).slice(0, 2)) : '?'}</i>${x.who ? esc(x.who) : 'Sans responsable'}</span>` : ''}
+      ${named ? `<span class="ab-tile-who"><i style="--a:${x.who ? colorOf(x.who) : '#94a3b8'}" aria-hidden="true">${x.who ? esc(initials(x.who).slice(0, 2)) : '?'}</i>${x.who ? esc(x.who) : 'Sans responsable'}</span>` : ''}
       <button type="button" class="ab-tile-doc" data-ab-open title="Ouvrir la réunion" style="--fc:${folderColor(x.folderId, allF)}"><i></i><span>${esc(x.docTitle)} · ${day(x.meetingAt)}</span></button>
     </article>`;
   };
@@ -273,7 +273,7 @@ export function bindActionBoard() {
     saveFilters();
     renderActionBoard();
   });
-  // Une personne sous le carrousel : ses actions dans le panneau ; la même, recliquée : le panneau se vide
+  // Une personne sous le carrousel : ses actions dans le panneau ; la même, recliquée : retour à tout le monde
   $('#ab-car')?.addEventListener('click', (e) => {
     const b = e.target.closest('.ab-pc');
     if (!b) return;

@@ -81,7 +81,7 @@ export async function autoTranslate(doc) {
       try {
         tr = await getTranslator(lang);
       } catch (e) {
-        toast(`Traduction ${langFrom(lang)} impossible : ${modelErrorText(e)} Le texte d’origine est gardé.`, 'warn', 9000);
+        toast(`Traduction ${langFrom(lang)} impossible : ${modelErrorText(e, { inApp: localPlan(lang)?.local })} Le texte d’origine est gardé.`, 'warn', 9000);
         continue;
       }
       engines.add(tr.label);
@@ -190,7 +190,7 @@ export async function translateDoc() {
     });
   } catch (e) {
     tool.close();
-    return toast(`Traduction impossible : ${modelErrorText(e)}`, 'err', 9000);
+    return toast(`Traduction impossible : ${modelErrorText(e, { inApp: localPlan(from)?.local })}`, 'err', 9000);
   }
   const target = state.doc;
   const out = state.segments.map((s) => ({ ...s, tr: undefined }));

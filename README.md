@@ -66,12 +66,12 @@ js/history.js       Stockage local (IndexedDB) : transcriptions, audios, morceau
 
 | Modèle | Dépôt Hugging Face | WebGPU | WASM (CPU) |
 |---|---|---|---|
-| Rapide | `onnx-community/whisper-base` | 206 Mo | 77 Mo |
+| Rapide | `onnx-community/whisper-base` | 206 Mo | 77 Mo (rangé dans l’appli, dossier `models/`) |
 | Équilibré | `onnx-community/whisper-small` | 586 Mo | 249 Mo |
 | Précis | `onnx-community/whisper-large-v3-turbo` | 1,61 Go (759 Mo sans fp16) | 1,09 Go |
 | Temps réel | `onnx-community/Voxtral-Mini-4B-Realtime-2602-ONNX` (Mistral, Apache 2.0) | 2,83 Go (3,18 Go sans fp16) | indisponible |
 
-Les modèles sont téléchargés une seule fois puis gardés dans le cache du navigateur (Cache API).
+Les modèles sont téléchargés une seule fois puis gardés dans le cache du navigateur (Cache API). Whisper Base sur processeur vient du site lui-même, pas de Hugging Face (voir « Si le réseau de l’entreprise bloque Hugging Face »).
 
 ## Sécurité
 
@@ -530,7 +530,7 @@ Modèle de seconde écoute : le plus précis disponible sur l'appareil (Whisper 
 
 ## Limites connues
 
-- **Premier lancement** : il faut accéder à `cdn.jsdelivr.net` (moteur de calcul, 27 Mo) et `huggingface.co` (modèles). Si le proxy de l’entreprise les bloque, voir « Si le réseau de l’entreprise bloque Hugging Face » ci-dessous.
+- **Premier lancement** : il faut accéder à `cdn.jsdelivr.net` (moteur de calcul, 27 Mo) et, sauf pour Whisper Base sur processeur, à `huggingface.co` (modèles). Si le proxy de l’entreprise bloque Hugging Face, voir « Si le réseau de l’entreprise bloque Hugging Face » ci-dessous.
 - **Vitesse** : avec WebGPU, compter environ 5 à 20× le temps réel pour Small selon la carte graphique ; en WASM (CPU seul, mesuré ici sur 2 threads) : ~5× le temps réel pour Base, ~1 à 2× pour Small ; un PC récent à 8 cœurs ira environ 2× plus vite. Large v3 Turbo n’est réaliste qu’avec WebGPU.
 - **Durée conseillée** : jusqu’à ~1 h par fichier. Au-delà, ça fonctionne mais la mémoire (audio décodé ≈ 230 Mo/heure) et le temps deviennent contraignants : découpe en plusieurs fichiers.
 - **Précision** : Whisper est bon en français sur une voix claire ; il se trompe sur les sigles et noms propres (d’où le lexique), sur la parole superposée et les mauvais micros. La reconnaissance de qui parle peut confondre deux voix proches (voir « Qui parle ? »).
@@ -546,4 +546,9 @@ Modèle de seconde écoute : le plus précis disponible sur l'appareil (Whisper 
 
 ## Si le réseau de l’entreprise bloque Hugging Face
 
-Piste possible (non implémentée) : copier les fichiers du modèle dans le dépôt et pointer Transformers.js dessus (`env.allowLocalModels = true`, `env.localModelPath`). GitHub Pages refuse les fichiers de plus de 100 Mo : seul **Whisper Base en q8** (encodeur 23 Mo + décodeur 54 Mo) passe cette limite.
+**Whisper Base en q8** (encodeur 23 Mo + décodeur 54 Mo) est rangé dans l’appli, dossier `models/onnx-community/whisper-base/` : sur processeur, il est toujours pris sur le site, jamais sur Hugging Face. Si un autre modèle ne peut pas être téléchargé (Hugging Face injoignable), l’appli bascule toute seule sur ce Whisper Base et le dit.
+
+- Seul Base est rangé ainsi : GitHub Pages refuse les fichiers de plus de 100 Mo, et les autres modèles pèsent bien plus lourd.
+- Sur un tel réseau, il faut toujours pouvoir joindre `cdn.jsdelivr.net` (moteur de calcul).
+- La reconnaissance de qui parle et la traduction locale ont aussi des modèles sur Hugging Face : elles restent indisponibles sur un réseau qui le bloque.
+- Source, révision, empreintes et licence (Apache 2.0) : `js/vendor/LICENCES.md`.

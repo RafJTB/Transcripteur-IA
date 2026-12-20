@@ -1,7 +1,7 @@
 // Vérification : passages à réécouter, comparaison des deux écoutes, intervenants.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normWords, similarity, wordDistance, blockConf, planBlocks, compareBlock, carrySpeakers } from '../../js/verify.js';
+import { normWords, similarity, wordDistance, blockConf, planBlocks, compareBlock, carrySpeakers, blockLang } from '../../js/verify.js';
 
 const seg = (start, end, text, conf, extra = {}) => ({ start, end, text, conf, ...extra });
 
@@ -70,4 +70,19 @@ test('carrySpeakers : intervenant repris d’après le temps', () => {
   const orig = [seg(0, 5, 'a', 0.5, { spk: 0 }), seg(5, 10, 'b', 0.5, { spk: 1 })];
   const c = carrySpeakers([seg(0.2, 4.6, 'A', 0.9), seg(6, 9, 'B', 0.9), seg(12, 13, 'C', 0.9)], orig);
   assert.deepEqual(c.map((x) => x.spk), [0, 1, 1]);
+});
+
+test('langue d’un passage et passages sans mélange de langues', () => {
+  assert.equal(blockLang([seg(0, 2, 'a', 0.9, { lang: 'en' }), seg(2, 4, 'b', 0.9, { lang: 'en' })]), 'en');
+  assert.equal(blockLang([seg(0, 2, 'a', 0.9, { lang: 'en' }), seg(2, 4, 'b', 0.9)]), 'en', 'langue inconnue : ignorée');
+  assert.equal(blockLang([seg(0, 2, 'a', 0.9, { lang: 'fr' }), seg(2, 4, 'b', 0.9, { lang: 'en' })]), null, 'mélange : pas de langue imposée');
+  assert.equal(blockLang([seg(0, 2, 'a', 0.9)]), null);
+  const segs = [
+    seg(0, 5, 'Bonjour', 0.9, { lang: 'fr' }), seg(5, 10, 'On commence', 0.9, { lang: 'fr' }),
+    seg(10, 15, 'Ask not', 0.9, { lang: 'en' }), seg(15, 20, 'what your country', 0.9, { lang: 'en' }),
+  ];
+  assert.deepEqual(planBlocks(segs, { mode: 'full' }).map((b) => [b.from, b.to]), [[0, 1], [2, 3]]);
+  // Mode rapide : une phrase douteuse trop courte ne s'élargit pas à une voisine d'une autre langue
+  const quick = [seg(0, 5, 'Bonjour', 0.9, { lang: 'fr' }), seg(5, 7, 'Ask not', 0.4, { lang: 'en' }), seg(7, 12, 'what your', 0.9, { lang: 'en' })];
+  assert.deepEqual(planBlocks(quick, { mode: 'quick' }).map((b) => [b.from, b.to]), [[1, 2]]);
 });

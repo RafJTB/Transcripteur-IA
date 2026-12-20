@@ -1,8 +1,8 @@
 // Photos des logos : une réunion (dans « Mes projets » et l'Accueil).
-import { test, expect, boot, nav, pngImage, seedMeetings } from './helpers.js';
+import { test, expect, boot, nav, noModels, pngImage, seedMeetings } from './helpers.js';
 
 test('réunion : ajouter une photo à la place de l’icône, la voir à l’Accueil, puis la retirer', async ({ page }) => {
-  await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
+  await noModels(page);
   await boot(page);
   await seedMeetings(page);
   const img = await pngImage(page);
@@ -41,7 +41,7 @@ test('réunion : ajouter une photo à la place de l’icône, la voir à l’Acc
 });
 
 test('réunion : une photo abîmée ou piégée (synchro) n’est pas affichée', async ({ page }) => {
-  await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
+  await noModels(page);
   await boot(page);
   await seedMeetings(page);
   await page.evaluate(async () => {
@@ -55,7 +55,7 @@ test('réunion : une photo abîmée ou piégée (synchro) n’est pas affichée'
 });
 
 test('réunion : fichier illisible ou photo iPhone (HEIC) → message clair, rien ne change', async ({ page }) => {
-  await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
+  await noModels(page);
   await boot(page);
   await seedMeetings(page);
   await nav(page, 'projects');
@@ -94,7 +94,7 @@ test('réunion : navigateur qui brouille les images (Firefox anti-pistage, Brave
       return toURL.apply(c, a);
     };
   });
-  await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
+  await noModels(page);
   await boot(page);
   await seedMeetings(page);
   await nav(page, 'projects');
@@ -131,7 +131,7 @@ test('réunion : navigateur qui brouille les images (Firefox anti-pistage, Brave
 });
 
 test('réunion : navigateur plein → message clair, pas de « Photo ajoutée », et « Libérer la place » vide les modèles', async ({ page }) => {
-  await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
+  await noModels(page);
   await boot(page);
   await seedMeetings(page);
   // Stockage plein : chaque écriture échoue comme dans Firefox, et Firefox ne donne pas plus de place

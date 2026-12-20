@@ -2,7 +2,7 @@
 // l'Accueil. L'Assistant, lui, est relié au logo de l'en-tête (des anneaux à la hauteur de son cube).
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { test, expect, boot, nav, seedMeetings, toRecord, toDoc } from './helpers.js';
+import { test, expect, boot, nav, noModels, seedMeetings, toRecord, toDoc } from './helpers.js';
 
 /** Faux serveur Claude qui met `ms` à répondre : l'Assistant « rédige » pendant ce temps. */
 async function slowClaude(page, ms) {
@@ -149,7 +149,7 @@ test('filament du logo : suit le menu réduit et la conversation qui défile, su
 
 test('transcription lancée : sa ligne de l’Accueil montre l’avancement et reçoit l’aura, puis retour au vocal', async ({ page }) => {
   // Modèle long à charger (puis indisponible) : la transcription reste « en cours » quelques secondes
-  await page.route(/huggingface\.co|hf\.co/, async (r) => { await new Promise((x) => setTimeout(x, 7000)); r.abort(); });
+  await noModels(page, { delay: 7000 });
   await home(page);
   await page.locator('#nav-rec').click();
   await page.locator('[data-tab="file"]').click();

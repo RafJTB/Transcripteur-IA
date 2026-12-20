@@ -1,5 +1,5 @@
 // Mode hors connexion : après une première visite, l'appli s'ouvre sans réseau.
-import { test, expect, boot, nav, seedMeetings } from './helpers.js';
+import { test, expect, boot, nav, noModels, seedMeetings } from './helpers.js';
 
 // Attend que le service worker ait gardé une copie de toute l'appli
 async function waitKept(page) {
@@ -11,7 +11,7 @@ async function waitKept(page) {
 }
 
 test('hors connexion : l’appli s’ouvre, les documents restent là, un message prévient', async ({ page, context }) => {
-  await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
+  await noModels(page);
   await boot(page);
   await seedMeetings(page);
   await waitKept(page);
@@ -35,7 +35,7 @@ test('hors connexion : l’appli s’ouvre, les documents restent là, un messag
 });
 
 test('hors connexion : un lien direct (avec paramètres) ouvre quand même l’appli', async ({ page, context }) => {
-  await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
+  await noModels(page);
   await boot(page);
   await waitKept(page);
   await context.setOffline(true);

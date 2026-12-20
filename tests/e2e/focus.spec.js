@@ -2,7 +2,7 @@
 // en direct reste, en grand. Faux micro de Chromium ; le téléchargement des modèles est bloqué.
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { test, expect, boot } from './helpers.js';
+import { test, expect, boot, noModels } from './helpers.js';
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 test.use({
@@ -22,7 +22,7 @@ const say = (page, texts, tentative = '') => page.evaluate(async ([texts, tentat
 
 async function start(page, theme = 'dark') {
   await page.addInitScript((t) => { localStorage.setItem('transcripteur.auto', '0'); localStorage.setItem('transcripteur.capture', 'mic'); localStorage.setItem('transcripteur.theme', t); }, theme);
-  await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
+  await noModels(page);
   await page.setViewportSize({ width: 1600, height: 1000 });
   await boot(page);
   await page.locator('#nav-rec').click();

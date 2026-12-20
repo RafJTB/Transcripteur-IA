@@ -1,5 +1,5 @@
 // Calendrier : import .ics, connexion Outlook (faux Microsoft), enregistrement relié, rappel, noms des participants.
-import { test, expect, boot, nav } from './helpers.js';
+import { test, expect, boot, nav, noModels } from './helpers.js';
 
 test.use({
   timezoneId: 'Europe/Paris',
@@ -41,9 +41,7 @@ async function importIcs(page, inMin, base) {
 
 test('import .ics : semaine affichée, puis « Enregistrer » relie la transcription à la réunion', async ({ page }) => {
   await page.addInitScript(() => { localStorage.setItem('transcripteur.auto', '0'); localStorage.setItem('transcripteur.capture', 'mic'); });
-  await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
-  // Les modèles rangés dans l'appli aussi (contexte : couvre le service worker) : pas de vraie transcription ici
-  await page.context().route(/\/models\//, (r) => r.abort());
+  await noModels(page); // pas de vraie transcription ici
   await boot(page);
   await importIcs(page, 5);
   const ev = page.locator('.cal-ev', { hasText: 'Point équipe projet Ledona' });
@@ -81,7 +79,7 @@ test('import .ics : semaine affichée, puis « Enregistrer » relie la transcrip
 
 test('sans réunion choisie : l’enregistrement se relie à la réunion en cours', async ({ page }) => {
   await page.addInitScript(() => { localStorage.setItem('transcripteur.auto', '0'); localStorage.setItem('transcripteur.capture', 'mic'); });
-  await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
+  await noModels(page);
   await boot(page);
   await importIcs(page, 3);
   // Le direct (et donc la vue « texte » avec son bouton Arrêter) attend la détection du matériel :

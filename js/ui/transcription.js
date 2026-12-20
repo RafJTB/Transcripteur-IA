@@ -37,7 +37,7 @@ export async function ensureLoaded(model) {
   }
   // Un seul chargement à la fois : on rejoint celui en cours s'il concerne le même modèle.
   if (state.loading?.key !== key) {
-    const promise = request({ type: 'load', repo: model.repo, kind: model.kind, device: v.device, dtype: v.dtype }, ['ready'])
+    const promise = request({ type: 'load', repo: model.repo, kind: model.kind, device: v.device, dtype: v.dtype, local: !!v.local }, ['ready'])
       .finally(() => { if (state.loading?.promise === promise) state.loading = null; });
     state.loading = { key, promise };
   }
@@ -464,6 +464,10 @@ export function finalizeDoc(doc, newSegments) {
 
 /** Décide du repli : WebGPU → WASM, ou gros modèle → modèle plus léger. */
 function fallbackFor(err, model) {
+  // Hugging Face injoignable (réseau d'entreprise, pare-feu) : Whisper Base est rangé dans l'appli
+  const base = modelById('base');
+  if (err.kind === 'network' && !pickVariant(model, caps())?.local && base?.variants.wasm?.local)
+    return { model: model.id === base.id ? null : base, wasm: true, reason: `${model.name} n’a pas pu être téléchargé (Hugging Face ne répond pas depuis ce réseau). Bascule sur Whisper Base, rangé dans l’appli.` };
   if (err.kind === 'network' || err.kind === 'integrity') return null;
   const lighter = lighterModel(model.id);
   if (err.kind === 'memory' && lighter)

@@ -8,7 +8,7 @@
 //   Les modèles d'IA sont gardés par la bibliothèque elle-même.
 // - Workers (IA locale) : la CSP de index.html, écrite dans une balise meta, ne s'applique pas à eux.
 //   Leur script reçoit ici la sienne (WORKER_CSP).
-// Version : 2026-12-19-7
+// Version : 2026-12-20-4
 const APP_CACHE = 'rjb-app';
 const CDN_CACHE = 'rjb-cdn';
 
@@ -35,6 +35,7 @@ const APP_FILES = [
 // Une seule copie par fichier : « styles.css?v=… » et « styles.css » partagent la même place.
 const keyOf = (url) => { const u = new URL(url); u.search = ''; u.hash = ''; return u.href; };
 const CDN = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(@[^/]+\/)?[^/@]+@\d/;
+const MODELS_PATH = /\/models\//;
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -72,7 +73,8 @@ async function fromSite(req) {
   const cache = await caches.open(APP_CACHE);
   try {
     const res = await fetch(req, { cache: 'no-cache' });
-    if (res.ok && req.method === 'GET' && res.type === 'basic') cache.put(keyOf(req.url), res.clone()).catch(() => {});
+    // models/ (Whisper Base, 77 Mo) : déjà gardé par Transformers.js dans son propre cache, pas en double ici
+    if (res.ok && req.method === 'GET' && res.type === 'basic' && !MODELS_PATH.test(new URL(req.url).pathname)) cache.put(keyOf(req.url), res.clone()).catch(() => {});
     return secure(res, req);
   } catch (err) {
     // Hors connexion : la dernière copie gardée. Pour une page, l'appli elle-même.

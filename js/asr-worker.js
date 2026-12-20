@@ -56,7 +56,9 @@ class ConfidenceProbe extends LogitsProcessor {
 const probe = new ConfidenceProbe();
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 
-env.allowLocalModels = false; // tout vient du Hub (puis du cache navigateur)
+env.allowLocalModels = false; // par défaut, tout vient du Hub (puis du cache navigateur)
+/** Modèles rangés dans l'appli (models/ à la racine du site) : Whisper Base sur processeur. */
+const LOCAL_MODELS = new URL('../models/', import.meta.url).pathname; // chemin sans domaine : sinon Transformers.js le croit distant
 
 const TASK = 'automatic-speech-recognition';
 const SR = 16000;
@@ -125,13 +127,15 @@ async function unload() {
   loadedKey = null;
 }
 
-async function load({ repo, device, dtype, kind }) {
+async function load({ repo, device, dtype, kind, local = false }) {
   const key = `${repo}|${device}|${JSON.stringify(dtype)}`;
   if ((asr || vox) && loadedKey === key) return post({ type: 'ready', repo, device, cached: true });
   await unload();
   post({ type: 'load-start', repo, device });
   const t0 = performance.now();
   await engineReady();
+  // Modèle rangé dans l'appli : pris sur le site, jamais sur Hugging Face (qui peut être bloqué par le réseau)
+  Object.assign(env, local ? { allowLocalModels: true, allowRemoteModels: false, localModelPath: LOCAL_MODELS } : { allowLocalModels: false, allowRemoteModels: true });
   const progress_callback = (p) => {
     if (p.status === 'progress_total') {
       post({ type: 'load-progress', progress: p.progress, loaded: p.loaded, total: p.total });

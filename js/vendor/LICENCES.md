@@ -97,3 +97,15 @@ cp package/LICENSE sora-OFL.txt
 ```
 
 SHA-256 de `sora-300.woff2` : `3d1bb919fb7e9ff994c9d0792a3a12713869d88f6e9ec3df9209330f2f96a80e`
+
+## Modèle Whisper Base (hors de ce dossier)
+
+`models/onnx-community/whisper-base/` contient Whisper Base converti pour Transformers.js (version q8 pour le processeur), copié tel quel depuis Hugging Face pour marcher sur un réseau qui bloque Hugging Face. Dépôt `onnx-community/whisper-base`, révision `27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c`, d'après `openai/whisper-base`. Licence Apache 2.0. Source : https://huggingface.co/onnx-community/whisper-base
+
+```bash
+R=https://huggingface.co/onnx-community/whisper-base/resolve/27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c
+D=models/onnx-community/whisper-base
+for f in config.json generation_config.json preprocessor_config.json tokenizer.json tokenizer_config.json onnx/encoder_model_quantized.onnx onnx/decoder_model_merged_quantized.onnx; do curl -sSfL --create-dirs -o $D/$f $R/$f; done
+```
+
+SHA-256 (identiques à ceux publiés par Hugging Face) de `encoder_model_quantized.onnx` : `5862993336bf33acd23736071aae2b32261d3b1b2f37780194460d4ef974dd46` ; de `decoder_model_merged_quantized.onnx` : `fa3ef9902734ce5ae6f9ef2bdb2ba9a6c4b5785b09f4f420ce036573dc9d090b`

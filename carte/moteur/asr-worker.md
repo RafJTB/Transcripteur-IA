@@ -2,7 +2,7 @@
 
 Web Worker de transcription : charge Whisper (Transformers.js) et transcrit l'audio sans bloquer l'interface. Aucun audio ne quitte ce worker.
 
-Fichier : `js/asr-worker.js` (676 lignes)
+Fichier : `js/asr-worker.js` (680 lignes)
 
 ## Utilise
 - [[audio]]

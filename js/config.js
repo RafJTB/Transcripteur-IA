@@ -28,7 +28,9 @@ export const MODELS = [
     description: 'Léger et rapide. Correct sur une voix claire, plus d’erreurs sur le vocabulaire technique.',
     variants: {
       webgpu: { dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' }, sizeMB: 206 },
-      wasm: { dtype: { encoder_model: 'q8', decoder_model_merged: 'q8' }, sizeMB: 77 },
+      // local : fichiers rangés dans l'appli (models/), pas sur Hugging Face. Marche aussi sur un réseau
+      // qui bloque Hugging Face, et sert de secours aux autres modèles (voir fallbackFor).
+      wasm: { dtype: { encoder_model: 'q8', decoder_model_merged: 'q8' }, sizeMB: 77, local: true },
     },
   },
   {

@@ -2,7 +2,7 @@
 
 Onglets d'une réunion : Analyse audio (qualité, intervenants, qui parle quand), réglages de la page.
 
-Fichier : `js/ui/doc-tabs.js` (201 lignes)
+Fichier : `js/ui/doc-tabs.js` (214 lignes)
 
 ## Utilise
 - [[actions]]

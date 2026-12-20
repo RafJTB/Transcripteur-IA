@@ -76,6 +76,32 @@ test('vérifier : passages douteux réécoutés, corrigé / à vérifier / valid
   await expect(page.locator('#transcript .segment.vcheck.flash')).toHaveCount(1);
 });
 
+test('un désaccord sur deux phrases compte pour un seul passage, partout', async ({ page }) => {
+  await boot(page);
+  await seed(page, {
+    segments: [
+      { text: 'Bonjour à tous.', start: 0, end: 3, conf: 0.95, spk: 0 },
+      { text: 'La grue arrive mardi.', start: 3, end: 7, conf: 0.4, spk: 0 },
+      { text: 'Vers dix heures.', start: 7, end: 10, conf: 0.45, spk: 0 },
+      { text: 'Merci à tous.', start: 11, end: 14, conf: 0.93, spk: 0 },
+    ],
+  });
+  await fakeSecondListen(page);
+  await page.locator('[data-dtab="audio"]').click();
+  await page.locator('#verify-bar [data-v="quick"]').click();
+  await expect(page.locator('#verify-bar')).toContainText('1 à vérifier');
+  await expect(page.locator('.segment.vcheck')).toHaveCount(2); // les deux phrases sont marquées
+  // La carte Qualité compte comme le bandeau : un passage, pas deux phrases
+  await page.locator('[data-dtab="audio"]').click();
+  await expect(page.locator('#q-list [data-tocheck]')).toHaveText('1 passage à vérifier');
+  // Le lien mène au début du passage, et y revient (il n'y en a qu'un)
+  for (let k = 0; k < 2; k++) {
+    await page.locator('[data-dtab="audio"]').click();
+    await page.locator('#q-list [data-tocheck]').click();
+    await expect(page.locator('#transcript .segment').nth(1)).toHaveClass(/flash/);
+  }
+});
+
 test('annuler une correction, prendre la seconde écoute, garder', async ({ page }) => {
   await boot(page);
   await seed(page);

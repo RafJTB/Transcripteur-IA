@@ -9,6 +9,20 @@ import { applySpeakers, closeSpeakerMenu, identifySpeakers, learnSpeaker, render
 import { persist } from './transcription.js';
 import { setDocTab, setView, toggleSheet } from './views.js';
 
+/**
+ * Passages à vérifier : chaque phrase peu sûre, et chaque désaccord de la seconde écoute,
+ * compté une seule fois même s'il couvre plusieurs phrases (comme dans le bandeau de vérification).
+ * @returns {number[]} indice de la première phrase de chaque passage
+ */
+function toCheck(segs) {
+  const out = [];
+  segs.forEach((s, i) => {
+    if (s.vcheck) { if (i === 0 || segs[i - 1].vcheck !== s.vcheck) out.push(i); }
+    else if (!s.tentative && s.conf != null && s.conf < CONF.fair && !s.vok && !s.vfix) out.push(i);
+  });
+  return out;
+}
+
 const ICON_OK = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.6 2.5L16 9.5"/></svg>';
 const ICON_WARN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/></svg>';
 
@@ -55,7 +69,7 @@ export function renderInsights() {
   $('#q-fill').classList.remove('empty');
   $('#q-fill').style.strokeDasharray = `${(pct / 100) * 100.5} 101`;
   $('#q-val').textContent = `${pct} %`;
-  const low = withC.filter((x) => x.conf < CONF.fair && !x.vok && !x.vfix).length + segs.filter((x) => x.vcheck && (x.conf == null || x.conf >= CONF.fair)).length;
+  const low = toCheck(segs).length;
   const edited = segs.filter((x) => x.edited).length;
   const items = [
     [level, level === 'ok' ? 'Bonne compréhension' : level === 'warn' ? 'Compréhension moyenne' : 'Compréhension faible'],
@@ -133,11 +147,10 @@ export function bindV3() {
   let checkAt = -1;
   $('#q-list').addEventListener('click', (e) => {
     if (!e.target.closest('[data-tocheck]')) return;
-    const rows = $$('#transcript .segment');
-    const low = rows.filter((r) => r.matches('.low-conf, .vcheck')); // les mêmes que ceux comptés
+    const low = toCheck(state.segments); // les mêmes que ceux comptés
     if (!low.length) return;
     checkAt = (checkAt + 1) % low.length;
-    showPassage(rows.indexOf(low[checkAt]));
+    showPassage(low[checkAt]);
   });
   // Menu « … » : se referme en cliquant ailleurs, ou sur une commande (pas sur un interrupteur)
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#doc-more')) $('#doc-more').open = false; });

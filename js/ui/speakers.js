@@ -12,7 +12,7 @@ import { autoRun } from './translation.js';
 import { personName } from '../calendar.js';
 
 // ======================================================================
-// Qui parle ? (pyannote + WeSpeaker, dans un worker ; ~33 Mo téléchargés une fois)
+// Qui parle ? (pyannote + WeSpeaker, dans un worker ; ~33 Mo rangés dans l'appli, chargés une fois)
 // ======================================================================
 const SPK_WORKER = new URL('../speaker-worker.js', import.meta.url);
 let spkWorker = null;
@@ -98,7 +98,7 @@ export function identifySpeakers(doc, { k = doc?.speakerCount ?? null, manual = 
       }
       items = await analyseVoices(pcm, (p) => {
         const pct = `${Math.round((p.value || 0) * 100)} %`;
-        spkStatus(p.stage === 'load' ? `Qui parle ? Téléchargement du module (≈ 33 Mo, une seule fois)… ${pct}` : `Qui parle ? Analyse des voix… ${pct}`);
+        spkStatus(p.stage === 'load' ? `Qui parle ? Chargement du module (≈ 33 Mo, une seule fois)… ${pct}` : `Qui parle ? Analyse des voix… ${pct}`);
       });
       spkCache.set(doc.id, items);
     }
@@ -116,7 +116,7 @@ export function identifySpeakers(doc, { k = doc?.speakerCount ?? null, manual = 
     spkStatus((n > 1 ? `${n} personnes` : 'Une seule voix') + (kn || (n > 1 ? ' reconnues' : ' reconnue')), true);
     if (n > 1) notify({ kind: 'ok', title: `${n} personnes reconnues`, text: known.length ? `« ${doc.title} » : ${known.join(', ')} reconnu${known.length > 1 ? 's' : ''} à la voix.` : `« ${doc.title} » : renomme-les dans l’onglet Transcription.`, docId: doc.id });
   })()
-    .catch((e) => { spkStatus(''); toast(`Qui parle ? indisponible : ${modelErrorText(e)} Le texte, lui, est complet.`, 'err', 9000); })
+    .catch((e) => { spkStatus(''); toast(`Qui parle ? indisponible : ${modelErrorText(e, { inApp: true })} Le texte, lui, est complet.`, 'err', 9000); })
     .finally(() => { spkRun = null; });
   return spkRun;
 }

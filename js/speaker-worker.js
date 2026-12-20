@@ -1,5 +1,6 @@
 // Worker « Qui parle ? » : repère les voix (pyannote-segmentation-3.0) puis calcule
-// l'empreinte de chaque voix (WeSpeaker ResNet34). ~33 Mo, téléchargés une seule fois.
+// l'empreinte de chaque voix (WeSpeaker ResNet34). ~33 Mo, rangés dans l'appli (models/) : pris sur le site,
+// jamais sur Hugging Face (qui peut être bloqué par le réseau), puis gardés dans le cache du navigateur.
 //   { type: 'run', id, pcm }  → { type: 'progress', id, value, stage } … { type: 'result', id, items }
 //   items : [{ regions: [[début, fin], …], dur, emb: Float32Array }]
 //   { type: 'cancel', id } : arrêt à la fenêtre suivante
@@ -7,7 +8,7 @@
 import { TRANSFORMERS_URL } from './config.js';
 
 const { engineReady, AutoProcessor, AutoModelForAudioFrameClassification, AutoFeatureExtractor, AutoModel, env } = await import(TRANSFORMERS_URL);
-env.allowLocalModels = false;
+Object.assign(env, { allowLocalModels: true, allowRemoteModels: false, localModelPath: new URL('../models/', import.meta.url).pathname }); // chemin sans domaine : sinon Transformers.js le croit distant
 
 export const SEG_REPO = 'onnx-community/pyannote-segmentation-3.0';
 export const EMB_REPO = 'onnx-community/wespeaker-voxceleb-resnet34-LM';

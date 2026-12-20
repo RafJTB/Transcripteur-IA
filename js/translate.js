@@ -8,6 +8,8 @@
 
 /** Paires Opus-MT disponibles vers le français (Xenova/opus-mt-xx-fr). */
 const OPUS_TO_FR = new Set(['en', 'es', 'de', 'it', 'nl', 'ro', 'ru']);
+/** Paires rangées dans l'appli (models/) : marchent même si le réseau bloque Hugging Face. */
+const IN_APP = new Set(['Xenova/opus-mt-en-fr']);
 /** Codes NLLB-200. */
 const NLLB = {
   fr: 'fra_Latn', en: 'eng_Latn', es: 'spa_Latn', de: 'deu_Latn', it: 'ita_Latn', pt: 'por_Latn', nl: 'nld_Latn',
@@ -21,7 +23,10 @@ export const LOCAL_MODELS = {
 
 /** Modèle local à utiliser pour une paire. */
 export function localPlan(from, to = 'fr') {
-  if (to === 'fr' && OPUS_TO_FR.has(from)) return { kind: 'opus', repo: `Xenova/opus-mt-${from}-fr`, ...LOCAL_MODELS.opus };
+  if (to === 'fr' && OPUS_TO_FR.has(from)) {
+    const repo = `Xenova/opus-mt-${from}-fr`;
+    return { kind: 'opus', repo, local: IN_APP.has(repo), ...LOCAL_MODELS.opus };
+  }
   if (NLLB[from] && NLLB[to]) return { kind: 'nllb', repo: 'Xenova/nllb-200-distilled-600M', src: NLLB[from], tgt: NLLB[to], ...LOCAL_MODELS.nllb };
   return null;
 }
@@ -51,7 +56,7 @@ export async function describeEngine(from, to = 'fr', { cached = false } = {}) {
   const p = localPlan(from, to);
   if (!p) return { engine: null, text: 'Aucun traducteur local pour cette langue.' };
   const size = p.sizeMB >= 1000 ? `${(p.sizeMB / 1000).toFixed(1).replace('.', ',')} Go` : `${p.sizeMB} Mo`;
-  return { engine: p.kind, text: `Modèle ${p.label} · ${cached ? 'en cache' : `${size} à télécharger une fois`}` };
+  return { engine: p.kind, text: `Modèle ${p.label} · ${cached ? 'en cache' : p.local ? 'rangé dans l’appli' : `${size} à télécharger une fois`}` };
 }
 
 /**
@@ -120,12 +125,12 @@ async function localTranslator(plan, { onProgress, workerUrl }) {
     pending.set(id, { resolve, reject });
     w.postMessage({ ...msg, id });
   });
-  const ready = call({ type: 'load', repo: plan.repo });
+  const ready = call({ type: 'load', repo: plan.repo, local: plan.local });
   return ready.then(() => ({
     engine: plan.kind,
     label: plan.label,
     async translate(texts) {
-      const r = await call({ type: 'translate', repo: plan.repo, texts, src: plan.src, tgt: plan.tgt });
+      const r = await call({ type: 'translate', repo: plan.repo, local: plan.local, texts, src: plan.src, tgt: plan.tgt });
       return r.texts;
     },
     destroy() { w.terminate(); },
@@ -142,7 +147,7 @@ export async function localCached(from, to = 'fr', workerUrl) {
     return await new Promise((resolve) => {
       w.onmessage = ({ data: m }) => resolve(!!m.cached);
       w.onerror = () => resolve(false);
-      w.postMessage({ type: 'cache-status', repo: plan.repo, id: 0 });
+      w.postMessage({ type: 'cache-status', repo: plan.repo, local: plan.local, id: 0 });
       setTimeout(() => resolve(false), 8000);
     });
   } catch {

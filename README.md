@@ -293,7 +293,7 @@ et l'option **« Traduire en français automatiquement »** est activée :
 - Les phrases dans une autre langue sont **traduites toutes seules** : à la fin d'une transcription, et **en direct**
   pendant l'enregistrement. Les phrases en français ne sont pas touchées ; une transcription 100 % française reste identique.
 - Affichage : **langue d'origine / Français / Les deux**. Copier, exporter et Résumer avec Claude utilisent le texte affiché.
-- Moteur : traducteur intégré de Chrome s'il répond, sinon modèle local (Opus-MT ≈ 107 Mo pour en/es/de/it/nl/ro/ru ;
+- Moteur : traducteur intégré de Chrome s'il répond, sinon modèle local (Opus-MT ≈ 107 Mo pour en/es/de/it/nl/ro/ru, celui de l'anglais étant rangé dans l'appli ;
   NLLB-200 ≈ 900 Mo pour les autres langues, téléchargé seulement après accord). Rien n'est envoyé sur Internet.
 - Le bouton **Traduire** reste disponible pour traduire à la main (ex. si l'option automatique est coupée).
 - Limites : au changement de langue, une phrase à cheval sur deux blocs peut être mal transcrite ; les petits modèles
@@ -304,7 +304,7 @@ et l'option **« Traduire en français automatiquement »** est activée :
 Après chaque transcription (option « Reconnaître qui parle », ou bouton **Qui parle ?**) :
 
 1. **pyannote-segmentation-3.0** repère, par tranches de 10 s, quand chaque voix parle ;
-2. **WeSpeaker ResNet34** calcule l'empreinte de chaque voix (≈ 33 Mo pour les deux modèles, téléchargés une fois) ;
+2. **WeSpeaker ResNet34** calcule l'empreinte de chaque voix (≈ 33 Mo pour les deux modèles, rangés dans l'appli, dossier `models/`) ;
 3. les empreintes semblables sont regroupées : une couleur et un nom par personne ;
 4. chaque phrase est attribuée à la personne qui parle le plus pendant cette phrase. Une phrase
    partagée par deux personnes est coupée à la ponctuation la plus proche du changement de voix.
@@ -548,7 +548,7 @@ Modèle de seconde écoute : le plus précis disponible sur l'appareil (Whisper 
 
 **Whisper Base en q8** (encodeur 23 Mo + décodeur 54 Mo) est rangé dans l’appli, dossier `models/onnx-community/whisper-base/` : sur processeur, il est toujours pris sur le site, jamais sur Hugging Face. Si un autre modèle ne peut pas être téléchargé (Hugging Face injoignable), l’appli bascule toute seule sur ce Whisper Base et le dit.
 
-- Seul Base est rangé ainsi : GitHub Pages refuse les fichiers de plus de 100 Mo, et les autres modèles pèsent bien plus lourd.
+- Sont aussi rangés dans l’appli : les deux modèles de **Qui parle ?** (pyannote 6 Mo + WeSpeaker 27 Mo) et la **traduction de l’anglais vers le français** (Opus-MT en q8, encodeur 50 Mo + décodeur 57 Mo). Ils marchent donc sur un réseau qui bloque Hugging Face.
+- Les autres modèles restent sur Hugging Face : les autres Whisper et Voxtral pèsent bien plus lourd (GitHub Pages refuse les fichiers de plus de 100 Mo et les sites de plus de 1 Go), et les autres langues de traduction (6 paires Opus-MT ≈ 650 Mo, NLLB-200 ≈ 900 Mo) feraient dépasser cette limite. Pour ces langues, le traducteur intégré de Chrome prend le relais s’il est là.
 - Sur un tel réseau, il faut toujours pouvoir joindre `cdn.jsdelivr.net` (moteur de calcul).
-- La reconnaissance de qui parle et la traduction locale ont aussi des modèles sur Hugging Face : elles restent indisponibles sur un réseau qui le bloque.
-- Source, révision, empreintes et licence (Apache 2.0) : `js/vendor/LICENCES.md`.
+- Sources, révisions, empreintes et licences : `js/vendor/LICENCES.md`.

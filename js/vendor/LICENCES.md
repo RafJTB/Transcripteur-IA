@@ -109,3 +109,24 @@ for f in config.json generation_config.json preprocessor_config.json tokenizer.j
 ```
 
 SHA-256 (identiques à ceux publiés par Hugging Face) de `encoder_model_quantized.onnx` : `5862993336bf33acd23736071aae2b32261d3b1b2f37780194460d4ef974dd46` ; de `decoder_model_merged_quantized.onnx` : `fa3ef9902734ce5ae6f9ef2bdb2ba9a6c4b5785b09f4f420ce036573dc9d090b`
+
+## Modèles de Qui parle ? et de traduction de l'anglais (hors de ce dossier)
+
+Copiés tels quels depuis Hugging Face dans `models/`, pour marcher sur un réseau qui bloque Hugging Face.
+
+- `models/onnx-community/pyannote-segmentation-3.0/` : repère qui parle quand. Dépôt `onnx-community/pyannote-segmentation-3.0`, révision `733a93b6473d019a773298e08cefa686894b1854`, d'après `pyannote/segmentation-3.0`. Licence MIT. Source : https://huggingface.co/onnx-community/pyannote-segmentation-3.0
+- `models/onnx-community/wespeaker-voxceleb-resnet34-LM/` : empreinte de chaque voix. Dépôt `onnx-community/wespeaker-voxceleb-resnet34-LM`, révision `6a61a1833ff2583aabeba044f5c8221f00b67ceb`, d'après `pyannote/wespeaker-voxceleb-resnet34-LM` (WeSpeaker). Licence CC BY 4.0 : modèle de l'équipe WeSpeaker, entraîné sur VoxCeleb, converti en ONNX par onnx-community, non modifié.
+- `models/Xenova/opus-mt-en-fr/` : traduction anglais → français (version q8). Dépôt `Xenova/opus-mt-en-fr`, révision `28726206f80896b90035bd99cccd5cc1e151f916`, d'après `Helsinki-NLP/opus-mt-en-fr` (OPUS-MT, Université d'Helsinki). Licence Apache 2.0 (celle du modèle d'origine) : converti en ONNX par Xenova, non modifié.
+
+```bash
+get() { repo=$1; rev=$2; shift 2; for f in "$@"; do curl -sSfL --create-dirs -o "models/$repo/$f" "https://huggingface.co/$repo/resolve/$rev/$f"; done; }
+get onnx-community/pyannote-segmentation-3.0 733a93b6473d019a773298e08cefa686894b1854 config.json preprocessor_config.json onnx/model.onnx
+get onnx-community/wespeaker-voxceleb-resnet34-LM 6a61a1833ff2583aabeba044f5c8221f00b67ceb config.json preprocessor_config.json onnx/model.onnx
+get Xenova/opus-mt-en-fr 28726206f80896b90035bd99cccd5cc1e151f916 config.json generation_config.json tokenizer.json tokenizer_config.json onnx/encoder_model_quantized.onnx onnx/decoder_model_merged_quantized.onnx
+```
+
+SHA-256 (identiques à ceux publiés par Hugging Face) :
+- pyannote `onnx/model.onnx` : `057ee564753071c0b09b5b611648b50ac188d50846bff5f01e9f7bbf1591ea25`
+- WeSpeaker `onnx/model.onnx` : `3955447b0499dc9e0a4541a895df08b03c69098eba4e56c02b5603e9f7f4fcbb`
+- Opus-MT `onnx/encoder_model_quantized.onnx` : `0a81bdba62f53223740a8c6c6f58e716eba8ea1f92dfa569caf27ed5e3b6a0f7`
+- Opus-MT `onnx/decoder_model_merged_quantized.onnx` : `333b244bce16023df04541c8cf9fd60aec9b0569da393c4b831d561897b0bda8`

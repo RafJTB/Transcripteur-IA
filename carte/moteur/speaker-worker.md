@@ -1,8 +1,8 @@
 <!-- Note générée par node tools/carte.mjs : ne pas modifier à la main. -->
 
-Worker « Qui parle ? » : repère les voix (pyannote-segmentation-3.0) puis calcule l'empreinte de chaque voix (WeSpeaker ResNet34). ~33 Mo, téléchargés une seule fois.
+Worker « Qui parle ? » : repère les voix (pyannote-segmentation-3.0) puis calcule l'empreinte de chaque voix (WeSpeaker ResNet34). ~33 Mo, rangés dans l'appli (models/) : pris sur le site, jamais sur Hugging Face (qui peut être bloqué par le réseau), puis gardés dans le cache du navigateur.
 
-Fichier : `js/speaker-worker.js` (125 lignes)
+Fichier : `js/speaker-worker.js` (126 lignes)
 
 ## Utilise
 - [[config]]

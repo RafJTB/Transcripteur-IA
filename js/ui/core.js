@@ -59,8 +59,10 @@ export const modelById = (id) => MODELS.find((m) => m.id === id);
  * Message clair quand un module d'IA ne peut pas être téléchargé (pas de connexion, ou réseau
  * d'entreprise qui bloque Hugging Face, où sont rangés les modèles) ; sinon le message d'origine.
  */
-export const modelErrorText = (e) => (/Failed to fetch|NetworkError|Load failed|network error|ERR_/i.test(String(e?.message || e))
-  ? 'son module n’a pas pu être téléchargé. Hugging Face, où il est rangé, ne répond pas : pas de connexion, ou réseau qui le bloque.'
+export const modelErrorText = (e, { inApp = false } = {}) => (/Failed to fetch|NetworkError|Load failed|network error|ERR_|not found locally/i.test(String(e?.message || e))
+  ? (inApp
+    ? 'son module, rangé dans l’appli, n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.'
+    : 'son module n’a pas pu être téléchargé. Hugging Face, où il est rangé, ne répond pas : pas de connexion, ou réseau qui le bloque.')
   : String(e?.message || e));
 export const caps = () => ({ ...state.caps, webgpu: state.caps?.webgpu && !state.forceWasm });
 export const recName = (d = new Date()) => `Enregistrement ${d.toLocaleDateString('fr-FR')} ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;

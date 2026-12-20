@@ -2,7 +2,7 @@
 
 Traduction locale de la transcription (vers le français par défaut).
 
-Fichier : `js/translate.js` (154 lignes)
+Fichier : `js/translate.js` (159 lignes)
 
 ## Utilise
 _Aucun autre module._

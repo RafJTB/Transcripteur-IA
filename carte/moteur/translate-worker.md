@@ -2,7 +2,7 @@
 
 Worker de traduction locale (Transformers.js) : Opus-MT ou NLLB-200, sur le processeur.
 
-Fichier : `js/translate-worker.js` (66 lignes)
+Fichier : `js/translate-worker.js` (71 lignes)
 
 ## Utilise
 - [[config]]

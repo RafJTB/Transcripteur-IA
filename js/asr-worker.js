@@ -21,7 +21,7 @@
 
 import { TRANSFORMERS_URL } from './config.js';
 import { VoxtralSession, planSessions, SESSION_SOFT_S, SESSION_HARD_S } from './voxtral-engine.js';
-import { boostForAsr } from './audio.js';
+import { boostForAsr, snapStarts } from './audio.js';
 
 const { engineReady, pipeline, env, ModelRegistry, VoxtralRealtimeForConditionalGeneration, VoxtralRealtimeProcessor, LogitsProcessor, Tensor } = await import(TRANSFORMERS_URL);
 
@@ -616,6 +616,8 @@ async function transcribeWhisper({ jobId, audio, language, chunkLengthS = 30, st
   // Whisper s'arrête parfois après la 1re phrase d'un bloc (son faible ou bruité) :
   // on retranscrit les trous de plus de 4 s où l'on entend pourtant des voix.
   if (!quiet) segments = await fillGaps(audio, segments, { offsetS, language });
+  // Débuts de phrase calés sur la voix : Whisper y comptait le silence qui précède
+  snapStarts(audio, segments, offsetS);
   if (cancelRequested && !quiet) return post({ type: 'cancelled', jobId });
   post({
     type: 'result',

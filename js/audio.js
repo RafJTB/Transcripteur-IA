@@ -30,17 +30,42 @@ export function speechThreshold(buf, from = 0, to = buf.length) {
   return Math.min(0.006, Math.max(0.0004, floor * 2));
 }
 
-/** Début de la parole à partir de `from` (avec 250 ms de marge), selon le seuil adaptatif. */
-export function speechStart(buf, from, to, thr) {
+/**
+ * Début de la parole à partir de `from` (avec 250 ms de marge), selon le seuil adaptatif.
+ * `hold` : nombre de trames de 100 ms qui doivent se suivre au-dessus du seuil (1 = la première suffit).
+ * Avec hold > 1, un bruit bref (clic, fin de la phrase précédente) n'est pas pris pour le début de la voix.
+ * Sans voix trouvée, renvoie `to` (à 250 ms près).
+ */
+export function speechStart(buf, from, to, thr, { hold = 1 } = {}) {
   thr ??= speechThreshold(buf, Math.max(0, to - SAMPLE_RATE * 30), to);
-  let i = from;
+  let i = from, run = 0;
   while (i + FRAME <= to) {
     let e = 0;
     for (let k = i; k < i + FRAME; k++) e += buf[k] * buf[k];
-    if (Math.sqrt(e / FRAME) > thr) break;
+    run = Math.sqrt(e / FRAME) > thr ? run + 1 : 0;
     i += FRAME;
+    if (run >= hold) { i -= run * FRAME; break; }
   }
   return Math.max(from, i - SAMPLE_RATE / 4);
+}
+
+/**
+ * Cale le début de chaque phrase sur le début réel de la voix.
+ * Whisper fait commencer une phrase là où finit la précédente : le silence entre deux personnes
+ * était compté dans la phrase suivante (jusqu'à 4 s d'avance sur une vraie réunion).
+ * On ne fait qu'avancer un début, d'au moins 0,4 s, et seulement si une voix d'au moins 0,3 s
+ * est trouvée avant la fin de la phrase. Modifie `segs` en place.
+ * @param {Float32Array} buf audio 16 kHz ; `offsetS` : instant (s) de son premier échantillon
+ */
+export function snapStarts(buf, segs, offsetS = 0, { minShift = 0.4, hold = 3 } = {}) {
+  const thr = speechThreshold(buf);
+  for (const s of segs) {
+    const a = Math.round((s.start - offsetS) * SAMPLE_RATE), e = Math.min(buf.length, Math.round((s.end - offsetS) * SAMPLE_RATE));
+    if (!(a >= 0 && e - a > SAMPLE_RATE * minShift)) continue;
+    const v = speechStart(buf, a, e, thr, { hold }) / SAMPLE_RATE + offsetS;
+    if (v - s.start >= minShift && v < s.end - 0.3) s.start = Math.round(v * 100) / 100;
+  }
+  return segs;
 }
 
 const softClip = (x) => (x > 0.9 ? 0.9 + 0.1 * Math.tanh((x - 0.9) / 0.1) : x < -0.9 ? -0.9 - 0.1 * Math.tanh((-x - 0.9) / 0.1) : x);

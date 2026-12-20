@@ -2,7 +2,7 @@
 
 Vérification d'une transcription : un second modèle (plus précis) réécoute des passages, puis on compare les deux versions. Fonctions pures, testables seules.
 
-Fichier : `js/verify.js` (159 lignes)
+Fichier : `js/verify.js` (173 lignes)
 
 ## Utilise
 _Aucun autre module._

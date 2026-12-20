@@ -83,9 +83,23 @@ const usable = (s) => !s.tentative && !s.edited;
  * Passages à réécouter.
  * - « quick » : les phrases douteuses (confiance basse), élargies aux voisines jusqu'à ~4 s ;
  * - « full » : toute la transcription, par passages d'au plus ~25 s.
+ * Un passage ne mélange jamais deux langues.
  * Les phrases corrigées à la main ne sont jamais touchées.
  * @returns {{from: number, to: number, start: number, end: number}[]} indices inclus
  */
+/** Deux phrases dans la même langue (ou langue inconnue) : elles peuvent être réécoutées ensemble. */
+const sameLang = (a, b) => !a.lang || !b.lang || a.lang === b.lang;
+
+/**
+ * Langue d'un passage, telle que la première écoute l'a reconnue (null si inconnue ou mélangée).
+ * La seconde écoute la reprend : redétectée sur un passage court, elle penche vers le français
+ * et un passage en anglais serait traduit au lieu d'être transcrit.
+ */
+export function blockLang(segs) {
+  const langs = new Set(segs.map((s) => s.lang).filter(Boolean));
+  return langs.size === 1 ? [...langs][0] : null;
+}
+
 export function planBlocks(segs, { mode = 'quick', doubtful = VERIFY.doubtful, minS = VERIFY.minS, maxS = VERIFY.maxS } = {}) {
   const blocks = [];
   const dur = (a, b) => (segs[b].end ?? segs[b].start) - segs[a].start;
@@ -94,7 +108,7 @@ export function planBlocks(segs, { mode = 'quick', doubtful = VERIFY.doubtful, m
     for (let i = 0; i < segs.length; i++) {
       if (!usable(segs[i])) { if (from >= 0) blocks.push([from, i - 1]); from = -1; continue; }
       if (from < 0) { from = i; continue; }
-      if (dur(from, i) > maxS || segs[i].start - (segs[i - 1].end ?? segs[i - 1].start) > 3) { blocks.push([from, i - 1]); from = i; }
+      if (dur(from, i) > maxS || !sameLang(segs[i - 1], segs[i]) || segs[i].start - (segs[i - 1].end ?? segs[i - 1].start) > 3) { blocks.push([from, i - 1]); from = i; }
     }
     if (from >= 0) blocks.push([from, segs.length - 1]);
   } else {
@@ -103,13 +117,13 @@ export function planBlocks(segs, { mode = 'quick', doubtful = VERIFY.doubtful, m
       if (!bad[i]) continue;
       let from = i, to = i;
       // Phrases douteuses qui se suivent : un seul passage
-      while (to + 1 < segs.length && bad[to + 1] && dur(from, to + 1) <= maxS) to++;
+      while (to + 1 < segs.length && bad[to + 1] && sameLang(segs[to], segs[to + 1]) && dur(from, to + 1) <= maxS) to++;
       // Trop court : on ajoute des voisines (sans dépasser maxS ni toucher une phrase corrigée)
       let grow = true;
       while (dur(from, to) < minS && grow) {
         grow = false;
-        if (to + 1 < segs.length && usable(segs[to + 1]) && dur(from, to + 1) <= maxS) { to++; grow = true; }
-        if (dur(from, to) < minS && from > 0 && usable(segs[from - 1]) && dur(from - 1, to) <= maxS && (!blocks.length || blocks.at(-1)[1] < from - 1)) { from--; grow = true; }
+        if (to + 1 < segs.length && usable(segs[to + 1]) && sameLang(segs[to], segs[to + 1]) && dur(from, to + 1) <= maxS) { to++; grow = true; }
+        if (dur(from, to) < minS && from > 0 && usable(segs[from - 1]) && sameLang(segs[from - 1], segs[from]) && dur(from - 1, to) <= maxS && (!blocks.length || blocks.at(-1)[1] < from - 1)) { from--; grow = true; }
       }
       blocks.push([from, to]);
       i = to;

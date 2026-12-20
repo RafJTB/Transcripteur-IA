@@ -76,6 +76,62 @@ test('vérifier : passages douteux réécoutés, corrigé / à vérifier / valid
   await expect(page.locator('#transcript .segment.vcheck.flash')).toHaveCount(1);
 });
 
+test('un désaccord sur deux phrases compte pour un seul passage, partout', async ({ page }) => {
+  await boot(page);
+  await seed(page, {
+    segments: [
+      { text: 'Bonjour à tous.', start: 0, end: 3, conf: 0.95, spk: 0 },
+      { text: 'La grue arrive mardi.', start: 3, end: 7, conf: 0.4, spk: 0 },
+      { text: 'Vers dix heures.', start: 7, end: 10, conf: 0.45, spk: 0 },
+      { text: 'Merci à tous.', start: 11, end: 14, conf: 0.93, spk: 0 },
+    ],
+  });
+  await fakeSecondListen(page);
+  await page.locator('[data-dtab="audio"]').click();
+  await page.locator('#verify-bar [data-v="quick"]').click();
+  await expect(page.locator('#verify-bar')).toContainText('1 à vérifier');
+  await expect(page.locator('.segment.vcheck')).toHaveCount(2); // les deux phrases sont marquées
+  // La carte Qualité compte comme le bandeau : un passage, pas deux phrases
+  await page.locator('[data-dtab="audio"]').click();
+  await expect(page.locator('#q-list [data-tocheck]')).toHaveText('1 passage à vérifier');
+  // Le lien mène au début du passage, et y revient (il n'y en a qu'un).
+  // L'éclairage ne dure qu'un instant : on note chaque phrase éclairée au moment où elle l'est.
+  await page.evaluate(() => {
+    window.__lit = [];
+    const rows = () => [...document.querySelectorAll('#transcript .segment')];
+    new MutationObserver((ms) => ms.forEach((m) => { if (m.target.classList.contains('flash')) window.__lit.push(rows().indexOf(m.target)); }))
+      .observe(document.querySelector('#transcript'), { subtree: true, attributeFilter: ['class'] });
+  });
+  for (let k = 1; k <= 2; k++) {
+    await page.locator('[data-dtab="audio"]').click();
+    await page.locator('#q-list [data-tocheck]').click();
+    await expect.poll(() => page.evaluate(() => window.__lit.length)).toBeGreaterThanOrEqual(k);
+    expect(await page.evaluate(() => [...new Set(window.__lit)])).toEqual([1]); // toujours la 1re phrase du passage
+  }
+});
+
+test('seconde écoute : un passage en anglais est réécouté en anglais, pas traduit', async ({ page }) => {
+  await boot(page);
+  await seed(page, {
+    language: 'auto',
+    segments: [
+      { text: 'Bonjour à tous.', start: 0, end: 4, conf: 0.9, spk: 0, lang: 'fr' },
+      { text: 'On fait le point.', start: 4, end: 9, conf: 0.9, spk: 0, lang: 'fr' },
+      { text: 'Ask not what your country can do for you.', start: 10, end: 16, conf: 0.9, spk: 1, lang: 'en', tr: 'Ne demandez pas ce que votre pays peut faire pour vous.' },
+      { text: 'Ask what you can do for your country.', start: 16, end: 21, conf: 0.9, spk: 1, lang: 'en', tr: 'Demandez ce que vous pouvez faire pour votre pays.' },
+    ],
+  });
+  await page.evaluate(() => {
+    window.__langs = [];
+    window.__verifyTranscribe = async ({ language, text }) => { window.__langs.push([language, text.slice(0, 3)]); return { segments: [] }; };
+  });
+  await page.locator('[data-dtab="audio"]').click();
+  await page.locator('#verify-bar [data-v="full"]').click();
+  await expect(page.locator('#verify-bar')).toContainText('Vérifiée');
+  // Deux passages, chacun dans sa langue : le français et l'anglais ne sont pas réécoutés ensemble
+  expect(await page.evaluate(() => window.__langs)).toEqual([['fr', 'Bon'], ['en', 'Ask']]);
+});
+
 test('annuler une correction, prendre la seconde écoute, garder', async ({ page }) => {
   await boot(page);
   await seed(page);

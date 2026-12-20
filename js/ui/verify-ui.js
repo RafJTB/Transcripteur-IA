@@ -4,7 +4,7 @@
 import { MODELS, SAMPLE_RATE as SR, isStreaming, pickVariant } from '../config.js';
 import { decodeToMono16k } from '../audio.js';
 import { fmtClock } from '../exporters.js';
-import { VERIFY, carrySpeakers, compareBlock, planBlocks } from '../verify.js';
+import { VERIFY, blockLang, carrySpeakers, compareBlock, planBlocks } from '../verify.js';
 import { $, caps, esc, progress, state, store, toast } from './core.js';
 import { applyLexiconTo, renderMeta, renderSegments, showPassage } from './doc.js';
 import { request } from './engine.js';
@@ -84,9 +84,11 @@ export async function verifyDoc(doc, { mode = 'quick', auto = false } = {}) {
       progress.show(`${label} : passage ${k + 1} / ${work.length}`, { value: (k / work.length) * 100, sub: `${fmtClock(b.start)} – ${fmtClock(b.end)} · ${stats.fixed} corrigé${stats.fixed > 1 ? 's' : ''}, ${stats.doubt} à vérifier` });
       const a = Math.max(0, b.start - 0.3), e = Math.min(pcm.length / SR, b.end + 0.3);
       const audio = pcm.slice(Math.floor(a * SR), Math.ceil(e * SR));
+      // Langue reconnue à la première écoute pour ce passage, sinon celle de la transcription
+      const language = blockLang(b.orig) || lang;
       const res = fake
-        ? await fake({ start: b.start, end: b.end, offsetS: a, samples: audio.length, text: b.orig.map((s) => s.text).join(' ') })
-        : await request({ type: 'transcribe', jobId: `verify-${++seq}`, audio, language: lang, chunkLengthS: 0, offsetS: a, quiet: true }, ['result', 'cancelled'], [audio.buffer]);
+        ? await fake({ start: b.start, end: b.end, offsetS: a, samples: audio.length, language, text: b.orig.map((s) => s.text).join(' ') })
+        : await request({ type: 'transcribe', jobId: `verify-${++seq}`, audio, language, chunkLengthS: 0, offsetS: a, quiet: true }, ['result', 'cancelled'], [audio.buffer]);
       const cand = applyLexiconTo((res.segments || []).filter((s) => s.text?.trim()));
       const r = compareBlock(b.orig, cand, { focus: mode === 'quick' });
       stats.checked += b.orig.length;

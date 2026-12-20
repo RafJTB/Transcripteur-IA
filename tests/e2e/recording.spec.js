@@ -1,13 +1,11 @@
 // Enregistrement au micro (faux micro de Chromium) et import d'un fichier audio.
 // Le téléchargement des modèles est bloqué : on vérifie que l'audio est gardé et que l'appli reste utilisable.
-import { test, expect, boot, nav } from './helpers.js';
+import { test, expect, boot, nav, noModels } from './helpers.js';
 
 test.use({
   launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
   permissions: ['microphone'],
 });
-
-const blockModels = (page) => page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
 
 /** Petit fichier WAV (bip de 3 s), créé dans la page. */
 const makeWav = () => {
@@ -21,7 +19,7 @@ const makeWav = () => {
 
 test('micro : enregistrer puis arrêter garde l’audio dans un projet', async ({ page }) => {
   await page.addInitScript(() => { localStorage.setItem('transcripteur.auto', '0'); localStorage.setItem('transcripteur.capture', 'mic'); localStorage.setItem('transcripteur.live', '0'); });
-  await blockModels(page);
+  await noModels(page);
   await boot(page);
   await page.locator('#nav-rec').click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'record');
@@ -48,7 +46,7 @@ test('micro : enregistrer puis arrêter garde l’audio dans un projet', async (
 });
 
 test('fichier : un audio importé est décodé et rangé dans un projet', async ({ page }) => {
-  await blockModels(page);
+  await noModels(page);
   await boot(page);
   await page.locator('#nav-rec').click();
   await page.locator('[data-tab="file"]').click();
@@ -57,7 +55,7 @@ test('fichier : un audio importé est décodé et rangé dans un projet', async 
 });
 
 test('page « Nouvelle transcription » : fond d’écran visible, et pas l’audio d’une réunion déjà transcrite', async ({ page }) => {
-  await blockModels(page);
+  await noModels(page);
   await boot(page);
   await page.locator('#nav-rec').click();
   // Fond d'écran : le <body> (qui porte aussi data-page="record") ne doit pas devenir un « conteneur »,
@@ -84,7 +82,7 @@ test('page « Nouvelle transcription » : fond d’écran visible, et pas l’au
 });
 
 test('une seule action à la fois : bouton du micro pour enregistrer, « Transcrire » seulement pour un fichier chargé', async ({ page }) => {
-  await blockModels(page);
+  await noModels(page);
   await boot(page);
   await page.locator('#nav-rec').click();
   // Rien à transcrire : le bouton du micro, pas de bouton « Transcrire »

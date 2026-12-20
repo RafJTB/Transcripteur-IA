@@ -1,5 +1,5 @@
 // Où garder l'audio : question à chaque audio, choix par défaut, effacement, Google Drive (faux).
-import { test, expect, boot, nav } from './helpers.js';
+import { test, expect, boot, nav, noModels } from './helpers.js';
 import { fakeDrive } from './mocks/drive.js';
 
 test.use({
@@ -13,7 +13,7 @@ const signedIn = () => {
 };
 
 async function record(page) {
-  await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
+  await noModels(page);
   await page.addInitScript(() => { localStorage.setItem('transcripteur.auto', '0'); localStorage.setItem('transcripteur.capture', 'mic'); });
   await boot(page);
   await page.locator('#nav-rec').click();
@@ -62,7 +62,7 @@ test('choix par défaut « ne jamais garder » : pas de question, audio effacé 
 });
 
 test('fichier importé : question avant la transcription, Échap = sur ce PC', async ({ page }) => {
-  await page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
+  await noModels(page);
   await boot(page);
   await page.locator('#nav-rec').click();
   await page.locator('[data-tab="file"]').click();

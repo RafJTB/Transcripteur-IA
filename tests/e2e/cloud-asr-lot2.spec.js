@@ -1,7 +1,7 @@
 // Transcription en ligne avec Groq, ElevenLabs et Gladia, avec de faux services : requêtes envoyées
 // (clé, modèle, langue, lexique), texte reçu, repli de modèle, suivi et effacement du travail Gladia.
-import { test, expect, boot, nav } from './helpers.js';
-import { blockModels, importAudio, lastDoc, transcribe } from './cloud-fixtures.js';
+import { test, expect, boot, nav, noModels } from './helpers.js';
+import { importAudio, lastDoc, transcribe } from './cloud-fixtures.js';
 
 /** Valeurs d'un champ d'un formulaire multipart (texte brut de la requête). */
 const fields = (form, name) => [...form.matchAll(new RegExp(`name="${name.replace(/[[\]]/g, '\\$&')}"\\r\\n\\r\\n([^\\r]*)\\r\\n`, 'g'))].map((m) => m[1]);
@@ -18,7 +18,7 @@ const setup = (page, p, key, extra = {}) => page.addInitScript(([p, key, extra])
 
 test('Groq : Whisper Turbo choisi dans la liste, segments horodatés, lexique en consigne, prix affiché', async ({ page }) => {
   await setup(page, 'groq', 'gsk_test');
-  await blockModels(page);
+  await noModels(page);
   const forms = [];
   await page.route('https://api.groq.com/openai/v1/models', (r) => json(r, 200, { data: [{ id: 'llama-4' }, { id: 'whisper-large-v3' }, { id: 'whisper-large-v3-turbo' }] }));
   await page.route('https://api.groq.com/openai/v1/audio/transcriptions', (r) => {
@@ -51,7 +51,7 @@ test('Groq : Whisper Turbo choisi dans la liste, segments horodatés, lexique en
 
 test('ElevenLabs : Scribe v3 refusé → repli sur v2, lexique en « keyterms », mots horodatés et ponctués', async ({ page }) => {
   await setup(page, 'elevenlabs', 'sk_test', { 'transcripteur.asr.consent.elevenlabs': '1' });
-  await blockModels(page);
+  await noModels(page);
   const forms = [];
   await page.route('https://api.elevenlabs.io/v1/models', (r) => json(r, 200, []));
   await page.route('https://api.elevenlabs.io/v1/speech-to-text', (r) => {
@@ -87,7 +87,7 @@ test('ElevenLabs : Scribe v3 refusé → repli sur v2, lexique en « keyterms »
 
 test('Gladia : dépôt de l’audio, travail Solaria-3 suivi jusqu’au bout, puis effacé chez Gladia', async ({ page }) => {
   await setup(page, 'gladia', 'gl-test', { 'transcripteur.asr.consent.gladia': '1' });
-  await blockModels(page);
+  await noModels(page);
   const seen = { upload: [], init: [], polls: 0, deleted: [] };
   await page.route(GLADIA_CHECK, (r) => json(r, 200, { items: [] }));
   await page.route('https://api.gladia.io/v2/upload', (r) => {
@@ -132,7 +132,7 @@ test('Gladia : dépôt de l’audio, travail Solaria-3 suivi jusqu’au bout, pu
 
 test('Gladia : travail en erreur → transcription interrompue avec un message clair, et effacé quand même', async ({ page }) => {
   await setup(page, 'gladia', 'gl-test', { 'transcripteur.asr.consent.gladia': '1' });
-  await blockModels(page);
+  await noModels(page);
   const deleted = [];
   await page.route(GLADIA_CHECK, (r) => json(r, 200, { items: [] }));
   await page.route('https://api.gladia.io/v2/upload', (r) => json(r, 200, { audio_url: 'https://api.gladia.io/file/abc' }));
@@ -168,7 +168,7 @@ const gladiaLimits = (page, limits) => page.evaluate(async (l) => Object.assign(
 
 test('Gladia : « Arrêter » pendant le travail → effacement redemandé jusqu’à ce que Gladia l’accepte', async ({ page }) => {
   await setup(page, 'gladia', 'gl-test', { 'transcripteur.asr.consent.gladia': '1' });
-  await blockModels(page);
+  await noModels(page);
   // Gladia refuse d'effacer un travail en cours (403), puis accepte
   const seen = await fakeGladia(page, { erase: (n) => (n < 2 ? 403 : 202) });
   await boot(page);
@@ -183,7 +183,7 @@ test('Gladia : « Arrêter » pendant le travail → effacement redemandé jusqu
 
 test('Gladia : coupure à la création du travail → nouvel essai avec l’audio déjà déposé (pas de 2e dépôt)', async ({ page }) => {
   await setup(page, 'gladia', 'gl-test', { 'transcripteur.asr.consent.gladia': '1' });
-  await blockModels(page);
+  await noModels(page);
   const seen = await fakeGladia(page, {
     init: [[503, { statusCode: 503, message: 'overloaded' }], [201, { id: 'job-9' }]],
     poll: () => [200, { id: 'job-9', status: 'done', result: { transcription: { full_transcript: 'Bonjour à tous.', utterances: [] } } }],
@@ -199,7 +199,7 @@ test('Gladia : coupure à la création du travail → nouvel essai avec l’audi
 
 test('Gladia : travail refusé → le message dit que l’audio déposé reste chez Gladia', async ({ page }) => {
   await setup(page, 'gladia', 'gl-test', { 'transcripteur.asr.consent.gladia': '1' });
-  await blockModels(page);
+  await noModels(page);
   await fakeGladia(page, { init: [[400, { statusCode: 400, message: 'audio_url is not valid' }]] });
   await boot(page);
   await importAudio(page);
@@ -210,7 +210,7 @@ test('Gladia : travail refusé → le message dit que l’audio déposé reste c
 
 test('Gladia : travail qui ne finit jamais → abandon au bout du délai, avec un message, et effacé', async ({ page }) => {
   await setup(page, 'gladia', 'gl-test', { 'transcripteur.asr.consent.gladia': '1' });
-  await blockModels(page);
+  await noModels(page);
   const seen = await fakeGladia(page);
   await boot(page);
   await gladiaLimits(page, { maxWaitMs: 2500 });
@@ -222,7 +222,7 @@ test('Gladia : travail qui ne finit jamais → abandon au bout du délai, avec u
 });
 
 test('clés propres à la transcription : ElevenLabs limitée à « Speech to Text » acceptée, Gladia refusée → message ; pas liées à l’assistant', async ({ page }) => {
-  await blockModels(page);
+  await noModels(page);
   let gladiaOk = false;
   await page.route('https://api.elevenlabs.io/v1/models', (r) => json(r, 401, { detail: { status: 'missing_permissions', message: 'The API key you used is missing the permission models_read to execute this operation.' } }));
   await page.route(GLADIA_CHECK, (r) => (gladiaOk ? json(r, 200, { items: [] }) : json(r, 401, { statusCode: 401, message: 'gladia user not found' })));
@@ -258,7 +258,7 @@ test('clés propres à la transcription : ElevenLabs limitée à « Speech to Te
 
 test('page Modèles : 5 IA en ligne avec leur vrai logo, retirer une clé propre à la transcription', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('transcripteur.asr.key.groq', 'gsk_test'));
-  await blockModels(page);
+  await noModels(page);
   await boot(page);
   await nav(page, 'models');
   const card = (name) => page.locator('#models-page .mcar-card', { has: page.locator('h3', { hasText: name }) });
@@ -281,7 +281,7 @@ test('fiche « Comparer » depuis « Transcrire avec » : prix pour ce fichier, 
     localStorage.setItem('transcripteur.asr.key.groq', 'gsk_test');
     localStorage.setItem('transcripteur.asr.cloud', 'gemini');
   });
-  await blockModels(page);
+  await noModels(page);
   await boot(page);
   await importAudio(page);
   await page.locator('#model-pick summary').click();
@@ -330,7 +330,7 @@ test('fiche « Comparer » depuis « Transcrire avec » : prix pour ce fichier, 
 });
 
 test('fiche « Comparer » sans fichier : prix à l’heure, fermeture au clic dehors ; clé demandée dans la liste ; plus de bouton sur la page Modèles', async ({ page }) => {
-  await blockModels(page);
+  await noModels(page);
   await boot(page);
   await nav(page, 'models');
   await expect(page.locator('.view.active').getByRole('button', { name: /Comparer/ })).toHaveCount(0);

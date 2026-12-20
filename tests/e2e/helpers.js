@@ -27,6 +27,16 @@ export const test = base.extend({
 });
 export { expect };
 
+/**
+ * Aucun modèle d'IA locale : ni Hugging Face, ni ceux rangés dans l'appli (models/).
+ * Pour les tests qui ne veulent pas de vraie transcription (lente, et qui charge le processeur).
+ * Posé sur le contexte : couvre aussi les requêtes du service worker. `delay` : modèle long à charger.
+ */
+export const noModels = (page, { delay = 0 } = {}) => page.context().route(/huggingface\.co|hf\.co|\/models\/(onnx-community|Xenova)\//, async (r) => {
+  if (delay) await new Promise((x) => setTimeout(x, delay));
+  await r.abort();
+});
+
 export async function boot(page, path = '/') {
   await page.goto(path);
   // 1re visite : le service worker recharge une fois la page pour activer l'isolation (WASM multithread).

@@ -1,6 +1,5 @@
 // Page « Nouvelle transcription » sur ordinateur : la scène (bouton blanc, aura, chrono en verre) et le dock des réglages, tous automatiques.
-import { test, expect, boot, nav, toRecord, seedMeetings } from './helpers.js';
-import { blockModels } from './cloud-fixtures.js';
+import { test, expect, boot, nav, toRecord, seedMeetings, noModels } from './helpers.js';
 
 // Faux micro de Chromium (un bip), pour voir le bouton et l'aura pendant l'enregistrement
 test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } });
@@ -8,7 +7,7 @@ test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-
 const noScroll = (page) => page.locator('section[data-page="record"]').evaluate((v) => v.scrollHeight - v.clientHeight);
 
 test('studio : l’Assistant à droite, un dock d’icônes nommées, les réglages automatiques marqués d’un point vert', async ({ page }) => {
-  await blockModels(page);
+  await noModels(page);
   await page.setViewportSize({ width: 1869, height: 1083 });
   await boot(page);
   await toRecord(page);
@@ -82,7 +81,7 @@ test('studio : l’Assistant à droite, un dock d’icônes nommées, les régla
 
 for (const [w, h] of [[1366, 768], [1280, 720]]) {
   test(`studio ${w}×${h} : dock sur une ligne, aura visible, sans défilement`, async ({ page }) => {
-    await blockModels(page);
+    await noModels(page);
     await page.setViewportSize({ width: w, height: h });
     await boot(page);
     await nav(page, 'home');
@@ -99,7 +98,7 @@ for (const [w, h] of [[1366, 768], [1280, 720]]) {
 test('studio : bouton blanc (micro, puis carré d’arrêt), aura qui suit la voix, chrono Sora dans un bloc de verre', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1869, height: 1083 }, permissions: ['microphone'] });
   const page = await ctx.newPage();
-  await blockModels(page);
+  await noModels(page);
   await page.addInitScript(() => { localStorage.setItem('transcripteur.auto', '0'); localStorage.setItem('transcripteur.capture', 'mic'); });
   await boot(page);
   await toRecord(page);
@@ -138,7 +137,7 @@ test('studio : bouton blanc (micro, puis carré d’arrêt), aura qui suit la vo
 });
 
 test('studio : aura immobile si les mouvements sont réduits', async ({ page }) => {
-  await blockModels(page);
+  await noModels(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1600, height: 1000 });
   await boot(page);
@@ -147,7 +146,7 @@ test('studio : aura immobile si les mouvements sont réduits', async ({ page }) 
 });
 
 test('ordinateur : les grands blocs descendent au niveau du menu et de l’Assistant (Modèles, Suivi des actions, Mes projets)', async ({ page }) => {
-  await blockModels(page);
+  await noModels(page);
   await page.setViewportSize({ width: 1869, height: 1083 });
   await boot(page);
   await seedMeetings(page);

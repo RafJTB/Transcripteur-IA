@@ -1,5 +1,5 @@
 // Enregistrer une visio : la fenêtre de partage est demandée dès le clic, et un refus est expliqué précisément.
-import { test, expect, boot } from './helpers.js';
+import { test, expect, boot, noModels } from './helpers.js';
 
 test.use({
   launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
@@ -28,11 +28,9 @@ const fakeShare = (page, { auto = '1', mode = 'system' } = {}) => page.addInitSc
   };
 }, { auto, mode });
 
-const blockModels = (page) => page.route(/huggingface\.co|hf\.co/, (r) => r.abort());
-
 for (const mode of ['system', 'mix']) {
   test(`visio (${mode === 'system' ? 'visio seule' : 'voix + visio'}) : le partage est demandé au clic, avant le diagnostic du son`, async ({ page }) => {
-    await blockModels(page);
+    await noModels(page);
     await fakeShare(page, { auto: '1', mode });
     await boot(page);
     await page.locator('#nav-rec').click();
@@ -51,7 +49,7 @@ for (const mode of ['system', 'mix']) {
 }
 
 test('visio : annuler le diagnostic du son coupe le partage déjà accordé', async ({ page }) => {
-  await blockModels(page);
+  await noModels(page);
   await fakeShare(page, { auto: '1', mode: 'system' });
   await page.addInitScript(() => {
     const dm = navigator.mediaDevices.getDisplayMedia;
@@ -71,7 +69,7 @@ for (const [dm, text] of [
   ['cancel', /Partage annulé : rien n’a été enregistré\. Dans la fenêtre de partage/],
 ]) {
   test(`visio : refus « ${dm} » expliqué précisément`, async ({ page }) => {
-    await blockModels(page);
+    await noModels(page);
     await fakeShare(page, { auto: '0', mode: 'system' });
     await page.addInitScript((dm) => { window.__dm = dm; }, dm);
     await boot(page);

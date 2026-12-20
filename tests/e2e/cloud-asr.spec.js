@@ -1,7 +1,7 @@
 // Transcription par une IA en ligne (Gemini, ChatGPT), avec de faux services : choix du moteur, clé,
 // accord avant l'envoi, requêtes envoyées, texte reçu, reprise après une erreur, page Modèles.
-import { test, expect, boot, nav } from './helpers.js';
-import { blockModels, importAudio, lastDoc, transcribe } from './cloud-fixtures.js';
+import { test, expect, boot, nav, noModels } from './helpers.js';
+import { importAudio, lastDoc, transcribe } from './cloud-fixtures.js';
 
 // Faux micro de Chromium (pour le test d'enregistrement)
 test.use({
@@ -37,7 +37,7 @@ test('Gemini : accord avant l’envoi, requête complète, texte ponctué et hor
     localStorage.setItem('transcripteur.lang', 'fr');
     localStorage.setItem('transcripteur.lang.auto', '1'); // (sinon le 1er démarrage repasse en détection automatique)
   });
-  await blockModels(page);
+  await noModels(page);
   const seen = await fakeGemini(page);
   await boot(page);
   // L'interface dit où part l'audio
@@ -88,7 +88,7 @@ test('ChatGPT : modèle sans horodatage → repli automatique, texte reçu', asy
     localStorage.setItem('transcripteur.asr.cloud', 'openai');
     localStorage.setItem('transcripteur.asr.consent.openai', '1');
   });
-  await blockModels(page);
+  await noModels(page);
   const forms = [];
   await page.route('https://api.openai.com/v1/models', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'gpt-transcribe' }, { id: 'gpt-4o-mini-transcribe' }, { id: 'whisper-1' }] }) }));
   await page.route('https://api.openai.com/v1/audio/transcriptions', (r) => {
@@ -122,7 +122,7 @@ test('erreur du service → interrompue avec un message clair, le texte du bloc 
     localStorage.setItem('transcripteur.asr.cloud', 'gemini');
     localStorage.setItem('transcripteur.asr.consent.gemini', '1');
   });
-  await blockModels(page);
+  await noModels(page);
   const seen = await fakeGemini(page, { fail: 403 });
   await boot(page);
   await importAudio(page);
@@ -139,7 +139,7 @@ test('erreur du service → interrompue avec un message clair, le texte du bloc 
 });
 
 test('choix du moteur : sans clé, le champ s’ouvre ; clé refusée → message, bonne clé → enregistrée', async ({ page }) => {
-  await blockModels(page);
+  await noModels(page);
   let good = false;
   await page.route('https://generativelanguage.googleapis.com/v1beta/models?**', (r) => (good
     ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-3.6-transcribe' }] }) })
@@ -177,7 +177,7 @@ test('choix du moteur : sans clé, le champ s’ouvre ; clé refusée → messag
 
 test('page Modèles : carrousel de toutes les IA, même réglage que la carte Transcription', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('assistant.key.openai', 'sk-test'));
-  await blockModels(page);
+  await noModels(page);
   await page.route('https://api.openai.com/v1/models', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'gpt-transcribe' }] }) }));
   await boot(page);
   await nav(page, 'models');
@@ -219,7 +219,7 @@ test.describe('enregistrement au micro', () => {
       localStorage.setItem('assistant.key.gemini', 'AIza-test');
       localStorage.setItem('transcripteur.asr.cloud', 'gemini');
     });
-    await blockModels(page);
+    await noModels(page);
     const seen = await fakeGemini(page);
     await boot(page);
     await page.locator('#nav-rec').click();

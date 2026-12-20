@@ -3,7 +3,7 @@
 import { LANGUAGES, isStreaming } from '../config.js';
 import { chromeAvailability, createTranslator, describeEngine, localCached, localPlan } from '../translate.js';
 import { guessLang } from '../langid.js';
-import { $, ask, esc, fmtDuration, lsGet, lsSet, modelById, state, store, toast } from './core.js';
+import { $, ask, esc, fmtDuration, lsGet, lsSet, modelById, modelErrorText, state, store, toast } from './core.js';
 import { tool } from './diagnostic.js';
 import { hasTranslation, langFrom, renderSegments, renderView, saveDoc } from './doc.js';
 import { notify } from './notifs.js';
@@ -81,7 +81,7 @@ export async function autoTranslate(doc) {
       try {
         tr = await getTranslator(lang);
       } catch (e) {
-        toast(`Traduction automatique impossible ${langFrom(lang)} : ${e.message}`, 'warn', 7000);
+        toast(`Traduction ${langFrom(lang)} impossible : ${modelErrorText(e)} Le texte d’origine est gardé.`, 'warn', 9000);
         continue;
       }
       engines.add(tr.label);
@@ -190,7 +190,7 @@ export async function translateDoc() {
     });
   } catch (e) {
     tool.close();
-    return toast(`Traduction impossible : ${e.message}`, 'err', 8000);
+    return toast(`Traduction impossible : ${modelErrorText(e)}`, 'err', 9000);
   }
   const target = state.doc;
   const out = state.segments.map((s) => ({ ...s, tr: undefined }));

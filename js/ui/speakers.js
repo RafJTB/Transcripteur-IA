@@ -2,7 +2,7 @@
 
 import { VoiceBook, centroids, matchVoices, packEmb } from '../voices.js';
 import { assignSpeakers, buildTimeline, clusterSpeakers, defaultSpeakerName, orderSpeakers, speakerColor, speakingTime } from '../speakers.js';
-import { $, ask, esc, state, store, toast } from './core.js';
+import { $, ask, esc, modelErrorText, state, store, toast } from './core.js';
 import { renderMeta, renderSegments, saveDoc } from './doc.js';
 import { renderInsights } from './doc-tabs.js';
 import { notify } from './notifs.js';
@@ -116,7 +116,7 @@ export function identifySpeakers(doc, { k = doc?.speakerCount ?? null, manual = 
     spkStatus((n > 1 ? `${n} personnes` : 'Une seule voix') + (kn || (n > 1 ? ' reconnues' : ' reconnue')), true);
     if (n > 1) notify({ kind: 'ok', title: `${n} personnes reconnues`, text: known.length ? `« ${doc.title} » : ${known.join(', ')} reconnu${known.length > 1 ? 's' : ''} à la voix.` : `« ${doc.title} » : renomme-les dans l’onglet Transcription.`, docId: doc.id });
   })()
-    .catch((e) => { spkStatus(''); toast(`Qui parle ? ${e.message}`, 'err', 8000); })
+    .catch((e) => { spkStatus(''); toast(`Qui parle ? indisponible : ${modelErrorText(e)} Le texte, lui, est complet.`, 'err', 9000); })
     .finally(() => { spkRun = null; });
   return spkRun;
 }

@@ -824,7 +824,7 @@ function renderAssistantRail(p) {
   rail.innerHTML = RAIL.map(([id, name]) => {
     const key = CLOUD.includes(id) && !!keyOf(id);
     const mark = id === 'search' ? SEARCH_ICO : aiMark(id);
-    return `<button type="button" class="ai-pick${id === on ? ' on' : ''}" data-engine="${id}" aria-pressed="${id === on}"><span class="ai-b is-${id}">${mark}</span>${key ? '<i class="ai-ok" title="Clé enregistrée"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></i>' : ''}<span class="ai-n">${name}</span></button>`;
+    return `<button type="button" class="ai-eng${id === on ? ' on' : ''}" data-engine="${id}" aria-pressed="${id === on}"><span class="ai-b is-${id}">${mark}</span>${key ? '<i class="ai-ok" title="Clé enregistrée"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></i>' : ''}<span class="ai-n">${name}</span></button>`;
   }).join('');
   const chip = $('#asst-chip');
   const P = PROVIDERS[p];

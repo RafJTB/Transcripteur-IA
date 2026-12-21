@@ -26,7 +26,7 @@ test('Paramètres : rail, scènes, lexique en aperçu, choix retenu, réglages q
   await page.locator('#set-nav [data-set="voix"]').click();
   await expect(page.locator('#voice-chip')).toHaveText('Aucune voix');
   const was = await page.locator('#toggle-voiceid').isChecked();
-  await page.locator('[data-sec="voix"] label.sc-row').click();
+  await page.locator('[data-sec="voix"] label.sx-row').click();
   await expect(page.locator('#toggle-voiceid')).toBeChecked({ checked: !was });
 
   // Stockage : les 4 cartes « où garder les audios » (une seule cochée), et l'anneau de la place utilisée

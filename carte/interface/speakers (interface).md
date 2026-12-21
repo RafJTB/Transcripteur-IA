@@ -2,7 +2,7 @@
 
 Qui parle ? : intervenants, voix connues.
 
-Fichier : `js/ui/speakers.js` (299 lignes)
+Fichier : `js/ui/speakers.js` (303 lignes)
 
 ## Utilise
 - [[calendar]]

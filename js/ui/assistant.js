@@ -781,9 +781,9 @@ async function runAssistantTest() {
   log(`Carte graphique : ${c.webgpu ? c.adapter || 'oui' : 'non disponible'}${c.softwareGpu ? ' (logicielle)' : ''} · demi-précision (f16) : ${c.f16 ? 'oui' : 'non'} · tampon max : ${c.maxBufferMB ?? '?'} Mo · mémoire : ${navigator.deviceMemory ?? '?'} Go · cœurs : ${navigator.hardwareConcurrency ?? '?'}`);
   const engine = asstEngine();
   log(`Moteur choisi : ${engine}`);
-  if (engine === 'claude' || engine === 'search') return log('Le test concerne le modèle local : choisis « Local » dans le menu Moteur.');
+  if (!LOCAL_SIZES.includes(engine)) return log('Le test concerne le modèle sur ton appareil : clique d’abord sur « Sur l’appareil ».');
   const tries = localCandidates();
-  if (!tries.length) return log('Pas de carte graphique compatible : en automatique, l’assistant fait une recherche simple. Choisis « Local léger » pour tester le modèle sur le processeur.');
+  if (!tries.length) return log('Pas de carte graphique compatible : en automatique, l’assistant fait une recherche simple. Choisis le modèle « Léger » pour tester sur le processeur.');
   $('#asst-test').disabled = true;
   for (const [k, m] of tries.entries()) {
     const t0 = performance.now();
@@ -812,11 +812,32 @@ async function runAssistantTest() {
 }
 
 /** Paramètres → Assistant IA */
+// Le rail de logos des Paramètres : l'IA de l'assistant se choisit en cliquant sur son logo
+const LOCAL_SIZES = ['auto', 'local-small', 'local-large', 'local-xl'];
+const SEARCH_ICO = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+const RAIL = [['local', 'Sur l’appareil'], ['claude', 'Claude'], ['openai', 'ChatGPT'], ['gemini', 'Gemini'], ['mistral', 'Mistral'], ['search', 'Sans IA']];
+const railOf = (p) => (LOCAL_SIZES.includes(p) ? 'local' : p);
+
+function renderAssistantRail(p) {
+  const rail = $('#asst-rail');
+  const on = railOf(p);
+  rail.innerHTML = RAIL.map(([id, name]) => {
+    const key = CLOUD.includes(id) && !!keyOf(id);
+    const mark = id === 'search' ? SEARCH_ICO : aiMark(id);
+    return `<button type="button" class="ai-eng${id === on ? ' on' : ''}" data-engine="${id}" aria-pressed="${id === on}"><span class="ai-b is-${id}">${mark}</span>${key ? '<i class="ai-ok" title="Clé enregistrée"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></i>' : ''}<span class="ai-n">${name}</span></button>`;
+  }).join('');
+  const chip = $('#asst-chip');
+  const P = PROVIDERS[p];
+  chip.textContent = P ? (keyOf(p) ? `${P.label} branché` : 'Clé à ajouter') : p === 'search' ? 'Recherche simple' : 'Rien n’est envoyé';
+  chip.dataset.state = P && !keyOf(p) ? 'warn' : 'ok';
+  $('#asst-local').hidden = on !== 'local';
+  $('#asst-size').value = LOCAL_SIZES.includes(p) ? p : 'auto';
+}
+
 function renderAssistantSettings() {
-  const sel = $('#asst-engine');
-  if (!sel) return;
-  sel.value = asstEngine();
-  const p = sel.value;
+  if (!$('#asst-rail')) return;
+  const p = asstEngine();
+  renderAssistantRail(p);
   const isCloud = CLOUD.includes(p);
   const isClaude = p === 'claude';
   $('#asst-claude').hidden = !isCloud;
@@ -865,11 +886,18 @@ function saveKey(p, v) {
 }
 
 export function bindAssistantSettings() {
-  const sel = $('#asst-engine');
-  if (!sel) return;
+  const rail = $('#asst-rail');
+  if (!rail) return;
   // Anciens échecs (avant la chaîne de repli) : on retente avec la nouvelle logique
   localStorage.removeItem('assistant.largeFailed');
-  sel.onchange = () => { lsSet('assistant.engine', sel.value); renderAssistantSettings(); };
+  const useEngine = (v) => { lsSet('assistant.engine', v); renderAssistantSettings(); };
+  rail.addEventListener('click', (e) => {
+    const id = e.target.closest('[data-engine]')?.dataset.engine;
+    if (!id) return;
+    useEngine(id === 'local' ? lsGet('assistant.localSize', 'auto') : id);
+    if (CLOUD.includes(id) && !keyOf(id)) $('#asst-key').focus(); // pas encore de clé : on la demande tout de suite
+  });
+  $('#asst-size').onchange = (e) => { lsSet('assistant.localSize', e.target.value); useEngine(e.target.value); };
   $('#asst-model').onchange = (e) => { const p = asstEngine(); lsSet(p === 'claude' ? 'assistant.model' : PROVIDERS[p].model, e.target.value); };
   $('#asst-key').onfocus = (e) => { if (e.target.value.startsWith('•')) e.target.value = ''; };
   $('#asst-key').onchange = (e) => {

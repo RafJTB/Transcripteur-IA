@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-21-2" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-21-2" />
-  <script src="js/boot.js?v=2026-12-21-2"></script>
+  <meta name="app-version" content="2026-12-21-3" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-21-3" />
+  <script src="js/boot.js?v=2026-12-21-3"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -713,43 +713,41 @@
               <button class="btn glass-btn" type="button" data-nav="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.6M12 17h.01"/></svg>Aide</button>
             </div>
             <div class="set-layout">
-              <nav class="set-nav" id="set-nav" aria-label="Catégories de paramètres" role="tablist">
-                <button type="button" role="tab" data-set="compte" style="--c:59 130 246"><span class="sq"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/></svg></span><span class="nm">Compte et synchronisation</span><i class="set-dot" data-dot="compte"></i></button>
-                <button type="button" role="tab" data-set="ia" style="--c:139 92 246"><span class="sq"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><span class="nm">Assistant IA</span><i class="set-dot" data-dot="ia"></i></button>
-                <button type="button" role="tab" data-set="voix" style="--c:16 185 129"><span class="sq"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="nm">Voix connues</span><i class="set-dot" data-dot="voix"></i></button>
-                <button type="button" role="tab" data-set="moteur" style="--c:245 158 11"><span class="sq"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span><span class="nm">Moteur de calcul</span><i class="set-dot" data-dot="moteur"></i></button>
-                <button type="button" role="tab" data-set="lexique" style="--c:236 72 153"><span class="sq"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 7h6M9 11h6"/></svg></span><span class="nm">Lexique</span><i class="set-dot" data-dot="lexique"></i></button>
-                <button type="button" role="tab" data-set="stockage" style="--c:6 182 212"><span class="sq"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span class="nm">Stockage et confidentialité</span><i class="set-dot" data-dot="stockage"></i></button>
-                <button type="button" role="tab" data-set="apropos" style="--c:148 163 184"><span class="sq"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></span><span class="nm">À propos</span><i class="set-dot" data-dot="apropos"></i></button>
+              <nav class="set-nav glass" id="set-nav" aria-label="Catégories de paramètres" role="tablist" aria-orientation="vertical">
+                <button type="button" role="tab" data-set="compte" style="--c:59 130 246" title="Compte et synchronisation"><span class="sq"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/></svg></span><span class="nm">Compte et synchronisation</span><i class="set-dot" data-dot="compte"></i></button>
+                <button type="button" role="tab" data-set="ia" style="--c:139 92 246" title="Assistant IA"><span class="sq"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><span class="nm">Assistant IA</span><i class="set-dot" data-dot="ia"></i></button>
+                <span class="set-sep" aria-hidden="true"></span>
+                <button type="button" role="tab" data-set="voix" style="--c:16 185 129" title="Voix connues"><span class="sq"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="nm">Voix connues</span><i class="set-dot" data-dot="voix"></i></button>
+                <button type="button" role="tab" data-set="moteur" style="--c:245 158 11" title="Moteur de calcul"><span class="sq"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span><span class="nm">Moteur de calcul</span><i class="set-dot" data-dot="moteur"></i></button>
+                <button type="button" role="tab" data-set="lexique" style="--c:236 72 153" title="Lexique"><span class="sq"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 7h6M9 11h6"/></svg></span><span class="nm">Lexique</span><i class="set-dot" data-dot="lexique"></i></button>
+                <span class="set-sep" aria-hidden="true"></span>
+                <button type="button" role="tab" data-set="stockage" style="--c:6 182 212" title="Stockage et confidentialité"><span class="sq"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span class="nm">Stockage et confidentialité</span><i class="set-dot" data-dot="stockage"></i></button>
+                <button type="button" role="tab" data-set="apropos" style="--c:148 163 184" title="À propos"><span class="sq"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></span><span class="nm">À propos</span><i class="set-dot" data-dot="apropos"></i></button>
               </nav>
 
               <div class="set-main">
-                <!-- Compte -->
-                <section class="set-sec acc-card" data-sec="compte" role="tabpanel" style="--c:59 130 246">
-                  <h3><span class="sq"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/></svg></span>Compte et synchronisation</h3>
-                  <div class="set-group">
-                    <div class="set-hero">
-                      <span class="g-logo"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg></span>
-                      <span class="set-txt"><b>Compte Google</b><small id="acc-status"></small></span>
-                      <span class="acc-actions">
-                        <button class="btn primary g-btn" id="acc-login" type="button"><span>Se connecter avec Google</span></button>
-                        <button class="btn" id="acc-sync" type="button" hidden>Synchroniser maintenant</button>
-                        <button class="btn" id="acc-switch" type="button" hidden>Changer de compte</button>
-                        <button class="btn ghost" id="acc-logout" type="button" hidden>Se déconnecter</button>
-                      </span>
+                <!-- Compte : ce navigateur ⇄ Google Drive -->
+                <section class="set-sec glass acc-card" data-sec="compte" role="tabpanel" aria-labelledby="sx-h-compte" style="--c:59 130 246">
+                  <header class="sx-head"><span class="sq"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/></svg></span><div><h3 id="sx-h-compte">Compte et synchronisation</h3><p>Tes réunions sur tous tes appareils, dans ton Google Drive.</p></div><span class="sx-chip" id="acc-chip"></span></header>
+                  <div class="sx-body">
+                    <div class="cp-flow" id="cp-flow" data-sync="off">
+                      <div class="cp-node"><span class="big"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg></span><b>Ce navigateur</b><small>Tout est gardé ici</small></div>
+                      <div class="cp-line" aria-hidden="true"><svg viewBox="0 0 200 60" preserveAspectRatio="none"><path class="cp-path" d="M0 30 C60 2 140 58 200 30"/><path class="cp-run" d="M0 30 C60 2 140 58 200 30"/></svg></div>
+                      <div class="cp-node cp-g"><span class="big"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg></span><b>Google Drive</b><small>Dossier « Transcripteur IA »</small></div>
                     </div>
-                    <label class="set-row">
-                      <span class="set-ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg></span>
-                      <span class="set-txt"><b>Sauvegarder aussi les vidéos de l’écran</b><small>Dans ton Google Drive · environ 150 Mo par heure de visio</small></span>
+                    <p class="cp-status" id="acc-status"></p>
+                    <div class="sx-actions">
+                      <button class="btn primary g-btn" id="acc-login" type="button"><span>Se connecter avec Google</span></button>
+                      <button class="btn primary" id="acc-sync" type="button" hidden>Synchroniser maintenant</button>
+                      <button class="btn" id="acc-switch" type="button" hidden>Changer de compte</button>
+                      <button class="btn ghost" id="acc-logout" type="button" hidden>Se déconnecter</button>
+                    </div>
+                    <label class="sx-row">
+                      <span class="sx-txt"><b>Sauvegarder aussi les vidéos de l’écran</b><small>Dans ton Google Drive · environ 150 Mo par heure de visio</small></span>
                       <span class="switch acc-videos"><input type="checkbox" id="acc-videos" /><span class="track"></span></span>
                     </label>
-                    <p class="set-note acc-note">Connecté, tes transcriptions te suivent sur tous tes appareils, dans ton Google Drive (dossier « Transcripteur IA »). L’appli ne voit que les fichiers qu’elle a créés. <a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p>
-                    <details class="acc-admin set-details">
-                      <summary class="set-row">
-                        <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
-                        <span class="set-txt"><b>Configuration (administrateur)</b><small>Identifiant client Google et adresse de retour</small></span>
-                        <svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
-                      </summary>
+                    <details class="acc-admin sx-more">
+                      <summary>Configuration (administrateur)<svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></summary>
                       <div class="set-sub">
                         <label class="label" for="acc-client">ID client OAuth (Google Cloud)</label>
                         <input class="text-input" id="acc-client" placeholder="123456-abc.apps.googleusercontent.com" spellcheck="false" />
@@ -758,46 +756,41 @@
                       </div>
                     </details>
                   </div>
+                  <p class="sx-foot">L’appli ne voit que les fichiers qu’elle a créés dans ton Drive. <a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p>
                 </section>
 
-                <!-- Assistant IA -->
-                <section class="set-sec asst-card" data-sec="ia" role="tabpanel" style="--c:139 92 246" hidden>
-                  <h3><span class="sq"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>Assistant IA</h3>
-                  <p class="set-lead">Répond à tes questions sur tes réunions, en citant ses sources.</p>
-                  <div class="set-group">
-                    <div class="set-row">
-                      <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></span>
-                      <span class="set-txt"><b>Moteur de l’assistant</b><small>Local : rien n’est envoyé. Claude, ChatGPT, Gemini, Mistral : réponses plus fines, avec ta clé API.</small></span>
-                      <select id="asst-engine" class="select" aria-label="Moteur de l’assistant">
-                        <option value="auto">Local, automatique (recommandé)</option>
-                        <option value="local-small">Local léger · Qwen3 0,6B (≈ 620 Mo, expérimental)</option>
-                        <option value="local-large">Local précis · Qwen3 1,7B (≈ 1,4 Go, carte graphique)</option>
-                        <option value="local-xl">Local avancé · Qwen3 4B (≈ 2,8 Go, carte graphique récente)</option>
-                        <option value="claude">Claude · clé API (payant à l’usage)</option>
-                        <option value="openai">ChatGPT · clé API OpenAI (payant à l’usage)</option>
-                        <option value="gemini">Gemini · clé API Google (payant à l’usage)</option>
-                        <option value="mistral">Mistral · clé API Mistral AI (payant à l’usage)</option>
-                        <option value="search">Recherche simple, sans IA</option>
-                      </select>
+                <!-- Assistant IA : choisir l'IA en cliquant sur son logo -->
+                <section class="set-sec glass asst-card" data-sec="ia" role="tabpanel" aria-labelledby="sx-h-ia" style="--c:139 92 246" hidden>
+                  <header class="sx-head"><span class="sq"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><div><h3 id="sx-h-ia">Assistant IA</h3><p>Choisis l’IA qui répond à tes questions sur tes réunions.</p></div><span class="sx-chip" id="asst-chip"></span></header>
+                  <div class="sx-body">
+                    <div class="ai-rail" id="asst-rail" role="radiogroup" aria-label="IA de l’assistant"></div>
+                    <div class="asst-local" id="asst-local" hidden>
+                      <label class="sx-row">
+                        <span class="sx-txt"><b>Modèle sur ton appareil</b><small>Rien n’est envoyé.</small></span>
+                        <select id="asst-size" class="select" aria-label="Modèle sur ton appareil">
+                          <option value="auto">Automatique (recommandé)</option>
+                          <option value="local-small">Léger · Qwen3 0,6B (≈ 620 Mo, expérimental)</option>
+                          <option value="local-large">Précis · Qwen3 1,7B (≈ 1,4 Go, carte graphique)</option>
+                          <option value="local-xl">Avancé · Qwen3 4B (≈ 2,8 Go, carte graphique récente)</option>
+                        </select>
+                      </label>
                     </div>
-                    <p class="set-note asst-info" id="asst-info"></p>
-                    <p class="set-note asst-fail" id="asst-fail" hidden></p>
                     <div class="asst-claude" id="asst-claude" hidden>
-                      <div class="set-row">
-                        <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></span>
-                        <span class="set-txt"><b id="asst-model-label">Modèle Claude</b></span>
-                        <select id="asst-model" class="select" aria-label="Modèle Claude"></select>
+                      <div class="ai-keybox">
+                        <label class="sr-only" for="asst-key" id="asst-key-label">Clé API Anthropic</label>
+                        <svg class="k-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2"/></svg>
+                        <input id="asst-key" class="text-input" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" />
+                        <button class="btn xs ghost" id="asst-key-clear" type="button">Effacer</button>
+                        <label class="sr-only" for="asst-model" id="asst-model-label">Modèle Claude</label>
+                        <select id="asst-model" class="select"></select>
                       </div>
-                      <div class="set-row">
-                        <span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2"/></svg></span>
-                        <span class="set-txt"><b id="asst-key-label">Clé API Anthropic</b><small id="asst-key-small">Gardée dans ce navigateur, jamais synchronisée, envoyée seulement à Anthropic</small></span>
-                        <span class="acc-redirect"><input id="asst-key" class="text-input" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" aria-label="Clé API Anthropic" /><button class="btn xs" id="asst-key-clear" type="button">Effacer</button></span>
-                      </div>
-                      <p class="set-note acc-note" id="asst-key-note">Clé à créer sur console.anthropic.com (compte API, distinct de l’abonnement claude.ai).</p>
+                      <p class="sx-note" id="asst-key-small">Gardée dans ce navigateur, jamais synchronisée, envoyée seulement à Anthropic</p>
+                      <p class="sx-note" id="asst-key-note">Clé à créer sur console.anthropic.com (compte API, distinct de l’abonnement claude.ai).</p>
                     </div>
-                    <div class="set-row">
-                      <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
-                      <span class="set-txt"><b>Tester l’assistant</b><small>Pose une question d’essai sur tes réunions</small></span>
+                    <p class="sx-note asst-info" id="asst-info"></p>
+                    <p class="sx-note asst-fail" id="asst-fail" hidden></p>
+                    <div class="sx-row">
+                      <span class="sx-txt"><b>Tester l’assistant</b><small>Lance le modèle sur une question d’essai et affiche ce qui se passe</small></span>
                       <span class="asst-actions">
                         <button class="btn sm ghost" id="asst-retry" type="button" hidden>Oublier les échecs</button>
                         <button class="btn sm" id="asst-test" type="button">Tester</button>
@@ -807,100 +800,96 @@
                   </div>
                 </section>
 
-                <!-- Voix -->
-                <section class="set-sec voice-card" data-sec="voix" role="tabpanel" style="--c:16 185 129" hidden>
-                  <h3><span class="sq"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>Voix connues</h3>
-                  <div class="set-group">
-                    <label class="set-row">
-                      <span class="set-ic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
-                      <span class="set-txt"><b>Reconnaître les voix connues</b><small>Renomme « Personne 1 » en « Julie » : sa voix sera reconnue aux réunions suivantes.</small></span>
+                <!-- Voix connues : une bulle par personne -->
+                <section class="set-sec glass voice-card" data-sec="voix" role="tabpanel" aria-labelledby="sx-h-voix" style="--c:16 185 129" hidden>
+                  <header class="sx-head"><span class="sq"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><div><h3 id="sx-h-voix">Voix connues</h3><p>Renomme « Personne 1 » en « Julie » : sa voix sera reconnue aux réunions suivantes.</p></div><span class="sx-chip" id="voice-chip"></span></header>
+                  <div class="sx-body">
+                    <ul class="voice-list" id="voice-list"></ul>
+                    <label class="sx-row">
+                      <span class="sx-txt"><b>Reconnaître les voix connues</b><small>Calculé sur ton appareil, rien n’est envoyé</small></span>
                       <span class="switch"><input type="checkbox" id="toggle-voiceid" /><span class="track"></span></span>
                     </label>
-                    <ul class="voice-list" id="voice-list"></ul>
-                    <div class="set-row set-row-end"><button class="link-btn danger" id="voice-clear" type="button" hidden>Oublier toutes les voix</button></div>
+                    <div class="sx-actions end"><button class="link-btn danger" id="voice-clear" type="button" hidden>Oublier toutes les voix</button></div>
                   </div>
                 </section>
 
-                <!-- Moteur -->
-                <section class="set-sec" data-sec="moteur" role="tabpanel" style="--c:245 158 11" hidden>
-                  <h3><span class="sq"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span>Moteur de calcul</h3>
-                  <div class="set-group">
-                    <div class="set-row">
-                      <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
-                      <span class="set-txt"><b>Calcul utilisé pour transcrire</b><small>La carte graphique si possible (rapide), sinon le processeur.</small></span>
-                      <span class="pill" id="pill-engine" title="Moteur de calcul"><i class="dot"></i><span>Détection du matériel…</span></span>
+                <!-- Moteur de calcul : jauge de vitesse -->
+                <section class="set-sec glass" data-sec="moteur" role="tabpanel" aria-labelledby="sx-h-moteur" style="--c:245 158 11" hidden>
+                  <header class="sx-head"><span class="sq"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span><div><h3 id="sx-h-moteur">Moteur de calcul</h3><p>La carte graphique si possible (rapide), sinon le processeur.</p></div></header>
+                  <div class="sx-body">
+                    <div class="gauge-box">
+                      <div class="spd" id="eng-gauge" data-level="" role="img" aria-label="Détection du matériel…">
+                        <svg viewBox="0 0 200 108" aria-hidden="true"><path class="g-bg" d="M20 100a80 80 0 0 1 160 0"/><path class="g-val" d="M20 100a80 80 0 0 1 160 0" pathLength="100"/></svg>
+                        <span class="g-needle" aria-hidden="true"></span>
+                        <span class="g-txt"><b id="eng-speed">…</b><small id="eng-where">Détection du matériel</small></span>
+                      </div>
+                      <ul class="hw-list" id="eng-hw"></ul>
                     </div>
-                    <button class="set-row set-link" type="button" data-nav="models">
-                      <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></span>
-                      <span class="set-txt"><b>Modèles de transcription</b><small>Choisir, télécharger ou libérer de la place</small></span>
+                    <span class="pill" id="pill-engine" title="Moteur de calcul"><i class="dot"></i><span>Détection du matériel…</span></span>
+                    <button class="sx-row set-link" type="button" data-nav="models">
+                      <span class="sx-txt"><b>Modèles de transcription</b><small>Choisir, télécharger ou libérer de la place</small></span>
                       <span class="set-go">Page Modèles<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
                     </button>
                   </div>
                 </section>
 
-                <!-- Lexique -->
-                <section class="set-sec" data-sec="lexique" role="tabpanel" style="--c:236 72 153" hidden>
-                  <h3><span class="sq"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 7h6M9 11h6"/></svg></span>Lexique de corrections</h3>
-                  <div class="set-group">
-                    <div class="set-row">
-                      <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M4 5h11M4 12h16M4 19h9"/><path d="m17 17 2 2 3-4"/></svg></span>
-                      <span class="set-txt"><b>Mots corrigés automatiquement</b><small>Mots que le modèle comprend mal (sigles, noms propres) et leur correction, appliqués après chaque transcription</small></span>
-                      <span class="set-ctl"><span class="set-chip" id="lex-count"></span><button class="btn" id="btn-lexicon" type="button">Ouvrir le lexique</button></span>
-                    </div>
+                <!-- Lexique : essai en direct -->
+                <section class="set-sec glass" data-sec="lexique" role="tabpanel" aria-labelledby="sx-h-lexique" style="--c:236 72 153" hidden>
+                  <header class="sx-head"><span class="sq"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 7h6M9 11h6"/></svg></span><div><h3 id="sx-h-lexique">Lexique</h3><p>Les mots mal compris, corrigés tout seuls après chaque transcription.</p></div><span class="sx-chip" id="lex-count"></span></header>
+                  <div class="sx-body">
+                    <label class="lx-in"><span>Essaie une phrase</span><input id="lex-try" class="lx-input" type="text" autocomplete="off" spellcheck="false" /></label>
+                    <div class="lx-out" id="lex-out" aria-live="polite"></div>
                     <div class="lex-preview" id="lex-preview"></div>
+                    <div class="sx-actions"><button class="btn" id="btn-lexicon" type="button">Modifier le lexique</button></div>
                   </div>
                 </section>
 
-                <!-- Stockage -->
-                <section class="set-sec" data-sec="stockage" role="tabpanel" style="--c:6 182 212" hidden>
-                  <h3><span class="sq"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>Stockage et confidentialité</h3>
-                  <div class="set-group">
-                    <div class="set-row">
-                      <span class="set-ic"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></svg></span>
-                      <span class="set-txt"><b>Place utilisée dans ce navigateur</b><small id="foot-storage"></small></span>
+                <!-- Stockage : anneau de la place utilisée, où garder les audios -->
+                <section class="set-sec glass" data-sec="stockage" role="tabpanel" aria-labelledby="sx-h-stockage" style="--c:6 182 212" hidden>
+                  <header class="sx-head"><span class="sq"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><div><h3 id="sx-h-stockage">Stockage et confidentialité</h3><p>Ce que l’appli garde dans ce navigateur, et où vont tes audios.</p></div></header>
+                  <div class="sx-body">
+                    <div class="st-top">
+                      <div class="st-ring" id="st-ring" role="img" aria-label="Place utilisée"><svg viewBox="0 0 210 210" aria-hidden="true"></svg><span class="mid"><b id="st-total">…</b><small>utilisés</small></span></div>
+                      <div class="st-leg">
+                        <div class="r" style="--k:139 92 246"><i></i><span>Modèles d’IA et appli<small>Se retéléchargent seuls si besoin</small></span><b class="sz" id="st-models">…</b><button class="btn sm ghost" type="button" id="free-models">Libérer</button></div>
+                        <div class="r" style="--k:16 185 129"><i></i><span>Réunions et audios<small>Tes transcriptions et enregistrements</small></span><b class="sz" id="st-docs">…</b><span></span></div>
+                        <div class="r" style="--k:148 163 184" id="st-other-row" hidden><i></i><span>Autre<small>Réglages de l’appli</small></span><b class="sz" id="st-other"></b><span></span></div>
+                      </div>
                     </div>
-                    <div class="set-row">
-                      <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg></span>
-                      <span class="set-txt"><b>Modèles d’IA gardés ici</b><small>Ils se retéléchargent tout seuls la prochaine fois qu’ils servent.</small></span>
-                      <button class="btn sm" type="button" id="free-models">Libérer la place</button>
-                    </div>
-                    <div class="set-row">
-                      <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
-                      <span class="set-txt"><b>Où garder les audios</b><small>« Sur ce PC » : jamais envoyé. « Google Drive » : envoyé dans ton Drive puis retiré de ce PC.</small></span>
-                      <select id="audio-policy" class="select" aria-label="Où garder les audios">
-                        <option value="ask">Demander à chaque audio (recommandé)</option>
-                        <option value="local">Toujours sur ce PC</option>
-                        <option value="drive">Toujours sur mon Google Drive</option>
-                        <option value="none">Ne jamais garder l’audio (texte seul)</option>
-                      </select>
-                    </div>
-                    <p class="set-note">Modifiable ensuite pour chaque réunion (pastille « Audio… »).</p>
-                    <a class="set-row set-link" href="confidentialite.html" target="_blank" rel="noopener">
-                      <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
-                      <span class="set-txt"><b>Politique de confidentialité</b><small>Ce qui reste sur ton appareil, ce qui peut être envoyé</small></span>
-                      <span class="set-go">Lire<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span>
-                    </a>
+                    <p class="sx-note" id="foot-storage"></p>
+                    <fieldset class="st-pol">
+                      <legend>Où garder les audios ?</legend>
+                      <div class="st-cards" id="audio-policy">
+                        <label style="--c:6 182 212"><input type="radio" name="audio-policy" value="ask" /><span class="sq"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.6M12 17h.01"/></svg></span><b>Demander</b><small>à chaque audio</small></label>
+                        <label style="--c:99 102 241"><input type="radio" name="audio-policy" value="local" /><span class="sq"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 21h8M12 16v5"/></svg></span><b>Sur ce PC</b><small>jamais envoyé</small></label>
+                        <label style="--c:59 130 246"><input type="radio" name="audio-policy" value="drive" /><span class="sq"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/></svg></span><b>Google Drive</b><small>retiré de ce PC</small></label>
+                        <label style="--c:148 163 184"><input type="radio" name="audio-policy" value="none" /><span class="sq"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span><b>Texte seul</b><small>pas d’audio</small></label>
+                      </div>
+                      <small class="sx-note">Modifiable ensuite pour chaque réunion (pastille « Audio… »).</small>
+                    </fieldset>
                   </div>
+                  <p class="sx-foot"><a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a> : ce qui reste sur ton appareil, ce qui peut être envoyé.</p>
                 </section>
 
                 <!-- À propos -->
-                <section class="set-sec" data-sec="apropos" role="tabpanel" style="--c:148 163 184" hidden>
-                  <h3><span class="sq"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></span>À propos</h3>
-                  <div class="set-group">
-                    <div class="set-row">
-                      <span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></span>
-                      <span class="set-txt"><b>Transcripteur IA by RJB</b><small>Transformers.js <span id="foot-version"></span> · Whisper (OpenAI, MIT) · Traitement 100 % local</small></span>
+                <section class="set-sec glass" data-sec="apropos" role="tabpanel" aria-labelledby="sx-h-apropos" style="--c:148 163 184" hidden>
+                  <header class="sx-head"><span class="sq"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></span><div><h3 id="sx-h-apropos">À propos</h3><p>Transcripteur IA by RJB, 100 % dans ton navigateur.</p></div></header>
+                  <div class="sx-body ab-body">
+                    <div class="ab-id">
+                      <span class="ab-logo" aria-hidden="true"><svg viewBox="0 0 40 40"><path fill="#fff" d="M5.5 6h30.5l-1.6 7.6H23.3l-4.6 21.3c-.5 2.3-2.7 3.8-5 3.3-2.3-.5-3.8-2.7-3.3-5l4.2-19.6H3.9z"/></svg></span>
+                      <b>Transcripteur IA</b>
+                      <small>Version <span id="app-ver"></span></small>
                     </div>
-                    <div class="set-row set-install">
-                      <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M4 19h16"/></svg></span>
-                      <span class="set-txt"><b>Installer l’application</b><small>Sur cet appareil, comme une appli</small></span>
-                      <button class="btn sm" id="btn-install-2" type="button" hidden>Installer</button>
+                    <ul class="ab-facts">
+                      <li><b>Traitement local</b><small>Tes réunions restent sur ton appareil</small></li>
+                      <li><b>Whisper</b><small>OpenAI, licence MIT</small></li>
+                      <li><b>Transformers.js <span id="foot-version"></span></b><small>Le moteur qui fait tourner les modèles</small></li>
+                    </ul>
+                    <div class="sx-actions set-install">
+                      <button class="btn primary" id="btn-install-2" type="button" hidden>Installer l’appli</button>
+                      <a class="btn ghost" href="https://github.com/RafJTB/Transcripteur-IA" target="_blank" rel="noopener">Code source</a>
+                      <a class="btn ghost" href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a>
                     </div>
-                    <a class="set-row set-link" href="https://github.com/RafJTB/Transcripteur-IA" target="_blank" rel="noopener">
-                      <span class="set-ic"><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></span>
-                      <span class="set-txt"><b>Code source</b><small>GitHub</small></span>
-                      <span class="set-go">Ouvrir<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span>
-                    </a>
                   </div>
                 </section>
               </div>
@@ -1005,6 +994,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-21-2"></script>
+  <script type="module" src="js/app.js?v=2026-12-21-3"></script>
 </body>
 </html>

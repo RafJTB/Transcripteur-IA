@@ -47,7 +47,7 @@ test('à l’arrêt d’un enregistrement : la question est posée, « Sur ce PC
 test('choix par défaut « ne jamais garder » : pas de question, audio effacé à la fin de la transcription', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('transcripteur.audio.where', 'none'));
   await boot(page);
-  await expect(page.locator('#audio-policy')).toHaveValue('none');
+  await expect(page.locator('#audio-policy input:checked')).toHaveValue('none');
   await seedDoc(page, 'n1', { status: 'running', job: { modelId: 'base', language: 'fr', fromS: 0, baseSegments: [{ text: 'Bonjour.', start: 0, end: 1 }], seqs: [], total: null }, audioWhere: 'none' });
   await page.evaluate(async () => {
     const d = await window.__app.History.get('n1');
@@ -131,7 +131,7 @@ test('connecté à Google : « Sur mon Google Drive » proposé, et « Toujours 
   await box.locator('[data-where="drive"]').click();
   await expect.poll(() => page.evaluate(async () => (await window.__app.History.list())[0]?.audioWhere)).toBe('drive');
   await nav(page, 'settings');
-  await expect(page.locator('#audio-policy')).toHaveValue('drive');
+  await expect(page.locator('#audio-policy input:checked')).toHaveValue('drive');
 });
 
 test('ancien projet → « Sur ce PC » : supprimé du Drive, et pas renvoyé par un autre appareil', async ({ page, context, browser }) => {

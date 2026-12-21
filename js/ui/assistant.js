@@ -1,4 +1,4 @@
-// Assistant IA : conversation, historique des conversations, périmètre, moteurs (local, Claude, ChatGPT, Gemini) et
+// Assistant IA : conversation, historique des conversations, périmètre, moteurs (local, Claude, ChatGPT, Gemini, Mistral) et
 // « Brancher une IA ».
 
 import { Auth, Folders } from '../cloud.js';
@@ -587,7 +587,7 @@ async function answerClaude(messages, { onToken, onStatus }) {
   return text;
 }
 
-/** ChatGPT ou Gemini, avec la clé de l'utilisateur. */
+/** ChatGPT, Gemini ou Mistral, avec la clé de l'utilisateur. */
 async function answerCloud(p, messages, { onToken, onStatus }) {
   const { label } = PROVIDERS[p];
   const key = keyOf(p);
@@ -649,7 +649,7 @@ export async function askAssistant(q) {
   if (engine === 'search') return reply(keywordAnswer(q, sources));
   if (engine === 'auto' && (!caps().webgpu || !localCandidates().length))
     return reply(keywordAnswer(q, sources, '<p class="chat-note">Sans carte graphique compatible, je fais une recherche dans tes réunions. Pour des réponses rédigées : Claude (clé API) ou le modèle léger, dans Paramètres → Assistant IA.</p>'));
-  // IA en ligne (Claude, ChatGPT, Gemini) : extraits plus longs, historique complet
+  // IA en ligne (Claude, ChatGPT, Gemini, Mistral) : extraits plus longs, historique complet
   const claude = CLOUD.includes(engine);
   const local = !claude && localLlm();
   const scopeKey = JSON.stringify(asstScope);
@@ -843,9 +843,9 @@ function renderAssistantSettings() {
   $('#asst-fail').hidden = !failed;
   $('#asst-fail').textContent = failed ? `Échecs mémorisés : ${failed}` : '';
   $('#asst-info').textContent = p === 'search' ? 'Recherche par mots-clés dans tes réunions, sans modèle de langage.'
-    : p === 'auto' && caps().webgpu && !localCandidates().length ? 'Aucun modèle local n’a pu démarrer sur cette carte graphique : recherche dans tes réunions, sans réponse rédigée. Lance le test pour voir pourquoi, ou branche une IA en ligne (Claude, ChatGPT, Gemini).'
+    : p === 'auto' && caps().webgpu && !localCandidates().length ? 'Aucun modèle local n’a pu démarrer sur cette carte graphique : recherche dans tes réunions, sans réponse rédigée. Lance le test pour voir pourquoi, ou branche une IA en ligne (Claude, ChatGPT, Gemini, Mistral).'
     : p === 'auto' && failed && m.light ? `${m.label} sur la carte graphique (le modèle plus précis n’a pas pu démarrer). Réponses plus approximatives ; réessaie ou branche une IA en ligne.`
-    : p === 'auto' && noGpu ? 'Pas de carte graphique compatible détectée : recherche dans tes réunions, sans réponse rédigée. Pour des réponses rédigées, branche une IA en ligne (Claude, ChatGPT ou Gemini) ou choisis le modèle local léger (expérimental).'
+    : p === 'auto' && noGpu ? 'Pas de carte graphique compatible détectée : recherche dans tes réunions, sans réponse rédigée. Pour des réponses rédigées, branche une IA en ligne (Claude, ChatGPT, Gemini ou Mistral) ou choisis le modèle local léger (expérimental).'
     : p === 'local-xl' && !(caps().webgpu && caps().f16) ? 'Qwen3 4B demande une carte graphique récente (WebGPU avec demi-précision) : elle n’est pas disponible ici, le modèle 1,7B sera utilisé à la place.'
     : p === 'local-xl' ? `${m.label} (${fmtMB(m.sizeMB)}), sur la carte graphique. Le plus intelligent des modèles locaux (raisonne mieux, suit mieux les consignes), mais il demande environ 4 Go de mémoire graphique et met plus de temps à répondre. Rien ne quitte ton appareil.`
     : p === 'local-small' ? `${m.label} (${fmtMB(m.sizeMB)}), sur ${m.device === 'webgpu' ? 'la carte graphique' : 'le processeur'}. Expérimental : petit modèle, réponses parfois approximatives ; vérifie dans les sources.${m.device === 'wasm' ? ' 20 s à 2 min par réponse.' : ''}`
@@ -855,7 +855,7 @@ function renderAssistantSettings() {
   renderAiBadge();
 }
 
-/** Enregistre une clé API (et, pour ChatGPT / Gemini, lit les modèles disponibles). */
+/** Enregistre une clé API (et, pour ChatGPT / Gemini / Mistral, lit les modèles disponibles). */
 function saveKey(p, v) {
   lsSet(PROVIDERS[p].key, v);
   renderAssistantSettings();
@@ -891,7 +891,7 @@ export function bindAssistantSettings() {
 }
 
 // ---------- « Brancher une IA » : choisir l'IA de l'assistant depuis la conversation ----------
-const AI_OPTS = [['claude', 'Claude', 'Anthropic'], ['openai', 'ChatGPT', 'OpenAI'], ['gemini', 'Gemini', 'Google'], ['local', 'Local', '']];
+const AI_OPTS = [['claude', 'Claude', 'Anthropic'], ['openai', 'ChatGPT', 'OpenAI'], ['gemini', 'Gemini', 'Google'], ['mistral', 'Mistral', 'Mistral AI'], ['local', 'Local', '']];
 const currentAi = () => (CLOUD.includes(asstEngine()) ? asstEngine() : 'local');
 
 function renderAiBadge() {

@@ -1,4 +1,4 @@
-// IA en ligne (ChatGPT, Gemini) : choix du modèle par défaut et lecture des flux.
+// IA en ligne (ChatGPT, Gemini, Mistral) : choix du modèle par défaut et lecture des flux.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chatModels, pickDefault, sseData } from '../../js/ai-providers.js';
@@ -19,9 +19,19 @@ test('Gemini : pro avant flash, sans aperçu ni lite ni modèle d’image', () =
   assert.equal(pickDefault('gemini', ['gemini-4-flash', 'gemini-4-pro']), 'gemini-4-pro');
 });
 
+test('Mistral : Mistral 5 Flash par défaut ; ni taille (« 8b »), ni date (« 2512 »), ni alias numéroté pris pour une version', () => {
+  const ids = ['mistral-5-flash', 'mistral-5-0-flash', 'mistral-5-nano', 'mistral-large-2512', 'mistral-large-latest', 'mistral-medium-3-5', 'ministral-8b-latest', 'magistral-medium-latest', 'mistral-embed', 'mistral-ocr-latest', 'voxtral-mini-latest', 'codestral-latest', 'ft:mistral-small:abc'];
+  const chat = chatModels('mistral', ids);
+  assert.ok(!chat.some((id) => /embed|ocr|voxtral|codestral|^ft:/.test(id)));
+  assert.ok(chat.indexOf('mistral-5-flash') < chat.indexOf('ministral-8b-latest'));
+  assert.ok(chat.indexOf('mistral-5-flash') < chat.indexOf('mistral-large-2512'));
+  assert.equal(pickDefault('mistral', ids), 'mistral-5-flash');
+});
+
 test('sans liste : modèle de secours', () => {
   assert.ok(pickDefault('openai', []).startsWith('gpt-'));
   assert.ok(pickDefault('gemini', []).startsWith('gemini-'));
+  assert.equal(pickDefault('mistral', []), 'mistral-5-flash');
 });
 
 test('flux SSE : découpe les données, même coupées en morceaux, et s’arrête à [DONE]', async () => {

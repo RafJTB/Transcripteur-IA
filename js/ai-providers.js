@@ -1,4 +1,4 @@
-// IA en ligne pour l'assistant : ChatGPT (OpenAI) et Gemini (Google), appelés directement depuis le
+// IA en ligne pour l'assistant : ChatGPT (OpenAI), Gemini (Google) et Mistral, appelés directement depuis le
 // navigateur avec la clé API de l'utilisateur (gardée dans ce navigateur, envoyée seulement au fournisseur).
 // Claude garde son propre client (SDK Anthropic) dans ui/assistant.js.
 //
@@ -9,17 +9,22 @@ export const PROVIDERS = {
   claude: { label: 'Claude', company: 'Anthropic', key: 'assistant.key', model: 'assistant.model', hint: 'sk-ant-…', console: 'console.anthropic.com', color: '217 119 87' },
   openai: { label: 'ChatGPT', company: 'OpenAI', key: 'assistant.key.openai', model: 'assistant.model.openai', hint: 'sk-…', console: 'platform.openai.com/api-keys', color: '16 163 127', fallback: ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-5.6-sol'] },
   gemini: { label: 'Gemini', company: 'Google', key: 'assistant.key.gemini', model: 'assistant.model.gemini', hint: 'AIza…', console: 'aistudio.google.com/apikey', color: '66 133 244', fallback: ['gemini-pro-latest', 'gemini-flash-latest'] },
+  mistral: { label: 'Mistral', company: 'Mistral AI', key: 'assistant.key.mistral', model: 'assistant.model.mistral', hint: 'Clé de 32 caractères', console: 'console.mistral.ai/api-keys', color: '250 80 15', fallback: ['mistral-5-flash', 'mistral-5-nano'] },
 };
 export const CLOUD = Object.keys(PROVIDERS);
 
 const OPENAI = 'https://api.openai.com/v1';
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';
+const MISTRAL = 'https://api.mistral.ai/v1'; // même format que l'API d'OpenAI
 
 // Modèles qui ne sont pas faits pour discuter (images, voix, temps réel, recherche, intégration…)
-const NOT_CHAT = /(audio|realtime|image|tts|transcribe|whisper|dall|embed|search|moderation|computer|vision|live|veo|imagen|aqa|nano-banana|-instruct|babbage|davinci)/i;
+const NOT_CHAT = /(audio|realtime|image|tts|transcribe|whisper|dall|embed|search|moderation|computer|vision|live|veo|imagen|aqa|nano-banana|-instruct|babbage|davinci|ocr|voxtral|^ft:)/i;
 
-/** Numéros de version d'un nom de modèle (« gpt-6.2-sol » → [6, 2]), pour trier du plus récent au plus ancien. */
-const version = (id) => (String(id).match(/(\d+(?:\.\d+)*)/)?.[1] || '0').split('.').map(Number);
+/**
+ * Numéros de version d'un nom de modèle (« gpt-6.2-sol » → [6, 2]), pour trier du plus récent au plus ancien.
+ * Les dates (« mistral-large-2512 », « -2024-08-06 ») et les tailles (« ministral-8b ») ne sont pas des versions : elles sont sautées.
+ */
+const version = (id) => (String(id).match(/(?<![\d.])\d{1,3}(?:\.\d+)*(?![\d.]|b\b)/i)?.[0] || '0').split('.').map(Number);
 export const newer = (a, b) => {
   const x = version(a), y = version(b);
   for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (y[i] || 0) - (x[i] || 0);
@@ -28,7 +33,7 @@ export const newer = (a, b) => {
 
 /** Modèles de conversation, du plus récent au plus ancien. */
 export function chatModels(provider, ids) {
-  const keep = provider === 'openai' ? /^(gpt-\d|o\d)/i : provider === 'gemini' ? /^gemini-/i : /^claude-/i;
+  const keep = provider === 'openai' ? /^(gpt-\d|o\d)/i : provider === 'gemini' ? /^gemini-/i : provider === 'mistral' ? /^(mistral|magistral|ministral)-/i : /^claude-/i;
   return [...new Set(ids)].filter((id) => keep.test(id) && !NOT_CHAT.test(id)).sort((a, b) => newer(a, b) || a.localeCompare(b));
 }
 
@@ -39,8 +44,9 @@ export function chatModels(provider, ids) {
 export function pickDefault(provider, ids) {
   const list = chatModels(provider, ids);
   // (mots entiers : « gemini » contient « mini »)
-  const full = list.filter((id) => !/(^|[-_.])(mini|nano|lite|preview|exp(erimental)?)([-_.]|$)|-\d{4}-\d{2}-\d{2}|\d{6,}/i.test(id));
-  const rank = (id) => (/pro|astra|opus/i.test(id) ? 0 : /flash|sol|sonnet/i.test(id) ? 1 : 2);
+  // (Mistral : « -2512 » = version datée, « -5-0- » = alias numéroté du même modèle)
+  const full = list.filter((id) => !/(^|[-_.])(mini|nano|lite|preview|exp(erimental)?)([-_.]|$)|-\d{4}-\d{2}-\d{2}|\d{6,}|-\d{4}$|-\d-\d-/i.test(id));
+  const rank = (id) => (/pro|astra|opus|large/i.test(id) ? 0 : /flash|sol|sonnet|medium/i.test(id) ? 1 : 2);
   const pool = (full.length ? full : list).slice().sort((a, b) => newer(a, b) || rank(a) - rank(b));
   return pool[0] || PROVIDERS[provider]?.fallback?.[0] || '';
 }
@@ -80,7 +86,7 @@ export async function* sseData(body) {
 export async function failure(provider, res, { where = 'Paramètres → Assistant IA' } = {}) {
   const name = PROVIDERS[provider].label;
   let detail = '';
-  try { const j = await res.json(); detail = j?.error?.message || j?.[0]?.error?.message || ''; } catch { /* ignore */ }
+  try { const j = await res.json(); detail = j?.error?.message || j?.[0]?.error?.message || (typeof j?.message === 'string' ? j.message : '') || (typeof j?.detail === 'string' ? j.detail : ''); } catch { /* ignore */ }
   const s = res.status;
   const err = s === 401 || (provider === 'gemini' && s === 400 && /api key/i.test(detail)) ? new Error(`Clé API ${name} refusée : vérifie-la dans ${where}.`)
     : s === 403 ? new Error(`Cette clé API ${name} n’a pas accès à ce modèle (ou la facturation n’est pas activée).`)
@@ -92,8 +98,8 @@ export async function failure(provider, res, { where = 'Paramètres → Assistan
 
 /** Modèles disponibles avec cette clé (du plus récent au plus ancien). */
 export async function listModels(provider, key, { signal } = {}) {
-  if (provider === 'openai') {
-    const res = await fetch(`${OPENAI}/models`, { headers: { Authorization: `Bearer ${key}` }, signal });
+  if (provider === 'openai' || provider === 'mistral') {
+    const res = await fetch(`${provider === 'mistral' ? MISTRAL : OPENAI}/models`, { headers: { Authorization: `Bearer ${key}` }, signal });
     if (!res.ok) throw await failure(provider, res);
     return chatModels(provider, ((await res.json()).data || []).map((m) => m.id));
   }
@@ -113,8 +119,8 @@ export async function listModels(provider, key, { signal } = {}) {
 export async function streamChat(provider, { key, model, messages, signal, onToken = () => {} }) {
   const [sys, ...rest] = messages;
   let res;
-  if (provider === 'openai') {
-    res = await fetch(`${OPENAI}/chat/completions`, {
+  if (provider === 'openai' || provider === 'mistral') {
+    res = await fetch(`${provider === 'mistral' ? MISTRAL : OPENAI}/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({ model, stream: true, messages: [{ role: 'system', content: textOf(sys.content) }, ...rest.map((m) => ({ role: m.role, content: textOf(m.content) }))] }),
@@ -138,8 +144,9 @@ export async function streamChat(provider, { key, model, messages, signal, onTok
       let j;
       try { j = JSON.parse(data); } catch { continue; }
       if (j.error) throw new Error(`Erreur de ${PROVIDERS[provider].label} : ${j.error.message || 'réponse interrompue'}`);
-      const t = provider === 'openai'
-        ? (j.choices?.[0]?.delta?.content || '')
+      // (Mistral 5 raisonne : son contenu peut être une liste de blocs ; seul le texte est gardé, pas la réflexion)
+      const t = provider !== 'gemini'
+        ? (Array.isArray(j.choices?.[0]?.delta?.content) ? j.choices[0].delta.content.map((b) => (b?.type === 'text' ? b.text || '' : '')).join('') : j.choices?.[0]?.delta?.content || '')
         : (j.candidates?.[0]?.content?.parts || []).map((p) => (p.thought ? '' : p.text || '')).join('');
       if (provider === 'gemini' && !t && j.candidates?.[0]?.finishReason === 'SAFETY') throw new Error('Gemini a décliné cette demande.');
       if (t) { text += t; onToken(t); }

@@ -116,7 +116,7 @@ test('page : politique de sécurité stricte, aucun script intégré', () => {
   assert.match(csp, /base-uri 'self'/);
   assert.ok(!/connect-src[^;]*\s\*[\s;]/.test(csp), 'envois limités aux services utilisés');
   // Transcription en ligne : chaque service appelé depuis le navigateur est autorisé (et seulement son API)
-  for (const host of ['api.openai.com', 'generativelanguage.googleapis.com', 'api.groq.com', 'api.elevenlabs.io', 'api.gladia.io']) {
+  for (const host of ['api.openai.com', 'generativelanguage.googleapis.com', 'api.mistral.ai', 'api.groq.com', 'api.elevenlabs.io', 'api.gladia.io']) {
     assert.match(csp, new RegExp(`connect-src[^;]*https://${host.replace(/\./g, '\\.')}[\\s;]`), host);
   }
   assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<script'), 'politique avant le premier script');

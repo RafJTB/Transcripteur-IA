@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <!-- Sécurité : ressources autorisées (aucun script intégré, envois seulement vers les services utilisés), pas de référent -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://www.googleapis.com https://oauth2.googleapis.com https://*.supabase.co wss://*.supabase.co https://*.supabase.in wss://*.supabase.in https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://api.groq.com https://api.elevenlabs.io https://api.gladia.io https://login.microsoftonline.com https://graph.microsoft.com; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://www.googleapis.com https://oauth2.googleapis.com https://*.supabase.co wss://*.supabase.co https://*.supabase.in wss://*.supabase.in https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://api.mistral.ai https://api.groq.com https://api.elevenlabs.io https://api.gladia.io https://login.microsoftonline.com https://graph.microsoft.com; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Transcripteur IA by RJB</title>
@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-20-6" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-20-6" />
-  <script src="js/boot.js?v=2026-12-20-6"></script>
+  <meta name="app-version" content="2026-12-21-1" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-21-1" />
+  <script src="js/boot.js?v=2026-12-21-1"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -767,7 +767,7 @@
                   <div class="set-group">
                     <div class="set-row">
                       <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></span>
-                      <span class="set-txt"><b>Moteur de l’assistant</b><small>Local : rien n’est envoyé. Claude, ChatGPT, Gemini : réponses plus fines, avec ta clé API.</small></span>
+                      <span class="set-txt"><b>Moteur de l’assistant</b><small>Local : rien n’est envoyé. Claude, ChatGPT, Gemini, Mistral : réponses plus fines, avec ta clé API.</small></span>
                       <select id="asst-engine" class="select" aria-label="Moteur de l’assistant">
                         <option value="auto">Local, automatique (recommandé)</option>
                         <option value="local-small">Local léger · Qwen3 0,6B (≈ 620 Mo, expérimental)</option>
@@ -776,6 +776,7 @@
                         <option value="claude">Claude · clé API (payant à l’usage)</option>
                         <option value="openai">ChatGPT · clé API OpenAI (payant à l’usage)</option>
                         <option value="gemini">Gemini · clé API Google (payant à l’usage)</option>
+                        <option value="mistral">Mistral · clé API Mistral AI (payant à l’usage)</option>
                         <option value="search">Recherche simple, sans IA</option>
                       </select>
                     </div>
@@ -1004,6 +1005,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-20-6"></script>
+  <script type="module" src="js/app.js?v=2026-12-21-1"></script>
 </body>
 </html>

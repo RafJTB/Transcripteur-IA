@@ -148,6 +148,7 @@ export const AI_LOGO = {
   claude: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg>',
   openai: '<svg viewBox="0 0 24 24"><path d="M12 3.5 19.4 7.75v8.5L12 20.5l-7.4-4.25v-8.5z"/><circle cx="12" cy="12" r="3"/></svg>',
   gemini: '<svg viewBox="0 0 24 24"><path d="M12 2.5c.6 5 4.5 8.9 9.5 9.5-5 .6-8.9 4.5-9.5 9.5-.6-5-4.5-8.9-9.5-9.5 5-.6 8.9-4.5 9.5-9.5z"/></svg>',
+  mistral: '<svg viewBox="0 0 24 24"><path d="M3 4h4v3h2.5v3H12V7h2.5V4h4v16h-4v-6.5H12v3H10v-3H7V20H3z"/></svg>',
   local: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
   groq: '<svg viewBox="0 0 24 24"><path d="M17 8.5A6 6 0 1 0 18 13h-5.5"/></svg>',
   elevenlabs: '<svg viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10.5v3"/></svg>',

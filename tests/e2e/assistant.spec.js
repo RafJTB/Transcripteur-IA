@@ -125,7 +125,7 @@ test('Brancher une IA : ChatGPT avec une clé saisie dans la conversation, modè
   await page.locator('#ai-connect').click();
   const pop = page.locator('#ai-pop');
   await expect(pop).toBeVisible();
-  await expect(pop.locator('.ai-opt')).toHaveText([/Claude/, /ChatGPT/, /Gemini/, /Local/]);
+  await expect(pop.locator('.ai-opt')).toHaveText([/Claude/, /ChatGPT/, /Gemini/, /Mistral/, /Local/]);
   await pop.locator('[data-ai="openai"]').click();
   // Pas encore de clé : elle est demandée sur place
   await pop.locator('.ai-key input').fill('sk-test-openai');
@@ -148,6 +148,55 @@ test('Brancher une IA : ChatGPT avec une clé saisie dans la conversation, modè
   expect(body.messages.at(-1)).toMatchObject({ role: 'user' });
   // La clé ne sort pas du navigateur vers un autre service
   expect(await page.evaluate(() => localStorage.getItem('assistant.key.openai'))).toBe('sk-test-openai');
+});
+
+/** Faux Mistral (API au format OpenAI) : liste des modèles, et réponse en flux dont le contenu est une liste de blocs (réflexion + texte). */
+async function fakeMistral(page, reply) {
+  const seen = { chat: [] };
+  await page.route('https://api.mistral.ai/v1/models', (route) => {
+    seen.modelsAuth = route.request().headers().authorization;
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ object: 'list', data: ['mistral-large-2512', 'mistral-5-nano', 'mistral-5-flash', 'mistral-5-0-flash', 'ministral-8b-latest', 'mistral-embed', 'mistral-ocr-latest'].map((id) => ({ id })) }) });
+  });
+  await page.route('https://api.mistral.ai/v1/chat/completions', (route) => {
+    seen.chat.push({ body: JSON.parse(route.request().postData()), auth: route.request().headers().authorization });
+    const d = (content) => `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content } }] })}\n\n`;
+    route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body: d([{ type: 'thinking', thinking: [{ type: 'text', text: 'Je cherche dans les extraits…' }] }]) + d([{ type: 'text', text: reply.slice(0, 12) }]) + d(reply.slice(12)) + 'data: [DONE]\n\n' });
+  });
+  return seen;
+}
+
+test('Brancher une IA : Mistral avec sa clé, Mistral 5 Flash choisi, sa réflexion n’est pas affichée', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('assistant.engine')) localStorage.setItem('assistant.engine', 'search'); });
+  const seen = await fakeMistral(page, 'Julie intègre le scan dans Revit avant vendredi [R1].');
+  await boot(page);
+  await seedMeetings(page);
+  await page.locator('#ai-connect').click();
+  const pop = page.locator('#ai-pop');
+  await pop.locator('[data-ai="mistral"]').click();
+  await expect(pop.locator('.ai-key small')).toContainText('console.mistral.ai');
+  await pop.locator('.ai-key input').fill('mistral-test-cle');
+  await pop.locator('.ai-key button[type="submit"]').click();
+  await expect(page.locator('#ai-badge')).toHaveText('Mistral');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('assistant.model.mistral.auto'))).toBe('mistral-5-flash');
+  expect(seen.modelsAuth).toBe('Bearer mistral-test-cle');
+  const b = await ask(page, 'Qui intègre le scan dans Revit ?');
+  await expect(b).toContainText('Julie intègre le scan dans Revit avant vendredi');
+  await expect(b).not.toContainText('Je cherche dans les extraits');
+  await expect(b).toContainText('Mistral · mistral-5-flash');
+  const { body, auth } = seen.chat[0];
+  expect(auth).toBe('Bearer mistral-test-cle');
+  expect(body).toMatchObject({ model: 'mistral-5-flash', stream: true });
+  expect(body.messages[0]).toMatchObject({ role: 'system' });
+  expect(body.messages[0].content).toContain('<extraits>');
+});
+
+test('Mistral : clé refusée → message clair', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('assistant.engine', 'mistral'); localStorage.setItem('assistant.key.mistral', 'mauvaise'); });
+  await page.route('https://api.mistral.ai/v1/chat/completions', (r) => r.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ detail: 'Unauthorized' }) }));
+  await boot(page);
+  await seedMeetings(page);
+  const b = await ask(page, 'Qui gère Revit ?');
+  await expect(b.locator('.chat-err')).toContainText('Clé API Mistral refusée');
 });
 
 test('Gemini : réponse en flux, consigne système et clé dans l’en-tête', async ({ page }) => {

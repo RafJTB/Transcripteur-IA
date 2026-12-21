@@ -4,7 +4,7 @@ import { renderSettings } from './settings-ui.js';
 import { DEFAULT_MODEL, MODELS, isStreaming, pickVariant } from '../config.js';
 import { fmtClock } from '../exporters.js';
 import { aiProgress } from './ai-aura.js';
-import { $, $$, AI_LOGO, ask, caps, esc, fmtBytes, fmtDuration, fmtMB, fmtShortDur, modelById, progress, state, store, toast } from './core.js';
+import { $, $$, aiMark, ask, caps, esc, fmtBytes, fmtDuration, fmtMB, fmtShortDur, modelById, progress, state, store, toast } from './core.js';
 import { ASR_CLOUD, ASR_IDS, fmtRate } from '../cloud-asr.js';
 import { cloudEngine, cloudKey, priceFor, renderEngineTexts } from './cloud-engine.js';
 import { applyLexiconTo, renderSegments } from './doc.js';
@@ -196,7 +196,7 @@ export function renderModels() {
     const sub = off ? 'Carte graphique requise' : `${name} · ${slow ? 'lent ici' : state.cache[m.id] ? 'prêt' : fmtMB((v || m.variants.webgpu).sizeMB)}`;
     return `<label class="eng-row${on ? ' on' : ''}${off ? ' off' : ''}" style="--c:${LOCAL_C}" title="${esc(m.description)}">
       <input class="sr-only" type="radio" name="model" value="${m.id}"${on ? ' checked' : ''}${off ? ' disabled' : ''} />
-      <span class="eng-logo">${AI_LOGO.local}</span>
+      <span class="eng-logo">${aiMark('local')}</span>
       <span class="eng-t"><b>${m.label}</b><small>${esc(sub)}</small></span>
       <span class="eng-p free">Gratuit</span>${on ? CHECK : ''}
     </label>`;
@@ -207,7 +207,7 @@ export function renderModels() {
     const key = !!cloudKey(p);
     return `<label class="eng-row${on ? ' on' : ''}" style="--c:${c.color}" title="${esc(c.description)}">
       <input class="sr-only" type="radio" name="model" value="cloud:${p}"${on ? ' checked' : ''} />
-      <span class="eng-logo${p === 'gemini' ? ' fill' : ''}">${AI_LOGO[p]}</span>
+      <span class="eng-logo">${aiMark(p)}</span>
       <span class="eng-t"><b>${c.label}</b><small>${c.sub}</small></span>
       ${key ? `<span class="eng-p">${d ? priceFor(p, d) : fmtRate(p)}</span>` : '<span class="eng-p add">Ajouter la clé</span>'}${on ? CHECK : ''}
     </label>${on && !key ? keyForm(p) : ''}`;

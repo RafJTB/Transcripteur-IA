@@ -12,7 +12,7 @@ import { searchMeetings } from '../insights.js';
 import { aiStart, aiStop, refreshAiAura } from './ai-aura.js';
 import { refreshHoverGlow } from './hover-glow.js';
 import { cubeIcon, makeCube } from './think-cube.js';
-import { $, $$, AI_LOGO, CLAUDE_ICON, ask, caps, esc, fmtMB, fmtShortDur, fold, lsGet, lsSet, relDay, state, toast, writeClipboard } from './core.js';
+import { $, $$, CLAUDE_ICON, aiMark, ask, caps, esc, fmtMB, fmtShortDur, fold, lsGet, lsSet, relDay, state, toast, writeClipboard } from './core.js';
 import { STAT_ICONS, actionSources, docIcon } from './dashboard.js';
 import { openInClaude } from './doc.js';
 import { isMine, myDocs } from './transcription.js';
@@ -911,7 +911,7 @@ function renderAiPop(expand = null) {
     const color = id === 'local' ? '139 92 246' : PROVIDERS[id].color;
     const sub = id === 'local' ? 'Sur ton appareil · rien n’est envoyé'
       : keyOf(id) ? `Clé ajoutée · ${modelOf(id)}` : `Clé API ${company} requise`;
-    const opt = `<button type="button" class="ai-opt${cur === id ? ' on' : ''}" data-ai="${id}" style="--c:${color}" aria-pressed="${cur === id}"><span class="ai-logo">${AI_LOGO[id]}</span><span class="ai-txt"><b>${label}</b><small>${esc(sub)}</small></span>${cur === id ? check : ''}</button>`;
+    const opt = `<button type="button" class="ai-opt${cur === id ? ' on' : ''}" data-ai="${id}" style="--c:${color}" aria-pressed="${cur === id}"><span class="ai-logo">${aiMark(id)}</span><span class="ai-txt"><b>${label}</b><small>${esc(sub)}</small></span>${cur === id ? check : ''}</button>`;
     if (expand !== id) return opt;
     const P = PROVIDERS[id];
     return `${opt}<form class="ai-key" data-p="${id}"><span class="ai-key-row"><input type="password" autocomplete="off" spellcheck="false" placeholder="${esc(P.hint)}" aria-label="Clé API ${esc(P.company)}" required /><button class="btn sm primary" type="submit">Brancher</button></span><small>Clé à créer sur <b>${esc(P.console)}</b>. Gardée dans ce navigateur, envoyée seulement à ${esc(P.company)}. Payant à l’usage.</small></form>`;

@@ -143,17 +143,12 @@ export async function writeClipboard(text) {
 /** Icône neutre « IA » (étincelles) pour les boutons d'envoi vers une IA. */
 export const CLAUDE_ICON = '<svg class="claude-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M10 2.5c.6 5 3.1 7.5 8.1 8.1-5 .6-7.5 3.1-8.1 8.1-.6-5-3.1-7.5-8.1-8.1 5-.6 7.5-3.1 8.1-8.1z"/><path fill="currentColor" stroke="none" opacity=".7" d="M18.5 13.5c.3 2.3 1.4 3.4 3.7 3.7-2.3.3-3.4 1.4-3.7 3.7-.3-2.3-1.4-3.4-3.7-3.7 2.3-.3 3.4-1.4 3.7-3.7z"/></svg>';
 
-/** Logos des IA (même dessin partout : assistant, choix du moteur, page Modèles). */
-export const AI_LOGO = {
-  claude: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg>',
-  openai: '<svg viewBox="0 0 24 24"><path d="M12 3.5 19.4 7.75v8.5L12 20.5l-7.4-4.25v-8.5z"/><circle cx="12" cy="12" r="3"/></svg>',
-  gemini: '<svg viewBox="0 0 24 24"><path d="M12 2.5c.6 5 4.5 8.9 9.5 9.5-5 .6-8.9 4.5-9.5 9.5-.6-5-4.5-8.9-9.5-9.5 5-.6 8.9-4.5 9.5-9.5z"/></svg>',
-  mistral: '<svg viewBox="0 0 24 24"><path d="M3 4h4v3h2.5v3H12V7h2.5V4h4v16h-4v-6.5H12v3H10v-3H7V20H3z"/></svg>',
-  local: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
-  groq: '<svg viewBox="0 0 24 24"><path d="M17 8.5A6 6 0 1 0 18 13h-5.5"/></svg>',
-  elevenlabs: '<svg viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10.5v3"/></svg>',
-  gladia: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6"/></svg>',
-};
+/**
+ * Logo d'une IA, le même partout (« Brancher une IA », choix du moteur, comparaison, page Modèles) :
+ * le vrai logo de la marque (assets/logos, provenance dans assets/logos/LISEZMOI.md) ; « Local » garde l'icône de l'appli.
+ */
+const LOCAL_ICO = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>';
+export const aiMark = (p) => (p === 'local' ? LOCAL_ICO : `<img class="ai-real" src="assets/logos/${p}.svg" alt="" draggable="false">`);
 
 export const lsGet = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 export const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* stockage indisponible */ } };

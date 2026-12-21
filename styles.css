@@ -540,7 +540,7 @@ kbd { font: 600 10.5px var(--mono); color: var(--text-2); border: 1px solid var(
 .eng-logo { width: 28px; height: 28px; border-radius: 8px; }
 .eng-logo svg { width: 14px; height: 14px; }
 .eng-logo svg, .pk-ico.brand svg, .mc-ico.brand svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.eng-logo.fill svg, .pk-ico.brand.fill svg, .mc-ico.brand.fill svg { fill: currentColor; stroke: none; }
+.pk-ico.brand.fill svg, .mc-ico.brand.fill svg { fill: currentColor; stroke: none; }
 .eng-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .eng-t b { font-size: 13.5px; font-weight: 600; color: var(--text); }
 .eng-t small { font-size: 11.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3307,7 +3307,9 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .ai-opt.on { background: rgb(var(--c) / 0.12); border-color: rgb(var(--c) / 0.35); }
 .ai-logo { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; color: #fff; background: linear-gradient(140deg, rgb(var(--c)), rgb(var(--c) / 0.7)); box-shadow: 0 6px 14px -8px rgb(var(--c)); }
 .ai-logo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.ai-opt[data-ai='gemini'] .ai-logo svg, .ai-opt[data-ai='mistral'] .ai-logo svg { fill: currentColor; stroke: none; }
+/* Vrai logo de la marque (carré de 96 avec son propre fond, blanc le plus souvent) : il remplit la tuile */
+.ai-logo:has(.ai-real), .eng-logo:has(.ai-real), .cmp-logo:has(.ai-real) { overflow: hidden; background: #fff; box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.55); }
+.ai-real { display: block; width: 100%; height: 100%; }
 .ai-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ai-txt b { font-size: 14px; font-weight: 600; }
 .ai-txt small { font-size: 12px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3825,7 +3827,6 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .cmp-box .cmp-lead { margin: 4px 0 0; color: var(--text-3); font-size: 13px; }
 .cmp-logo { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; color: #fff; background: linear-gradient(140deg, rgb(var(--c)), rgb(var(--c) / 0.68)); box-shadow: 0 8px 18px -10px rgb(var(--c)); }
 .cmp-logo svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.cmp-logo.fill svg { fill: currentColor; stroke: none; }
 .cmp-tab { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
 .cmp-tab thead th { text-align: left; font: 700 10.5px var(--font); letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-3); padding: 0 10px 8px; white-space: nowrap; }
 .cmp-tab tbody th, .cmp-tab td { padding: 9px 10px; border-top: 1px solid var(--line); color: var(--text-2); vertical-align: middle; text-align: left; font-weight: 400; }

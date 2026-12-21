@@ -24,7 +24,7 @@ const ICON = {
 
 /** Choix par défaut réglé dans Paramètres : 'ask' (demander à chaque fois), 'local', 'drive' ou 'none'. */
 export const audioPolicy = () => store.get('audio.where', 'ask');
-export function setAudioPolicy(v) { store.set('audio.where', v); const sel = document.getElementById('audio-policy'); if (sel) sel.value = v; }
+export function setAudioPolicy(v) { store.set('audio.where', v); document.querySelectorAll('#audio-policy input').forEach((r) => (r.checked = r.value === v)); }
 
 /**
  * Demande où garder l'audio.
@@ -157,9 +157,15 @@ export function bindStorage() {
     const b = e.target.closest('#result-meta [data-audio-where]');
     if (b) openMenu(b);
   });
-  const sel = $('#audio-policy');
-  if (sel) {
-    sel.value = audioPolicy();
-    sel.onchange = () => { setAudioPolicy(sel.value); toast(sel.value === 'ask' ? 'La question sera posée pour chaque audio.' : `Par défaut : ${WHERE[sel.value].label.toLowerCase()}.`, 'ok', 3500); };
+  // Paramètres → Stockage : 4 cartes à cocher (une seule à la fois)
+  const box = $('#audio-policy');
+  if (box) {
+    const cur = audioPolicy();
+    box.querySelectorAll('input').forEach((r) => (r.checked = r.value === cur));
+    box.addEventListener('change', (e) => {
+      const v = e.target.value;
+      setAudioPolicy(v);
+      toast(v === 'ask' ? 'La question sera posée pour chaque audio.' : `Par défaut : ${WHERE[v].label.toLowerCase()}.`, 'ok', 3500);
+    });
   }
 }

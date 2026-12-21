@@ -1,6 +1,6 @@
 // Moteur de transcription : worker, messages, modèles, cache.
 
-import { renderSettings } from './settings-ui.js';
+import { renderSettings, renderStorageRing } from './settings-ui.js';
 import { DEFAULT_MODEL, MODELS, isStreaming, pickVariant } from '../config.js';
 import { fmtClock } from '../exporters.js';
 import { aiProgress } from './ai-aura.js';
@@ -290,8 +290,9 @@ export async function refreshCache() {
 export async function renderStorage() {
   try {
     const est = await navigator.storage?.estimate?.();
-    if (est) $('#foot-storage').textContent = est.quota ? `${fmtBytes(est.usage)} utilisés sur ${fmtBytes(est.quota)} possibles` : `Stockage local utilisé : ${fmtBytes(est.usage)}`;
+    if (est) $('#foot-storage').textContent = est.quota ? `Ce navigateur peut garder jusqu’à ${fmtBytes(est.quota)}.` : '';
   } catch { /* ignore */ }
+  renderStorageRing();
 }
 
 /** Plein à ras bord, Firefox refuse parfois la suppression puis l'accepte un instant après : on réessaie. */

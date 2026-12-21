@@ -9,7 +9,7 @@ const test = base.extend({});
 test.use({ bypassCSP: true }); // le navigateur de test seulement : pour injecter axe
 test.setTimeout(120_000);
 
-const PAGES = ['home', 'record', 'engine', 'projects', 'doc', 'doc-pdf', 'actions', 'spaces', 'calendar', 'analytics', 'models', 'models-cloud', 'compare', 'custom', 'custom-glow', 'custom-sync', 'settings', 'help'];
+const PAGES = ['home', 'record', 'engine', 'projects', 'doc', 'doc-pdf', 'actions', 'spaces', 'calendar', 'analytics', 'models', 'models-cloud', 'compare', 'custom', 'custom-glow', 'custom-sync', 'settings', 'settings-ia', 'settings-voix', 'settings-moteur', 'settings-lexique', 'settings-stockage', 'settings-apropos', 'help'];
 
 for (const theme of ['dark', 'light']) {
   test(`accessibilité : aucune violation WCAG (thème ${theme === 'dark' ? 'sombre' : 'clair'})`, async ({ page }) => {
@@ -49,6 +49,8 @@ for (const theme of ['dark', 'light']) {
         await page.locator(`#pd-${p.slice(7)} > summary`).click();
         await expect(page.locator(`#pd-${p.slice(7)} .dk-sheet`)).toBeVisible();
       }
+      // Paramètres : chaque scène du rail
+      else if (p.startsWith('settings-')) await page.locator(`#set-nav [data-set="${p.slice(9)}"]`).click();
       else if (p === 'doc') { await nav(page, 'projects'); await page.locator('.proj-row').first().click(); }
       else if (p === 'doc-pdf') {
         // Onglet PDF : aperçu des pages et menu « Autres formats » ouvert

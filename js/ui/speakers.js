@@ -187,8 +187,12 @@ function renderVoices() {
   $('#toggle-voiceid').checked = state.voiceId;
   const book = VoiceBook.load().sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   $('#voice-clear').hidden = !book.length;
+  const chip = $('#voice-chip');
+  if (chip) { chip.textContent = book.length ? `${book.length} voix retenue${book.length > 1 ? 's' : ''}` : 'Aucune voix'; chip.dataset.state = book.length ? 'ok' : 'off'; }
+  // Une couleur stable par personne (tirée de son nom)
+  const hue = (n) => [...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   box.innerHTML = book.length
-    ? book.map((v) => `<li><span class="v-av">${esc(v.name.slice(0, 1).toUpperCase())}</span><span class="v-name">${esc(v.name)}<small>appris sur ${v.n || 1} réunion${(v.n || 1) > 1 ? 's' : ''}</small></span><button class="icon-btn sm" type="button" data-forget="${esc(v.name)}" aria-label="Oublier la voix de ${esc(v.name)}" title="Oublier cette voix"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></li>`).join('')
+    ? book.map((v) => `<li style="--vh:${hue(v.name)}"><span class="v-av">${esc(v.name.slice(0, 1).toUpperCase())}</span><span class="v-name">${esc(v.name)}<small>appris sur ${v.n || 1} réunion${(v.n || 1) > 1 ? 's' : ''}</small></span><button class="icon-btn sm" type="button" data-forget="${esc(v.name)}" aria-label="Oublier la voix de ${esc(v.name)}" title="Oublier cette voix"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></li>`).join('')
     : '<li class="none">Aucune voix pour l’instant. Renomme un intervenant (« Personne 1 » → « Julie ») : sa voix sera reconnue aux réunions suivantes.</li>';
 }
 

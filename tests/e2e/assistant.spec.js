@@ -190,6 +190,19 @@ test('Brancher une IA : Mistral avec sa clé, Mistral 5 Flash choisi, sa réflex
   expect(body.messages[0].content).toContain('<extraits>');
 });
 
+test('Brancher une IA : le vrai logo de chaque IA (fichiers de assets/logos, bien chargés) ; « Local » garde son icône', async ({ page }) => {
+  await boot(page);
+  await page.locator('#ai-connect').click();
+  const pop = page.locator('#ai-pop');
+  for (const id of ['claude', 'openai', 'gemini', 'mistral']) {
+    const img = pop.locator(`[data-ai="${id}"] .ai-logo img`);
+    await expect(img).toHaveAttribute('src', `assets/logos/${id}.svg`);
+    await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
+  }
+  await expect(pop.locator('[data-ai="local"] .ai-logo svg')).toHaveCount(1);
+  await expect(pop.locator('[data-ai="local"] .ai-logo img')).toHaveCount(0);
+});
+
 test('Mistral : clé refusée → message clair', async ({ page }) => {
   await page.addInitScript(() => { localStorage.setItem('assistant.engine', 'mistral'); localStorage.setItem('assistant.key.mistral', 'mauvaise'); });
   await page.route('https://api.mistral.ai/v1/chat/completions', (r) => r.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ detail: 'Unauthorized' }) }));

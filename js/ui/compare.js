@@ -2,14 +2,14 @@
 // ou calculées par l'appli (prix pour ce fichier, prix à l'heure, lexique, à qui part l'audio).
 // Ouverte depuis « Transcrire avec » ; « Choisir » fait la même chose que la liste.
 
-import { $, AI_LOGO, esc, fmtShortDur, modelById, state, toast } from './core.js';
+import { $, aiMark, esc, fmtShortDur, modelById, state, toast } from './core.js';
 import { ASR_CLOUD, ASR_IDS, costFor, fmtRate } from '../cloud-asr.js';
 import { cloudEngine, cloudKey, lexiconTerms, priceFor } from './cloud-engine.js';
 
 const LOCAL_C = '139 92 246';
 let opener = null;
 
-const logo = (p) => `<span class="cmp-logo${p === 'gemini' ? ' fill' : ''}" style="--c:${p === 'local' ? LOCAL_C : ASR_CLOUD[p].color}" aria-hidden="true">${AI_LOGO[p]}</span>`;
+const logo = (p) => `<span class="cmp-logo" style="--c:${p === 'local' ? LOCAL_C : ASR_CLOUD[p].color}" aria-hidden="true">${aiMark(p)}</span>`;
 
 function action(p, label) {
   const cur = p === 'local' ? !cloudEngine() : cloudEngine() === p;

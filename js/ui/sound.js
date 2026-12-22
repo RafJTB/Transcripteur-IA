@@ -247,10 +247,18 @@ const AUTO_TTL = 60 * 60 * 1000; // un diagnostic du son reste valable 1 h pour 
 const LAPTOP_MIC = /array|réseau de micro|intégr|internal|built-?in|realtek|conexant|smart sound|intel/i;
 const HEADPHONES = /casque|headphone|headset|écouteur|earbud|airpods|buds|bluetooth|hands-?free|mains libres/i;
 
+/** Téléphone ou tablette (un iPad se présente comme un Mac, mais tactile). */
+const mobile = () => /Android|iPhone|iPad/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+/** Sans carte graphique, un téléphone ou un PC à moins de 4 Go n'a pas la mémoire de Cohere : l'onglet se fermerait. */
+export const tooSmall = (c = caps()) => !c.webgpu && ((c.memoryGB ?? 8) < 4 || mobile());
+
 /** Modèle conseillé pour transcrire en direct sur ce PC. */
 export function autoModelFor(c = caps()) {
   const mem = c.memoryGB ?? 8;
-  if (c.webgpu && mem >= 4) return { id: 'small', why: 'carte graphique disponible' };
+  if (c.webgpu && mem >= 4) return { id: 'cohere', why: 'carte graphique disponible' };
+  // Sans carte graphique : assez de mémoire et de cœurs pour suivre la parole (téléphones et petits PC : Whisper Base)
+  if (!tooSmall(c) && mem >= 8 && c.threads >= 8 && c.crossOriginIsolated) return { id: 'cohere', why: 'processeur assez rapide' };
   return { id: 'base', why: c.webgpu ? 'mémoire limitée' : 'pas de carte graphique' };
 }
 

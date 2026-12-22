@@ -2,7 +2,8 @@
 
 Configuration centrale : modèles, langues, paramètres de découpage. Versions vérifiées le 17/11/2026 sur npm et Hugging Face.
 
-Fichier : `js/config.js` (140 lignes)
+Fichier : `js/config.js` (151 lignes)
 
 ## Utilise
+- [[cohere-engine]]
 - [[transformers-loader]]

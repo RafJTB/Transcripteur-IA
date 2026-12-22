@@ -1,9 +1,9 @@
-// Dicter sa question à l'Assistant. La voix est transcrite sur l'appareil (Whisper), jamais envoyée ni gardée :
+// Dicter sa question à l'Assistant. La voix est transcrite sur l'appareil (Cohere ou Whisper), jamais envoyée ni gardée :
 // seul le texte arrive dans le champ, à relire avant d'envoyer.
 // Moteur à part (son propre worker) : on peut dicter pendant qu'une transcription tourne. Il s'éteint après 3 min.
 
 import { Recorder } from '../audio.js';
-import { MODELS, isStreaming, pickVariant } from '../config.js';
+import { MODELS, isStreaming, pickVariant, speaks } from '../config.js';
 import { hush, stopClip } from './clips.js';
 import { $, caps, modelById, state, toast } from './core.js';
 import { applyLexiconTo } from './doc.js';
@@ -47,10 +47,11 @@ function call(worker, msg, done, { transfer = [], onProgress } = {}) {
   });
 }
 
-/** Modèles à essayer : celui choisi pour les transcriptions s'il est déjà là et rapide (carte graphique), sinon Whisper Base, livré avec l'appli. */
+/** Modèles à essayer : celui choisi pour les transcriptions s'il est déjà là et rapide (carte graphique, ou Cohere même sans), sinon Whisper Base, livré avec l'appli. */
 function candidates() {
   const mine = modelById(state.modelId);
-  const list = caps().webgpu && mine && !isStreaming(mine) && state.cache[mine.id] ? [{ repo: mine.repo, ...pickVariant(mine, caps()) }] : [];
+  const fast = caps().webgpu || mine?.kind === 'cohere';
+  const list = fast && mine && !isStreaming(mine) && state.cache[mine.id] && speaks(mine, state.language) ? [{ repo: mine.repo, kind: mine.kind, ...pickVariant(mine, caps()) }] : [];
   const base = MODELS.find((m) => m.variants.wasm?.local);
   return [...list, { repo: base.repo, device: 'wasm', ...base.variants.wasm }];
 }
@@ -62,7 +63,7 @@ function startEngine() {
     let err;
     for (const v of candidates()) {
       try {
-        return await call(worker, { type: 'load', repo: v.repo, device: v.device, dtype: v.dtype, local: !!v.local }, 'ready', { onProgress: (p) => { if (engine) engine.pct = p; if (now.phase === 'write') label(); } });
+        return await call(worker, { type: 'load', repo: v.repo, kind: v.kind, device: v.device, dtype: v.dtype, local: !!v.local }, 'ready', { onProgress: (p) => { if (engine) engine.pct = p; if (now.phase === 'write') label(); } });
       } catch (e) { err = e; }
     }
     throw err;

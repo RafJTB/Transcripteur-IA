@@ -4,7 +4,7 @@
 
 <br clear="left" />
 
-Transcription audio → texte **100 % dans le navigateur** avec Whisper (Transformers.js 4.3.2).
+Transcription audio → texte **100 % dans le navigateur** avec Cohere Transcribe et Whisper (Transformers.js 4.3.2).
 Aucun serveur, aucune clé API, aucune installation : l’audio ne quitte jamais le PC.
 
 ## Lancer
@@ -34,7 +34,8 @@ index.html          Interface (3 zones : source → transcription → résultat)
 styles.css          Design sombre
 sw.js               Service worker : en-têtes COOP/COEP (WASM multithread), CSP des workers, mode hors connexion
 js/config.js        Modèles, variantes WebGPU/WASM, langues, découpage, réglages V2
-js/asr-worker.js    Web Worker : chargement Whisper, découpage 30 s / chevauchement 5 s, fusion, progression
+js/cohere-engine.js Cohere Nano : son → spectrogramme → texte, horaires de chaque mot, découpage en phrases
+js/asr-worker.js    Web Worker : chargement des modèles ; pour Whisper, découpage 30 s / chevauchement 5 s, fusion, progression
 js/app.js           Point d'entrée : branche l'interface et démarre l'appli (init)
 js/ui/*.js          L'interface, par thème : core (outils communs, état), engine (worker), recording,
                     transcription, doc, doc-tabs, views, sound, diagnostic, notifs, speakers,
@@ -50,7 +51,7 @@ tests/unit/         Tests des fonctions pures (node:test)
 tests/e2e/          Tests dans un vrai navigateur (Playwright), avec faux Claude, Drive et Supabase
 js/monitor.js       Graphique volume / compréhension en temps réel
 js/calibration.js   Diagnostic de la pièce et score de dictée (fonctions pures)
-js/live.js          Transcription en direct (Whisper par fenêtres, Voxtral en flux continu)
+js/live.js          Transcription en direct (Cohere et Whisper par fenêtres, Voxtral en flux continu)
 js/voxtral-engine.js Moteur Voxtral Realtime : flux continu, sessions de ~2 min, phrases horodatées
 js/pcm-worklet.js   Capture de l'audio brut du micro (AudioWorklet) pour le direct
 js/audio.js         Décodage (mp3, wav, m4a, webm, mp4…) en mono 16 kHz, enregistreur micro
@@ -66,9 +67,9 @@ js/history.js       Stockage local (IndexedDB) : transcriptions, audios, morceau
 
 | Modèle | Dépôt Hugging Face | WebGPU | WASM (CPU) |
 |---|---|---|---|
-| Rapide | `onnx-community/whisper-base` | 206 Mo | 77 Mo (rangé dans l’appli, dossier `models/`) |
-| Équilibré | `onnx-community/whisper-small` | 586 Mo | 249 Mo |
-| Précis | `onnx-community/whisper-large-v3-turbo` | 1,61 Go (759 Mo sans fp16) | 1,09 Go |
+| Léger | `onnx-community/whisper-base` | 206 Mo | 77 Mo (rangé dans l’appli, dossier `models/`) |
+| **Précis** (par défaut) | `ryusei-46/cohere-transcribe-2-nano-ONNX` (Cohere Transcribe 2 Nano, Apache 2.0, version figée) | 358 Mo | 437 Mo |
+| Multilingue | `onnx-community/whisper-large-v3-turbo` | 1,61 Go (759 Mo sans fp16) | 1,09 Go |
 | Temps réel | `onnx-community/Voxtral-Mini-4B-Realtime-2602-ONNX` (Mistral, Apache 2.0) | 2,83 Go (3,18 Go sans fp16) | indisponible |
 
 Les modèles sont téléchargés une seule fois puis gardés dans le cache du navigateur (Cache API). Whisper Base sur processeur vient du site lui-même, pas de Hugging Face (voir « Si le réseau de l’entreprise bloque Hugging Face »).
@@ -101,7 +102,7 @@ npm test
 
 Toujours active quand on enregistre au micro (plus d'interrupteur). Toutes les ~3 s, la partie non validée est retranscrite ;
 les phrases terminées sont validées, la dernière reste provisoire (en italique). À l'arrêt, la fin est
-retranscrite normalement pour une qualité maximale. Décalage typique : 3 à 6 s avec le modèle Rapide.
+retranscrite normalement pour une qualité maximale. Décalage typique : 3 à 6 s.
 
 ## Vrai temps réel avec Voxtral
 
@@ -182,8 +183,8 @@ En « Voix + visio » ou « Visio seule », l'option **Garder la vidéo de l'éc
 
 Quand tu lances un enregistrement :
 
-1. **Modèle choisi selon le PC** (instantané) : « Équilibré » si la carte graphique est exploitable
-   (WebGPU) et qu'il y a au moins 4 Go de mémoire, sinon « Rapide ». Si tu choisis un modèle à la main,
+1. **Modèle choisi selon le PC** (instantané) : Cohere Nano si la carte graphique est exploitable
+   (WebGPU, 4 Go de mémoire) ou si le processeur suit (8 cœurs logiques, 8 Go), sinon Whisper Base. Si tu choisis un modèle à la main,
    ton choix est respecté.
 2. **Diagnostic du son (3 s de silence)** avec le micro brut :
    - mesure du bruit de fond, type de micro (PC portable, Bluetooth, externe) et sortie (casque ou
@@ -280,7 +281,7 @@ Fond photo flouté et panneaux en **verre dépoli** (violet), en mode **clair** 
 - dans une transcription : intervenants en bandeau horizontal, texte en pleine largeur, onglets qui
   défilent, lecteur collé en bas de l'écran ;
 - les zones réservées de l'iPhone (encoche, barre du bas) sont respectées ;
-- sur téléphone, la transcription est nettement plus lente : le réglage automatique y choisit « Rapide ».
+- sur téléphone, la transcription est nettement plus lente : le réglage automatique y choisit Whisper Base.
 
 Raccourcis : `Espace` pause de l'enregistrement ou lecture/pause ; `Ctrl + Espace` lecture/pause même pendant
 la correction du texte ; `Ctrl + Entrée` transcrire ; `Ctrl + F` rechercher ; `Échap` fermer ou effacer la recherche.
@@ -292,7 +293,7 @@ et l'option **« Traduire en français automatiquement »** est activée :
 
 - Whisper détecte la langue de chaque bloc de 30 s (limitée aux 14 langues de l'application ; le français l'emporte
   en cas de doute). Une réunion qui mélange français et anglais est gérée ; chaque phrase garde sa langue (étiquette « EN »…).
-  Avec Voxtral, la langue est devinée à partir du texte.
+  Cohere et Voxtral reconnaissent la langue eux-mêmes ; l'étiquette est devinée à partir du texte.
 - Les phrases dans une autre langue sont **traduites toutes seules** : à la fin d'une transcription, et **en direct**
   pendant l'enregistrement. Les phrases en français ne sont pas touchées ; une transcription 100 % française reste identique.
 - Affichage : **langue d'origine / Français / Les deux**. Copier, exporter et Résumer avec Claude utilisent le texte affiché.
@@ -522,7 +523,7 @@ Résultat de la comparaison, phrase par phrase :
 
 Dans le texte, les phrases corrigées sont surlignées en vert (« corrigé » : avant / après, confiance, **Annuler la correction**), celles à vérifier en orange (« à vérifier » : les deux versions, **Écouter**, **Prendre la seconde écoute**, **Garder**). Le bandeau donne le bilan et passe d'une différence à l'autre. Les phrases **corrigées à la main ne sont jamais touchées**.
 
-Modèle de seconde écoute : le plus précis disponible sur l'appareil (Whisper Turbo sur carte graphique, Small sur le processeur), plus précis que celui de la transcription si possible. La vérification automatique ne se lance que s'il est **déjà téléchargé** (sinon, le bouton « Vérifier » propose de le télécharger). Lancer un enregistrement arrête une vérification en cours. Limite : si l'audio est mauvais, les deux écoutes peuvent se tromper de la même façon ; la vérification réduit les erreurs sans les supprimer.
+Modèle de seconde écoute : Cohere Nano, le plus juste. Un texte déjà écrit par Cohere est réécouté par Whisper Large v3 Turbo si la carte graphique le permet : moins juste que Cohere, il signale les doutes sans corriger tout seul. La vérification automatique ne se lance que s'il est **déjà téléchargé** (sinon, le bouton « Vérifier » propose de le télécharger). Lancer un enregistrement arrête une vérification en cours. Limite : si l'audio est mauvais, les deux écoutes peuvent se tromper de la même façon ; la vérification réduit les erreurs sans les supprimer.
 
 ## Reprise automatique
 
@@ -541,11 +542,11 @@ Modèle de seconde écoute : le plus précis disponible sur l'appareil (Whisper 
 ## Limites connues
 
 - **Premier lancement** : il faut accéder à `cdn.jsdelivr.net` (moteur de calcul, 27 Mo) et, sauf pour Whisper Base sur processeur, à `huggingface.co` (modèles). Si le proxy de l’entreprise bloque Hugging Face, voir « Si le réseau de l’entreprise bloque Hugging Face » ci-dessous.
-- **Vitesse** : avec WebGPU, compter environ 5 à 20× le temps réel pour Small selon la carte graphique ; en WASM (CPU seul, mesuré ici sur 2 threads) : ~5× le temps réel pour Base, ~1 à 2× pour Small ; un PC récent à 8 cœurs ira environ 2× plus vite. Large v3 Turbo n’est réaliste qu’avec WebGPU.
+- **Vitesse** : avec WebGPU, la vitesse dépend de la carte graphique ; sans elle (processeur seul), Cohere Nano fait environ 5× le temps réel avec 4 cœurs de calcul et 2,5× avec 2 (mesuré dans Chromium). Large v3 Turbo n’est réaliste qu’avec WebGPU.
 - **Durée conseillée** : jusqu’à ~1 h par fichier. Au-delà, ça fonctionne mais la mémoire (audio décodé ≈ 230 Mo/heure) et le temps deviennent contraignants : découpe en plusieurs fichiers.
-- **Précision** : Whisper est bon en français sur une voix claire ; il se trompe sur les sigles et noms propres (d’où le lexique), sur la parole superposée et les mauvais micros. La reconnaissance de qui parle peut confondre deux voix proches (voir « Qui parle ? »).
+- **Précision** : mesuré sur 97 extraits en français (mots faux : lecture / réunions, un micro par personne) : Cohere Nano 4 % / 11 %, Whisper Large v3 Turbo 5 % / 13 %, Whisper Small (retiré) 12 % / 21 %, Whisper Base 31 % / 31 %. Tous se trompent sur les sigles et noms propres (d’où le lexique), sur la parole superposée et les mauvais micros. La reconnaissance de qui parle peut confondre deux voix proches (voir « Qui parle ? »).
 - **Stockage** : l'audio d'origine est conservé avec chaque transcription (nécessaire pour reprendre et réécouter). Un enregistrement micro pèse environ 0,5 Mo/min ; un fichier importé garde sa taille. Supprime ce dont tu n'as plus besoin.
-- **Direct** : sans carte graphique, seul le modèle Rapide suit le rythme de la parole ; les autres prennent du retard (le texte est complété à l'arrêt).
+- **Direct** : sans carte graphique, Whisper Base suit la parole partout, Cohere Nano à partir de 8 cœurs logiques ; les autres prennent du retard (le texte est complété à l'arrêt).
 - **Langue** : la langue est détectée par blocs de 30 s, parmi les 14 langues de l’appli ; une phrase à cheval sur deux blocs de langues différentes peut être mal transcrite (voir « Langue détectée et traduction automatique en français »).
 - **Voix lointaines** : la détection de voix s'adapte au bruit de fond de la pièce (6 dB au-dessus), les
   passages oubliés par Whisper (il s'arrête parfois après la 1re phrase d'un bloc bruité) sont retranscrits,
@@ -559,6 +560,6 @@ Modèle de seconde écoute : le plus précis disponible sur l'appareil (Whisper 
 **Whisper Base en q8** (encodeur 23 Mo + décodeur 54 Mo) est rangé dans l’appli, dossier `models/onnx-community/whisper-base/` : sur processeur, il est toujours pris sur le site, jamais sur Hugging Face. Si un autre modèle ne peut pas être téléchargé (Hugging Face injoignable), l’appli bascule toute seule sur ce Whisper Base et le dit.
 
 - Sont aussi rangés dans l’appli : les deux modèles de **Qui parle ?** (pyannote 6 Mo + WeSpeaker 27 Mo) et la **traduction de l’anglais vers le français** (Opus-MT en q8, encodeur 50 Mo + décodeur 57 Mo). Ils marchent donc sur un réseau qui bloque Hugging Face.
-- Les autres modèles restent sur Hugging Face : les autres Whisper et Voxtral pèsent bien plus lourd (GitHub Pages refuse les fichiers de plus de 100 Mo et les sites de plus de 1 Go), et les autres langues de traduction (6 paires Opus-MT ≈ 650 Mo, NLLB-200 ≈ 900 Mo) feraient dépasser cette limite. Pour ces langues, le traducteur intégré de Chrome prend le relais s’il est là.
+- Les autres modèles restent sur Hugging Face : Cohere, l’autre Whisper et Voxtral pèsent bien plus lourd (GitHub Pages refuse les fichiers de plus de 100 Mo et les sites de plus de 1 Go), et les autres langues de traduction (6 paires Opus-MT ≈ 650 Mo, NLLB-200 ≈ 900 Mo) feraient dépasser cette limite. Pour ces langues, le traducteur intégré de Chrome prend le relais s’il est là.
 - Sur un tel réseau, il faut toujours pouvoir joindre `cdn.jsdelivr.net` (moteur de calcul).
 - Sources, révisions, empreintes et licences : `js/vendor/LICENCES.md`.

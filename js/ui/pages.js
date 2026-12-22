@@ -305,7 +305,7 @@ const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 // Vrais logos des IA (assets/logos, provenance dans assets/logos/LISEZMOI.md). Chaque carte prend la couleur de son
 // logo ; les logos noir et blanc (OpenAI, ElevenLabs, Gladia) donnent une carte neutre (.mono : noire en thème clair,
 // blanche en thème sombre).
-const LOGO_COLOR = { gemini: '49 134 255', microsoft: '0 120 212', claude: '217 119 87', mistral: '250 80 15', groq: '244 62 1' };
+const LOGO_COLOR = { cohere: '255 119 89', gemini: '49 134 255', microsoft: '0 120 212', claude: '217 119 87', mistral: '250 80 15', groq: '244 62 1' };
 /** Nom lisible d'un modèle (« whisper-large-v3-turbo » → « Large v3 Turbo » sous « Whisper »), sans répéter le nom de l'IA. */
 const modelLabel = (id, ai) => String(id).replace(/^.*\//, '').replace(/-ONNX$/i, '').replace(/-\d{4}(?=-|$)/, '')
   .split(/[-_]/).map((w) => (/^gpt$/i.test(w) ? 'GPT' : /^v\d/.test(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ')
@@ -348,10 +348,10 @@ function modelItems() {
     const current = !cloud && m.id === state.modelId;
     const slow = m.heavy && state.caps && !caps().webgpu && !off;
     return {
-      // Whisper (OpenAI) et Voxtral (Mistral) : le nom de l'IA en titre, le modèle dessous ; name (points, lecteur
-      // d'écran) garde les deux, pour distinguer les trois Whisper
+      // Whisper (OpenAI), Cohere et Voxtral (Mistral) : le nom de l'IA en titre, le modèle dessous ; name (points, lecteur
+      // d'écran) garde les deux, pour distinguer les deux Whisper
       id: m.id, group: 'local', name: m.name.replace(/\s*\(.*\)$/, ''), ai: m.name.split(' ')[0], model: modelLabel(m.repo, m.name.split(' ')[0]),
-      logo: m.id === 'voxtral' ? 'mistral' : 'openai',
+      logo: m.logo,
       current, off, reco: m.id === reco,
       act: goBtn(m.id, { current, off, label: off ? 'Carte graphique requise' : 'Sélectionner' })
         + (state.cache[m.id] && !off ? `<button class="mc-clear" type="button" data-clear="${m.id}">Supprimer du cache</button>` : ''),

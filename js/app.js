@@ -32,7 +32,7 @@ import { cloudKey, saveCloudKey, setCloudEngine, submitKeyForm } from './ui/clou
 import { bindCompare, closeCompare } from './ui/compare.js';
 import { bindDocVideo, clearAudio, handleFiles, micBusy, monitor, player, recDiscard, recStop, recToggle, recorder, renderCapture, renderRec, renderRecState, selectTab, setAudioFromBlob, setMonitor, setPlayer, showFocus, videoIdOf } from './ui/recording.js';
 import { closeFocus, focusOpen } from './ui/focus.js';
-import { autoSetup, bindSound, renderAutoInfo, setAutoTune } from './ui/sound.js';
+import { autoSetup, bindSound, renderAutoInfo, setAutoTune, tooSmall } from './ui/sound.js';
 import { applySpeakers, bindVoices, identifySpeakers, openSpeakerMenu, spkCache } from './ui/speakers.js';
 import { cancel, hideResume, isMine, persist, renderResume, startTranscription } from './ui/transcription.js';
 import { autoTranslate, translateDoc } from './ui/translation.js';
@@ -429,6 +429,7 @@ async function init() {
     await startWorker();
     const r = await request({ type: 'detect' }, ['caps']);
     state.caps = r.caps;
+    if (!store.get('model') && tooSmall()) state.modelId = 'base'; // rien de choisi : le modèle léger
   } catch (e) {
     status(e.message, 'err');
     $('#pill-engine span').textContent = 'Moteur indisponible';
@@ -438,7 +439,7 @@ async function init() {
   renderModels();
   updateButtons();
   await refreshCache();
-  if (!state.caps.webgpu) status((state.caps.softwareGpu ? 'Pas de carte graphique exploitable (GPU logiciel détecté)' : 'WebGPU non disponible') + ' : transcription sur le processeur, plus lente. Préfère « Rapide » ou « Équilibré ».', 'warn');
+  if (!state.caps.webgpu) status((state.caps.softwareGpu ? 'Pas de carte graphique exploitable (GPU logiciel détecté)' : 'WebGPU non disponible') + ' : transcription sur le processeur, plus lente. Évite « Multilingue », très lent ici.', 'warn');
   try {
     // L'accueil reste la page d'arrivée : la dernière transcription n'est plus rouverte d'office
     // (seul un enregistrement interrompu à récupérer ouvre directement sa transcription)

@@ -72,8 +72,8 @@ test('studio : l’Assistant à droite, un dock d’icônes nommées, les régla
   expect(await dot('#model-pick > summary')).toBe(false);
   await expect(page.locator('#rec-tip')).toBeHidden();
   await expect(page.locator('.eng-send')).toBeVisible();
-  await page.locator('#models .eng-row', { hasText: 'Équilibré' }).click();
-  await expect(page.locator('#model-pick .pk-logo')).toHaveAttribute('src', /openai\.svg$/);
+  await page.locator('#models .eng-row', { hasText: 'Cohere Nano' }).click();
+  await expect(page.locator('#model-pick .pk-logo')).toHaveAttribute('src', /cohere\.svg$/);
   await expect(page.locator('#rec-tip')).toBeVisible();
   // Rien ne dépasse : la page tient dans l'écran
   expect(await noScroll(page)).toBeLessThanOrEqual(0);

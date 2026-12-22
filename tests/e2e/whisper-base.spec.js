@@ -37,16 +37,16 @@ test('Hugging Face bloqué : Whisper Base se charge depuis l’appli et transcri
   expect(seen.hf).toEqual([]);
 });
 
-test('Hugging Face bloqué avec Whisper Small choisi : bascule sur Whisper Base de l’appli, la transcription aboutit', async ({ page }) => {
+test('Hugging Face bloqué avec Cohere Nano choisi : bascule sur Whisper Base de l’appli, la transcription aboutit', async ({ page }) => {
   await blockModels(page);
   const seen = watch(page);
-  await page.addInitScript(() => localStorage.setItem('transcripteur.model', 'small'));
+  await page.addInitScript(() => localStorage.setItem('transcripteur.model', 'cohere'));
   await boot(page);
   await importAudio(page);
   await transcribeHere(page);
   await expect(page.locator('#toasts')).toContainText('Bascule sur Whisper Base, rangé dans l’appli', { timeout: 60_000 });
   await expect.poll(async () => (await lastDoc(page))?.status, { timeout: 150_000 }).toBe('done');
   expect((await lastDoc(page)).model).toBe('Whisper Base');
-  expect(seen.hf.length).toBeGreaterThan(0); // Whisper Small a bien été demandé (et refusé)
+  expect(seen.hf.length).toBeGreaterThan(0); // Cohere Nano a bien été demandé (et refusé)
   expect(seen.local.length).toBeGreaterThan(0);
 });

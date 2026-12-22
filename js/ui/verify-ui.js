@@ -1,7 +1,7 @@
 // Vérification d'une transcription : un modèle plus précis réécoute les passages douteux (ou tout),
 // puis on compare. Accord → validé ; nouvelle écoute plus sûre → corrigé (annulable) ; désaccord → « à vérifier ».
 
-import { MODELS, SAMPLE_RATE as SR, isStreaming, pickVariant } from '../config.js';
+import { MODELS, SAMPLE_RATE as SR, isStreaming, pickVariant, speaks } from '../config.js';
 import { decodeToMono16k } from '../audio.js';
 import { fmtClock } from '../exporters.js';
 import { VERIFY, blockLang, carrySpeakers, compareBlock, planBlocks } from '../verify.js';
@@ -12,20 +12,25 @@ import { carryTranslations } from './translation.js';
 import { confirmBigDownload, ensureLoaded, getAudio, persist } from './transcription.js';
 import { player } from './recording.js';
 
-const RANK = { base: 1, small: 2, turbo: 3 };
+// Du moins juste au plus juste (« small » : Whisper Small, dans les anciennes transcriptions)
+const RANK = { base: 1, small: 2, turbo: 3, cohere: 4 };
 const clean = ({ vfix, vcheck, vok, vgrp, ...s }) => s;
 let seq = 0;
 
 /** Vérifier automatiquement après chaque transcription (rapide, sur les passages douteux). */
 export const autoVerifyOn = () => store.get('verify.auto', '1') === '1';
 
-/** Modèle qui réécoute : le plus précis disponible sur cet appareil (Whisper, pas le direct Voxtral). */
+/**
+ * Modèle qui réécoute : le plus juste disponible sur cet appareil (pas le direct Voxtral). Un texte de Cohere,
+ * déjà le plus juste, est réécouté par Whisper Turbo s'il peut tourner vite : deux modèles différents ne font
+ * pas les mêmes erreurs, un désaccord signale un vrai doute.
+ */
 export function verifierModel(doc) {
   const c = caps() || {};
-  const order = c.webgpu ? ['turbo', 'small', 'base'] : ['small', 'turbo', 'base'];
-  const ok = order.map((id) => MODELS.find((m) => m.id === id)).filter((m) => m && !isStreaming(m) && pickVariant(m, c));
+  const lang = doc?.language || state.language;
+  const order = doc?.modelId === 'cohere' && (c.webgpu || state.cache?.turbo) ? ['turbo', 'cohere', 'base'] : ['cohere', 'turbo', 'base'];
+  const ok = order.map((id) => MODELS.find((m) => m.id === id)).filter((m) => m && !isStreaming(m) && speaks(m, lang) && pickVariant(m, c));
   const mine = RANK[doc?.modelId] || 0;
-  // Sur le processeur, « small » suffit sauf si la transcription l'a déjà utilisé
   return ok.find((m) => (RANK[m.id] || 0) > mine) || ok[0] || null;
 }
 
@@ -34,6 +39,7 @@ export function shouldAutoVerify(doc) {
   if (!autoVerifyOn() || !doc?.segments?.length || !doc.audioId) return false;
   const m = verifierModel(doc);
   if (!m || !state.cache?.[m.id]) return false;
+  if (m.id === 'cohere' && doc.modelId === 'cohere') return false; // il redirait la même chose
   return planBlocks(doc.segments, { mode: 'quick' }).length > 0;
 }
 
@@ -63,6 +69,7 @@ export async function verifyDoc(doc, { mode = 'quick', auto = false } = {}) {
   // Tests automatisés : seconde écoute simulée (window.__verifyTranscribe), sans modèle à télécharger
   const fake = typeof window.__verifyTranscribe === 'function' ? window.__verifyTranscribe : null;
   if (!auto && !fake && !(await confirmBigDownload(model))) return;
+  const weaker = (RANK[model.id] || 0) < (RANK[doc.modelId] || 0);
   const same = (RANK[model.id] || 0) <= (RANK[doc.modelId] || 0);
   state.phase = 'verifying';
   state.verifying = { cancel: false, docId: doc.id };
@@ -97,7 +104,7 @@ export async function verifyDoc(doc, { mode = 'quick', auto = false } = {}) {
       if (r.verdict === 'ok') {
         stats.ok++;
         b.orig.forEach((s) => { delete s.vcheck; s.vok = true; });
-      } else if (r.verdict === 'fixed') {
+      } else if (r.verdict === 'fixed' && !weaker) { // un modèle moins juste signale un doute, il ne corrige pas
         stats.fixed++;
         const id = `c${Date.now().toString(36)}${k}`;
         const after = carrySpeakers(cand, b.orig).map((s) => ({ ...s, vfix: id }));

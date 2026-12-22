@@ -4525,6 +4525,20 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .mcar-dots { gap: 4px; }
   .mcar-glabel { padding: 5px 4px 5px 8px; }
 }
+/* Page Modèles, 12 cartes : barre un peu plus large, resserrée plus tôt, pour garder tous les points même si la police est plus large */
+@media (min-width: 761px) {
+  .mdl-page .mcar-nav { max-width: 680px; }
+  @container (max-width: 660px) {
+    .mdl-page .mcar-arrow { width: 40px; height: 40px; }
+    .mdl-page .mcar-dots { gap: 4px; }
+    .mdl-page .mcar-glabel { padding: 5px 4px 5px 8px; }
+  }
+  @container (max-width: 600px) {
+    .mdl-page .mcar-dot { width: 22px; }
+    .mdl-page .mcar-grp { padding: 3px 2px; }
+    .mdl-page .mcar-glabel { font-size: 12px; }
+  }
+}
 .mcar-note { max-width: 640px; min-height: 2.8em; margin: 12px auto 0; text-align: center; color: var(--text-3); font-size: 12.5px; line-height: 1.5; }
 /* Écran d'ordinateur : le carrousel au milieu de la place libre, la note sur une ligne tout en bas */
 @media (min-width: 761px) {

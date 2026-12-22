@@ -228,7 +228,7 @@ test('clés propres à la transcription : ElevenLabs limitée à « Speech to Te
   await boot(page);
   await page.locator('#nav-rec').click();
   await page.locator('#model-pick summary').click();
-  await expect(page.locator('#models .eng-row')).toHaveCount(10);
+  await expect(page.locator('#models .eng-row')).toHaveCount(11);
   await page.locator('#models .eng-row', { hasText: 'ElevenLabs' }).click();
   const el = page.locator('#models .eng-key[data-p="elevenlabs"]');
   await expect(el).toContainText('Elle reste dans ce navigateur.');

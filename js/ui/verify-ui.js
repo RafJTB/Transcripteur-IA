@@ -13,7 +13,7 @@ import { confirmBigDownload, ensureLoaded, getAudio, persist } from './transcrip
 import { player } from './recording.js';
 
 // Du moins juste au plus juste (« small » : Whisper Small, dans les anciennes transcriptions)
-const RANK = { base: 1, small: 2, turbo: 3, cohere: 4 };
+const RANK = { base: 1, small: 2, turbo: 3, cohere: 4, 'cohere-max': 5 };
 const clean = ({ vfix, vcheck, vok, vgrp, ...s }) => s;
 let seq = 0;
 
@@ -21,14 +21,16 @@ let seq = 0;
 export const autoVerifyOn = () => store.get('verify.auto', '1') === '1';
 
 /**
- * Modèle qui réécoute : le plus juste disponible sur cet appareil (pas le direct Voxtral). Un texte de Cohere,
- * déjà le plus juste, est réécouté par Whisper Turbo s'il peut tourner vite : deux modèles différents ne font
- * pas les mêmes erreurs, un désaccord signale un vrai doute.
+ * Modèle qui réécoute : le plus juste disponible sur cet appareil (pas le direct Voxtral). « Précision max » seulement
+ * s'il est déjà téléchargé. Un texte de Cohere, sans plus juste que lui, est réécouté par Whisper Turbo s'il peut
+ * tourner vite : deux modèles différents ne font pas les mêmes erreurs, un désaccord signale un vrai doute.
  */
 export function verifierModel(doc) {
   const c = caps() || {};
   const lang = doc?.language || state.language;
-  const order = doc?.modelId === 'cohere' && (c.webgpu || state.cache?.turbo) ? ['turbo', 'cohere', 'base'] : ['cohere', 'turbo', 'base'];
+  const byCohere = /^cohere/.test(doc?.modelId || '');
+  const order = byCohere && (c.webgpu || state.cache?.turbo) ? ['turbo', 'cohere', 'base'] : ['cohere', 'turbo', 'base'];
+  if (state.cache?.['cohere-max'] && doc?.modelId !== 'cohere-max') order.unshift('cohere-max');
   const ok = order.map((id) => MODELS.find((m) => m.id === id)).filter((m) => m && !isStreaming(m) && speaks(m, lang) && pickVariant(m, c));
   const mine = RANK[doc?.modelId] || 0;
   return ok.find((m) => (RANK[m.id] || 0) > mine) || ok[0] || null;
@@ -39,7 +41,7 @@ export function shouldAutoVerify(doc) {
   if (!autoVerifyOn() || !doc?.segments?.length || !doc.audioId) return false;
   const m = verifierModel(doc);
   if (!m || !state.cache?.[m.id]) return false;
-  if (m.id === 'cohere' && doc.modelId === 'cohere') return false; // il redirait la même chose
+  if (m.kind === 'cohere' && /^cohere/.test(doc.modelId) && RANK[m.id] <= RANK[doc.modelId]) return false; // il redirait la même chose, ou moins bien
   return planBlocks(doc.segments, { mode: 'quick' }).length > 0;
 }
 

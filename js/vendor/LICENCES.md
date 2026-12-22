@@ -110,9 +110,9 @@ for f in config.json generation_config.json preprocessor_config.json tokenizer.j
 
 SHA-256 (identiques à ceux publiés par Hugging Face) de `encoder_model_quantized.onnx` : `5862993336bf33acd23736071aae2b32261d3b1b2f37780194460d4ef974dd46` ; de `decoder_model_merged_quantized.onnx` : `fa3ef9902734ce5ae6f9ef2bdb2ba9a6c4b5785b09f4f420ce036573dc9d090b`
 
-## Modèle Cohere Nano (téléchargé, pas rangé dans l'appli)
+## Modèles Cohere (téléchargés, pas rangés dans l'appli)
 
-Conversion ONNX `ryusei-46/cohere-transcribe-2-nano-ONNX` (faite par un tiers, licence Apache 2.0) de `CohereLabs/cohere-transcribe-2.0-nano` (Cohere, licence Apache 2.0). Révision figée dans `js/cohere-engine.js` (`COHERE_REVISION`) : `6166e6d4a54f07f5d8a3524961d9edbc5cfc8502`. Les fichiers ONNX ne contiennent que des calculs, exécutés dans le bac à sable du navigateur. La préparation du son et le calcul des horaires suivent la méthode du code officiel (`processing_cohere_asr_v2.py`, Transformers, Apache 2.0), réécrite en JavaScript.
+Conversion ONNX `ryusei-46/cohere-transcribe-2-nano-ONNX` (faite par un tiers, licence Apache 2.0) de `CohereLabs/cohere-transcribe-2.0-nano` (Cohere, licence Apache 2.0). Révision figée dans `js/cohere-engine.js` (`COHERE_REPOS`) : `6166e6d4a54f07f5d8a3524961d9edbc5cfc8502`. « Précision max » : `ryusei-46/cohere-transcribe-2-ONNX` (même auteur, même licence), conversion de `CohereLabs/cohere-transcribe-2.0`, révision `e801bb77ee513e893d351fc9690a3dc60a892dfe`. Les fichiers ONNX ne contiennent que des calculs, exécutés dans le bac à sable du navigateur. La préparation du son et le calcul des horaires suivent la méthode du code officiel (`processing_cohere_asr_v2.py`, Transformers, Apache 2.0), réécrite en JavaScript.
 
 ## Modèles de Qui parle ? et de traduction de l'anglais (hors de ce dossier)
 

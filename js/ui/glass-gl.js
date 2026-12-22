@@ -2,13 +2,15 @@
 // Le verre déforme ce qu'il y a derrière lui : la photo de fond et les rubriques voisines quand on le fait glisser.
 // Sans WebGL, sur écran tactile ou quand le menu passe en barre (tablette, mobile), la pastille CSS reste telle quelle.
 
+import { motionOff, onMotion } from './motion.js';
+
 let inst = null, busy = false, photo = null, photoUrl = '';
 const nav = () => document.getElementById('nav');
 const pillOf = (n) => n?.querySelector(':scope > .lg-pill');
 
 function wanted() {
   const n = nav();
-  if (!n || !pillOf(n)) return false;
+  if (!n || !pillOf(n) || motionOff()) return false;
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return false;
   if (getComputedStyle(n).flexDirection !== 'column') return false; // menu en barre : pastille CSS
   try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
@@ -167,6 +169,7 @@ export function initGlassGL() {
   let t = 0;
   const later = () => { clearTimeout(t); t = setTimeout(sync, 250); };
   addEventListener('resize', later);
+  onMotion(later); // animations coupées : la pastille simple suffit
   // Après le premier affichage : le verre n'est qu'une finition, il ne doit pas retarder l'ouverture
   const go = () => sync();
   if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1000 }); else setTimeout(go, 500);

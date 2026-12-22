@@ -8,6 +8,7 @@ import { hush, stopClip } from './clips.js';
 import { $, caps, modelById, state, toast } from './core.js';
 import { applyLexiconTo } from './doc.js';
 import { micBusy, sound } from './recording.js';
+import { calm } from './motion.js';
 
 const MAX_S = 60; // une question, pas une réunion
 const QUIET_S = 1.8; // on se tait : c'est fini
@@ -99,7 +100,6 @@ const mic = new Recorder({
 
 // ---------- Affichage ----------
 const mouse = matchMedia('(pointer: fine)');
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let drawnAt = 0;
 /** Niveau de la voix : les barres du champ, et la lueur de la sphère sur l'accueil. */
 function draw(level, t) {
@@ -107,7 +107,7 @@ function draw(level, t) {
   drawnAt = t;
   const bars = [...$('#chat-voice').querySelectorAll('u')];
   bars.forEach((b, i) => b.style.setProperty('--v', i < BARS - 1 ? bars[i + 1].style.getPropertyValue('--v') || 0 : Math.min(1, level * 1.6).toFixed(2)));
-  if (!calm.matches) $('#chat .ao-orb .ao-ball')?.style.setProperty('--lvl', Math.min(1, level * 1.6).toFixed(2));
+  if (!calm()) $('#chat .ao-orb .ao-ball')?.style.setProperty('--lvl', Math.min(1, level * 1.6).toFixed(2));
 }
 
 function label() {

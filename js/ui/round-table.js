@@ -5,8 +5,8 @@
 // qu'on y navigue au clavier, qu'on choisit quelqu'un, à plat, hors de l'écran, et si le système demande moins d'animations :
 // la boucle d'animation est alors coupée, pas seulement ralentie.
 
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const reduce = () => calm.matches;
+import { calm, onMotion } from './motion.js';
+
 const TURN = 700; // durée du mouvement qui amène quelqu'un devant (ms)
 const LAP = 48000; // tour complet quand la table tourne toute seule (ms)
 const SOFT = 450; // départ et arrêt en douceur de cette rotation (ms)
@@ -151,7 +151,7 @@ export function createRoundTable(el, { onPick }) {
   }
 
   /** La table tourne-t-elle toute seule en ce moment ? */
-  const free = () => seen && W > 0 && !picked && !over && !drag && !turn && !fold && !flat && n() > 1 && !reduce() && !el.querySelector(':focus-visible');
+  const free = () => seen && W > 0 && !picked && !over && !drag && !turn && !fold && !flat && n() > 1 && !calm() && !el.querySelector(':focus-visible');
 
   function tick(now) {
     raf = 0;
@@ -173,7 +173,7 @@ export function createRoundTable(el, { onPick }) {
       speed = clamp(0, speed + (go ? dt : -dt) / SOFT, 1);
       rot = (rot + (speed * dt * n()) / LAP) % n();
     }
-    if (!picked) lift = reduce() ? 0 : Math.max(0, lift - dt / 300);
+    if (!picked) lift = calm() ? 0 : Math.max(0, lift - dt / 300);
     // Lancée à pleine vitesse, plus rien à animer d'autre : le navigateur prend le relais
     if (go && speed === 1 && !lift) { rideOn(); last = 0; el.classList.remove('moving'); return; }
     layout();
@@ -201,7 +201,7 @@ export function createRoundTable(el, { onPick }) {
     let d = (((i - rot) % n()) + n()) % n();
     if (d > n() / 2) d -= n();
     if (Math.abs(d) < 0.001 && !turn) return layout(); // déjà devant
-    if (!animate || reduce() || !W || document.hidden) { turn = null; rot = i; layout(); return; }
+    if (!animate || calm() || !W || document.hidden) { turn = null; rot = i; layout(); return; }
     turn = { from: rot, to: rot + d, t0: performance.now() };
     run();
   }
@@ -223,7 +223,7 @@ export function createRoundTable(el, { onPick }) {
     mark();
     // Personne de choisi : la table repart de là où elle est (ou, si elle ne tourne pas seule, revient à sa place de départ)
     if (ride && !picked) return; // elle tourne déjà
-    if (!picked && !reduce() && !flat) { if (!raf) layout(); if (seen) run(); } else if (index(picked || home) >= 0) turnTo(index(picked || home), o); else layout();
+    if (!picked && !calm() && !flat) { if (!raf) layout(); if (seen) run(); } else if (index(picked || home) >= 0) turnTo(index(picked || home), o); else layout();
   }
 
   /** Remplit la table : `html` contient le centre et les places (`[data-seat]`). `front` : qui est devant au départ. */
@@ -242,7 +242,7 @@ export function createRoundTable(el, { onPick }) {
     const i = Math.max(0, index(picked || home));
     mark();
     measure();
-    if (enter && W && !reduce()) { rot = i - Math.min(1.2, n() / 4); turnTo(i); layout(); } // chacun prend sa place
+    if (enter && W && !calm()) { rot = i - Math.min(1.2, n() / 4); turnTo(i); layout(); } // chacun prend sa place
     else { rot = i; layout(); }
     wake();
   }
@@ -253,7 +253,7 @@ export function createRoundTable(el, { onPick }) {
     rideOff();
     el.classList.toggle('flat', on);
     measure();
-    if (!animate || reduce() || !W || document.hidden) { fold = null; flat = on ? 1 : 0; layout(); wake(); return; }
+    if (!animate || calm() || !W || document.hidden) { fold = null; flat = on ? 1 : 0; layout(); wake(); return; }
     fold = { from: flat, to: on ? 1 : 0, t0: performance.now() };
     run();
   }
@@ -332,7 +332,7 @@ export function createRoundTable(el, { onPick }) {
   el.addEventListener('focusin', wake);
   el.addEventListener('pointerleave', () => { over = false; wake(); });
   el.addEventListener('focusout', () => setTimeout(wake)); // une fois le focus parti
-  calm.addEventListener('change', wake);
+  onMotion(wake);
   // Hors de l'écran (autre page, défilement) : plus aucune image demandée
   new IntersectionObserver((l) => { seen = l.at(-1).isIntersecting; wake(); }).observe(el);
   new ResizeObserver(() => { rideOff(); measure(); layout(); wake(); }).observe(el);

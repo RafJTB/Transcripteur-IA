@@ -6,6 +6,7 @@
 // quand il rédige, le filament s'illumine et l'aura passe à pleine intensité.
 
 import { $ } from './core.js';
+import { calm } from './motion.js';
 
 /** Travaux en cours : nom → { target: () => Element | null, at: ordre de départ, pct, doc }. */
 const jobs = new Map();
@@ -279,7 +280,7 @@ function logoLink(withHero, job) {
 function startLink(ll) {
   if (llAnims.length && llRun) return;
   const ref = $('.side-aura .sa-run')?.getAnimations()[0];
-  if (!ref || ref.currentTime == null || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!ref || ref.currentTime == null || calm()) return;
   const T = { duration: ref.effect.getTiming().duration, iterations: Infinity };
   const fresh = [];
   // L'impulsion part de l'anneau juste avant chaque cycle et arrive sur l'Assistant quand ses lueurs partent
@@ -353,7 +354,7 @@ function moveTo(g, animate) {
   if (glide && !animate) { glide.to = g; return; } // glissement en cours : nouvelle arrivée (remesure)
   if (glide) cancelAnimationFrame(glide.raf);
   glide = null;
-  if (!animate || !cur || matchMedia('(prefers-reduced-motion: reduce)').matches) { apply(g); return; }
+  if (!animate || !cur || calm()) { apply(g); return; }
   const sb = $('.sidebar').getBoundingClientRect();
   const lefts = [...document.querySelectorAll('.view.active .glass')].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.left > sb.right).map((r) => r.left);
   const alley = Math.max(8, (lefts.length ? Math.min(...lefts) : sb.right + 20) - sb.right - 4); // largeur libre le long de la barre
@@ -397,7 +398,7 @@ function ring(el, f, late) {
   s.anims.forEach((a) => a.cancel());
   s.anims = [];
   const ref = $('.side-aura .sa-run')?.getAnimations()[0];
-  if (!ref || ref.currentTime == null || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!ref || ref.currentTime == null || calm()) return;
   const L = w + h, A = 0.02, B = 0.42; // part du cycle où les lueurs courent
   const at = (d) => A + (B - A) * (d / L);
   const P = (x, y) => ({ transform: `translate(${(x * 100).toFixed(2)}%, ${(y * 100).toFixed(2)}%)` });

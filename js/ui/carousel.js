@@ -7,8 +7,8 @@
 // que pendant un geste, jamais en boucle permanente.
 
 import { refreshHoverGlow } from './hover-glow.js';
+import { calm } from './motion.js';
 
-const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FOCUSABLE = 'button, a[href], input, select, textarea, summary, [tabindex]';
 
 /** Ce qui est sous la souris ou le doigt est un élément de la carte du centre avec lequel on interagit. */
@@ -77,7 +77,7 @@ export function createCarousel(box, { navKey = '', onSettle = null } = {}) {
   function paint(animate) {
     const list = cards(), st = stage();
     if (!list.length || !st) return;
-    st.classList.toggle('still', !animate || reduce());
+    st.classList.toggle('still', !animate || calm());
     const { side, cw, X } = geo;
     list.forEach((c, i) => {
       const d = i - pos, a = Math.abs(d), s = Math.sign(d);
@@ -140,7 +140,7 @@ export function createCarousel(box, { navKey = '', onSettle = null } = {}) {
       if (!st.classList.contains('moving')) { st.classList.add('moving'); refreshHoverGlow(); }
       return;
     }
-    restT = setTimeout(() => { st.classList.remove('moving'); refreshHoverGlow(); }, reduce() ? 250 : 600);
+    restT = setTimeout(() => { st.classList.remove('moving'); refreshHoverGlow(); }, calm() ? 250 : 600);
   }
 
   /** Pose la carte i au centre, en douceur depuis la position affichée. */

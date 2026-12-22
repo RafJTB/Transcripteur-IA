@@ -6,6 +6,7 @@
 import { refreshAiAura } from './ai-aura.js';
 import { $, store } from './core.js';
 import { refreshHoverGlow } from './hover-glow.js';
+import { calm } from './motion.js';
 
 const root = document.documentElement;
 export const ASST_MIN = 360; // jamais plus étroit qu'en temps normal
@@ -13,7 +14,6 @@ const PAGE_MIN = 600; // la page garde la largeur qu'elle a déjà sur les petit
 const SNAP = 400; // ramené sous cette largeur avec la poignée : l'Assistant reprend sa taille normale
 const STEP = 32; // flèches du clavier
 const isWide = () => root.classList.contains('asst-wide');
-const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const clamp = (w) => Math.round(Math.min(maxW(), Math.max(ASST_MIN, w)));
 
 /** Largeur la plus grande possible : celle qui laisse PAGE_MIN à la page. */
@@ -71,7 +71,7 @@ export function setAssistantWide(on) {
   store.set('asst.wide', on ? '1' : '0');
   syncUi();
   const after = panel?.getBoundingClientRect().width || 0;
-  if (reduced() || !panel?.animate || !before || !after || Math.abs(before - after) < 2) return settle();
+  if (calm() || !panel?.animate || !before || !after || Math.abs(before - after) < 2) return settle();
   const opts = { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
   root.classList.add('asst-moving'); // le filament mesurerait l'Assistant en plein étirement
   panel.style.transformOrigin = 'right center';

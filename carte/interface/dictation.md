@@ -11,4 +11,5 @@ Fichier : `js/ui/dictation.js` (232 lignes)
 - [[config]]
 - [[core]]
 - [[doc]]
+- [[motion]]
 - [[recording]]

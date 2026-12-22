@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-22-19" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-22-19" />
-  <script src="js/boot.js?v=2026-12-22-19"></script>
+  <meta name="app-version" content="2026-12-22-20" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-22-20" />
+  <script src="js/boot.js?v=2026-12-22-20"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -806,7 +806,7 @@
 
                 <!-- Moteur de calcul : jauge de vitesse -->
                 <section class="set-sec glass" data-sec="moteur" role="tabpanel" aria-labelledby="sx-h-moteur" style="--c:245 158 11" hidden>
-                  <header class="sx-head"><span class="sq"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span><div><h3 id="sx-h-moteur">Moteur de calcul</h3><p>La carte graphique si possible (rapide), sinon le processeur.</p></div></header>
+                  <header class="sx-head"><span class="sq"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span><div><h3 id="sx-h-moteur">Moteur de calcul</h3><p>La puissance de ton appareil, et ce que l’appli en fait.</p></div></header>
                   <div class="sx-body">
                     <div class="gauge-box">
                       <div class="spd" id="eng-gauge" data-level="" role="img" aria-label="Détection du matériel…">
@@ -821,6 +821,10 @@
                       <span class="sx-txt"><b>Modèles de transcription</b><small>Choisir, télécharger ou libérer de la place</small></span>
                       <span class="set-go">Page Modèles<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
                     </button>
+                    <label class="sx-row">
+                      <span class="sx-txt"><b>Animations</b><small>Coupe-les si ton ordinateur rame : l’appli devient plus légère</small></span>
+                      <span class="switch"><input type="checkbox" id="toggle-motion" checked /><span class="track"></span></span>
+                    </label>
                   </div>
                 </section>
 
@@ -988,6 +992,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-22-19"></script>
+  <script type="module" src="js/app.js?v=2026-12-22-20"></script>
 </body>
 </html>

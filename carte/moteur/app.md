@@ -2,7 +2,7 @@
 
 Orchestrateur de l'interface : source audio → transcription (worker) → résultat/export. Nouveautés : transcription en direct, reprise automatique, suppression des enregistrements.
 
-Fichier : `js/app.js` (461 lignes)
+Fichier : `js/app.js` (463 lignes)
 
 ## Utilise
 - [[account]]
@@ -29,6 +29,7 @@ Fichier : `js/app.js` (461 lignes)
 - [[langid]]
 - [[lexicon]]
 - [[monitor]]
+- [[motion]]
 - [[notifs]]
 - [[onboarding]]
 - [[page-hero]]

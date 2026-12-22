@@ -2,9 +2,9 @@
 // en direct reste, en grand. « Réduire » (ou Échap) rend l'appli ; le bouton plein écran de la barre
 // d'enregistrement le rouvre. Il se ferme tout seul à l'arrêt.
 import { $, esc } from './core.js';
+import { calm } from './motion.js';
 
 const MAX = 60; // phrases affichées (les plus récentes : le reste est dans la réunion)
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 let opened = false, back = null, hideTimer = 0;
 
 export const focusOpen = () => opened;
@@ -34,7 +34,7 @@ export function closeFocus({ keep = false } = {}) {
   f.classList.remove('on');
   document.body.classList.remove('focus-on');
   $('.app').inert = false;
-  hideTimer = setTimeout(() => { if (!opened) f.hidden = true; }, reduce.matches ? 0 : 320);
+  hideTimer = setTimeout(() => { if (!opened) f.hidden = true; }, calm() ? 0 : 320);
   $('#rb-focus').hidden = !keep;
   const to = keep ? $('#rb-focus') : back;
   if (to?.isConnected && !to.closest('[hidden]')) to.focus({ preventScroll: true });

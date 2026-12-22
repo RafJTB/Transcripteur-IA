@@ -23,6 +23,7 @@ import { renderPdf } from './pdf-tab.js';
 import { renderBar } from './verify-ui.js';
 import { audioChipHtml } from './storage-ui.js';
 import { audioPlace } from './cloud-engine.js';
+import { scrollMode } from './motion.js';
 
 // ======================================================================
 // Résultat
@@ -125,7 +126,7 @@ export function showPassage(i, { play = false } = {}) {
   if (!(i >= 0)) return;
   setDocTab('tr');
   const row = $$('#transcript .segment')[i];
-  row?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  row?.scrollIntoView({ behavior: scrollMode(), block: 'center' });
   row?.classList.toggle('flash', false);
   void row?.offsetWidth; // (relance l'éclairage)
   row?.classList.toggle('flash', true);
@@ -307,7 +308,7 @@ export function onPlayerTime(t, playing) {
   if (!row) return;
   row.classList.add('playing');
   // Suit la lecture, sauf si l'utilisateur est en train de corriger le texte
-  if (playing && !$('#transcript').contains(document.activeElement)) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (playing && !$('#transcript').contains(document.activeElement)) row.scrollIntoView({ block: 'nearest', behavior: scrollMode() });
 }
 
 export const find = {
@@ -362,7 +363,7 @@ export const find = {
       CSS.highlights.set('find-cur', new Highlight(...(this.hits[this.cur] ? [this.hits[this.cur]] : [])));
     }
     const r = this.hits[this.cur];
-    if (scroll && r) r.startContainer.parentElement?.closest('.segment')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (scroll && r) r.startContainer.parentElement?.closest('.segment')?.scrollIntoView({ block: 'center', behavior: scrollMode() });
   },
 };
 

@@ -10,5 +10,6 @@ Fichier : `js/ui/folder-carousel.js` (179 lignes)
 - [[cloud]]
 - [[core]]
 - [[history (interface)]]
+- [[motion]]
 - [[pages]]
 - [[projects]]

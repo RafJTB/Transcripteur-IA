@@ -26,6 +26,7 @@ import { renderAutoInfo } from './sound.js';
 import { initSpaces } from './spaces.js';
 import { myDocs } from './transcription.js';
 import { setView, toggleSheet } from './views.js';
+import { scrollMode } from './motion.js';
 
 /** Petite pastille d'évolution (« ↑ 3 cette sem. »). */
 const trend = (txt, kind = 'up') => (txt ? `<span class="trend ${kind}">${kind === 'up' ? '↑' : kind === 'down' ? '↓' : ''} ${esc(txt)}</span>` : '');
@@ -406,7 +407,7 @@ export function bindDashboard() {
     const i = Number(o.dataset.i);
     requestAnimationFrame(() => {
       const row = $$('#transcript .segment')[i];
-      row?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      row?.scrollIntoView({ behavior: scrollMode(), block: 'center' });
       row?.classList.add('flash');
       setTimeout(() => row?.classList.remove('flash'), 1300);
     });

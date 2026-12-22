@@ -525,6 +525,10 @@ Dans le texte, les phrases corrigées sont surlignées en vert (« corrigé » :
 
 Modèle de seconde écoute : Cohere Nano, le plus juste. Un texte déjà écrit par Cohere est réécouté par Whisper Large v3 Turbo si la carte graphique le permet : moins juste que Cohere, il signale les doutes sans corriger tout seul. La vérification automatique ne se lance que s'il est **déjà téléchargé** (sinon, le bouton « Vérifier » propose de le télécharger). Lancer un enregistrement arrête une vérification en cours. Limite : si l'audio est mauvais, les deux écoutes peuvent se tromper de la même façon ; la vérification réduit les erreurs sans les supprimer.
 
+## Couper les animations
+
+Sur un ordinateur peu puissant : **Paramètres → Moteur de calcul → Animations**. Tout s'arrête d'un coup (aura, vagues, carrousels, table des espaces, lueur au survol, verre liquide), sauf le petit rond « en cours ». Le choix est propre à chaque ordinateur, il n'est pas synchronisé avec le compte. L'appli respecte aussi le réglage « réduire les animations » du système. Côté code : toujours passer par `calm()` de `js/ui/motion.js`.
+
 ## Reprise automatique
 
 - Chaque bloc de 30 s transcrit est sauvegardé immédiatement, avec l'audio d'origine.

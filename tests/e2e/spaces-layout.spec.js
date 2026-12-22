@@ -263,6 +263,12 @@ for (const [w, h] of [[1366, 768], [1280, 720]]) {
   });
 }
 
+test('le contenu de l’espace ne peut pas glisser sur le côté : le halo qui dépasse ne rend pas le bloc défilable', async ({ page, context }) => {
+  await open(page, context);
+  const slid = await page.locator('#spc-content').evaluate((c) => { c.scrollLeft = 60; c.scrollTop = 60; return [c.scrollLeft, c.scrollTop]; });
+  expect(slid).toEqual([0, 0]);
+});
+
 test('la lueur de la table suit la couleur d’accent choisie, pas celle de l’espace', async ({ page, context }) => {
   await page.addInitScript(() => localStorage.setItem('transcripteur.perso', JSON.stringify({ accent: '#0891b2' })));
   await open(page, context);

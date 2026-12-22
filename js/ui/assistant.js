@@ -916,6 +916,8 @@ export function bindAssistantSettings() {
 // ---------- « Brancher une IA » : choisir l'IA de l'assistant depuis la conversation ----------
 const AI_OPTS = [['claude', 'Claude', 'Anthropic'], ['openai', 'ChatGPT', 'OpenAI'], ['gemini', 'Gemini', 'Google'], ['mistral', 'Mistral', 'Mistral AI'], ['local', 'Local', '']];
 const currentAi = () => (CLOUD.includes(asstEngine()) ? asstEngine() : 'local');
+// Une IA en ligne est branchée quand elle est choisie et que sa clé est là
+const connectLabel = () => (CLOUD.includes(asstEngine()) && keyOf(asstEngine()) ? 'Changer d’IA' : 'Brancher une IA');
 
 function renderAiBadge() {
   const b = $('#ai-badge');
@@ -924,13 +926,15 @@ function renderAiBadge() {
   b.textContent = engineName(e);
   b.dataset.ai = currentAi();
   b.setAttribute('aria-label', `IA de l’assistant : ${engineName(e)}. Changer`);
+  $('#ai-connect').textContent = connectLabel();
 }
 
 function renderAiPop(expand = null) {
   const pop = $('#ai-pop');
   const cur = currentAi();
   const check = '<svg class="ai-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-  pop.innerHTML = '<p class="ai-pop-title">Brancher une IA</p>' + AI_OPTS.map(([id, label, company]) => {
+  pop.setAttribute('aria-label', connectLabel());
+  pop.innerHTML = `<p class="ai-pop-title">${connectLabel()}</p>` + AI_OPTS.map(([id, label, company]) => {
     const color = id === 'local' ? '139 92 246' : PROVIDERS[id].color;
     const sub = id === 'local' ? 'Sur ton appareil · rien n’est envoyé'
       : keyOf(id) ? `Clé ajoutée · ${modelOf(id)}` : `Clé API ${company} requise`;

@@ -656,3 +656,23 @@ test('cube : rien ne bouge quand le système demande de réduire les animations'
   await page.waitForTimeout(1500);
   expect(await chatAnims(page)).toBe(0);
 });
+
+test('Bouton sous la conversation : « Brancher une IA » sans clé, « Changer d’IA » quand une IA est branchée', async ({ page }) => {
+  await boot(page);
+  const button = page.locator('#ai-connect');
+  const pop = page.locator('#ai-pop');
+  await expect(button).toHaveText('Brancher une IA');
+  await button.click();
+  await expect(pop.locator('.ai-pop-title')).toHaveText('Brancher une IA');
+  await pop.locator('[data-ai="claude"]').click();
+  await pop.locator('.ai-key input').fill('sk-ant-test');
+  await pop.locator('.ai-key button[type="submit"]').click();
+  await expect(button).toHaveText('Changer d’IA');
+  await button.click();
+  await expect(pop.locator('.ai-pop-title')).toHaveText('Changer d’IA');
+  await expect(pop).toHaveAttribute('aria-label', 'Changer d’IA');
+  // Clé effacée : Claude reste choisi, mais n'est plus branché
+  await pop.locator('[data-ai-settings]').click();
+  await page.locator('#asst-key-clear').click();
+  await expect(button).toHaveText('Brancher une IA');
+});

@@ -4,12 +4,14 @@
 import { Auth, Folders } from '../cloud.js';
 import { LLM_MODELS } from '../config.js';
 import { CLAUDE_MODELS, CLOUD, PROVIDERS, claudeModel, listModels, pickDefault, streamChat } from '../ai-providers.js';
-import { answerPlainText, buildContext, buildMessages, citedRefs, isFollowUp, renderAnswer, splitFollowUps, stripRefs, taskOf } from '../assistant.js';
+import { answerPlainText, buildContext, buildMessages, citedRefs, clipBtn, isFollowUp, renderAnswer, splitFollowUps, stripRefs, taskOf } from '../assistant.js';
 import { Convs, LOG_MAX, convMatch, convWhen, dayGroup, packConv, sortConvs } from '../conversations.js';
 import { fmtClock, toTxt } from '../exporters.js';
 import { newId } from '../history.js';
 import { searchMeetings } from '../insights.js';
 import { aiStart, aiStop, refreshAiAura } from './ai-aura.js';
+import { syncClip } from './clips.js';
+import { orbHead, orbHtml } from './orb.js';
 import { refreshHoverGlow } from './hover-glow.js';
 import { $, $$, CLAUDE_ICON, aiMark, ask, caps, esc, fmtMB, fmtShortDur, fold, lsGet, lsSet, relDay, state, toast, writeClipboard } from './core.js';
 import { STAT_ICONS, actionSources, docIcon } from './dashboard.js';
@@ -138,21 +140,23 @@ export function renderChat() {
   if (!chatLog.length) {
     // Sur la page d'une réunion : des questions sur elle (le résumé et les actions passent par l'Assistant)
     helloDoc = helloDocId();
-    const sugg = helloDoc
-      ? [['Résume cette réunion', 'Résume cette réunion'], ['Quelles décisions ont été prises ?', 'Décisions prises'], ['Qui fait quoi, et pour quand ?', 'Qui fait quoi ?']]
-      : [['Quelles décisions cette semaine ?', 'Décisions de la semaine'], ['Quelles actions restent à faire ?', 'Actions à faire'], ['Questionne-moi sur ces réunions', 'Me questionner']];
-    box.innerHTML = `<div class="chat-hello">${botIcon(aiOf(asstEngine()))}<div><p>Comment je peux t’aider aujourd’hui ?</p>
-      <div class="chat-sugg">${sugg.map(([q, label]) => `<button type="button" data-q="${esc(q)}"${helloDoc ? ` data-on-doc="${esc(helloDoc)}"` : ''}>${label}</button>`).join('')}</div></div></div>
+    box.innerHTML = `${orbHtml(botIcon(aiOf(asstEngine())), helloDoc, !born)}
       <section class="hx-recent" aria-labelledby="hx-recent-t" hidden></section>`;
+    born = true;
     fillRecent(box);
+    syncClip();
     refreshAiAura(); // le filament de l'en-tête suit le logo de l'IA
     return;
   }
-  box.innerHTML = chatLog.map((m, k) => m.role === 'sys' ? `<p class="msg-sys" data-k="${k}">${m.html}</p>` : `<div class="msg ${m.role}" data-k="${k}">${m.role === 'bot' ? botIcon(m.ai || aiOf(asstEngine())) : ''}<div class="bubble">${m.html}</div></div>`).join('');
+  box.innerHTML = chatLog.map((m, k) => m.role === 'sys' ? `<p class="msg-sys" data-k="${k}">${m.html}</p>` : `<div class="msg ${m.role}" data-k="${k}">${m.role === 'bot' ? orbHead(botIcon(m.ai || aiOf(asstEngine()))) : ''}<div class="bubble">${m.html}</div></div>`).join('');
   relinkLive?.(); // réponse en cours : elle retrouve sa bulle, et son logo continue de battre
   box.scrollTop = box.scrollHeight;
+  syncClip();
   refreshAiAura();
 }
+
+/** Les bulles sortent de la sphère au premier affichage et à chaque nouvelle conversation, pas à chaque réaffichage. */
+let born = false;
 
 /** Réunion ouverte (et transcrite) dont l'accueil de l'Assistant propose de parler, sinon null. */
 let helloDoc = null;
@@ -210,6 +214,7 @@ export function newConversation() {
   const saved = { log: chatLog.splice(0), conv, convId, convCreated };
   conv = null;
   convId = null;
+  born = false;
   renderChat();
   $('#chat-input')?.focus();
   actionToast('Nouvelle conversation.', 'Annuler', () => {
@@ -260,12 +265,12 @@ const scopeName = (c) => (c.scope?.type && c.scope.type !== 'all' ? c.scope.labe
 const convRow = (c) => `<div class="hx-row"><button type="button" class="hx-open" data-conv="${esc(c.id)}"><span class="sp-ico">${BUBBLE_SVG}</span><span class="sp-txt"><b>${esc(c.title)}</b><small>${esc(scopeName(c))} · ${esc(convWhen(c.updated))}</small></span></button>`
   + `<button type="button" class="icon-btn hx-del" data-conv-del="${esc(c.id)}" aria-label="Supprimer la conversation « ${esc(c.title)} »" title="Supprimer">${TRASH_SVG}</button></div>`;
 
-/** Accueil de l'Assistant : ses 4 dernières conversations, sous les suggestions (et « Tout voir » s'il y en a plus). */
+/** Accueil de l'Assistant : ses 2 dernières conversations, en bas (et « Tout voir » s'il y en a plus). */
 async function fillRecent(box) {
   const list = await myConvs();
   const el = box.querySelector('.hx-recent');
   if (!el?.isConnected || chatLog.length || histView || !list.length) return;
-  el.innerHTML = `<div class="hx-top"><h4 class="sp-label" id="hx-recent-t">Conversations récentes</h4>${list.length > 4 ? `<button type="button" class="hx-all" data-conv-all>Tout voir (${list.length})</button>` : ''}</div>${list.slice(0, 4).map(convRow).join('')}`;
+  el.innerHTML = `<div class="hx-top"><h4 class="sp-label" id="hx-recent-t">Conversations récentes</h4>${list.length > 2 ? `<button type="button" class="hx-all" data-conv-all>Tout voir (${list.length})</button>` : ''}</div>${list.slice(0, 2).map(convRow).join('')}`;
   el.hidden = false;
   refreshHoverGlow(); // la liste a bougé sous la souris immobile : la lueur suit
 }
@@ -600,8 +605,8 @@ function keywordAnswer(q, sources, note = '') {
   const claudeBtn = `<button class="chat-claude" type="button" data-claude>${CLAUDE_ICON}Demander à Claude</button>`;
   if (!hits.length) return `<p>Je n’ai rien trouvé de net dans tes transcriptions. Essaie avec d’autres mots (un nom de projet, un lot, une personne).</p>${note}${claudeBtn}`;
   const lead = intent === 'decision' ? 'Voici les décisions trouvées' : intent === 'action' ? (openOnly ? 'Voici les actions encore à faire' : 'Voici les actions trouvées') : 'Voici les passages les plus proches';
-  const li = hits.map((h) => `<li><button type="button" data-open="${esc(h.doc.id)}" data-i="${h.i}">${h.type === 'decision' ? '<i class="tag dec">Décision</i>' : h.type === 'action' ? `<i class="tag act">Action${h.who ? ` · ${esc(h.who)}` : ''}</i>` : ''}${esc(h.text.length > 150 ? h.text.slice(0, 149) + '…' : h.text)}<small>${esc(h.doc.title)} · ${relDay(h.doc.createdAt)} · ${fmtClock(h.start)}</small></button></li>`).join('');
-  return `<p><svg class="ok-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.6 2.5L16 9.5"/></svg>${lead} :</p><ul class="chat-hits">${li}</ul>${note}<p class="chat-note">Recherche par mots-clés. ${claudeBtn}</p>`;
+  const li = hits.map((h) => `<li class="an-card ${h.type === 'decision' ? 'dec' : h.type === 'action' ? 'act' : ''}"><button type="button" class="an-txt" data-open="${esc(h.doc.id)}" data-i="${h.i}">${h.type === 'decision' ? '<i class="tag dec">Décision</i>' : h.type === 'action' ? `<i class="tag act">Action${h.who ? ` · ${esc(h.who)}` : ''}</i>` : ''}${esc(h.text.length > 150 ? h.text.slice(0, 149) + '…' : h.text)}</button><span class="an-foot">${clipBtn(h)}<small>${esc(h.doc.title)} · ${relDay(h.doc.createdAt)} · ${fmtClock(h.start)}</small></span></li>`).join('');
+  return `<p><svg class="ok-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.6 2.5L16 9.5"/></svg>${lead} :</p><ul class="chat-hits an-cards">${li}</ul>${note}<p class="chat-note">Recherche par mots-clés. ${claudeBtn}</p>`;
 }
 
 function setChatBusy(on) {
@@ -718,8 +723,12 @@ export async function askAssistant(q) {
       : claude ? `${PROVIDERS[engine].label} · ${modelOf(engine)}` : `${localLlm().label}, sur ton appareil`;
     // Les sources s'ajoutent sous la réponse sans faire défiler : on reste sur ce qu'on lisait
     const keep = box.scrollTop;
-    bubble.innerHTML = renderAnswer(text, refs)
-      + (src.length ? `<ul class="chat-src">${src.map((r) => `<li><button type="button" data-open="${esc(r.doc.id)}" data-i="${r.i}"><b>${r.n}</b><span>« ${esc(r.text.length > 110 ? r.text.slice(0, 109) + '…' : r.text)} »<small>${esc(r.doc.title)} · ${relDay(r.doc.createdAt)} · ${fmtClock(r.start)}</small></span></button></li>`).join('')}</ul>` : '')
+    const answer = renderAnswer(text, refs);
+    // Les passages déjà montrés sur une carte ne sont pas répétés dessous
+    const shown = new Set([...answer.matchAll(/ data-ref="(\d+)"/g)].map((m) => Number(m[1])));
+    const rest = src.filter((r) => !shown.has(r.n));
+    bubble.innerHTML = answer
+      + (rest.length ? `<ul class="chat-src an-cards">${rest.map((r) => `<li class="an-card"><button type="button" class="an-txt" data-open="${esc(r.doc.id)}" data-i="${r.i}"><b>${r.n}</b><span>« ${esc(r.text.length > 110 ? r.text.slice(0, 109) + '…' : r.text)} »</span></button><span class="an-foot">${clipBtn(r)}<small>${esc(r.doc.title)} · ${relDay(r.doc.createdAt)} · ${fmtClock(r.start)}</small></span></li>`).join('')}</ul>` : '')
       + (note ? `<p class="chat-note warn">${esc(note)}</p>` : '')
       + `<p class="chat-note chat-foot"><span>${esc(engineLabel)} · à vérifier dans les sources.${claude ? '' : ` <button class="chat-claude" type="button" data-claude>${CLAUDE_ICON}Demander à Claude</button>`}</span>`
       + `<button class="chat-copy" type="button" data-copy aria-label="Copier la réponse">${COPY_SVG}Copier</button></p>`

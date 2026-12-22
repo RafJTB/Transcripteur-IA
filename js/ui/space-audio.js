@@ -2,6 +2,7 @@
 // gardé en mémoire le temps de la page (rien n'est écrit sur l'ordinateur), une seule réunion à la fois.
 
 import { Spaces, spacesError } from '../spaces.js';
+import { stopClip } from './clips.js';
 import { toast } from './core.js';
 
 const now = { id: '', busy: false, audio: null, url: '' };
@@ -42,6 +43,7 @@ export async function playSpaceDoc({ id, audio_path: path }) {
     return;
   }
   stopSpaceAudio();
+  stopClip(); // passage écouté dans l'Assistant
   now.id = id;
   now.busy = true;
   paintSpaceAudio();

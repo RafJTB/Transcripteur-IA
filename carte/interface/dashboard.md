@@ -2,7 +2,7 @@
 
 Accueil (tableau de bord) et page Analyses.
 
-Fichier : `js/ui/dashboard.js` (522 lignes)
+Fichier : `js/ui/dashboard.js` (523 lignes)
 
 ## Utilise
 - [[actions]]
@@ -21,6 +21,7 @@ Fichier : `js/ui/dashboard.js` (522 lignes)
 - [[history (interface)]]
 - [[hover-glow]]
 - [[insights]]
+- [[motion]]
 - [[orb]]
 - [[pages]]
 - [[photo]]

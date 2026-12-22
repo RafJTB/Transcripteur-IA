@@ -18,6 +18,7 @@ import { shouldAutoVerify, stopVerify, verifyDoc } from './verify-ui.js';
 import { askAudioStorage, dropAudioIfNone } from './storage-ui.js';
 import { ASR_CLOUD, cloudTranscribe } from '../cloud-asr.js';
 import { cloudConsent, cloudEngine, cloudKey, lexiconTerms } from './cloud-engine.js';
+import { scrollMode } from './motion.js';
 
 // ======================================================================
 // Transcription (reprise + repli automatiques)
@@ -467,7 +468,7 @@ export function finalizeDoc(doc, newSegments) {
   showWaiting(false);
   progress.hide();
   showDoc(doc);
-  if (matchMedia('(max-width: 980px)').matches) $('#step-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (matchMedia('(max-width: 980px)').matches) $('#step-result').scrollIntoView({ behavior: scrollMode(), block: 'start' });
   if (!doc.segments.length) status('Aucune parole détectée dans cet audio.', 'warn');
   const next = () => {
     autoTranslate(doc);

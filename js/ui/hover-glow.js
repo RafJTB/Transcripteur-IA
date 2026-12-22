@@ -2,6 +2,8 @@
 // Une seule couche (position fixe, sans clic) est posée sur le bloc survolé : aucun bloc n'est modifié.
 // Couleur : --hover-rgb (couleur d'accent par défaut). Blocs concernés : <html data-hover="all|click|off">.
 
+import { motionOff } from './motion.js';
+
 const BLOCKS = [
   '.proj-row', '.proj-side .fchip', '#set-nav [data-set]', '.proj-side', '.card', '.glass', '.settings-card', '.set-card', '.hero-tile', '.audio-card', '.stat-tile', '.proj-card',
   '.spc-item', '.spc-doc', '.cal-ev', '.recent-row',
@@ -142,7 +144,7 @@ function update() {
   glow.classList.add('on');
 }
 
-const schedule = () => { if (!raf) raf = requestAnimationFrame(update); };
+const schedule = () => { if (!raf && !motionOff()) raf = requestAnimationFrame(update); };
 
 export function initHoverGlow() {
   if (glow || !window.matchMedia?.('(hover: hover)').matches) return; // écrans tactiles : rien

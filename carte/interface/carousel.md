@@ -6,3 +6,4 @@ Fichier : `js/ui/carousel.js` (322 lignes)
 
 ## Utilise
 - [[hover-glow]]
+- [[motion]]

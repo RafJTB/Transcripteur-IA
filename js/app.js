@@ -45,6 +45,7 @@ import { bindVerify, verifyDoc } from './ui/verify-ui.js';
 import { finalizeDoc } from './ui/transcription.js';
 import { bindStorage } from './ui/storage-ui.js';
 import { bindFluidity } from './ui/fluidity.js';
+import { bindMotion, calm } from './ui/motion.js';
 import { bindAiAura } from './ui/ai-aura.js';
 
 // ======================================================================
@@ -125,7 +126,7 @@ function bind() {
     const mini = document.documentElement.classList.toggle('side-mini');
     store.set('side.mini', mini ? '1' : '0');
     syncSide();
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !side.animate) return;
+    if (calm() || !side.animate) return;
     const after = { x: main.getBoundingClientRect().left, w: side.getBoundingClientRect().width };
     const opts = { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
     if (before.x !== after.x) main.animate([{ transform: `translateX(${before.x - after.x}px)` }, { transform: 'none' }], opts);
@@ -401,6 +402,7 @@ async function init() {
   bindVerify();
   bindStorage();
   bindFluidity();
+  bindMotion();
   bindAiAura();
   bindNotifs();
   bindSideTools();

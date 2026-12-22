@@ -2,6 +2,7 @@
 // et glisse vers le nouveau en s'étirant comme une goutte. Une pastille par groupe d'onglets.
 
 import { blockColor } from './hover-glow.js';
+import { calm } from './motion.js';
 
 const GROUPS = [
   // [conteneur, onglets, est sélectionné ?]
@@ -12,7 +13,6 @@ const GROUPS = [
   ['.proj-side .folder-bar', '.fchip[data-folder]', (b) => b.classList.contains('active')],
 ];
 
-const reduce = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const hosts = new Map(); // conteneur → { item, isOn, pill, last }
 const same = (a, b) => !!a && !!b && Math.abs(a.x - b.x) <= 0.5 && Math.abs(a.y - b.y) <= 0.5 && Math.abs(a.w - b.w) <= 0.5 && Math.abs(a.h - b.h) <= 0.5;
 /** Arrête le mouvement en cours (ou celui qui allait partir). */
@@ -58,7 +58,7 @@ function place(host, st, animate) {
   s.height = `${to.h}px`;
   s.translate = ''; s.scale = ''; // (anciennes versions)
   pill.classList.add('still');
-  if (animate && moved && !reduce() && pill.animate) {
+  if (animate && moved && !calm() && pill.animate) {
     // La goutte s'étire jusqu'au nouvel onglet (le bord de départ reste en place), puis s'y rassemble avec un léger rebond
     const x = Math.min(from.x, to.x), y = Math.min(from.y, to.y);
     const span = { x, y, w: Math.max(from.x + from.w, to.x + to.w) - x, h: Math.max(from.y + from.h, to.y + to.h) - y };

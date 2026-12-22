@@ -9,6 +9,7 @@ import { createCarousel } from './carousel.js';
 import { $, esc, fmtHours, state } from './core.js';
 import { openActionCount, renderHistory } from './history.js';
 import { ink } from './pages.js';
+import { calm, scrollMode } from './motion.js';
 
 const ICO = {
   all: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/></svg>',
@@ -121,11 +122,10 @@ function bindFolderCarousel(box) {
     if (e.target.closest('[data-pc-rename]')) return renameFolder(card.dataset.fid);
     if (e.target.closest('[data-pc-delete]')) return deleteFolder(card.dataset.fid);
     if (e.target.closest('[data-pc-list]')) {
-      const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-      $('#proj-list-title')?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+      $('#proj-list-title')?.scrollIntoView({ behavior: scrollMode(), block: 'start' });
       // (frise : retour à la réunion la plus récente)
       const list = $('#hist-list');
-      if (list && isFrise(list)) list.scrollTo({ left: 0, behavior: smooth ? 'smooth' : 'auto' });
+      if (list && isFrise(list)) list.scrollTo({ left: 0, behavior: scrollMode() });
     }
   });
 }
@@ -169,7 +169,7 @@ function bindFrise() {
     if (max <= 0 || (dy > 0 && from >= max - 1) || (dy < 0 && from <= 1)) return;
     e.preventDefault();
     to = Math.max(0, Math.min(max, from + dy));
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { list.scrollLeft = to; to = null; return; }
+    if (calm()) { list.scrollLeft = to; to = null; return; }
     if (!raf) { mine = list.scrollLeft; raf = requestAnimationFrame(step); }
   }, { passive: false });
   list.addEventListener('scroll', () => friseFade(list), { passive: true });

@@ -4617,3 +4617,10 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .pd-sl input { width: 76px; }
 }
 
+/* Animations coupées (Paramètres → Moteur de calcul) : plus rien ne bouge, sauf le petit rond « en cours ».
+   Pour les éléments que l'animation faisait apparaître, l'état de repos est donné ici (comme avec prefers-reduced-motion). */
+:root[data-motion='off'] *:not(.spin), :root[data-motion='off'] *::before, :root[data-motion='off'] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+:root[data-motion='off'] :is(.hover-glow, .sa-run, .hf-dot), :root[data-motion='off'] .hero-eq i::after { display: none; }
+:root[data-motion='off'] .hero-eq i { transform: scaleY(0.75); }
+:root[data-motion='off'] .rec-hero.live .rec-aura { scale: 1; }
+:root[data-motion='off'] .think-txt { color: var(--text-3); background: none; }

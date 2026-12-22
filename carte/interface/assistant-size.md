@@ -8,3 +8,4 @@ Fichier : `js/ui/assistant-size.js` (145 lignes)
 - [[ai-aura]]
 - [[core]]
 - [[hover-glow]]
+- [[motion]]

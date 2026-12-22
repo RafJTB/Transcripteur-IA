@@ -2,7 +2,7 @@
 
 Onglet Calendrier (Outlook ou fichier .ics), « Prochaine réunion » de l'Accueil, enregistrement relié à la réunion, rappels.
 
-Fichier : `js/ui/calendar-ui.js` (272 lignes)
+Fichier : `js/ui/calendar-ui.js` (271 lignes)
 
 ## Utilise
 - [[calendar]]

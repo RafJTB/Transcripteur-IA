@@ -10,7 +10,7 @@ import { $, ask, caps, fmtDuration, fmtMB, modelById, progress, state, status, s
 import { applyLexiconTo, showDoc, showWaiting, updateButtons } from './doc.js';
 import { listeners, refreshCache, renderEngine, renderModels, renderStorage, request, startWorker, worker } from './engine.js';
 import { renderHistory } from './history.js';
-import { notify } from './notifs.js';
+import { lookingAt, notify } from './notifs.js';
 import { ensureAudioStored, loadDocAudio, micBusy } from './recording.js';
 import { identifySpeakers } from './speakers.js';
 import { autoTranslate } from './translation.js';
@@ -271,7 +271,7 @@ export async function runJob(doc) {
       } else {
         doc.processingS = (doc.processingS || 0) + res.seconds;
         finalizeDoc(doc, res.segments);
-        toast(`Transcription terminée en ${fmtDuration(res.seconds)}.`, 'ok');
+        if (lookingAt(doc.id)) toast(`Transcription terminée en ${fmtDuration(res.seconds)}.`, 'ok'); // (ailleurs : l'alerte de finalizeDoc)
       }
       break;
     } catch (err) {
@@ -412,7 +412,7 @@ async function runCloudJob(doc) {
     aiStop('transcribe');
     delete job.fallback;
     finalizeDoc(doc, []);
-    toast(`Transcription par ${c.label} terminée en ${fmtDuration((performance.now() - t0) / 1000)}.`, 'ok');
+    if (lookingAt(doc.id)) toast(`Transcription par ${c.label} terminée en ${fmtDuration((performance.now() - t0) / 1000)}.`, 'ok');
     return;
   } catch (err) {
     console.error(err);

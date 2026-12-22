@@ -262,7 +262,7 @@ export function renderFolderBar(items) {
 // ---------- Installation comme une application (PWA) ----------
 let installPrompt = null;
 export function bindInstall() {
-  const btns = [$('#btn-install'), $('#btn-install-2')];
+  const btns = [$('#btn-install-2')];
   const show = (on) => btns.forEach((b) => (b.hidden = !on));
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; show(true); });
   addEventListener('appinstalled', () => { installPrompt = null; show(false); toast('Transcripteur IA est installé : tu le trouves dans ton menu Démarrer et sur ton bureau.', 'ok', 6000); });

@@ -39,6 +39,7 @@ Fichier : `js/app.js` (460 lignes)
 - [[recording]]
 - [[report-ui]]
 - [[settings-ui]]
+- [[side-tools]]
 - [[sound]]
 - [[speakers (interface)]]
 - [[storage-ui]]

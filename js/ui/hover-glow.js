@@ -12,7 +12,7 @@ const BLOCKS = [
 // actions, en cartes qui défilent dans le panneau : une carte à moitié sortie par le haut aurait un cadre qui déborde
 // (la lueur entoure alors le panneau).
 const SKIP = '.glass-btn, .glass-select, .btn, .view, .modal, .toasts, input, textarea, select, .mcar-stage > .mcar-card:not(.is-center), .mcar-stage.moving > .mcar-card, .ab-pc, .ab-tile';
-const OUTSIDE = '.sidebar, .topbar, .hover-glow';
+const OUTSIDE = '.sidebar, .hover-glow';
 
 /**
  * Un « bloc » : un élément connu, ou tout élément arrondi avec un fond ou une bordure,

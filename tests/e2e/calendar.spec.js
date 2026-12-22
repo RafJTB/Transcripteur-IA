@@ -106,7 +106,11 @@ test('rappel 2 minutes avant une réunion', async ({ page }) => {
   await boot(page);
   await importIcs(page, 2.5);
   await page.clock.runFor(70_000);
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('transcripteur.notifs') || '[]').map((n) => n.title))).toContain('Ta réunion commence : Point équipe projet Ledona');
+  // Une seule bulle, avec le bouton qui prépare l'enregistrement
+  const alert = page.locator('.toast.alert', { hasText: 'Ta réunion commence : Point équipe projet Ledona' });
+  await expect(alert).toHaveCount(1);
+  await alert.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.locator('#rec-event')).toContainText('Point équipe projet Ledona');
 });
 
 /** Faux Microsoft : page de connexion (renvoie directement vers l'appli), jetons, Graph. */

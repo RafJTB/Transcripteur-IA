@@ -1,6 +1,6 @@
 // Conversation d'un espace, entre deux personnes (deux onglets), avec un faux Supabase et un faux « Realtime ».
 import { readFileSync } from 'node:fs';
-import { test, expect, boot, nav, seedMeetings } from './helpers.js';
+import { test, expect, boot, nav, seedMeetings, holdTable } from './helpers.js';
 
 const MOCK = readFileSync(new URL('./mocks/supabase.js', import.meta.url), 'utf8');
 const as = (page, u) => page.addInitScript((u) => sessionStorage.setItem('mock.sb.user', JSON.stringify(u)), u);
@@ -19,6 +19,7 @@ async function setup(page, context) {
   await page.locator('[data-spc="new"]').click();
   await page.locator('.modal input.text-input').fill('Projet Ledona');
   await page.locator('.modal [data-ok]').click();
+  await holdTable(page);
   await page.locator('[data-seat="+"] .rt-av').click();
   await page.fill('#spc-email', 'julie@exemple.fr');
   await page.locator('#spc-invite button').click();

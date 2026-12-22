@@ -152,3 +152,10 @@ export async function fakeClaude(page, replies) {
   });
   return bodies;
 }
+
+/** Espaces partagés : souris sur la table ronde, qui s'arrête alors de tourner (on peut viser une place). */
+export async function holdTable(page) {
+  const b = await page.locator('#spc-table').boundingBox();
+  await page.mouse.move(b.x + 12, b.y + 12);
+  await expect(page.locator('#spc-table')).not.toHaveClass(/spin/);
+}

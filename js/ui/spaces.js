@@ -8,14 +8,14 @@ import { SharedDocs, Spaces, normalizeUrl, sanitizeSharedDoc, spacesError } from
 import { canEncodeOpus, encodeOggOpus } from '../opus-ogg.js';
 import { decodeToMono16k } from '../audio.js';
 import { avatarHtml } from './account.js';
-import { $, ask, askText, esc, fmtBytes, fmtShortDur, initials, lsGet, lsSet, relDay, toast, writeClipboard } from './core.js';
+import { $, ask, askText, esc, fmtBytes, fmtShortDur, lsGet, lsSet, relDay, toast, writeClipboard } from './core.js';
 import { tool } from './diagnostic.js';
 import { openDoc, renderHistory } from './history.js';
 import { getAudio, isMine, myDocs } from './transcription.js';
 import { setView } from './views.js';
 import { createRoundTable } from './round-table.js';
 import { paintSpaceAudio, playSpaceDoc, stopSpaceAudio } from './space-audio.js';
-import { chatAuthorName, chatCardHtml, colorOf, lastAuthor, mountChat, refreshBadges, renderStatus, setAvatarOrder, setChatView, startChat, stopChat, unmountChat } from './space-chat.js';
+import { chatAuthorName, chatCardHtml, colorOf, faceHtml, lastAuthor, mountChat, refreshBadges, renderStatus, setAvatarOrder, setAvatarPhotos, setChatView, startChat, stopChat, unmountChat } from './space-chat.js';
 
 // ======================================================================
 // Espaces collaboratifs (Supabase)
@@ -155,9 +155,12 @@ async function loadSpace() {
     $('#spc-talk').innerHTML = '<p class="dash-empty">Chargement…</p>';
   }
   applyMode(); // avant le chargement : la place de chaque bloc ne bouge plus ensuite
-  try { [spState.members, spState.docs] = await Promise.all([Spaces.members(s.id), Spaces.docs(s.id)]); } catch (e) { spErr(e); spState.members = []; spState.docs = []; }
+  let photos = {};
+  try { [spState.members, spState.docs, photos] = await Promise.all([Spaces.members(s.id), Spaces.docs(s.id), Spaces.photos(s.id)]); } catch (e) { spErr(e); spState.members = []; spState.docs = []; }
   if (spState.current !== s.id) return;
   setAvatarOrder(spState.members.map((m) => m.email));
+  // La mienne est connue sans demander au serveur
+  setAvatarPhotos({ ...(spState.me?.picture ? { [spState.me.email]: spState.me.picture } : {}), ...photos });
   if (spState.pick && !seatIds().includes(spState.pick)) spState.pick = ''; // personne partie ou retirée
   renderHead(s);
   $('#spc-talk').innerHTML = chatCardHtml(s, spState.members);
@@ -193,7 +196,7 @@ const PLUS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 /** Le centre (l'espace : tout le monde) et une place par membre ; la propriétaire a une place libre pour inviter. */
 function tableHtml(s) {
   return `<button type="button" class="rt-core" aria-label="Tous les membres" title="Tous les membres">${spaceIco(s, 'rt-ico')}<b aria-hidden="true">Tous</b><em class="spc-n alert" id="spc-core-unread" hidden></em></button>
-    ${spState.members.map(({ email }) => `<button type="button" class="rt-seat" data-seat="${esc(email)}" style="--k:${colorOf(email)}" title="${esc(memberName(email))}" aria-label="${esc(memberName(email))}${email === spState.me?.email ? ' (toi)' : ''}"><i class="rt-av" aria-hidden="true">${esc(initials(memberName(email)))}</i><b>${esc(seatName(email))}</b></button>`).join('')}
+    ${spState.members.map(({ email }) => `<button type="button" class="rt-seat" data-seat="${esc(email)}" style="--k:${colorOf(email)}" title="${esc(memberName(email))}" aria-label="${esc(memberName(email))}${email === spState.me?.email ? ' (toi)' : ''}"><i class="rt-av" aria-hidden="true">${faceHtml(email, memberName(email))}</i><b>${esc(seatName(email))}</b></button>`).join('')}
     ${isOwn(s) ? `<button type="button" class="rt-seat add" data-seat="+"><i class="rt-av" aria-hidden="true">${PLUS}</i><b>Inviter</b></button>` : ''}`;
 }
 

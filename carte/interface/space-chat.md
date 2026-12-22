@@ -2,9 +2,10 @@
 
 Conversation d'un espace : messages entre membres, en direct, non-lus et notifications.
 
-Fichier : `js/ui/space-chat.js` (379 lignes)
+Fichier : `js/ui/space-chat.js` (389 lignes)
 
 ## Utilise
+- [[account]]
 - [[core]]
 - [[notifs]]
 - [[spaces]]

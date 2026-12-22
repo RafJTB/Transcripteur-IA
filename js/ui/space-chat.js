@@ -1,6 +1,7 @@
 // Conversation d'un espace : messages entre membres, en direct, non-lus et notifications.
 
 import { Spaces, spacesError } from '../spaces.js';
+import { avatarHtml } from './account.js';
 import { $, ask, autosize, esc, initials, lsGet, lsSet, state, toast, writeClipboard } from './core.js';
 import { notify } from './notifs.js';
 
@@ -26,9 +27,18 @@ const seen = () => { try { return JSON.parse(lsGet(seenKey(), '{}')) || {}; } ca
 const setSeen = (id, iso) => { const s = seen(); if (!s[id] || s[id] < iso) { s[id] = iso; lsSet(seenKey(), JSON.stringify(s)); } };
 /** Couleurs d'avatar : vives, et assez foncées pour que les initiales blanches restent lisibles (≥ 4,7:1, WCAG AA). */
 const AVATAR_TONES = ['#4f46e5', '#047857', '#c2410c', '#e11d48', '#7c3aed', '#0e7490', '#a21caf', '#4d7c0f'];
-let avatarOrder = [];
+let avatarOrder = [], avatarPhotos = {};
 /** Membres de l'espace ouvert, par ordre d'arrivée : chacun a sa propre couleur (8 avant qu'une couleur revienne). */
 export function setAvatarOrder(emails) { avatarOrder = emails; }
+/** Photos de profil Google des membres ({ adresse: lien }). */
+export function setAvatarPhotos(map) { avatarPhotos = map; }
+/** Contenu d'un avatar : la photo Google de la personne, sinon ses initiales (aussi si la photo ne se charge pas). */
+export function faceHtml(email, name) {
+  const url = String(avatarPhotos[email] || '');
+  // Photos Google seulement ; en 192 px, pour rester nette sur un écran haute densité (Google donne 96 px d'office)
+  const picture = /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(url) ? url.replace(/=s\d+-c$/, '=s192-c') : '';
+  return picture ? avatarHtml({ picture, name }, 'av-face') : esc(initials(name));
+}
 /** Couleur d'avatar d'une adresse ; une personne qui n'est plus membre garde une couleur stable, tirée de son adresse. */
 export function colorOf(email = '') {
   const i = avatarOrder.indexOf(email);
@@ -228,7 +238,7 @@ function renderMessages({ stick = false, keep = false } = {}) {
     const doc = x.doc_id ? m.docs.find((dd) => dd.id === x.doc_id) : null;
     const canDel = mine || m.own;
     html += `<div class="cm${mine ? ' mine' : ''}${cont ? ' cont' : ''}" data-mid="${esc(x.id)}">
-      ${mine ? '' : `<i class="cm-av" style="--spk:${colorOf(x.author_email || who)}" title="${esc(who)}">${cont ? '' : esc(initials(who))}</i>`}
+      ${mine ? '' : `<i class="cm-av" style="--spk:${colorOf(x.author_email || who)}" title="${esc(who)}">${cont ? '' : faceHtml(x.author_email, who)}</i>`}
       <div class="cm-b">${cont ? '' : `<header>${mine ? '' : `<b>${esc(who)}</b>`}<time datetime="${esc(x.created_at)}">${timeOf(x.created_at)}</time></header>`}
         <p>${messageHtml(x.body)}</p>
         ${x.doc_id ? (doc ? `<button type="button" class="cm-doc" data-open-sdoc="${esc(doc.id)}"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span>${esc(doc.title)}</span></button>` : '<span class="cm-doc gone">Réunion retirée de l’espace</span>') : ''}

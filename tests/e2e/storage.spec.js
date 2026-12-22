@@ -178,3 +178,72 @@ test('ancien projet → « Sur ce PC » : supprimé du Drive, et pas renvoyé pa
   expect(await page.evaluate(() => window.__app.Audios.get('aud-vieux').then((a) => !!a?.blob))).toBe(true);
   await other.close();
 });
+
+/** Retient les requêtes choisies vers le Drive jusqu'à l'appel de la fonction rendue. */
+async function hold(context, wanted) {
+  let release;
+  let seen;
+  const gate = new Promise((r) => { release = r; });
+  const reached = new Promise((r) => { seen = r; });
+  await context.route('https://www.googleapis.com/**', async (route) => {
+    if (wanted(route.request())) { seen(); await gate; }
+    await route.fallback();
+  });
+  return { release, reached };
+}
+
+test('changer d’avis pendant une synchro : l’audio ramené sur ce PC n’est jamais perdu', async ({ page, context }) => {
+  const files = await fakeDrive(context);
+  await context.addInitScript(signedIn);
+  await boot(page);
+  await seedDoc(page, 'drv', { audioWhere: 'drive', createdAt: Date.now() - 60_000 });
+  await page.evaluate(() => window.__app.syncNow());
+  const onDrive = (aid) => [...files.values()].some((f) => f.appProperties.kind === 'audio' && f.appProperties.aid === aid);
+  const here = () => page.evaluate(() => window.__app.Audios.get('aud-drv').then((a) => a?.blob?.size || 0));
+  await expect.poll(async () => [onDrive('aud-drv'), await here()]).toEqual([true, 0]);
+  // Une synchro s'attarde sur l'envoi d'une réunion plus récente…
+  const slow = await hold(context, (r) => r.url().includes('/upload/') && (r.postDataBuffer() || '').toString('latin1').includes('"aid":"aud-gros"'));
+  await seedDoc(page, 'gros', { audioWhere: 'drive' });
+  await page.evaluate(() => { window.__sync = window.__app.syncNow(); });
+  await slow.reached;
+  // … pendant ce temps : « Google Drive » → « Sur ce PC »
+  await page.evaluate(() => window.__app.History.get('drv').then((d) => window.__app.showDoc(d)));
+  await page.locator('[data-dtab="audio"]').click();
+  await page.locator('#result-meta .store-chip').click();
+  await page.locator('#store-pop [data-pick="local"]').click();
+  await expect(page.locator('#result-meta .store-chip')).toHaveText('Audio sur ce PC');
+  slow.release();
+  await page.evaluate(() => window.__sync);
+  expect(await here(), 'toujours sur ce PC après la synchro en cours').toBe(4000);
+  await page.evaluate(() => window.__app.syncNow());
+  await expect.poll(() => onDrive('aud-drv')).toBe(false);
+  expect(await here(), 'toujours sur ce PC une fois retiré du Drive').toBe(4000);
+});
+
+test('audio effacé pendant une synchro : il est bien retiré du Drive ensuite', async ({ page, context }) => {
+  const files = await fakeDrive(context);
+  await context.addInitScript(signedIn);
+  await boot(page);
+  await seedDoc(page, 'un');
+  await seedDoc(page, 'deux');
+  await page.evaluate(() => window.__app.syncNow());
+  const audios = () => [...files.values()].filter((f) => f.appProperties.kind === 'audio').map((f) => f.appProperties.aid).sort();
+  await expect.poll(audios).toEqual(['aud-deux', 'aud-un']);
+  const erase = async (id) => {
+    await page.evaluate((i) => window.__app.History.get(i).then((d) => window.__app.showDoc(d)), id);
+    await page.locator('[data-dtab="audio"]').click();
+    await page.locator('#result-meta .store-chip').click();
+    await page.locator('#store-pop [data-pick="none"]').click();
+    await page.locator('#modal-ok').click();
+    await expect(page.locator('#result-meta .store-chip')).toHaveText('Audio non gardé');
+  };
+  const slow = await hold(context, (r) => r.method() === 'DELETE');
+  await erase('un');
+  await page.evaluate(() => { window.__sync = window.__app.syncNow(); });
+  await slow.reached;
+  await erase('deux'); // demandé pendant que la synchro efface le premier
+  slow.release();
+  await page.evaluate(() => window.__sync);
+  await page.evaluate(() => window.__app.syncNow());
+  await expect.poll(audios).toEqual([]);
+});

@@ -363,21 +363,28 @@ export const Sync = {
 
     // 1. Suppressions faites sur ce navigateur
     const tomb = json(ls.get(tombKey()), { docs: [], audios: [] });
+    // Faites une par une : une suppression demandée pendant ce temps s'ajoute à la liste, elle ne doit pas être oubliée
+    const done = (kind, id) => {
+      const t = json(ls.get(tombKey()), { docs: [], audios: [] });
+      ls.set(tombKey(), JSON.stringify({ ...t, [kind]: (t[kind] || []).filter((x) => x !== id) }));
+    };
     for (const id of [...tomb.docs]) {
       if (rDocs.has(id)) { await Drive.remove(rDocs.get(id).id); rDocs.delete(id); }
-      tomb.docs = tomb.docs.filter((x) => x !== id);
+      done('docs', id);
     }
+    const stay = new Set(tomb.audios.length ? (await History.list()).filter((d) => d.audioWhere === 'local').map((d) => d.audioId) : []);
     for (const id of [...tomb.audios]) {
+      // Audio à garder sur ce PC : le Drive ne perd sa copie que si elle est bien ici (sinon, on la ramène d'abord)
+      if (rAudios.has(id) && stay.has(id) && !(await Audios.get(id))?.blob) await Sync.pullAudio(id);
       if (rAudios.has(id)) { await Drive.remove(rAudios.get(id).id); rAudios.delete(id); }
       // L'audio supprimé emporte sa vidéo d'écran
       if (rVideos.has(id)) { await Drive.remove(rVideos.get(id).id); rVideos.delete(id); }
-      tomb.audios = tomb.audios.filter((x) => x !== id);
+      done('audios', id);
     }
     for (const id of [...(tomb.videos || [])]) {
       if (rVideos.has(id)) { await Drive.remove(rVideos.get(id).id); rVideos.delete(id); }
-      tomb.videos = tomb.videos.filter((x) => x !== id);
+      done('videos', id);
     }
-    ls.set(tombKey(), JSON.stringify(tomb));
 
     // 2. Transcriptions
     const all = await History.list();
@@ -423,7 +430,10 @@ export const Sync = {
         rAudios.set(aid, { id, appProperties: { kind: 'audio', aid } });
         Sync._remote.push({ id, appProperties: { kind: 'audio', aid, name: String(a.name || '').slice(0, 100), dur: String(Math.round(a.durationS || 0)) } });
       }
-      if (where === 'drive') await Audios.removeOnly(aid).catch(() => {});
+      // Relu juste avant d'effacer : l'envoi a pu durer, et l'utilisateur changer d'avis entre-temps (« Sur ce PC »)
+      if (where !== 'drive') continue;
+      const now = (await History.list()).find((d) => d.audioId === aid)?.audioWhere;
+      if (now === 'drive' && !Sync.staying.has(aid)) await Audios.removeOnly(aid).catch(() => {});
     }
 
     // 3 bis. Vidéos de l'écran (option, activée par défaut) : envoyées une fois, nom lisible dans Drive
@@ -498,6 +508,9 @@ export const Sync = {
   },
 
   /** Audio absent de ce navigateur (transcription faite sur un autre appareil) : récupéré du Drive. */
+  /** Audios en train d'être ramenés sur ce PC : une synchro en cours n'efface pas leur copie d'ici. */
+  staying: new Set(),
+
   async pullAudio(aid) {
     if (!Sync.enabled() || !Auth.token() || !aid) return null;
     let f = Sync._remote?.find((x) => x.appProperties?.kind === 'audio' && x.appProperties.aid === aid);

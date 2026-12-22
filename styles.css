@@ -1928,7 +1928,8 @@ body { background: var(--bg); }
 /* Pas d'ombre portée : coupée net sous le bloc, elle dessinait une bande sombre */
 .view[data-page="spaces"] .glass.dash-card { background: linear-gradient(180deg, rgb(var(--ov) / 0.075), rgb(var(--ov) / 0.035)); border: 1px solid rgb(var(--ov) / 0.12); box-shadow: 0 1px 0 var(--glass-hi) inset; }
 .spc-main { display: flex; flex-direction: column; }
-.spc-card { position: relative; isolation: isolate; overflow: hidden; flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 16px 18px 14px; }
+/* clip et non hidden : le halo dépasse à droite, et un bloc « hidden » peut défiler tout seul (tout le contenu glissait vers la gauche) */
+.spc-card { position: relative; isolation: isolate; overflow: hidden; overflow: clip; flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 16px 18px 14px; }
 /* La lueur de la page et de la table suit la couleur d'accent du thème, pas celle de l'espace */
 .spc-card:has(.chat-pick:not([hidden])) { overflow: visible; }
 .spc-card::before { content: ''; position: absolute; z-index: -1; inset: -30% -10% auto auto; width: 75%; height: 90%; background: radial-gradient(closest-side, rgb(var(--sel-a) / 0.26), transparent); pointer-events: none; }

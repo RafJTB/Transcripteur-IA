@@ -8,6 +8,8 @@ import { speakerColor } from '../speakers.js';
 import { aiJob, auraRest, refreshAiAura } from './ai-aura.js';
 import { bindAssistantSize } from './assistant-size.js';
 import { askAssistant, askClaudeAbout, askOnDoc, asstAbort, asstBusy, bindAssistantSettings, bindConvs, bindScope, copyAnswer, lastQuestion, newConversation, renderChat, setScope } from './assistant.js';
+import { playClip } from './clips.js';
+import { bindOrb } from './orb.js';
 import { $, $$, CLAUDE_ICON, DAY_MS, autosize, esc, fmtHours, fmtShortDur, modelById, relDay, state, store, toast } from './core.js';
 import { segmentIndexAt, sendToClaude, showPassage } from './doc.js';
 import { allSharedState, editDocPhoto, openDoc } from './history.js';
@@ -383,10 +385,13 @@ export function bindDashboard() {
   });
   $('#chat-input').addEventListener('input', (e) => autosize(e.target));
   $('#chat-new').addEventListener('click', newConversation);
+  bindOrb($('#chat'), $('#chat-input'));
   $('#chat').addEventListener('click', async (e) => {
     const s = e.target.closest('[data-q]');
     if (s) return s.dataset.onDoc ? askOnDoc(s.dataset.onDoc, s.dataset.q) : askAssistant(s.dataset.q);
     if (e.target.closest('[data-claude]')) return askClaudeAbout(lastQuestion);
+    const clip = e.target.closest('[data-clip]');
+    if (clip) return playClip(clip);
     const c = e.target.closest('[data-copy]');
     if (c) return copyAnswer(c);
     const o = e.target.closest('[data-open]');

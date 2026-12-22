@@ -22,7 +22,7 @@ export const TASKS = {
 - Si l'utilisateur dit qu'il ne sait pas, donne la réponse et passe à la suivante.`,
   summary: `Tâche : faire une synthèse utile de ces réunions. Une phrase de contexte, puis sous des titres courts : points clés, décisions, actions (qui, pour quand), points en suspens ou risques. Garde l'essentiel, sans recopier les extraits.`,
   draft: `Tâche : rédiger le texte demandé (e-mail, compte rendu, message…), prêt à être envoyé, à partir des extraits. Ton professionnel et clair. Pas de numéros de sources dans le texte rédigé : mets-les sur une dernière ligne « Sources : [R1] [R3] ».`,
-  list: `Tâche : lister les éléments demandés, un par ligne, avec qui et pour quand si c'est connu. S'il n'y en a pas, dis-le.`,
+  list: `Tâche : lister les éléments demandés, une puce par élément avec sa source, et qui et pour quand si c'est connu. S'il n'y en a pas, dis-le.`,
   qa: '',
 };
 
@@ -237,6 +237,7 @@ const LIST_LINE = /^(\s*)([-*•]|\d+[.)])\s+(.*)$/;
  */
 export function renderAnswer(text, refs) {
   const byN = new Map(refs.map((r) => [r.n, r]));
+  const chip = (r) => `<button type="button" class="src" data-open="${esc(r.doc.id)}" data-i="${r.i}" title="${esc(r.doc.title)} · ${fmtTime(r.start)}">${r.n}</button>`;
   const inline = (s) => esc(s)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
@@ -245,15 +246,30 @@ export function renderAnswer(text, refs) {
     .replace(/(?:\s*\[(?:Sources?\s*:?\s*)?R\d+(?:\s*[,;]\s*R?\d+)*\])+([.,;:!?…)]*)/gi, (m, punct) => {
       const b = [...m.slice(0, m.length - punct.length).matchAll(/R?(\d+)/gi)].map(([, n]) => {
         const r = byN.get(Number(n));
-        return r ? `<button type="button" class="src" data-open="${esc(r.doc.id)}" data-i="${r.i}" title="${esc(r.doc.title)} · ${fmtTime(r.start)}">${n}</button>` : '';
+        return r ? chip(r) : '';
       }).join('');
       return b ? `<span class="refs">\u00a0${b}${punct}</span>` : punct;
     });
-  const listHtml = (l) => `<${l.tag}${l.start > 1 ? ` start="${l.start}"` : ''}>${l.items.map((it) => `<li>${it.html}${it.sub ? listHtml(it.sub) : ''}</li>`).join('')}</${l.tag}>`;
+  const itemHtml = (it, f = (s) => s) => it.lines.map((s) => inline(f(s))).join('<br>');
+  const listHtml = (l) => `<${l.tag}${l.start > 1 ? ` start="${l.start}"` : ''}>${l.items.map((it) => `<li>${itemHtml(it)}${it.sub ? listHtml(it.sub) : ''}</li>`).join('')}</${l.tag}>`;
+  /** Liste d'informations tirées des réunions : une carte par point, avec le passage à réécouter et sa réunion. */
+  const cardsHtml = (l, cited) => `<${l.tag} class="an-cards">${l.items.map((it, k) => {
+    const [r, ...more] = cited[k];
+    const num = l.tag === 'ol' ? `<b class="an-n">${l.start + k}</b>` : '';
+    if (!r) return `<li class="an-card">${num}${itemHtml(it)}</li>`;
+    const foot = `${clipBtn(r)}<button type="button" class="an-open" data-open="${esc(r.doc.id)}" data-i="${r.i}" data-ref="${r.n}" title="« ${esc(r.text.slice(0, 200))} »">${r.who ? `${esc(r.who)} · ` : ''}${esc(r.doc.title)} · ${fmtDate(r.doc.createdAt)}</button>${more.map(chip).join('')}`;
+    return `<li class="an-card ${CARD_KIND[r.type] || ''}">${num}${itemHtml(it, stripRefs)}<span class="an-foot">${foot}</span></li>`;
+  }).join('')}</${l.tag}>`;
   const out = [];
   let list = null;
   let table = null;
-  const flushList = () => { if (list) out.push(listHtml(list)); list = null; };
+  const flushList = () => {
+    if (!list) return;
+    const cited = list.items.map((it) => citedRefs(it.lines.join(' '), refs, 6, false));
+    const cards = !list.items.some((it) => it.sub) && cited.filter((c) => c.length).length * 2 >= list.items.length;
+    out.push(cards ? cardsHtml(list, cited) : listHtml(list));
+    list = null;
+  };
   const flushTable = () => {
     if (!table) return;
     const head = table.length > 1 && isTableSep(table[1]) ? table[0] : null;
@@ -275,7 +291,7 @@ export function renderAnswer(text, refs) {
     if (li && !/^(?:-{3,}|\*{3,})$/.test(line)) {
       const tag = /\d/.test(li[2]) ? 'ol' : 'ul';
       const start = tag === 'ol' ? parseInt(li[2], 10) : 1;
-      const item = { html: inline(li[3]), sub: null };
+      const item = { lines: [li[3]], sub: null };
       if (li[1].length >= 2 && list?.items.length) (list.items.at(-1).sub ??= { tag, start, items: [] }).items.push(item);
       else {
         if (list && list.tag !== tag) flushList();
@@ -284,7 +300,7 @@ export function renderAnswer(text, refs) {
       continue;
     }
     // Texte en retrait sous un élément de liste : il en fait partie
-    if (list && /^\s{2,}/.test(raw)) { const last = list.items.at(-1); (last.sub ? last.sub.items.at(-1) : last).html += `<br>${inline(line)}`; continue; }
+    if (list && /^\s{2,}/.test(raw)) { const last = list.items.at(-1); (last.sub ? last.sub.items.at(-1) : last).lines.push(line); continue; }
     flushList();
     if (/^(?:-{3,}|\*{3,}|_{3,})$/.test(line)) continue; // trait de séparation : l'espace entre blocs suffit
     const h = line.match(/^#{1,6}\s+(.*)$/);
@@ -315,6 +331,12 @@ export function answerPlainText(text) {
   }
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
+
+const CARD_KIND = { decision: 'dec', action: 'act' };
+/** Bouton « réécouter ce passage » (rien si la réunion n'a pas d'audio, ou pour un résumé écrit). Joué par ui/clips.js. */
+export const clipBtn = (r) => (r.doc.audioId && r.type !== 'resume'
+  ? `<button type="button" class="an-play" data-clip="${esc(r.doc.id)}" data-t="${Math.floor(r.start || 0)}" aria-pressed="false" aria-label="Écouter à ${fmtTime(r.start)}, ${esc(r.doc.title)}"><i></i><time>${fmtTime(r.start)}</time></button>`
+  : '');
 
 /** Sources citées dans la réponse (sinon, les premières données au modèle). */
 export function citedRefs(text, refs, max = 4, fallback = true) {

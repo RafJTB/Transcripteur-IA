@@ -344,8 +344,8 @@ test('défilement : remonter lire n’est pas interrompu par la réponse, et la 
   await expect(page.locator('#chat .msg.bot .bubble').last()).toContainText('Point 6');
   expect(await gap()).toBeLessThan(40);
   await expect(page.locator('#chat-form')).not.toHaveClass(/busy/);
-  // À la fin, les sources s'ajoutent sous la réponse sans faire défiler : on voit toujours la fin du texte
-  await expect(page.locator('#chat .chat-src')).toBeVisible();
+  // À la fin, le pied de la réponse s'ajoute dessous sans faire défiler : on voit toujours la fin du texte
+  await expect(page.locator('#chat .chat-foot')).toBeVisible();
   expect(await gap()).toBeGreaterThan(20);
   // 2. On remonte lire pendant l'écriture : la conversation ne redescend pas
   await page.fill('#chat-input', 'Et la semaine prochaine ?');
@@ -438,9 +438,10 @@ test('nouvelle conversation pendant une réponse : la réponse s’arrête', asy
 });
 
 /** Nouvelle conversation, et attend que l'accueil ait affiché ses conversations récentes. */
+/** `n` : conversations récentes attendues sur l'accueil (2 au plus). */
 async function newConv(page, n) {
   await page.locator('#chat-new').click();
-  await expect(page.locator('#chat .hx-recent .hx-open')).toHaveCount(n);
+  await expect(page.locator('#chat .hx-recent .hx-open')).toHaveCount(Math.min(n, 2));
 }
 
 test('historique : rangé après chaque réponse, gardé au rechargement, rouvert et continué ; « Tout voir », recherche, suppression', async ({ page }) => {
@@ -468,10 +469,10 @@ test('historique : rangé après chaque réponse, gardé au rechargement, rouver
   await expect(page.locator('#chat-input')).toBeFocused();
   await ask(page, 'Qui relance le BET fluides ?');
   await newConv(page, 1);
-  // Cinq conversations : les 4 dernières sur l'accueil, la plus récente en haut, et « Tout voir (5) »
+  // Cinq conversations : les 2 dernières sur l'accueil, la plus récente en haut, et « Tout voir (5) »
   for (const [i, q] of ['Décisions sur le scan', 'Actions de Marc', 'Planning du chantier', 'Familles BIM'].entries()) {
     await ask(page, q);
-    await newConv(page, Math.min(4, i + 2));
+    await newConv(page, i + 2);
   }
   await expect(recent.locator('.hx-open b').first()).toHaveText('Familles BIM');
   await expect(recent.locator('[data-conv-all]')).toHaveText('Tout voir (5)');
@@ -501,7 +502,7 @@ test('historique : rangé après chaque réponse, gardé au rechargement, rouver
   // Échap : retour à l'accueil de l'Assistant
   await page.locator('#hx-q').press('Escape');
   await expect(page.locator('#chat .chat-hello')).toBeVisible();
-  await expect(recent.locator('.hx-open')).toHaveCount(4);
+  await expect(recent.locator('.hx-open')).toHaveCount(2);
   // Une question posée depuis la liste complète la referme
   await recent.locator('[data-conv-all]').click();
   await ask(page, 'Qui valide les familles BIM ?');
@@ -600,13 +601,13 @@ test('logo de l’IA choisie à la place du cube : accueil, réponse en cours (i
   await streamClaude(page, Array.from({ length: 40 }, (_, i) => `mot${i}`).join(' '), { thinkMs: 1500, wordMs: 60 });
   await boot(page);
   await seedMeetings(page);
-  await expect(page.locator('#chat .chat-hello p')).toHaveText('Comment je peux t’aider aujourd’hui\u00a0?');
+  await expect(page.locator('#chat .chat-hello .ao-t')).toHaveText('Que veux-tu savoir\u00a0?');
   await expect(helloAi(page)).toHaveAttribute('aria-label', 'Claude');
   await expect(helloAi(page).locator('img')).toHaveAttribute('src', 'assets/logos/claude.svg');
   // Plus de cube, et plus de nom d'IA en haut à droite
   await expect(page.locator('.tcube, .tc-svg, #ai-badge')).toHaveCount(0);
   await expect(page.locator('.pcard.assistant .dash-head')).toHaveText('Assistant');
-  expect(await chatAnims(page)).toBe(0);
+  await expect.poll(() => chatAnims(page)).toBe(0); // les bulles sorties de la sphère, plus rien ne bouge
   await page.fill('#chat-input', 'Quelles décisions ?');
   await page.press('#chat-input', 'Enter');
   const live = page.locator('#chat .msg.ai-live .bot-ico');

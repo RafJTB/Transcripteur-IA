@@ -1399,18 +1399,16 @@ body { background: var(--bg); }
 .new-badge { font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 99px; color: #fff; background: linear-gradient(100deg, var(--accent-2), var(--accent)); }
 .assistant { display: flex; flex-direction: column; min-height: 300px; flex: 1; }
 .chat { flex: 1 1 0; min-height: 140px; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 2px 2px 10px; }
-.chat-hello { display: flex; gap: 12px; align-items: flex-start; }
-.chat-hello p { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--text); line-height: 32px; } /* à la hauteur du logo de l'IA */
 .bot-ico { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, rgb(var(--sel-a)), rgb(var(--sel-b))); box-shadow: 0 8px 20px -8px rgb(var(--sel-b)); }
 .bot-ico svg { width: 18px; height: 18px; }
 .chat-sugg { display: flex; flex-wrap: wrap; gap: 6px; }
 .chat-sugg button { border: 1px solid var(--line-2); background: rgb(var(--ov) / 0.06); color: var(--text); border-radius: 99px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; }
 .chat-sugg button:hover { background: rgb(var(--ov) / 0.12); }
 /* Historique des conversations : les récentes sous l'accueil de l'Assistant, et la liste complète avec une recherche */
-.hx-recent { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.hx-recent { margin-top: auto; padding-top: 14px; }
 .hx-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 8px 2px; }
-.hx-top .sp-label { margin: 0; }
-.hx-all { border: 0; background: none; padding: 2px 0; color: var(--accent-text); font: 600 12.5px var(--font); cursor: pointer; }
+.hx-top .sp-label { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* une ligne, même avec une police large */
+.hx-all { flex: none; border: 0; background: none; padding: 2px 0; color: var(--accent-text); font: 600 12.5px var(--font); cursor: pointer; }
 .hx-all:hover { text-decoration: underline; }
 .hx-row { display: flex; align-items: center; gap: 4px; border-radius: 10px; }
 .hx-row:hover, .hx-row:focus-within { background: rgb(var(--ov) / 0.08); }
@@ -1434,15 +1432,8 @@ body { background: var(--bg); }
 .msg.me { justify-content: flex-end; }
 .msg .bubble { max-width: 100%; min-width: 0; padding: 10px 13px; border-radius: 16px; font-size: 13.5px; line-height: 1.5; background: rgb(var(--ov) / 0.07); border: 1px solid var(--line); }
 .msg.me .bubble { white-space: pre-wrap; max-width: 85%; background: rgb(var(--ov) / 0.12); border-radius: 16px 16px 4px 16px; }
-.msg.bot .bubble { border-radius: 4px 16px 16px 16px; }
 .bubble p { margin: 0 0 6px; gap: 8px; align-items: flex-start; }
 .bubble .ok-ico { width: 18px; height: 18px; color: #fff; fill: var(--ok); stroke: #fff; stroke-width: 2; flex: none; margin-top: 1px; }
-.chat-hits { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.chat-hits li { position: relative; padding-left: 14px; }
-.chat-hits li::before { content: ''; position: absolute; left: 2px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-.chat-hits button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 0; color: var(--text); font-size: 13.5px; line-height: 1.45; cursor: pointer; }
-.chat-hits button:hover { color: var(--accent-text); }
-.chat-hits small { display: block; font-size: 11.5px; color: var(--text-3); margin-top: 1px; }
 .chat-hits .tag { font-style: normal; font-size: 10.5px; font-weight: 600; padding: 0 6px; border-radius: 5px; margin-right: 6px; vertical-align: 1px; }
 .chat-hits .tag.dec { background: rgb(var(--ok-rgb) / 0.16); color: var(--ok); }
 .chat-hits .tag.act { background: var(--accent-soft); color: var(--accent-text); }
@@ -1607,11 +1598,6 @@ body { background: var(--bg); }
 @media (min-width: 1024px) and (max-width: 1279px) { .asst-grip { left: -9px; } }
 .bubble .src { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; margin: 0 1px; border-radius: 6px; border: 0; background: var(--accent-soft); color: var(--accent-text); font: 600 10.5px var(--font); vertical-align: 1px; cursor: pointer; }
 .bubble .src:hover { background: var(--accent); color: #fff; }
-.chat-src { list-style: none; margin: 8px 0 6px !important; padding: 8px 0 0 !important; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
-.chat-src button { display: flex; align-items: flex-start; gap: 8px; width: 100%; border: 0; background: none; padding: 2px 0; color: var(--text-2); font-size: 12px; text-align: left; cursor: pointer; }
-.chat-src button:hover { color: var(--text); }
-.chat-src span { display: flex; flex-direction: column; gap: 1px; font-style: italic; color: var(--text); line-height: 1.4; }
-.chat-src small { font-style: normal; color: var(--text-3); font-size: 11px; }
 .chat-src b { flex: none; margin-top: 1px; display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-text); font-size: 10.5px; }
 .chat-err { color: var(--err) !important; font-size: 13px; }
 .chat-form.busy .chat-send { background: rgb(var(--ov) / 0.18); box-shadow: none; }
@@ -1629,12 +1615,68 @@ body { background: var(--bg); }
 .bot-ico.ai.is-search { background: linear-gradient(135deg, #64748b, #475569); }
 .bot-ico.ai:has(.ai-real) { background: #fff; }
 .bot-ico.ai .ai-real { border-radius: inherit; }
-/* L'IA réfléchit ou écrit : le logo bat doucement et une onde en part (transform et opacity seulement) */
-.msg.ai-live .bot-ico.ai { animation: aiBeat 1.6s var(--ease) infinite; }
-.msg.ai-live .bot-ico.ai::after { content: ''; position: absolute; inset: -1px; border-radius: 11px; border: 2px solid var(--accent-text); pointer-events: none; animation: aiWave 1.6s ease-out infinite; }
+/* Accueil : le logo de l'IA dans une sphère de verre, six bulles autour. Glisser fait tourner l'anneau (--ao-turn, ui/orb.js) */
+@property --ao-turn { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+.chat-hello.ao { container-type: inline-size; flex: none; margin-top: clamp(0px, 9dvh - 68px, 30px); text-align: center; }
+.ao-orb { --r: clamp(90px, min(50dvh - 267px, 57cqi - 53px), 132px); position: relative; isolation: isolate; height: calc(var(--r) * 2 + 104px); touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; transition: --ao-turn 0.5s var(--ease); }
+.ao-orb.drag { cursor: grabbing; transition: none; }
+.ao-ring { position: absolute; left: 50%; top: calc(50% - 10px); width: calc(var(--r) * 2); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; border: 1px solid rgb(var(--sel-a) / 0.35); }
+.ao-ring.in { width: calc(var(--r) * 1.48); border-style: dashed; border-color: rgb(var(--sel-a) / 0.22); }
+.ao-ball { position: relative; display: grid; place-items: center; flex: none; border-radius: 50%; background: radial-gradient(circle at 32% 24%, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.12) 26%, transparent 44%), radial-gradient(circle at 68% 82%, rgb(129 90 255 / 0.85), transparent 58%), radial-gradient(circle at 40% 45%, rgb(var(--sel-a) / 0.95), color-mix(in srgb, rgb(var(--sel-b)) 55%, #0a1440) 72%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), inset 0 -0.2em 0.5em rgb(120 80 255 / 0.55); }
+.ao-ball::before { content: ''; position: absolute; z-index: -1; inset: -48%; border-radius: 50%; background: radial-gradient(circle, rgb(var(--sel-a) / 0.62) 38%, rgb(var(--sel-a) / 0.2) 55%, transparent 70%); pointer-events: none; }
+.ao-orb .ao-ball { --d: calc(var(--r) * 1.4 - 54px); position: absolute; inset: -20px 0 0; margin: auto; width: var(--d); height: var(--d); font-size: 60px; }
+.ao-orb .bot-ico.ai { width: 41%; height: auto; aspect-ratio: 1; border-radius: 31%; }
+.ao-orb .bot-ico.ai svg { width: 56%; height: 56%; }
+.ao-sat { --a: calc(var(--i) * 60deg - 90deg + var(--ao-turn)); position: absolute; left: 50%; top: calc(50% - 10px); width: 92px; margin: -25px 0 0 -46px; padding: 0; border: 0; background: none; color: var(--text); font: 600 12.5px/1.2 var(--font); text-align: center; cursor: pointer; translate: calc(cos(var(--a)) * var(--r)) calc(sin(var(--a)) * var(--r)); }
+.ao-sat i { display: grid; place-items: center; width: 50px; height: 50px; margin: 0 auto 6px; border-radius: 50%; color: #fff; background: radial-gradient(circle at 32% 25%, rgb(255 255 255 / 0.42), transparent 42%), rgb(var(--c)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 8px 22px -4px rgb(var(--c) / 0.6); transition: transform 0.25s var(--ease), box-shadow 0.25s; }
+.ao-sat svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ao-sat span { display: block; text-shadow: 0 1px 8px rgb(var(--card-solid-rgb) / 0.9); }
+.ao-sat:hover i { transform: scale(1.12); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 8px 28px -2px rgb(var(--c) / 0.85); }
+.ao-sat:active i { transform: scale(0.95); }
+.ao-sat:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 5px; border-radius: 16px; }
+.ao-t { margin: 14px 0 0; font: 700 21px/1.2 var(--font-display); color: var(--text); }
+.ao-s { margin: 5px 0 0; font-size: 13px; color: var(--text-2); }
+.ao.born .ao-sat { animation: aoOut 0.6s var(--ease) calc(var(--i) * 45ms) backwards; }
+@keyframes aoOut { from { translate: 0 0; scale: 0.3; opacity: 0; } }
+@keyframes aoBreath { from { transform: scale(0.94); opacity: 0.7; } to { transform: scale(1.06); opacity: 1; } }
+/* En tête de chaque réponse : la sphère en petit et une onde, qui s'animent tant que l'IA travaille (transform et opacity seulement) */
+.msg.bot { flex-direction: column; align-items: stretch; gap: 8px; }
+.msg.bot .bubble { padding: 0; border: 0; border-radius: 0; background: none; }
+.ao-head { display: flex; align-items: center; gap: 14px; padding: 8px 0 2px 12px; isolation: isolate; }
+.ao-head .ao-ball::before { inset: -27%; }
+.ao-head .ao-ball { width: 44px; height: 44px; font-size: 20px; }
+.ao-head .bot-ico.ai { width: 24px; height: 24px; border-radius: 8px; }
+.ao-head .bot-ico.ai svg { width: 14px; height: 14px; }
+.ao-wave { display: flex; align-items: center; gap: 3px; height: 26px; opacity: 0.45; transition: opacity 0.4s; }
+.ao-wave u { width: 3px; border-radius: 3px; text-decoration: none; background: linear-gradient(rgb(var(--sel-a)), rgb(139 92 246)); }
+.ai-live .ao-wave { opacity: 1; }
+.ai-live .ao-wave u { animation: aoWave 0.9s ease-in-out calc(var(--i) * -110ms) infinite alternate; }
+.ai-live .bot-ico.ai { animation: aiBeat 1.6s var(--ease) infinite; }
+.ai-live .ao-ball::before { animation: aoBreath 0.8s ease-in-out infinite alternate; }
 @keyframes aiBeat { 50% { transform: scale(0.9); } }
-@keyframes aiWave { from { transform: scale(0.95); opacity: 0.8; } to { transform: scale(1.5); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .msg.ai-live .bot-ico.ai { animation: none; } .msg.ai-live .bot-ico.ai::after { animation: none; opacity: 0.8; } }
+@keyframes aoWave { from { transform: scaleY(0.35); } to { transform: scaleY(1.15); } }
+@media (prefers-reduced-motion: reduce) { .ao-orb { transition: none; } .ao-sat, .ao-ball::before, .ai-live .ao-wave u, .ai-live .bot-ico.ai { animation: none !important; } }
+/* Réponses en cartes : une information par carte, le moment à réécouter et sa réunion
+   (.chat-hits et .chat-src seuls : conversations enregistrées avant les cartes, sans .an-*) */
+.bubble :is(.an-cards, .chat-hits, .chat-src) { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.an-card, :is(.chat-hits, .chat-src) > li { --c: var(--sel-a); position: relative; margin: 0 !important; padding: 11px 13px; border-radius: 15px; border: 1px solid var(--line-2); border-left: 3px solid rgb(var(--c)); background: rgb(var(--ov) / 0.06); font-size: 13.5px; line-height: 1.45; }
+.an-card.dec { --c: 22 163 74; }
+.an-card.act { --c: 234 120 20; }
+.an-n { margin-right: 7px; color: var(--text-2); }
+.an-txt, :is(.chat-hits, .chat-src) > li > button { display: flex; gap: 8px; align-items: flex-start; width: 100%; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.chat-hits > li > button { display: block; }
+:is(.chat-hits, .chat-src) > li > button small { display: block; margin-top: 3px; font-size: 12px; color: var(--text-2); }
+.an-txt:hover, :is(.chat-hits, .chat-src) > li > button:hover { color: var(--accent-text); }
+.an-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-width: 0; font-size: 12px; color: var(--text-2); }
+.an-foot small, .an-open { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12px var(--font); color: var(--text-2); }
+.an-open { padding: 4px 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.an-open:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.an-play { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px 0 5px; border: 0; border-radius: 99px; background: rgb(var(--c) / 0.24); color: var(--text); font: 600 12px var(--font); font-variant-numeric: tabular-nums; cursor: pointer; }
+.an-play:hover, .an-play.playing { background: rgb(var(--c) / 0.42); }
+.an-play i { position: relative; width: 19px; height: 19px; border-radius: 50%; background: #fff; }
+.an-play i::after { content: ''; position: absolute; inset: 5px 5px 5px 7px; background: #14213a; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.an-play.playing i::after { inset: 5.5px; clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%); }
+.an-play.busy { opacity: 0.6; }
 /* Texte « Je réfléchis… » qui brille en attendant les premiers mots */
 .think-txt { margin: 0 !important; font-size: 13px; color: transparent; background: linear-gradient(100deg, var(--text-3) 0 40%, var(--text) 50%, var(--text-3) 60% 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; animation: tcShimmer 1.9s linear infinite; }
 @keyframes tcShimmer { from { background-position: 120% 0; } to { background-position: -130% 0; } }
@@ -1806,7 +1848,8 @@ body { background: var(--bg); }
   .m-links .btn { flex: 1 1 40%; }
   .panel-dash { flex-direction: column; flex-wrap: nowrap; min-height: 0; }
   .panel-dash > .pcard { flex: none; }
-  .assistant { min-height: 380px; }
+  .assistant { min-height: 540px; }
+  .ao-orb { --r: 90px !important; }
   .dash-close { display: grid; }
 }
 
@@ -3324,6 +3367,7 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .panel { margin-top: 16px; overflow: visible; max-height: none; }
   .panel-dash { flex-direction: row; min-height: 0; align-items: stretch; }
   .panel-dash > .pcard, .panel-dash > .pcard.assistant { flex: 1 1 0; min-width: 0; }
+  .panel-dash > .pcard.assistant { min-height: 800px; } /* la sphère et ses bulles tiennent sans défiler */
 }
 /* Tablette : glisser la pastille au doigt dans la barre d'icônes (sinon le navigateur y voit un défilement et l'annule).
    Seulement quand toute la barre tient en hauteur : sinon on garde le défilement. */

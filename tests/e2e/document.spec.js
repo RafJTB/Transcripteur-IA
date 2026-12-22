@@ -114,12 +114,17 @@ test('Assistant à droite : il parle de la réunion ouverte, puis revient à sa 
   await openLedona(page);
   await expect(page.locator('#asst-panel')).toBeVisible();
   await expect(page.locator('#asst-scope')).toContainText('Point équipe projet Ledona');
-  await expect(page.locator('#chat .chat-sugg button')).toHaveText([/Résume cette réunion/, /Décisions prises/, /Qui fait quoi/]);
+  // Les bulles de l'accueil posent leur question sur cette réunion
+  const bubbles = page.locator('#chat .ao-sat[data-q]');
+  await expect(bubbles).toHaveCount(5);
+  await expect(page.locator('#chat .ao-sat[data-on-doc="d1"]')).toHaveCount(5);
+  await expect(bubbles.first()).toHaveAttribute('data-q', /décisions ont été prises/);
   // Pas retenue : ailleurs (ou après un rechargement), l'Assistant répond de nouveau sur toutes les réunions
   expect(await page.evaluate(() => localStorage.getItem('assistant.scope') || '')).not.toContain('d1');
   await page.locator('.nav [data-nav="projects"]').click();
   await expect(page.locator('#asst-scope')).toContainText('Toutes les réunions');
-  await expect(page.locator('#chat .chat-sugg button').first()).toHaveText(/Décisions de la semaine/);
+  await expect(page.locator('#chat .ao-sat[data-on-doc]')).toHaveCount(0);
+  await expect(bubbles.first()).toHaveAttribute('data-q', /cette semaine/);
 });
 
 test('export texte et sous-titres', async ({ page }) => {

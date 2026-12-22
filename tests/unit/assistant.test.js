@@ -111,12 +111,29 @@ test('buildMessages : extraits dans la consigne système (Claude) et historique'
 
 test('renderAnswer : listes, gras et sources cliquables', () => {
   const refs = [{ n: 1, doc: { id: 'd1', title: 'Réunion' }, i: 2, start: 65, text: 't' }, { n: 2, doc: { id: 'd1', title: 'Réunion' }, i: 4, start: 90, text: 't' }];
-  const html = renderAnswer('**Points** clés :\n- Scan validé [R1]\n- Revit [R1, R2]\n<script>', refs);
+  const html = renderAnswer('**Points** clés [R1, R2] :\n- Scan validé [R1]\n- Revit\n- Navisworks\n<script>', refs);
   assert.match(html, /<b>Points<\/b>/);
   assert.match(html, /<ul><li>/);
   assert.equal((html.match(/class="src"/g) || []).length, 3);
   assert.match(html, /title="Réunion · 01:05"/);
   assert.ok(!html.includes('<script>'), 'texte échappé');
+});
+
+test('renderAnswer : une liste dont les points citent une réunion devient des cartes, avec le passage à réécouter', () => {
+  const doc = { id: 'd1', title: 'Point <Ledona>', createdAt: Date.UTC(2026, 11, 21, 12), audioId: 'a1' };
+  const refs = [
+    { n: 1, doc, i: 2, start: 65.4, text: 'On valide le scan', type: 'decision', who: 'Julie' },
+    { n: 2, doc: { ...doc, id: 'd2', audioId: null }, i: 4, start: 90, text: 'Relancer le BET', type: 'action' },
+    { n: 3, doc, i: 0, start: 0, text: 'Résumé', type: 'resume' },
+  ];
+  const html = renderAnswer('- Scan validé [R1, R2]\n- BET à relancer [R2]\n- Résumé [R3]\n- Sans source', refs);
+  assert.equal((html.match(/class="an-card[ "]/g) || []).length, 4);
+  assert.match(html, /<li class="an-card dec">Scan validé<span class="an-foot"><button[^>]*data-clip="d1" data-t="65"[^>]*>.*?<time>01:05<\/time>/, 'écoute au moment cité, sans numéro de source dans le texte');
+  assert.match(html, /data-ref="1"[^>]*>Julie · Point &lt;Ledona&gt; · /, 'qui, réunion et date ; titre échappé');
+  assert.match(html, /<li class="an-card act">/);
+  assert.equal((html.match(/data-clip/g) || []).length, 1, 'pas de lecture sans audio ni pour un résumé écrit');
+  assert.ok(!renderAnswer('- Scan [R1]\n- Revit\n- IFC', refs).includes('an-card'), 'liste peu sourcée : elle reste une liste');
+  assert.ok(!renderAnswer('- Lot CVC [R1]\n  - gaines [R2]', refs).includes('an-card'), 'liste imbriquée : elle reste une liste');
 });
 
 test('renderAnswer : une puce dont le texte n’est pas encore arrivé ne s’affiche pas', () => {

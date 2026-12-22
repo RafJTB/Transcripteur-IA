@@ -16,8 +16,9 @@ for (const [width, height] of [[1869, 1084], [1366, 720], [1180, 820]]) {
     }
     // Paramètres descend jusqu'au bas du menu (grand écran), sans défilement inutile
     if (height > 1000) {
-      expect(Math.abs((await box(page, '.set-sec:not([hidden])')).b - (await box(page, '.sidebar')).b)).toBeLessThan(2);
-      expect(await page.locator('.view.active').evaluate((v) => v.scrollHeight - v.clientHeight)).toBeLessThanOrEqual(0);
+      // (mesuré une fois l'arrivée de la page finie : ses blocs montent de quelques pixels)
+      await expect.poll(async () => Math.abs((await box(page, '.set-sec:not([hidden])')).b - (await box(page, '.sidebar')).b)).toBeLessThan(1);
+      await expect.poll(() => page.locator('.view.active').evaluate((v) => v.scrollHeight - v.clientHeight)).toBeLessThanOrEqual(0);
     }
   });
 }

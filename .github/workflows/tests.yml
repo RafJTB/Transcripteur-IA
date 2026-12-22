@@ -14,9 +14,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  tests:
+  unitaires:
+    name: Tests unitaires
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,18 +25,47 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Tests unitaires
-        run: npm run test:unit
+      - run: npm run test:unit
+
+  # Les tests dans le navigateur sont répartis sur 3 machines qui tournent en même temps
+  navigateur:
+    name: Navigateur ${{ matrix.partie }}/3
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false # une partie en échec n'arrête pas les autres : on voit tous les échecs d'un coup
+      matrix:
+        partie: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - name: Navigateur Chromium
         run: npx playwright install --with-deps chromium
       - name: Tests dans le navigateur
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.partie }}/3
       - name: Rapport en cas d'échec
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: rapport-playwright
+          name: rapport-playwright-${{ matrix.partie }}
           path: |
             playwright-report/
             test-results/
           retention-days: 7
+
+  # Résultat unique à regarder avant de fusionner : vert seulement si tout le reste est vert
+  tests:
+    needs: [unitaires, navigateur]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Toutes les parties sont vertes
+        run: |
+          echo "Tests unitaires : ${{ needs.unitaires.result }}"
+          echo "Navigateur : ${{ needs.navigateur.result }}"
+          test "${{ needs.unitaires.result }}" = success && test "${{ needs.navigateur.result }}" = success

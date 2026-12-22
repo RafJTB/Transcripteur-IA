@@ -107,3 +107,17 @@ test('Paramètres → Assistant IA : l’IA se choisit en cliquant sur son logo'
   await rail.locator('[data-engine="local"]').click();
   await expect(page.locator('#asst-size')).toHaveValue('local-small');
 });
+
+test('Assistant IA : les 6 logos sur une ligne, grands à 1440 px, resserrés à 1280 px', async ({ page }) => {
+  await boot(page);
+  await nav(page, 'settings');
+  await page.locator('#set-nav [data-set="ia"]').click();
+  const chosen = page.locator('#asst-rail .ai-eng.on .ai-b');
+  for (const [width, size] of [[1440, 88], [1280, 70]]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => chosen.evaluate((e) => e.offsetWidth)).toBe(size);
+    // Alignés en bas : même bord inférieur = une seule ligne
+    const bottoms = await page.locator('#asst-rail .ai-eng').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom)));
+    expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThanOrEqual(1);
+  }
+});

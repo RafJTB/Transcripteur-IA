@@ -26,7 +26,6 @@ test('Groq : Whisper Turbo choisi dans la liste, segments horodatés, lexique en
     json(r, 200, { text: ' Bonjour à tous. On fait le point.', segments: [{ start: 0.1, end: 1.2, text: ' Bonjour à tous.' }, { start: 1.5, end: 2.8, text: ' On fait le point.' }] });
   });
   await boot(page);
-  await expect(page.locator('.local-pill')).toContainText('En ligne · Groq');
   await importAudio(page);
   await expect(page.locator('#pk-label')).toHaveText('Groq');
   await expect(page.locator('#pk-sub')).toHaveText('< 0,01 $ pour 1 min');
@@ -238,7 +237,8 @@ test('clés propres à la transcription : ElevenLabs limitée à « Speech to Te
   await el.locator('button[type="submit"]').click();
   await expect(page.locator('#model-pick')).not.toHaveAttribute('open', '');
   expect(await page.evaluate(() => localStorage.getItem('transcripteur.asr.key.elevenlabs'))).toBe('sk_limitee');
-  await expect(page.locator('.local-pill')).toContainText('En ligne · ElevenLabs');
+  await expect(page.locator('.eng-send')).toBeVisible();
+  await expect(page.locator('.eng-send')).toContainText('envoyé à ElevenLabs');
 
   await page.locator('#model-pick summary').click();
   await page.locator('#models .eng-row', { hasText: 'Gladia' }).click();
@@ -251,7 +251,8 @@ test('clés propres à la transcription : ElevenLabs limitée à « Speech to Te
   await gl.locator('input').fill('bonne');
   await gl.locator('button[type="submit"]').click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('transcripteur.asr.key.gladia'))).toBe('bonne');
-  await expect(page.locator('.local-pill')).toContainText('En ligne · Gladia');
+  await expect(page.locator('.eng-send')).toBeVisible();
+  await expect(page.locator('.eng-send')).toContainText('envoyé à Gladia');
   // Les clés de l'assistant ne sont pas touchées
   expect(await page.evaluate(() => [localStorage.getItem('assistant.key.gemini'), localStorage.getItem('assistant.key.openai')])).toEqual([null, null]);
 });
@@ -315,7 +316,8 @@ test('fiche « Comparer » depuis « Transcrire avec » : prix pour ce fichier, 
   await expect(box).toBeHidden();
   await expect(page.locator('#model-pick')).not.toHaveAttribute('open', '');
   await expect(page.locator('#pk-label')).toHaveText('Groq');
-  await expect(page.locator('.local-pill')).toContainText('En ligne · Groq');
+  await expect(page.locator('.eng-send')).toBeVisible();
+  await expect(page.locator('.eng-send')).toContainText('envoyé à Groq');
   // ElevenLabs sans clé : le champ de la clé s'ouvre dans la liste
   await page.locator('#model-pick summary').click();
   await page.locator('#models [data-compare]').click();
@@ -325,7 +327,7 @@ test('fiche « Comparer » depuis « Transcrire avec » : prix pour ce fichier, 
   // Retour sur le PC depuis la fiche
   await page.locator('#models [data-compare]').click();
   await row('Sur ton PC').locator('.cmp-use').click();
-  await expect(page.locator('.local-pill')).toContainText('Traitement local');
+  await expect(page.locator('.eng-send')).toBeHidden(); // rien n'est envoyé
   expect(await page.evaluate(() => localStorage.getItem('transcripteur.asr.cloud'))).toBeNull();
 });
 

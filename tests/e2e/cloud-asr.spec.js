@@ -40,12 +40,12 @@ test('Gemini : accord avant l’envoi, requête complète, texte ponctué et hor
   await noModels(page);
   const seen = await fakeGemini(page);
   await boot(page);
-  // L'interface dit où part l'audio
-  await expect(page.locator('.local-pill')).toContainText('En ligne · Gemini');
   await importAudio(page);
   await expect(page.locator('#pk-label')).toHaveText('Gemini');
   await expect(page.locator('#pk-sub')).toHaveText('< 0,01 $ pour 1 min');
+  // L'interface dit où part l'audio
   await expect(page.locator('.eng-send')).toBeVisible();
+  await expect(page.locator('.eng-send')).toContainText('envoyé à Google');
   await expect(page.locator('.eng-send')).toContainText('Ton audio sera envoyé à Google');
   await expect(page.locator('#go-hint')).toContainText('Envoyé à Google');
 
@@ -147,7 +147,6 @@ test('choix du moteur : sans clé, le champ s’ouvre ; clé refusée → messag
   await boot(page);
   await page.locator('#nav-rec').click();
   // Par défaut : sur le PC, rien n'est envoyé
-  await expect(page.locator('.local-pill')).toContainText('Traitement local');
   await expect(page.locator('.eng-send')).toBeHidden();
   await page.locator('#model-pick summary').click();
   await expect(page.locator('#models .eng-gt')).toHaveText([/Sur ton PC/, /En ligne/]);
@@ -156,7 +155,8 @@ test('choix du moteur : sans clé, le champ s’ouvre ; clé refusée → messag
   const form = page.locator('#models .eng-key[data-p="gemini"]');
   await expect(form.locator('input')).toBeFocused();
   await expect(page.locator('#pk-sub')).toHaveText('Clé API à ajouter');
-  await expect(page.locator('.local-pill')).toContainText('En ligne · Gemini');
+  await expect(page.locator('.eng-send')).toBeVisible();
+  await expect(page.locator('.eng-send')).toContainText('envoyé à Google');
   await form.locator('input').fill('AIza-mauvaise');
   await form.locator('button[type="submit"]').click();
   await expect(form.locator('.eng-key-err')).toContainText('Clé API Gemini refusée');
@@ -170,7 +170,7 @@ test('choix du moteur : sans clé, le champ s’ouvre ; clé refusée → messag
   // Retour sur le PC : tout redevient local
   await page.locator('#model-pick summary').click();
   await page.locator('#models .eng-row', { hasText: 'Équilibré' }).click();
-  await expect(page.locator('.local-pill')).toContainText('Traitement local');
+  await expect(page.locator('.eng-send')).toBeHidden(); // rien n'est envoyé
   await expect(page.locator('#go-hint')).toContainText('Traitement local');
   expect(await page.evaluate(() => localStorage.getItem('transcripteur.asr.cloud'))).toBeNull();
 });
@@ -202,13 +202,16 @@ test('page Modèles : carrousel de toutes les IA, même réglage que la carte Tr
   await expect(center).toHaveClass(/current/);
   await expect(center.locator('.mcar-go')).toHaveText('Modèle actuel');
   await expect(page.locator('#pk-label')).toHaveText('ChatGPT');
-  await expect(page.locator('.local-pill')).toContainText('En ligne · ChatGPT');
   await expect(page.locator('#models-page .mcar-card[data-name="Whisper Small"]')).not.toHaveClass(/current/); // aucun modèle local utilisé
   // Claude : il ne transcrit pas, sa carte mène aux réglages de l'Assistant
   await page.locator('#models-page .mcar-dot[aria-label="Claude"]').click();
   await expect(center.locator('h3')).toHaveText('Claude');
   await expect(page.locator('#models-page .mcar-note')).toContainText('Claude ne transcrit pas : il lit le texte dans l’Assistant.');
   await expect(center.locator('[data-asst-settings]')).toBeVisible();
+  // Page Transcrire : l'avertissement d'envoi suit le choix fait ici
+  await page.locator('#nav-rec').click();
+  await expect(page.locator('.eng-send')).toBeVisible();
+  await expect(page.locator('.eng-send')).toContainText('envoyé à OpenAI');
 });
 
 test.describe('enregistrement au micro', () => {

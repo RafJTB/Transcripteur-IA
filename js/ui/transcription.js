@@ -540,7 +540,7 @@ async function resumeDoc(doc, { auto = false } = {}) {
   await runJob(doc);
 }
 
-/** Transcriptions de l'utilisateur, terminées ou non, les plus récentes d'abord. */
+/** Transcriptions de l'utilisateur, terminées ou non, les plus récentes d'abord (anciennes copies de réunions des autres : exclues). */
 export async function myDocs() {
-  try { return (await History.list()).filter(isMine).sort((a, b) => b.createdAt - a.createdAt); } catch { return []; }
+  try { return (await History.list()).filter((d) => isMine(d) && !d.fromSpace).sort((a, b) => b.createdAt - a.createdAt); } catch { return []; }
 }

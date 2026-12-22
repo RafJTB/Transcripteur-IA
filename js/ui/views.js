@@ -10,6 +10,7 @@ import { renderModelsPage, renderPerso } from './pages.js';
 import { placeHero } from './page-hero.js';
 import { renderPdf } from './pdf-tab.js';
 import { freshSource, monitor, player, recorder } from './recording.js';
+import { onlyInSpace } from '../spaces.js';
 import { renderSpaces } from './spaces.js';
 import { stopSpaceAudio } from './space-audio.js';
 import { renderCalendar } from './calendar-ui.js';
@@ -34,11 +35,11 @@ export function toggleSheet(open = !document.body.classList.contains('sheet-open
 
 const phone = matchMedia('(max-width: 760px)');
 /**
- * Le menu allume la page ouverte, ou sa page parente : une réunion → Mes projets ; Nouvelle transcription → le bouton
+ * Le menu allume la page ouverte, ou sa page parente : une réunion → Mes projets (Espaces partagés, si elle l'est) ; Nouvelle transcription → le bouton
  * « Transcrire » ; sur téléphone, une page absente de la barre du bas (Actions, Calendrier…) → Paramètres, d'où on l'ouvre.
  */
 function markNav(page = state.page) {
-  let key = page === 'doc' || page === 'history' ? 'projects' : page === 'record' ? null : page;
+  let key = page === 'doc' && onlyInSpace(state.doc) ? 'spaces' : page === 'doc' || page === 'history' ? 'projects' : page === 'record' ? null : page;
   const btn = key && $(`#nav [data-nav="${key}"]`);
   if (key && phone.matches && (!btn || !btn.getClientRects().length)) key = 'settings';
   $$('#nav [data-nav]').forEach((b) => {

@@ -61,6 +61,7 @@
       }
       let out = rows.map((r) => {
         const o = { ...r };
+        if (/local:doc->>id/.test(st.cols)) { o.local = r.doc?.id ?? null; delete o.doc; }
         if (table === 'spaces' && /space_members\(count\)/.test(st.cols)) { o.space_members = [{ count: d.space_members.filter((m) => m.space_id === r.id).length }]; o.space_docs = [{ count: d.space_docs.filter((m) => m.space_id === r.id).length }]; }
         return o;
       });

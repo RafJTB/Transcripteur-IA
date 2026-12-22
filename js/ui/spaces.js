@@ -4,14 +4,14 @@ import { emptyState } from './empty.js';
 import { Audios, History } from '../history.js';
 import { pickPhoto, photoImg, safePhoto } from '../photo.js';
 import { Auth } from '../cloud.js';
-import { Spaces, normalizeUrl, sanitizeSharedDoc, spacesError } from '../spaces.js';
+import { SharedDocs, Spaces, normalizeUrl, sanitizeSharedDoc, spacesError } from '../spaces.js';
 import { canEncodeOpus, encodeOggOpus } from '../opus-ogg.js';
 import { decodeToMono16k } from '../audio.js';
 import { avatarHtml } from './account.js';
 import { $, ask, askText, esc, fmtBytes, fmtShortDur, initials, lsGet, lsSet, relDay, toast, writeClipboard } from './core.js';
 import { tool } from './diagnostic.js';
-import { openDoc } from './history.js';
-import { getAudio, myDocs } from './transcription.js';
+import { openDoc, renderHistory } from './history.js';
+import { getAudio, isMine, myDocs } from './transcription.js';
 import { setView } from './views.js';
 import { createRoundTable } from './round-table.js';
 import { paintSpaceAudio, playSpaceDoc, stopSpaceAudio } from './space-audio.js';
@@ -24,7 +24,6 @@ import { chatAuthorName, chatCardHtml, colorOf, lastAuthor, mountChat, refreshBa
 // mode : 'table' (table ronde), 'docs' (toutes les réunions) ou 'chat' (conversation agrandie) ; la table se met alors à plat
 const spState = { me: null, spaces: [], current: lsGet('spaces.current', ''), members: [], docs: [], pick: '', mode: 'table' };
 let table = null; // table ronde (voir round-table.js)
-export const SP_PEOPLE = '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 5.5 5.8"/></svg>';
 const spErr = (e) => toast(spacesError(e), 'err', 7000);
 
 /** Compte des espaces différent du compte Google Drive actif : on le dit, et on propose de changer. */
@@ -42,7 +41,7 @@ function renderMismatch() {
   box.querySelector('[data-mm="keep"]').onclick = () => { try { sessionStorage.setItem('transcripteur.spaces.keep', key); } catch { } box.hidden = true; };
   box.querySelector('[data-mm="switch"]').onclick = async () => {
     await Spaces.signOut().catch(() => {});
-    spState.me = null; stopChat();
+    spState.me = null; SharedDocs.clear(); stopChat();
     Spaces.signIn(drive).catch(spErr);
   };
 }
@@ -69,7 +68,14 @@ function renderSpacesSetup() {
   $('#spc-redirect').textContent = location.origin + location.pathname;
 }
 
+/** Réunions que j'ai partagées : elles quittent « Mes projets » (ou y reviennent, si elles ne sont plus dans un espace). */
+let sharedSync = Promise.resolve();
+function syncShared() {
+  sharedSync = SharedDocs.refresh(spState.me.id).then((changed) => { if (changed) renderHistory(); }).catch((e) => console.warn('réunions partagées', e));
+}
+
 async function loadSpaces() {
+  syncShared();
   try { spState.spaces = await Spaces.list(); } catch (e) { spState.spaces = []; spErr(e); }
   if (!spState.spaces.some((s) => s.id === spState.current)) spState.current = spState.spaces[0]?.id || '';
   lsSet('spaces.current', spState.current);
@@ -293,7 +299,7 @@ async function shareToSpace() {
   tool.open(`Partager dans « ${s.name} »`);
   const pick = await tool.show({
     step: 'Choix de la transcription',
-    html: `<p>Les membres de l’espace verront le texte, les intervenants et, si tu le coches, l’audio. Ces données seront stockées sur le serveur de l’espace.</p>
+    html: `<p>Les membres de l’espace verront le texte, les intervenants et, si tu le coches, l’audio. Ces données seront stockées sur le serveur de l’espace. La réunion quitte « Mes projets » : tu la retrouves ici.</p>
       <div class="cl-types spc-pick">${docs.slice(0, 40).map((d, i) => `<label class="cl-type"><input type="radio" name="spc-doc" value="${esc(d.id)}"${i ? '' : ' checked'} /><span><strong>${esc(d.title)}</strong><small>${relDay(d.createdAt)}${d.durationS ? ` · ${fmtShortDur(d.durationS)}` : ''}${d.audioId ? '' : ' · sans audio'}</small></span></label>`).join('')}</div>
       <label class="modal-check"><input type="checkbox" id="spc-with-audio" checked /><span>Inclure l’audio, compressé en qualité voix (≈ 11 Mo par heure)</span></label>`,
     actions: [{ label: 'Annuler', value: null }, { label: 'Partager', value: true, primary: true }],
@@ -333,6 +339,11 @@ async function shareToSpace() {
 
 /** Ouvre une transcription d'un espace. Gardée en mémoire le temps de la session : pas de copie dans « Mes projets ». */
 async function openSpaceDoc(id) {
+  // Ma réunion : on ouvre l'original gardé sur ce PC, pour que mes corrections soient enregistrées
+  await sharedSync;
+  const mine = SharedDocs.localOf(id);
+  const original = mine && (await History.get(mine).catch(() => null));
+  if (original && isMine(original)) return openDoc(original);
   const localId = `sp-${id}`;
   let local = await History.get(localId).catch(() => null);
   if (!local) {
@@ -406,7 +417,7 @@ function bindSpaces() {
     const un = e.target.closest('[data-unshare]');
     if (un) {
       const row = spState.docs.find((d) => d.id === un.dataset.unshare);
-      if (!(await ask('Retirer cette réunion de l’espace ?', `« ${row.title} » et son audio seront effacés du serveur. Ta transcription d’origine ne change pas.`, 'Retirer', { danger: true }))) return;
+      if (!(await ask('Retirer cette réunion de l’espace ?', `« ${row.title} » et son audio seront effacés du serveur.${SharedDocs.count(SharedDocs.localOf(row.id)) === 1 ? ' Ta transcription d’origine revient dans « Mes projets ».' : ''}`, 'Retirer', { danger: true }))) return;
       await Spaces.unshare(row).catch(spErr);
       return loadSpaces();
     }
@@ -435,7 +446,7 @@ function bindSpaces() {
 async function spaceAction(act, el) {
   const s = space();
   if (act === 'new') return newSpace();
-  if (act === 'signout') { await Spaces.signOut().catch(() => {}); spState.me = null; stopChat(); return renderSpaces(); }
+  if (act === 'signout') { await Spaces.signOut().catch(() => {}); spState.me = null; SharedDocs.clear(); stopChat(); return renderSpaces(); }
   if (!s) return;
   if (act === 'share') return shareToSpace();
   if (act === 'menu') return openSpaceMenu(el, s);
@@ -463,13 +474,13 @@ async function spaceAction(act, el) {
     return toast(photo ? 'Photo ajoutée.' : 'Photo retirée.', 'ok');
   }
   if (act === 'delete') {
-    if (!(await ask(`Supprimer « ${s.name} » ?`, 'Les réunions partagées et leur audio seront effacés du serveur pour tous les membres.', 'Supprimer', { danger: true }))) return;
+    if (!(await ask(`Supprimer « ${s.name} » ?`, 'Les réunions partagées et leur audio seront effacés du serveur pour tous les membres. Les tiennes reviennent dans « Mes projets ».', 'Supprimer', { danger: true }))) return;
     await Spaces.remove(s.id).catch(spErr);
     spState.current = '';
     return loadSpaces();
   }
   if (act === 'leave') {
-    if (!(await ask(`Quitter « ${s.name} » ?`, 'Tu ne verras plus cet espace, sauf si on t’invite à nouveau.', 'Quitter', { danger: true }))) return;
+    if (!(await ask(`Quitter « ${s.name} » ?`, 'Tu ne verras plus cet espace, sauf si on t’invite à nouveau. Les réunions que tu y as partagées reviennent dans « Mes projets ».', 'Quitter', { danger: true }))) return;
     await Spaces.removeMember(s.id, spState.me.email).catch(spErr);
     spState.current = '';
     return loadSpaces();
@@ -552,6 +563,7 @@ export async function initSpaces() {
       const me = await Spaces.user();
       if (!me) return;
       spState.me = me;
+      syncShared();
       if (!spState.spaces.length) spState.spaces = await Spaces.list();
       startChat(me, () => spState.spaces);
     } catch (e) { console.warn('espaces au démarrage', e); }
@@ -563,6 +575,7 @@ export async function signOutSpaces() {
   if (!Spaces.configured() && !window.__spacesClient) return;
   await Spaces.signOut().catch(() => {});
   spState.me = null;
+  SharedDocs.clear();
   stopChat();
   if ($('#spc-setup')) renderSpaces();
 }

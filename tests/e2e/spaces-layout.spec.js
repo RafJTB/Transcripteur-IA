@@ -192,7 +192,6 @@ test('réunions : écoute sur place, ouverture au clavier, rien n’est copié n
   expect(await page.evaluate((i) => window.__app.History.get(i).then((d) => !!d), id)).toBe(true); // gardée le temps de la session
   await page.locator('[data-nav="projects"]').first().click();
   await expect(page.locator('.proj-row')).toHaveCount(await page.evaluate(async () => (await window.__app.History.list()).length));
-  await expect(page.locator('.proj-row .pr-chip.shared')).toHaveCount(0);
 
   // Réunion avec audio : on peut la réécouter, mais rien n'est écrit sur ce PC
   await nav(page, 'spaces');

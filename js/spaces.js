@@ -151,6 +151,13 @@ export const Spaces = {
     if (error) throw error;
     return data || [];
   },
+  /** Réunions que j'ai partagées, tous espaces confondus : [identifiant de l'original, identifiant dans l'espace]. */
+  async mine(me) {
+    const c = await Spaces.client();
+    const { data, error } = await c.from('space_docs').select('id, local:doc->>id').eq('created_by', me).order('created_at', { ascending: false }).limit(1000);
+    if (error) throw error;
+    return (data || []).filter((r) => r.local).map((r) => [String(r.local), r.id]);
+  },
   async doc(id) {
     const c = await Spaces.client();
     const { data, error } = await c.from('space_docs').select('*').eq('id', id).single();
@@ -239,6 +246,38 @@ export const Spaces = {
     return data;
   },
 };
+
+/**
+ * Originaux des réunions que j'ai partagées : ils restent sur ce PC, mais ne s'affichent plus que dans l'espace.
+ * Le serveur fait foi : réunion retirée de l'espace, espace supprimé ou quitté → l'original réapparaît dans « Mes projets ».
+ * La dernière liste reçue est gardée dans ce navigateur (affichage juste dès l'ouverture, même hors ligne).
+ */
+let pairs = null;
+let asked = 0;
+const readPairs = () => {
+  if (!pairs) { try { pairs = JSON.parse(lsGet('mine', '[]')).filter(Array.isArray); } catch { pairs = []; } }
+  return Spaces.hasSession() ? pairs : []; // déconnecté des espaces : tout réapparaît, sinon ces réunions seraient introuvables
+};
+export const SharedDocs = {
+  has: (localId) => readPairs().some(([l]) => l === localId),
+  /** Nombre d'espaces où cette réunion est partagée. */
+  count: (localId) => readPairs().filter(([l]) => l === localId).length,
+  localOf: (docId) => readPairs().find(([, d]) => d === docId)?.[0] || null,
+  /** Relit la liste sur le serveur. @returns {Promise<boolean>} la liste a changé */
+  async refresh(me) {
+    const n = ++asked;
+    const next = await Spaces.mine(me);
+    if (n !== asked) return false; // une demande plus récente est partie entre-temps
+    const was = JSON.stringify(readPairs());
+    pairs = next;
+    lsSet('mine', next.length ? JSON.stringify(next) : '');
+    return JSON.stringify(next) !== was;
+  },
+  clear() { asked++; pairs = []; lsSet('mine', ''); },
+};
+
+/** Réunion à montrer seulement dans son espace partagé : reçue d'un autre membre, ou à moi et partagée. */
+export const onlyInSpace = (d) => !!d && (!!d.fromSpace || SharedDocs.has(d.id));
 
 const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : typeof v === 'number' && Number.isFinite(v) ? String(v) : undefined);
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);

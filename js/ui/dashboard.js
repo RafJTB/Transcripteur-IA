@@ -10,7 +10,8 @@ import { bindAssistantSize } from './assistant-size.js';
 import { askAssistant, askClaudeAbout, askOnDoc, asstAbort, asstBusy, bindAssistantSettings, bindConvs, bindScope, copyAnswer, lastQuestion, newConversation, renderChat, setScope } from './assistant.js';
 import { $, $$, CLAUDE_ICON, DAY_MS, autosize, esc, fmtHours, fmtShortDur, modelById, relDay, state, store, toast } from './core.js';
 import { segmentIndexAt, sendToClaude, showPassage } from './doc.js';
-import { editDocPhoto, openDoc } from './history.js';
+import { allSharedState, editDocPhoto, openDoc } from './history.js';
+import { onlyInSpace } from '../spaces.js';
 import { photoImg, safePhoto } from '../photo.js';
 import { bindPerso, renderModelsPage, showModel } from './pages.js';
 import { ASR_CLOUD } from '../cloud-asr.js';
@@ -186,7 +187,9 @@ export async function renderDashboard() {
   const docs = await myDocs();
   if (t !== dashToken) return;
   setHtml($('#dash-stats'), statTiles(docs, dashStats(docs)));
-  setHtml($('#dash-recent'), recentRows(docs));
+  // Réunions récentes : comme dans Mes projets, sans celles partagées (les chiffres, eux, comptent tout ton travail)
+  const recent = docs.filter((d) => !onlyInSpace(d));
+  setHtml($('#dash-recent'), docs.length && !recent.length ? allSharedState() : recentRows(recent));
   $('#dash-recent').removeAttribute('aria-busy');
   $('#dash-stats').removeAttribute('aria-busy');
   setHtml($('#dash-insights'), insightsHtml(docs));
@@ -342,6 +345,7 @@ export function bindDashboard() {
   }
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-em]')?.dataset.em;
+    if (a === 'spaces') setView('spaces');
     if (a === 'record') setView('record'); // (la scène s'ouvre sur le fichier en attente, sinon sur le bouton du micro)
     if (a === 'import') { setView('record'); selectTab('file'); $('#file-input').click(); }
   });

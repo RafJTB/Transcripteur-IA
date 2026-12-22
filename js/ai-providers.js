@@ -13,6 +13,24 @@ export const PROVIDERS = {
 };
 export const CLOUD = Object.keys(PROVIDERS);
 
+/**
+ * Modèles Claude proposés, le premier par défaut. fallbacks : si le modèle décline une demande, l'API peut
+ * la relancer sur un autre modèle.
+ */
+export const CLAUDE_MODELS = [
+  { id: 'claude-opus-5-6', label: 'Claude Opus 5.6 (le plus capable)', fallbacks: true },
+  { id: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6 (rapide)', fallbacks: true },
+  { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (le plus économique)', fallbacks: false },
+];
+/**
+ * Modèle Claude à utiliser pour le choix enregistré. Un choix d'une ancienne version passe à la version
+ * actuelle de la même gamme (Sonnet 5.5 → Sonnet 5.6), jamais à une gamme plus chère.
+ */
+export function claudeModel(saved = '') {
+  const range = (id) => String(id).match(/^claude-([a-z]+)/)?.[1];
+  return CLAUDE_MODELS.find((m) => m.id === saved) || CLAUDE_MODELS.find((m) => range(m.id) === range(saved)) || CLAUDE_MODELS[0];
+}
+
 const OPENAI = 'https://api.openai.com/v1';
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';
 const MISTRAL = 'https://api.mistral.ai/v1'; // même format que l'API d'OpenAI

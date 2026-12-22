@@ -4,6 +4,7 @@ import { ACCENTS, BACKGROUNDS, BG_CATS, DEFAULTS as PERSO_DEFAULTS, accentVars, 
 import { MODELS, isStreaming, pickVariant } from '../config.js';
 import { $, $$, caps, esc, state, store, toast } from './core.js';
 import { ASR_CLOUD, ASR_IDS } from '../cloud-asr.js';
+import { claudeModel } from '../ai-providers.js';
 import { cloudEngine, cloudKey } from './cloud-engine.js';
 import { keyForm } from './engine.js';
 import { Auth, Sync } from '../cloud.js';
@@ -369,7 +370,7 @@ function modelItems() {
     };
   });
   const claude = {
-    id: 'claude', group: 'cloud', name: 'Claude', model: modelLabel(localStorage.getItem('assistant.model') || 'claude-opus-5-5', 'Claude'), logo: 'claude',
+    id: 'claude', group: 'cloud', name: 'Claude', model: modelLabel(claudeModel(localStorage.getItem('assistant.model') || '').id, 'Claude'), logo: 'claude',
     act: '<button class="btn mcar-go" type="button" data-asst-settings>Réglages de l’Assistant</button>',
     note: 'Claude ne transcrit pas : il lit le texte dans l’Assistant. Les clés de Gemini et de ChatGPT y servent aussi.',
   };

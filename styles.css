@@ -4536,7 +4536,6 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   @container (max-width: 600px) {
     .mdl-page .mcar-dot { width: 22px; }
     .mdl-page .mcar-grp { padding: 3px 2px; }
-    .mdl-page .mcar-arrow { width: 36px; height: 36px; }
     .mdl-page .mcar-glabel { font-size: 12px; }
   }
 }

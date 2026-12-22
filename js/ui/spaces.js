@@ -9,17 +9,21 @@ import { canEncodeOpus, encodeOggOpus } from '../opus-ogg.js';
 import { decodeToMono16k } from '../audio.js';
 import { avatarHtml } from './account.js';
 import { $, ask, askText, esc, fmtBytes, fmtShortDur, initials, lsGet, lsSet, relDay, toast, writeClipboard } from './core.js';
-import { docIcon } from './dashboard.js';
 import { tool } from './diagnostic.js';
 import { openDoc } from './history.js';
 import { getAudio, myDocs } from './transcription.js';
 import { setView } from './views.js';
-import { chatAuthorName, chatCardHtml, colorOf, mountChat, refreshBadges, setAvatarOrder, setChatShown, startChat, stopChat, unmountChat } from './space-chat.js';
+import { createRoundTable } from './round-table.js';
+import { paintSpaceAudio, playSpaceDoc, stopSpaceAudio } from './space-audio.js';
+import { chatAuthorName, chatCardHtml, colorOf, lastAuthor, mountChat, refreshBadges, renderStatus, setAvatarOrder, setChatView, startChat, stopChat, unmountChat } from './space-chat.js';
 
 // ======================================================================
 // Espaces collaboratifs (Supabase)
 // ======================================================================
-const spState = { me: null, spaces: [], current: lsGet('spaces.current', ''), members: [], docs: [], loading: false, tab: 'chat' };
+// pick : place choisie à la table ('' : tout le monde ; une adresse : cette personne ; '+' : inviter)
+// mode : 'table' (table ronde), 'docs' (toutes les réunions) ou 'chat' (conversation agrandie) ; la table se met alors à plat
+const spState = { me: null, spaces: [], current: lsGet('spaces.current', ''), members: [], docs: [], pick: '', mode: 'table' };
+let table = null; // table ronde (voir round-table.js)
 export const SP_PEOPLE = '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 5.5 5.8"/></svg>';
 const spErr = (e) => toast(spacesError(e), 'err', 7000);
 
@@ -76,10 +80,11 @@ async function loadSpaces() {
 // Couleur et initiales propres à chaque espace (stables : calculées sur son identifiant)
 const SPACE_TONES = [['#ec4899', '#9d174d'], ['#6366f1', '#3730a3'], ['#d97706', '#92400e'], ['#0d9488', '#115e59'], ['#3b82f6', '#1e40af'], ['#a855f7', '#6b21a8'], ['#059669', '#065f46'], ['#ea580c', '#9a3412']];
 const SMALL = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'un', 'une', 'au', 'aux', 'l', 'd']);
+const toneOf = (s) => SPACE_TONES[[...String(s.id)].reduce((n, c) => n + c.charCodeAt(0), 0) % SPACE_TONES.length];
 function spaceIco(s, cls = '') {
   const words = (String(s.name).match(/[\p{L}\p{N}]+/gu) || []).filter((w) => !SMALL.has(w.toLowerCase()));
   const ini = (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || '?')[0]).toUpperCase();
-  const [a, b] = SPACE_TONES[[...String(s.id)].reduce((n, c) => n + c.charCodeAt(0), 0) % SPACE_TONES.length];
+  const [a, b] = toneOf(s);
   const photo = safePhoto(s.photo);
   return `<span class="spc-ico${cls ? ` ${cls}` : ''}${photo ? ' has-photo' : ''}" style="--g1:${a};--g2:${b}" aria-hidden="true">${photo ? photoImg(photo) : esc(ini)}</span>`;
 }
@@ -99,117 +104,189 @@ function memberName(email) {
   const d = spState.docs.find((x) => x.author_email === email && x.author_name);
   return d?.author_name || chatAuthorName(email) || email.split('@')[0];
 }
-const avatar = (email, cls = 'spc-av') => `<i class="${cls}" style="--spk:${colorOf(email)}" aria-hidden="true">${esc(initials(memberName(email)))}</i>`;
-
-function renderSpaceList() {
-  const list = $('#spc-list');
-  list.innerHTML = spState.spaces.length
-    ? spState.spaces.map((s) => `<button type="button" class="spc-item${s.id === spState.current ? ' active' : ''}" data-space="${esc(s.id)}"${s.id === spState.current ? ' aria-current="true"' : ''}>${spaceIco(s)}<span class="spc-txt"><b>${esc(s.name)}</b><small>${s.docs ? `${plural(s.members, 'membre')} · ${plural(s.docs, 'réunion')}` : s.members > 1 ? plural(s.members, 'membre') : 'Rien de partagé'}</small></span></button>`).join('')
-    : '';
-  // Aucun espace : la liste disparaît, la carte explique et propose de créer le premier
-  $('#spc-main').classList.toggle('no-space', !spState.spaces.length);
-  refreshBadges();
+/** Prénom affiché sous l'avatar ; avec l'initiale du nom si deux membres ont le même prénom. */
+function seatName(email) {
+  if (email === spState.me?.email) return 'Toi';
+  const [word, ...rest] = memberName(email).split(/[\s.]+/);
+  const first = word[0].toUpperCase() + word.slice(1); // « julie.martin@… » sans message : « Julie »
+  const twin = spState.members.some((m) => m.email !== email && memberName(m.email).split(/[\s.]+/)[0].toLowerCase() === first.toLowerCase());
+  return twin && rest.length ? `${first} ${rest.at(-1)[0].toUpperCase()}.` : first;
 }
+const space = () => spState.spaces.find((x) => x.id === spState.current);
+const isOwn = (s = space()) => !!s && s.owner === spState.me?.id;
 
-/** Onglet de l'espace : Conversation, Réunions ou Membres. */
-function setSpaceTab(tab, { focus = false } = {}) {
-  spState.tab = tab;
-  for (const b of document.querySelectorAll('#spc-bar [data-stab]')) {
-    const on = b.dataset.stab === tab;
-    b.setAttribute('aria-selected', String(on));
-    b.tabIndex = on ? 0 : -1;
-    if (on && focus) b.focus();
-    if (on && b.parentElement.scrollWidth > b.parentElement.clientWidth) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
-  for (const k of ['chat', 'docs', 'members']) $(`#spc-pane-${k}`).hidden = k !== tab;
-  setChatShown(tab === 'chat');
+/** Mes autres espaces, en raccourcis dans l'en-tête (l'espace ouvert y est déjà, en grand). */
+function renderSpaceList() {
+  $('#spc-list').innerHTML = spState.spaces.filter((s) => s.id !== spState.current)
+    .map((s) => `<button type="button" class="spc-item" data-space="${esc(s.id)}" title="${esc(s.name)}" aria-label="Ouvrir l’espace ${esc(s.name)}">${spaceIco(s)}</button>`).join('');
+  refreshBadges();
 }
 
 async function loadSpace() {
   const card = $('#spc-content');
-  const s = spState.spaces.find((x) => x.id === spState.current);
+  const s = space();
   const none = $('#spc-none');
   card.classList.toggle('is-empty', !s);
   none.hidden = !!s;
-  for (const el of [$('#spc-head'), $('#spc-bar'), $('#spc-pane-chat'), $('#spc-pane-docs'), $('#spc-pane-members')]) el.hidden = !s;
+  for (const id of ['top', 'table', 'who', 'docs', 'talk']) $(`#spc-${id}`).hidden = !s;
   if (!s) {
     unmountChat();
+    stopSpaceAudio();
+    spState.loadingId = '';
     none.innerHTML = emptyState({ art: 'people', title: 'Crée ton premier espace', text: `Un espace\u00a0= un groupe de personnes qui partagent des réunions\u00a0: un projet, une équipe, la famille… Tu peux aussi demander à quelqu’un de t’inviter avec ton adresse${spState.me?.email ? ` (${spState.me.email})` : ''}.`, actions: [{ label: 'Nouvel espace', attrs: 'data-spc="new"', primary: true }] });
     return;
   }
-  setSpaceTab(spState.tab);
-  const loading = spState.loadingId !== s.id; // changement d'espace : on vide ; simple relecture : on garde l'affichage
+  table ||= createRoundTable($('#spc-table'), { onPick: pickSeat });
+  const fresh = spState.loadingId !== s.id; // changement d'espace : on vide ; simple relecture : on garde l'affichage
   spState.loadingId = s.id;
-  if (loading) {
-    $('#spc-head').innerHTML = headHtml(s, false);
-    $('#spc-pane-docs').innerHTML = $('#spc-pane-members').innerHTML = '<p class="dash-empty">Chargement…</p>';
+  if (fresh) {
+    stopSpaceAudio();
+    spState.members = [];
+    spState.docs = [];
+    renderHead(s);
+    table.fill('');
+    $('#spc-who').innerHTML = $('#spc-docs').innerHTML = '';
+    $('#spc-talk').innerHTML = '<p class="dash-empty">Chargement…</p>';
   }
+  applyMode(); // avant le chargement : la place de chaque bloc ne bouge plus ensuite
   try { [spState.members, spState.docs] = await Promise.all([Spaces.members(s.id), Spaces.docs(s.id)]); } catch (e) { spErr(e); spState.members = []; spState.docs = []; }
   if (spState.current !== s.id) return;
   setAvatarOrder(spState.members.map((m) => m.email));
-  const own = s.owner === spState.me?.id;
-  $('#spc-head').innerHTML = headHtml(s, own);
-  $('#spc-n-docs').textContent = spState.docs.length || '';
-  $('#spc-n-members').textContent = spState.members.length || '';
-  $('#spc-pane-docs').innerHTML = docsHtml(own);
-  $('#spc-pane-members').innerHTML = membersHtml(own);
-  $('#spc-pane-chat').innerHTML = chatCardHtml(s, spState.members);
-  mountChat(s, { docs: spState.docs, own, openDoc: openSpaceDoc });
-  setSpaceTab(spState.tab);
+  if (spState.pick && !seatIds().includes(spState.pick)) spState.pick = ''; // personne partie ou retirée
+  renderHead(s);
+  $('#spc-talk').innerHTML = chatCardHtml(s, spState.members);
+  applyMode();
+  renderPick();
+  await mountChat(s, {
+    docs: spState.docs, own: isOwn(s), openDoc: openSpaceDoc, nameOf: memberName,
+    onMessage: (msg) => table.ping(msg.author_email),
+    onSend: () => { if (spState.pick) pickSeat(''); }, // un message part à tout le monde : on revient à la conversation entière
+  });
+  if (spState.current !== s.id) return;
+  // Après les messages : ils donnent les noms, et la dernière personne à avoir écrit s'assoit devant
+  table.fill(tableHtml(s), { front: lastAuthor() || spState.me?.email, pick: spState.pick, enter: fresh });
+  renderPick();
 }
 
-function headHtml(s, own) {
-  const used = spState.docs.reduce((a, d) => a + (d.audio_bytes || 0), 0);
-  const m = spState.members;
-  const shown = m.slice(0, 4);
+/** En-tête : logo, nom, direct, et couleur de la table. */
+function renderHead(s) {
+  const own = isOwn(s);
   const logo = own
     ? `<button class="spc-logo-btn" type="button" data-spc="photo" title="${s.photo ? 'Changer la photo' : 'Ajouter une photo'}" aria-label="${s.photo ? 'Changer la photo de l’espace' : 'Ajouter une photo à l’espace'}">${spaceIco(s, 'lg')}<i class="logo-cam" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i></button>`
     : spaceIco(s, 'lg');
-  return `${logo}
-    <div class="spc-title"><h3 id="spc-name">${esc(s.name)}</h3><small>${own ? 'Tu es propriétaire' : 'Tu es membre'}${used ? ` · ${fmtBytes(used)} d’audio` : ''}</small></div>
-    ${m.length ? `<button class="spc-stack" type="button" data-spc="${own ? 'invite' : 'members'}" title="${own ? 'Membres et invitations' : 'Voir les membres'}" aria-label="${plural(m.length, 'membre')}${own ? ' : inviter quelqu’un' : ''}">${shown.map((x) => avatar(x.email, '')).join('')}${m.length > shown.length ? `<i class="more" aria-hidden="true">+${m.length - shown.length}</i>` : ''}${own ? '<span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Inviter</span>' : ''}</button>` : ''}
-    <button class="icon-btn spc-more" type="button" data-spc="menu" title="Plus d’options" aria-label="Plus d’options" aria-haspopup="menu"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>`;
+  const m = spState.members.length || s.members;
+  const d = spState.docs.length || (spState.members.length ? 0 : s.docs);
+  $('#spc-head').innerHTML = `${logo}<div class="spc-title"><h3 id="spc-name" title="${esc(s.name)}">${esc(s.name)}</h3><small><span class="chat-live" id="chat-live"><i></i><span class="sr-only"></span></span>${plural(m, 'membre')}${d ? ` · ${plural(d, 'réunion')}` : ''}</small></div>`;
+  $('#spc-content').style.setProperty('--g1', toneOf(s)[0]);
+  renderStatus();
 }
 
-function docsHtml(own) {
-  if (!spState.docs.length) return `<div class="spc-blank">${emptyState({ art: 'meetings', title: 'Aucune réunion partagée', text: 'Le bouton «\u00a0Partager\u00a0» envoie le texte d’une de tes transcriptions et, si tu veux, l’audio compressé. Tous les membres pourront l’ouvrir.' })}</div>`;
-  return `<div class="spc-docs" role="list">${spState.docs.map((d) => spaceDocRow(d, own)).join('')}</div>`;
+const seatIds = () => [...spState.members.map((m) => m.email), ...(isOwn() ? ['+'] : [])];
+const PLUS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+
+/** Le centre (l'espace : tout le monde) et une place par membre ; la propriétaire a une place libre pour inviter. */
+function tableHtml(s) {
+  return `<button type="button" class="rt-core" aria-label="Tous les membres" title="Tous les membres">${spaceIco(s, 'rt-ico')}<b aria-hidden="true">Tous</b><em class="spc-n alert" id="spc-core-unread" hidden></em></button>
+    ${spState.members.map(({ email }) => `<button type="button" class="rt-seat" data-seat="${esc(email)}" style="--k:${colorOf(email)}" title="${esc(memberName(email))}" aria-label="${esc(memberName(email))}${email === spState.me?.email ? ' (toi)' : ''}"><i class="rt-av" aria-hidden="true">${esc(initials(memberName(email)))}</i><b>${esc(seatName(email))}</b></button>`).join('')}
+    ${isOwn(s) ? `<button type="button" class="rt-seat add" data-seat="+"><i class="rt-av" aria-hidden="true">${PLUS}</i><b>Inviter</b></button>` : ''}`;
 }
 
-function spaceDocRow(d, own) {
-  const [tone, icon] = docIcon(d.title);
+/** Choisit une place à la table : ses réunions et ses messages s'affichent dessous. */
+function pickSeat(id) {
+  spState.pick = id;
+  // Conversation agrandie : le formulaire d'invitation n'y est pas affiché
+  if (id === '+' && spState.mode !== 'table') { spState.mode = 'table'; applyMode(); }
+  renderPick();
+  if (id === '+') $('#spc-email').focus({ preventScroll: true });
+}
+
+/** Table ronde, toutes les réunions, ou conversation agrandie. */
+function setMode(mode) {
+  spState.mode = mode;
+  if (mode !== 'table' && spState.pick === '+') spState.pick = '';
+  applyMode();
+  renderPick();
+}
+function applyMode() {
+  const card = $('#spc-content');
+  for (const m of ['docs', 'chat']) card.classList.toggle(`mode-${m}`, spState.mode === m);
+  table.setFlat(spState.mode !== 'table');
+  const big = $('#chat-big');
+  if (!big) return;
+  const on = spState.mode === 'chat';
+  big.setAttribute('aria-pressed', String(on));
+  big.title = on ? 'Revenir à la table' : 'Agrandir la conversation';
+}
+
+/** Tout ce qui dépend de la place choisie : la table, la ligne d'information, les réunions et la conversation. */
+function renderPick() {
+  const { pick, mode } = spState;
+  const invite = pick === '+';
+  table.pick(pick);
+  const docs = invite ? [] : pick ? spState.docs.filter((d) => d.author_email === pick) : spState.docs;
+  $('#spc-who').innerHTML = whoHtml(docs);
+  const box = $('#spc-docs');
+  // Invitation déjà ouverte : une relecture de l'espace n'efface pas l'adresse en cours de saisie
+  if (!(invite && $('#spc-invite'))) box.innerHTML = invite ? inviteHtml() : docs.length ? docs.map(spaceDocCard).join('') : `<p class="spc-nothing">${nothing()}</p>`;
+  if (docs.length) box.setAttribute('role', 'list'); else box.removeAttribute('role');
+  box.scrollLeft = box.scrollTop = 0;
+  paintSpaceAudio();
+  if (!box.querySelector('.listening, .busy')) stopSpaceAudio(); // la réunion écoutée n'est plus à l'écran
+  setChatView({ shown: mode !== 'docs', only: invite ? '' : pick });
+}
+
+function nothing() {
+  if (!spState.pick) return 'Aucune réunion partagée pour l’instant : «\u00a0Partager\u00a0» envoie le texte d’une de tes transcriptions et, si tu veux, l’audio.';
+  return spState.pick === spState.me?.email ? 'Tu n’as pas encore partagé de réunion ici.' : `${esc(memberName(spState.pick))} n’a pas encore partagé de réunion.`;
+}
+
+/** Ligne au-dessus des réunions : de qui on parle, et ce qu'on peut faire. */
+function whoHtml(docs) {
+  const { pick, mode } = spState;
+  if (pick === '+') return '<label class="spc-who-t" for="spc-email">Inviter quelqu’un</label><button class="btn xs" type="button" data-spc="everyone">Annuler</button>';
+  const all = mode === 'docs' ? '<button class="btn xs" type="button" data-spc="table">Revenir à la table</button>'
+    : docs.length > 2 ? '<button class="btn xs" type="button" data-spc="docs">Tout voir</button>' : '';
+  if (!pick) return `<b class="spc-who-t">Réunions partagées</b>${docs.length ? `<em class="spc-n">${docs.length}</em>` : ''}<span class="spc-who-r">${all}</span>`;
+  const m = spState.members.find((x) => x.email === pick);
+  const me = pick === spState.me?.email;
+  return `<b class="spc-who-t">${esc(memberName(pick))}${me ? ' (toi)' : ''}</b><small title="${esc(pick)}">${esc(pick)}</small>${m?.role === 'owner' ? '<em class="spc-role">Propriétaire</em>' : ''}
+    <span class="spc-who-r">${isOwn() && m?.role !== 'owner' ? `<button type="button" class="btn xs danger" data-remove="${esc(pick)}" aria-label="Retirer ${esc(memberName(pick))} de l’espace">Retirer</button>` : ''}${all}<button class="btn xs" type="button" data-spc="everyone">Voir tous</button></span>`;
+}
+
+const inviteHtml = () => `<form class="spc-invite" id="spc-invite"><input type="email" class="text-input" id="spc-email" placeholder="adresse@gmail.com" aria-describedby="spc-hint" required autocomplete="off" /><button class="btn primary sm" type="submit">${PLUS}Inviter</button></form>
+  <p class="spc-hint" id="spc-hint">La personne voit l’espace dès qu’elle se connecte ici avec cette adresse Google. Aucun e-mail n’est envoyé : préviens-la avec « Copier l’invitation ».</p>`;
+
+/** Une réunion partagée, à la couleur de la personne qui l'a partagée : écoute sur place, ou ouverture. */
+function spaceDocCard(d) {
   const mine = d.created_by === spState.me?.id;
   const who = mine ? 'toi' : d.author_name || d.author_email || 'un membre';
-  return `<div class="spc-doc" role="listitem" data-sdoc="${esc(d.id)}" tabindex="0" aria-label="${esc(d.title)}, par ${esc(who)}">
-    <span class="r-ico ${tone}">${icon}</span>
-    <div class="spc-doc-main"><b title="${esc(d.title)}">${esc(d.title)}</b><small>${d.author_email ? avatar(d.author_email, 'spc-av xs') : ''}<span>${esc(who)} · ${shortDay(d.created_at)}</span></small></div>
-    <div class="spc-chips">${d.duration_s ? `<span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${fmtShortDur(d.duration_s)}</span>` : ''}${d.audio_path ? `<span class="au" title="Audio compressé : ${fmtBytes(d.audio_bytes || 0)}"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>audio</span>` : '<span><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>texte seul</span>'}</div>
-    ${mine || own ? `<button class="icon-btn danger spc-del" type="button" data-unshare="${esc(d.id)}" title="Retirer de l’espace" aria-label="Retirer « ${esc(d.title)} » de l’espace"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>` : ''}
-    <span class="spc-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+  const info = [spState.pick ? '' : who, shortDay(d.created_at), d.audio_path ? '' : 'texte seul'].filter(Boolean).join(' · ');
+  return `<div class="spc-doc" role="listitem" data-sdoc="${esc(d.id)}" style="--k:${colorOf(d.author_email || who)}">
+    ${d.audio_path
+    ? `<button type="button" class="spc-play" data-play="${esc(d.id)}" data-len="${Number(d.duration_s) || 0}" data-title="${esc(d.title)}" title="Audio : ${fmtBytes(d.audio_bytes || 0)}"><svg viewBox="0 0 24 24" class="pl"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" class="pa"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>`
+    : '<span class="spc-play txt" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>'}
+    <button type="button" class="spc-open" title="${esc(d.title)}"><b>${esc(d.title)}</b><small>${esc(info)}${d.duration_s ? ` · <span class="spc-at"></span>${fmtShortDur(d.duration_s)}` : ''}</small></button>
+    ${mine || isOwn() ? `<button class="icon-btn danger spc-del" type="button" data-unshare="${esc(d.id)}" title="Retirer de l’espace" aria-label="Retirer « ${esc(d.title)} » de l’espace"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>` : ''}
   </div>`;
 }
 
-function membersHtml(own) {
-  const rows = spState.members.map((m) => {
-    const me = m.email === spState.me?.email;
-    return `<div class="spc-member" role="listitem">${avatar(m.email)}<span class="spc-mtxt"><b>${esc(memberName(m.email))}${me ? ' (toi)' : ''}</b><small>${esc(m.email)}</small></span>${m.role === 'owner' ? '<em class="spc-role">Propriétaire</em>' : own ? `<button type="button" class="icon-btn danger spc-x" data-remove="${esc(m.email)}" title="Retirer de l’espace" aria-label="Retirer ${esc(m.email)}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>` : ''}</div>`;
-  }).join('');
-  return `<div class="spc-members" role="list">${rows}</div>
-    ${own ? `<form class="spc-invite" id="spc-invite"><label class="sr-only" for="spc-email">Adresse Google de la personne à inviter</label><input type="email" class="text-input" id="spc-email" placeholder="adresse@gmail.com" required autocomplete="off" /><button class="btn primary sm" type="submit"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Inviter</button></form>
-    <p class="spc-hint">La personne voit l’espace dès qu’elle se connecte ici avec cette adresse Google. Aucun e-mail n’est envoyé : préviens-la avec « Copier l’invitation ».</p>` : ''}`;
+/** L'espace à afficher : on y arrive toujours sur la table ronde, avec tout le monde. */
+function openAt(id) {
+  spState.current = id;
+  spState.pick = '';
+  spState.mode = 'table';
 }
 
 /** Ouvre un espace précis (par exemple depuis une notification de message). */
 export function openSpace(id) {
-  spState.current = id;
-  spState.tab = 'chat';
+  openAt(id);
   lsSet('spaces.current', id);
   setView('spaces');
 }
 
 /** Partage : choix d'une transcription, compression de l'audio, envoi. */
 async function shareToSpace() {
-  const s = spState.spaces.find((x) => x.id === spState.current);
+  const s = space();
   if (!s) return;
   const docs = (await myDocs()).filter((d) => d.segments?.length && d.status !== 'running' && d.status !== 'live' && !d.fromSpace);
   if (!docs.length) return toast('Aucune transcription à partager pour l’instant.', 'warn');
@@ -245,7 +322,8 @@ async function shareToSpace() {
     await Spaces.share(s.id, d, blob, spState.me);
     tool.close();
     toast(`« ${d.title} » partagée dans « ${s.name} ».`, 'ok', 4000);
-    spState.tab = 'docs';
+    spState.pick = ''; // la réunion partagée est la première de la liste
+    if (spState.mode === 'chat') spState.mode = 'table';
     await loadSpaces();
   } catch (e) {
     tool.close();
@@ -308,35 +386,17 @@ function bindSpaces() {
   $('#spc-list').addEventListener('click', (e) => {
     const b = e.target.closest('[data-space]');
     if (!b) return;
-    if (b.dataset.space !== spState.current) spState.tab = 'chat';
-    spState.current = b.dataset.space;
+    openAt(b.dataset.space);
     lsSet('spaces.current', spState.current);
     renderSpaceList();
     loadSpace();
   });
-  // Onglets : clic, et flèches / Début / Fin au clavier (motif ARIA des onglets)
-  const tabs = () => [...document.querySelectorAll('#spc-bar [data-stab]')];
-  $('#spc-bar').addEventListener('click', (e) => {
-    const t = e.target.closest('[data-stab]');
-    if (t) setSpaceTab(t.dataset.stab);
-  });
-  $('#spc-bar').addEventListener('keydown', (e) => {
-    const all = tabs();
-    const i = all.findIndex((b) => b === document.activeElement);
-    if (i < 0) return;
-    const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 }[e.key];
-    if (j === undefined) return;
-    e.preventDefault();
-    setSpaceTab(all[(j + all.length) % all.length].dataset.stab, { focus: true });
-  });
-  $('#spc-content').addEventListener('keydown', (e) => {
-    const row = e.target.closest?.('[data-sdoc]');
-    if (row && e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSpaceDoc(row.dataset.sdoc); }
-  });
   $('#spc-content').addEventListener('click', async (e) => {
     const act = e.target.closest('[data-spc]');
     if (act) return spaceAction(act.dataset.spc, act);
-    const s = spState.spaces.find((x) => x.id === spState.current);
+    const s = space();
+    const play = e.target.closest('button[data-play]');
+    if (play) return playSpaceDoc(spState.docs.find((d) => d.id === play.dataset.play));
     const rm = e.target.closest('[data-remove]');
     if (rm) {
       if (!(await ask('Retirer ce membre ?', `${rm.dataset.remove} ne verra plus « ${s.name} ».`, 'Retirer', { danger: true }))) return;
@@ -356,13 +416,14 @@ function bindSpaces() {
   $('#spc-content').addEventListener('submit', async (e) => {
     if (e.target.id !== 'spc-invite') return;
     e.preventDefault();
-    const s = spState.spaces.find((x) => x.id === spState.current);
+    const s = space();
     const email = $('#spc-email').value.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('Adresse e-mail invalide.', 'warn');
     try {
       await Spaces.invite(s.id, email);
       const msg = `Je t’ai invité(e) dans l’espace « ${s.name} » sur Transcripteur IA : ${location.origin + location.pathname} — onglet « Espaces », connecte-toi avec ${email}.`;
       toast(`${email} invité(e).`, 'ok', 3000);
+      $('#spc-email').value = '';
       await loadSpaces();
       const ok = await ask('Prévenir la personne ?', msg, 'Copier l’invitation');
       if (ok) { await writeClipboard(msg); toast('Invitation copiée : colle-la dans un message.', 'ok', 4000); }
@@ -372,14 +433,16 @@ function bindSpaces() {
 
 /** Actions sur l'espace ouvert : boutons de la carte et menu « ⋯ ». */
 async function spaceAction(act, el) {
-  const s = spState.spaces.find((x) => x.id === spState.current);
+  const s = space();
   if (act === 'new') return newSpace();
   if (act === 'signout') { await Spaces.signOut().catch(() => {}); spState.me = null; stopChat(); return renderSpaces(); }
   if (!s) return;
   if (act === 'share') return shareToSpace();
   if (act === 'menu') return openSpaceMenu(el, s);
-  if (act === 'members') return setSpaceTab('members', { focus: true });
-  if (act === 'invite') { setSpaceTab('members'); return $('#spc-email')?.focus(); }
+  if (act === 'big') return setMode(spState.mode === 'chat' ? 'table' : 'chat');
+  // Ces boutons disparaissent avec la ligne qu'ils changent : le clavier repart du bouton qui les remplace, ou du centre
+  if (act === 'docs' || act === 'table') { setMode(act); return ($('#spc-who [data-spc="docs"], #spc-who [data-spc="table"]') || $('.rt-core'))?.focus(); }
+  if (act === 'everyone') { pickSeat(''); return $('.rt-core')?.focus(); }
   if (act === 'rename') {
     const n = await askText('Renommer l’espace', 'Nom', s.name, 'Renommer');
     if (n) { await Spaces.rename(s.id, n).catch(spErr); loadSpaces(); }
@@ -394,7 +457,9 @@ async function spaceAction(act, el) {
     try { await Spaces.setPhoto(s.id, photo); } catch (e) { return e.kind === 'schema' ? toast(e.message, 'warn', 9000) : spErr(e); }
     s.photo = photo;
     renderSpaceList();
-    $('#spc-head').innerHTML = headHtml(s, true);
+    renderHead(s);
+    table.fill(tableHtml(s), { front: lastAuthor() || spState.me?.email, pick: spState.pick });
+    refreshBadges();
     return toast(photo ? 'Photo ajoutée.' : 'Photo retirée.', 'ok');
   }
   if (act === 'delete') {
@@ -416,7 +481,8 @@ function openSpaceMenu(btn, s) {
   const old = $('#spc-pop');
   old?.close();
   if (old?.dataset.for === s.id) return; // second clic sur « ⋯ » : on referme
-  const own = s.owner === spState.me?.id;
+  const own = isOwn(s);
+  const used = spState.docs.reduce((a, d) => a + (d.audio_bytes || 0), 0);
   const pop = document.createElement('div');
   pop.id = 'spc-pop';
   pop.className = 'recent-pop spc-pop';
@@ -430,7 +496,7 @@ function openSpaceMenu(btn, s) {
       + (s.photo ? item('nophoto', 'Retirer la photo', '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M3 3l18 18"/>') : '')
       + item('delete', 'Supprimer l’espace', '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>', true)
     : item('leave', 'Quitter l’espace', '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>', true)}
-    <div class="spc-pop-me" role="presentation">${avatarHtml(spState.me)}<span><b>${esc(spState.me?.name || '')}</b><small>${esc(spState.me?.email || '')}</small></span></div>
+    <div class="spc-pop-me" role="presentation">${avatarHtml(spState.me)}<span><b>${esc(spState.me?.name || '')}</b><small>${esc(spState.me?.email || '')}</small><small>${own ? 'Tu es propriétaire' : 'Tu es membre'}${used ? ` · ${fmtBytes(used)} d’audio partagé` : ''}</small></span></div>
     ${item('signout', 'Se déconnecter des espaces', '<path d="M9 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9"/>')}`;
   (btn.closest('main') || document.body).appendChild(pop); // dans la zone principale, comme le reste de la page
   const r = btn.getBoundingClientRect();
@@ -461,8 +527,7 @@ async function newSpace() {
   if (!n) return;
   try {
     const s = await Spaces.create(n);
-    spState.current = s.id;
-    spState.tab = 'chat';
+    openAt(s.id);
     lsSet('spaces.current', s.id);
     await loadSpaces();
   } catch (e) { spErr(e); }

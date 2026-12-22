@@ -8,7 +8,7 @@
 //   Les modèles d'IA sont gardés par la bibliothèque elle-même.
 // - Workers (IA locale) : la CSP de index.html, écrite dans une balise meta, ne s'applique pas à eux.
 //   Leur script reçoit ici la sienne (WORKER_CSP).
-// Version : 2026-12-22-3
+// Version : 2026-12-22-4
 const APP_CACHE = 'rjb-app';
 const CDN_CACHE = 'rjb-cdn';
 
@@ -26,7 +26,7 @@ const APP_FILES = [
     'speaker-worker', 'speakers', 'transformers-loader', 'translate-worker', 'translate', 'verify', 'voices', 'voxtral-engine'].map((n) => `js/${n}.js`),
   ...['account', 'actions-board', 'ai-aura', 'assistant', 'assistant-size', 'calendar-ui', 'cloud-engine', 'compare', 'core', 'dashboard', 'diagnostic', 'carousel', 'folder-carousel', 'page-hero',
     'doc-tabs', 'doc', 'empty', 'engine', 'focus', 'fluidity', 'history', 'glass-gl', 'hover-glow', 'liquid-tabs', 'notifs', 'onboarding', 'pages',
-    'pdf-tab', 'recording', 'report-ui', 'settings-ui', 'sound', 'space-chat', 'spaces', 'speakers', 'storage-ui', 'think-cube', 'transcription',
+    'pdf-tab', 'recording', 'report-ui', 'settings-ui', 'sound', 'round-table', 'space-audio', 'space-chat', 'spaces', 'speakers', 'storage-ui', 'think-cube', 'transcription',
     'translation', 'undo', 'verify-ui', 'views'].map((n) => `js/ui/${n}.js`),
   ...['anthropic-sdk', 'docx', 'fast-png', 'helvetica-widths', 'iobuffer', 'jpeg-js', 'liquidglass', 'ort-wasm-simd-threaded', 'ort-wasm-simd-threaded.asyncify', 'pako',
     'supabase', 'transformers'].map((n) => `js/vendor/${n}.js`),

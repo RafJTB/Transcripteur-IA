@@ -19,15 +19,14 @@ async function setup(page, context) {
   await page.locator('[data-spc="new"]').click();
   await page.locator('.modal input.text-input').fill('Projet Ledona');
   await page.locator('.modal [data-ok]').click();
-  await page.locator('[data-stab="members"]').click();
+  await page.locator('[data-seat="+"] .rt-av').click();
   await page.fill('#spc-email', 'julie@exemple.fr');
   await page.locator('#spc-invite button').click();
   await page.locator('#modal-cancel').click();
   await page.locator('[data-spc="share"]').click();
   await page.locator('#tool-actions button.primary').click();
   await expect(page.locator('.spc-doc')).toHaveCount(1);
-  await expect(page.locator('#spc-pane-docs')).toBeVisible(); // après un partage : onglet « Réunions »
-  await page.locator('[data-stab="chat"]').click();
+  await expect(page.locator('.rt-core')).toHaveAttribute('aria-pressed', 'true'); // après un partage : tout le monde
   const julie = await context.newPage();
   await as(julie, JULIE);
   await boot(julie);

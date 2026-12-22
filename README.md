@@ -363,12 +363,14 @@ complet et reformulé, **Affiner avec Claude** ouvre Claude avec une consigne d�
 
 Onglet **Espaces** : un espace = un groupe de personnes qui partagent des réunions (un projet, une équipe, la famille).
 
+- une **table ronde** : chaque membre a sa place, l'espace est au centre. Choisir quelqu'un (clic, glisser, flèches du clavier) fait
+  tourner la table et n'affiche que ses réunions et ses messages ; le centre ramène tout le monde ;
 - le propriétaire crée l'espace et **invite par adresse e-mail** (Google) ; la personne le voit dès sa connexion
   dans l'onglet Espaces avec cette adresse (aucun e-mail n'est envoyé : « Copier l'invitation » prépare le message) ;
 - **Partager une transcription** envoie le texte, les intervenants et, au choix, l'**audio compressé en qualité voix**
   (Opus mono ≈ 24 kbit/s, ≈ 11 Mo par heure, fait dans le navigateur) ; les empreintes de voix ne sont pas partagées ;
-- **Ouvrir** une réunion d'un espace en fait une copie dans « Mes projets » (badge du nom de l'espace), avec son audio :
-  écoute, onglet Actions, assistant… ;
+- **écouter** une réunion sur place (l'audio est téléchargé au premier clic, sans rien écrire sur l'ordinateur), ou l'**ouvrir** :
+  onglet Actions, assistant… Elle est gardée le temps de la session, pas copiée dans « Mes projets » ;
 - l'auteur ou le propriétaire peut retirer une réunion ; le propriétaire peut retirer un membre, renommer ou supprimer
   l'espace ; un membre peut quitter l'espace.
 
@@ -392,7 +394,7 @@ le projet se met en pause après 7 jours sans activité (réactivation d'un clic
 
 ### Conversation d'un espace
 
-Chaque espace a sa **Conversation** (à droite des membres et des réunions, ou au-dessus quand la place manque) :
+Chaque espace a sa **Conversation** (sous la table ; un bouton l'agrandit et met la table à plat) :
 - messages entre les membres, qui arrivent **en direct** (Supabase Realtime, inclus dans l'offre gratuite) ; si le direct est coupé, les messages sont relus toutes les 20 secondes (« reconnexion… ») ;
 - **Entrée** envoie, **Maj + Entrée** va à la ligne ; les liens sont cliquables ;
 - trombone : **joindre une réunion** partagée de l'espace (un clic l'ouvre) ;

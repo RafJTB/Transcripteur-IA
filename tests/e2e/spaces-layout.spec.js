@@ -1,4 +1,4 @@
-// Espaces partagés, mise en page « onglets » : liste des espaces, en-tête, onglets Conversation · Réunions · Membres.
+// Espaces partagés, table ronde : les membres autour de la table, leurs réunions et la conversation dessous.
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { test, expect, boot, nav, pngImage } from './helpers.js';
@@ -60,36 +60,130 @@ async function open(page, context, { nDocs = 3, user = RAF, theme } = {}) {
   await expect(page.locator('.cm')).toHaveCount(2);
 }
 
-test('onglets : Conversation par défaut, compteurs, flèches du clavier, réunion ouverte au clavier', async ({ page, context }) => {
+const seat = (page, id) => page.locator(`[data-seat="${id}"]`);
+const pick = (page, id) => seat(page, id).locator('.rt-av').click();
+const settled = (page) => expect(page.locator('#spc-table')).not.toHaveClass(/moving/);
+/** Qui est assis devant : la place la plus basse à l'écran. */
+const inFront = (page) => page.locator('.rt-seat').evaluateAll((els) => els.map((e) => ({ id: e.dataset.seat, y: e.getBoundingClientRect().top })).sort((a, b) => b.y - a.y)[0].id);
+
+test('table ronde : une place par membre, choisir quelqu’un le fait venir devant avec ses réunions et ses messages', async ({ page, context }) => {
   await open(page, context);
-  const tab = (k) => page.locator(`[data-stab="${k}"]`);
-  await expect(tab('chat')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#spc-pane-chat')).toBeVisible();
-  await expect(page.locator('#spc-pane-docs')).toBeHidden();
-  await expect(page.locator('#spc-n-docs')).toHaveText('3');
-  await expect(page.locator('#spc-n-members')).toHaveText('3');
-  // Chaque membre de l'espace a sa propre couleur d'avatar
-  const bgs = await page.locator('.spc-stack i:not(.more)').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
-  expect(bgs).toHaveLength(3);
-  expect(new Set(bgs).size).toBe(3);
-  // Un seul onglet dans l'ordre de tabulation ; les flèches passent d'un onglet à l'autre
-  await expect(tab('docs')).toHaveAttribute('tabindex', '-1');
-  await tab('chat').focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(tab('docs')).toBeFocused();
-  await expect(tab('docs')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#spc-pane-docs')).toBeVisible();
-  await expect(page.locator('#spc-pane-chat')).toBeHidden();
-  await page.keyboard.press('End');
-  await expect(tab('members')).toBeFocused();
-  await page.keyboard.press('ArrowRight'); // retour au début
-  await expect(tab('chat')).toBeFocused();
-  // Réunions : lignes compactes
-  await tab('docs').click();
+  await expect(page.locator('.rt-seat b')).toHaveText(['Toi', 'Julie', 'Thomas', 'Inviter']);
+  await expect(page.locator('.rt-core')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#spc-head')).toContainText('3 membres · 3 réunions');
   await expect(page.locator('.spc-doc')).toHaveCount(3);
-  await expect(page.locator('.spc-doc').first()).toContainText('toi · aujourd’hui');
-  await expect(page.locator('.spc-doc').first().locator('.au')).toHaveText('audio');
-  await page.locator('.spc-doc').nth(1).focus(); // réunion sans audio : rien à télécharger
+  // Chaque membre a sa propre couleur
+  const bgs = await page.locator('.rt-seat:not(.add) .rt-av').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+  expect(new Set(bgs).size).toBe(3);
+  // Au départ, la dernière personne à avoir écrit est devant
+  await settled(page);
+  expect(await inFront(page)).toBe(RAF.email);
+
+  await pick(page, JULIE.email);
+  await expect(seat(page, JULIE.email)).toHaveAttribute('aria-pressed', 'true');
+  await settled(page);
+  expect(await inFront(page)).toBe(JULIE.email);
+  await expect(page.locator('#spc-who')).toContainText('Julie Martin');
+  await expect(page.locator('#spc-who')).toContainText(JULIE.email);
+  await expect(page.locator('.spc-doc')).toHaveCount(2);
+  await expect(page.locator('.cm')).toHaveCount(1);
+  await expect(page.locator('.cm')).toContainText('Bonjour à tous');
+  // Quelqu'un qui n'a rien partagé ni écrit
+  await pick(page, 'thomas@exemple.fr');
+  await expect(page.locator('#spc-docs')).toContainText('n’a pas encore partagé');
+  await expect(page.locator('#chat-msgs')).toContainText('Aucun message récent de thomas');
+  // Le centre : tout le monde ; un second clic sur une personne aussi
+  await page.locator('.rt-core .rt-ico').click();
+  await expect(page.locator('.cm')).toHaveCount(2);
+  await expect(page.locator('.spc-doc')).toHaveCount(3);
+  await settled(page);
+  await pick(page, JULIE.email);
+  await settled(page);
+  await pick(page, JULIE.email);
+  await expect(page.locator('.rt-core')).toHaveAttribute('aria-pressed', 'true');
+  // Répondre depuis les messages d'une personne : on revient à la conversation entière
+  await settled(page);
+  await pick(page, JULIE.email);
+  await page.locator('#chat-text').fill('Bien reçu');
+  await page.locator('#chat-text').press('Enter');
+  await expect(page.locator('.cm')).toHaveCount(3);
+  await expect(page.locator('.rt-core')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('table ronde : au clavier et en la faisant glisser ; rien ne tourne au repos', async ({ page, context }) => {
+  await open(page, context);
+  await settled(page);
+  await seat(page, RAF.email).focus();
+  await page.keyboard.press('ArrowLeft'); // place de gauche
+  await expect(seat(page, JULIE.email)).toBeFocused();
+  await expect(seat(page, JULIE.email)).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('ArrowRight');
+  await expect(seat(page, RAF.email)).toHaveAttribute('aria-pressed', 'true');
+  await settled(page);
+  // Glisser : un quart de table vers la droite amène la place de gauche devant
+  const box = await page.locator('#spc-table').boundingBox();
+  const x = box.x + box.width * 0.3, y = box.y + box.height * 0.5;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 20, y);
+  await page.mouse.move(x + 20 + box.width / 2, y, { steps: 5 });
+  await page.mouse.up();
+  await expect(seat(page, JULIE.email)).toHaveAttribute('aria-pressed', 'true');
+  await settled(page);
+  expect(await inFront(page)).toBe(JULIE.email);
+  // Un petit glisser qui revient sur la même personne la garde choisie
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 20, y);
+  await page.mouse.move(x + 40, y, { steps: 3 });
+  await page.mouse.up();
+  await settled(page);
+  await expect(seat(page, JULIE.email)).toHaveAttribute('aria-pressed', 'true');
+  // « Inviter » ne s'ouvre jamais en glissant, même amené devant
+  await seat(page, RAF.email).press('Enter');
+  await settled(page);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 20, y);
+  await page.mouse.move(x + 20 + box.width / 2, y, { steps: 5 });
+  await page.mouse.up();
+  await settled(page);
+  await expect(page.locator('#spc-invite')).toHaveCount(0);
+  // Au repos : plus aucune image demandée par la table
+  const frames = await page.evaluate(() => new Promise((ok) => {
+    const el = document.querySelector('.rt-seat'); let n = 0;
+    const mo = new MutationObserver(() => { n += 1; });
+    mo.observe(el, { attributes: true });
+    setTimeout(() => { mo.disconnect(); ok(n); }, 400);
+  }));
+  expect(frames).toBe(0);
+});
+
+test('réunions : écoute sur place, ouverture au clavier, rien n’est copié ni écrit sur ce PC', async ({ page, context }) => {
+  await open(page, context);
+  const first = page.locator('.spc-doc').first();
+  await expect(first).toContainText('toi · aujourd’hui · 25 min');
+  await expect(page.locator('.spc-doc').nth(1)).toContainText('texte seul');
+  await expect(page.locator('.spc-doc').nth(1).locator('[data-play]')).toHaveCount(0);
+  // Écouter sans ouvrir : l'audio est téléchargé au clic, la page ne change pas
+  await page.evaluate(() => { window.__plays = 0; const p = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__plays += 1; this.loop = true; return p.call(this); }; });
+  const play = first.locator('[data-play]');
+  await expect(play).toHaveAttribute('aria-label', 'Écouter « Point équipe projet Ledona »');
+  await play.click();
+  await expect(play).toHaveAttribute('aria-label', 'Mettre en pause « Point équipe projet Ledona »');
+  await expect(first).toHaveClass(/listening/);
+  expect(await page.evaluate(() => [window.__plays, window.__app.state.page])).toEqual([1, 'spaces']);
+  await play.click();
+  await expect(play).toHaveAttribute('aria-label', /^Écouter/);
+  // Quitter la page arrête l'écoute
+  await play.click();
+  await expect(play).toHaveClass(/playing/);
+  await nav(page, 'home');
+  await nav(page, 'spaces');
+  await expect(page.locator('.spc-doc.listening')).toHaveCount(0);
+
+  await expect(page.locator('.cm')).toHaveCount(2);
+  await page.locator('.spc-open').nth(1).focus(); // réunion sans audio : rien à télécharger
   await page.keyboard.press('Enter');
   await expect.poll(() => page.evaluate(() => window.__app.state.doc?.fromSpace?.name)).toBe('Projet Ledona');
   // Réunion partagée : ouverte, mais pas copiée dans « Mes projets »
@@ -102,8 +196,7 @@ test('onglets : Conversation par défaut, compteurs, flèches du clavier, réuni
 
   // Réunion avec audio : on peut la réécouter, mais rien n'est écrit sur ce PC
   await nav(page, 'spaces');
-  await page.locator('[data-stab="docs"]').click();
-  await page.locator('.spc-doc').first().click();
+  await page.locator('.spc-open').first().click();
   await expect.poll(() => page.evaluate(() => window.__app.state.audio?.audioId || '')).toMatch(/^sp-aud-/);
   const kept = await page.evaluate(() => new Promise((ok) => {
     const r = indexedDB.open('transcripteur');
@@ -116,22 +209,61 @@ test('onglets : Conversation par défaut, compteurs, flèches du clavier, réuni
   expect(kept).toEqual([]);
 });
 
-test('changer d’espace revient sur la conversation ; membre : pas d’invitation ni de retrait', async ({ page, context }) => {
+test('table à plat : conversation agrandie, ou toutes les réunions ; le choix d’une personne reste possible', async ({ page, context }) => {
   await open(page, context);
-  await page.locator('[data-stab="members"]').click();
-  await expect(page.locator('.spc-member')).toHaveCount(3);
-  await expect(page.locator('.spc-member').nth(1)).toContainText('Julie Martin'); // nom repris de ses messages
-  await expect(page.locator('#spc-invite')).toBeVisible();
-  await page.locator('.spc-item', { hasText: 'Équipe de Julie' }).click();
+  const table = page.locator('#spc-table');
+  const h = () => page.locator('#chat-msgs').evaluate((e) => e.clientHeight);
+  const before = await h();
+  const big = page.locator('#chat-big');
+  await big.click();
+  await expect(big).toHaveAttribute('aria-pressed', 'true');
+  await expect(table).toHaveClass(/flat/);
+  await expect(page.locator('#spc-docs')).toBeHidden();
+  expect(await h()).toBeGreaterThan(before + 100);
+  // Les places se rangent sur une ligne
+  await settled(page);
+  const tops = await page.locator('.rt-seat').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+  await pick(page, JULIE.email);
+  await expect(page.locator('.cm')).toHaveCount(1);
+  await big.click();
+  await expect(table).not.toHaveClass(/flat/);
+  await page.locator('#spc-who [data-spc="everyone"]').click();
+  await expect(page.locator('.rt-core')).toBeFocused();
+
+  await page.locator('#spc-who [data-spc="docs"]').click();
+  await expect(page.locator('#chat-text')).toBeHidden();
+  await expect(page.locator('#spc-who [data-spc="table"]')).toBeFocused();
+  await expect(page.locator('.spc-doc')).toHaveCount(3);
+  // « Inviter » ramène à la table, avec le formulaire
+  await pick(page, '+');
+  await expect(table).not.toHaveClass(/flat/);
+  await expect(page.locator('#spc-email')).toBeFocused();
+  // Une relecture de l'espace (retour sur la page) n'efface pas l'adresse en cours de saisie
+  await page.locator('#spc-email').fill('nou');
+  await nav(page, 'home');
+  await nav(page, 'spaces');
+  await expect(page.locator('.cm')).toHaveCount(2);
+  await expect(page.locator('#spc-email')).toHaveValue('nou');
+});
+
+test('retirer quelqu’un, changer d’espace ; membre : pas d’invitation ni de retrait', async ({ page, context }) => {
+  await open(page, context);
+  await pick(page, 'thomas@exemple.fr');
+  await page.locator('#spc-who [data-remove]').click();
+  await expect(page.locator('#modal-text')).toContainText('thomas@exemple.fr');
+  await page.locator('#modal-ok').click();
+  await expect(page.locator('.rt-seat')).toHaveCount(3);
+  await expect(page.locator('.rt-core')).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByRole('button', { name: 'Ouvrir l’espace Équipe de Julie' }).click();
   await expect(page.locator('#spc-name')).toHaveText('Équipe de Julie');
-  await expect(page.locator('[data-stab="chat"]')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#spc-head')).toContainText('Tu es membre');
-  await page.locator('[data-stab="members"]').click();
-  await expect(page.locator('#spc-invite')).toHaveCount(0);
+  await expect(page.locator('.spc-item')).toHaveAttribute('title', 'Projet Ledona'); // l'espace ouvert quitte les raccourcis
+  await expect(page.locator('.rt-seat')).toHaveCount(2);
+  await expect(seat(page, '+')).toHaveCount(0);
+  await pick(page, JULIE.email);
+  await expect(page.locator('#spc-who')).toContainText('Propriétaire');
   await expect(page.locator('[data-remove]')).toHaveCount(0);
-  await expect(page.locator('[data-spc="invite"]')).toHaveCount(0); // les avatars ouvrent seulement la liste
-  await page.locator('[data-spc="members"]').click();
-  await expect(page.locator('[data-stab="members"]')).toBeFocused();
 });
 
 test('menu « ⋯ » : actions selon le rôle, Échap referme, déconnexion des espaces', async ({ page, context }) => {
@@ -141,6 +273,7 @@ test('menu « ⋯ » : actions selon le rôle, Échap referme, déconnexion des 
   await expect(menu).toBeVisible();
   await expect(menu.locator('[role="menuitem"]')).toHaveText(['Renommer l’espace', 'Ajouter une photo', 'Supprimer l’espace', 'Se déconnecter des espaces']);
   await expect(menu).toContainText(RAF.email);
+  await expect(menu).toContainText('Tu es propriétaire · 8 Mo d’audio partagé');
   await expect(menu.locator('[role="menuitem"]').first()).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(menu.locator('[role="menuitem"]').nth(1)).toBeFocused();
@@ -154,10 +287,11 @@ test('menu « ⋯ » : actions selon le rôle, Échap referme, déconnexion des 
   await page.locator('.modal [data-ok]').click();
   await expect(page.locator('#spc-name')).toHaveText('Projet Ledona — lot 2');
   // Espace dont on est membre : « Quitter »
-  await page.locator('.spc-item', { hasText: 'Équipe de Julie' }).click();
+  await page.locator('.spc-item[title="Équipe de Julie"]').click();
   await expect(page.locator('#spc-name')).toHaveText('Équipe de Julie');
   await page.locator('[data-spc="menu"]').click();
   await expect(menu.locator('[role="menuitem"]')).toHaveText(['Quitter l’espace', 'Se déconnecter des espaces']);
+  await expect(menu).toContainText('Tu es membre');
   // Clic ailleurs : referme
   await page.locator('#spc-name').click();
   await expect(menu).toHaveCount(0);
@@ -168,9 +302,9 @@ test('menu « ⋯ » : actions selon le rôle, Échap referme, déconnexion des 
   await expect(page.locator('#spc-main')).toBeHidden();
 });
 
-test('non-lus : pastille sur l’onglet Conversation quand on regarde les réunions, lus en y revenant', async ({ page, context }) => {
+test('non-lus : pastille au centre de la table quand on regarde une personne, lus en revenant à tout le monde', async ({ page, context }) => {
   await open(page, context);
-  await page.locator('[data-stab="docs"]').click();
+  await pick(page, RAF.email);
   const julie = await context.newPage();
   await as(julie, JULIE);
   await boot(julie);
@@ -178,11 +312,12 @@ test('non-lus : pastille sur l’onglet Conversation quand on regarde les réuni
   await expect(julie.locator('.cm')).toHaveCount(2);
   await julie.locator('#chat-text').fill('Tu as vu la réunion ?');
   await julie.locator('#chat-text').press('Enter');
-  const badge = page.locator('#spc-tab-unread');
+  const badge = page.locator('#spc-core-unread');
   await expect(badge).toBeVisible();
   await expect(badge).toHaveText('1');
+  await expect(page.locator('.rt-core')).toHaveAttribute('aria-label', 'Tous les membres, 1 message non lu');
   await expect(page.locator('[data-nav="spaces"].has-unread').first()).toHaveAttribute('data-unread', '1');
-  await page.locator('[data-stab="chat"]').click();
+  await page.locator('.rt-core .rt-ico').click();
   await expect(badge).toBeHidden();
   await expect(page.locator('[data-nav="spaces"].has-unread')).toHaveCount(0);
   await expect(page.locator('.cm:not(.mine)').last()).toContainText('Tu as vu la réunion ?');
@@ -197,32 +332,51 @@ test('aucun espace : une seule invitation à créer, sans liste vide à côté',
   await nav(page, 'spaces');
   await expect(page.locator('#spc-none')).toContainText('Crée ton premier espace');
   await expect(page.locator('#spc-none')).toContainText(RAF.email);
-  await expect(page.locator('.spc-side')).toBeHidden();
-  await expect(page.locator('#spc-bar')).toBeHidden();
+  await expect(page.locator('#spc-top')).toBeHidden();
+  await expect(page.locator('#spc-table')).toBeHidden();
+  await expect(page.locator('#spc-talk')).toBeHidden();
   await expect(page.locator('button:visible', { hasText: /Nouvel espace/ })).toHaveCount(1);
 });
 
-test('1486×850 : la carte tient dans la hauteur, la page ne défile pas, la liste des réunions défile seule', async ({ page, context }) => {
-  await page.setViewportSize({ width: 1486, height: 850 });
-  await open(page, context, { nDocs: 14 });
-  await page.locator('[data-stab="docs"]').click();
-  const m = await page.evaluate(() => {
-    const v = document.querySelector('.view-page[data-page="spaces"]');
-    const card = document.querySelector('#spc-content').getBoundingClientRect();
-    const pane = document.querySelector('#spc-pane-docs');
-    const bar = document.querySelector('#spc-bar');
-    return { over: v.scrollHeight - v.clientHeight, cardBottom: card.bottom, vh: innerHeight, paneScroll: pane.scrollHeight > pane.clientHeight, barOver: bar.scrollWidth - bar.clientWidth };
+for (const [w, h] of [[1486, 850], [1366, 768]]) {
+  test(`${w}×${h} : tout tient dans la hauteur, « Envoyer » visible ; « Tout voir » défile seul`, async ({ page, context }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, context, { nDocs: 14 });
+    await settled(page);
+    const measure = () => page.evaluate(() => {
+      const v = document.querySelector('.view-page[data-page="spaces"]');
+      const card = document.querySelector('#spc-content');
+      const r = (q) => document.querySelector(q).getBoundingClientRect();
+      const name = document.querySelector('#spc-name');
+      const docs = document.querySelector('#spc-docs');
+      return { over: v.scrollHeight - v.clientHeight, cardBottom: card.getBoundingClientRect().bottom, vh: innerHeight, cut: card.scrollHeight - card.clientHeight, send: r('.chat-go').bottom, table: r('#spc-table').height, name: name.scrollWidth - name.clientWidth, docsScroll: docs.scrollHeight > docs.clientHeight + 1 };
+    });
+    let m = await measure();
+    expect(m.over).toBeLessThanOrEqual(1);
+    expect(m.cut).toBeLessThanOrEqual(1);
+    expect(m.cardBottom).toBeLessThanOrEqual(m.vh);
+    expect(m.send).toBeLessThan(m.cardBottom);
+    expect(m.table).toBeGreaterThanOrEqual(170);
+    expect(m.name).toBeLessThanOrEqual(0);
+    await expect(page.locator('[data-spc="share"]')).toHaveText('Partager');
+    // Aucune place ne sort de la carte, et les prénoms ne recouvrent pas les boutons de la ligne dessous
+    await pick(page, JULIE.email);
+    await settled(page);
+    const out = await page.evaluate(() => {
+      const c = document.querySelector('#spc-content').getBoundingClientRect();
+      const btns = [...document.querySelectorAll('#spc-who > *, #spc-who button')].filter((e) => !e.matches('.spc-who-r')).map((e) => e.getBoundingClientRect());
+      return [...document.querySelectorAll('.rt-av, .rt-seat b')].filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.left < c.left || r.right > c.right || r.top < c.top || btns.some((b) => r.left < b.right && r.right > b.left && r.top < b.bottom - 2 && r.bottom > b.top + 2);
+      }).map((e) => e.textContent);
+    });
+    expect(out).toEqual([]);
+    await page.locator('#spc-who [data-spc="docs"]').click();
+    m = await measure();
+    expect(m.docsScroll).toBe(true);
+    expect(m.over).toBeLessThanOrEqual(1);
   });
-  expect(m.over).toBeLessThanOrEqual(1);
-  expect(m.cardBottom).toBeLessThanOrEqual(m.vh);
-  expect(m.paneScroll).toBe(true);
-  expect(m.barOver).toBeLessThanOrEqual(0);
-  // L'en-tête ne coupe ni le nom ni « Inviter »
-  const head = await page.evaluate(() => { const h = document.querySelector('#spc-name'); return h.scrollWidth - h.clientWidth; });
-  expect(head).toBeLessThanOrEqual(0);
-  await expect(page.locator('[data-spc="invite"]')).toContainText('Inviter');
-  await expect(page.locator('[data-spc="share"]')).toHaveText('Partager');
-});
+}
 
 // Pendant l'arrivée, les blocs montent : le bloc du bas ne doit pas dépasser de la page, sinon une barre de
 // défilement apparaît ~0,2 s puis disparaît (et la carte se décale de 10 px sur Windows). On mesure dès la 1re image.
@@ -252,17 +406,16 @@ for (const [w, h] of [[1486, 850], [390, 800]]) {
 }
 
 for (const w of [390, 360]) {
-  test(`téléphone ${w} px : onglets entiers, « Partager » à côté du menu, rien ne déborde`, async ({ page, context }) => {
+  test(`téléphone ${w} px : table entière, « Partager » à côté du menu, rien ne déborde`, async ({ page, context }) => {
     await page.setViewportSize({ width: w, height: 800 });
     await open(page, context);
     const m = await page.evaluate(() => {
-      const tabs = document.querySelector('.spc-tabs');
       const share = document.querySelector('[data-spc="share"]').getBoundingClientRect();
       const more = document.querySelector('[data-spc="menu"]').getBoundingClientRect();
       const card = document.querySelector('#spc-content').getBoundingClientRect();
-      return { tabsOver: tabs.scrollWidth - tabs.clientWidth, pageOver: document.documentElement.scrollWidth - innerWidth, sameRow: Math.abs(share.top + share.height / 2 - (more.top + more.height / 2)) < 1.5, inCard: share.right <= card.right && share.left > more.right - 1 };
+      return { seatsOut: [...document.querySelectorAll('.rt-av, .rt-seat b')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < card.left || r.right > card.right; }).length, pageOver: document.documentElement.scrollWidth - innerWidth, sameRow: Math.abs(share.top + share.height / 2 - (more.top + more.height / 2)) < 1.5, inCard: share.right <= card.right && more.left > share.right - 1 && more.right <= card.right };
     });
-    expect(m.tabsOver).toBeLessThanOrEqual(0);
+    expect(m.seatsOut).toBe(0);
     expect(m.pageOver).toBeLessThanOrEqual(0);
     expect(m.sameRow).toBe(true);
     expect(m.inCard).toBe(true);
@@ -273,15 +426,22 @@ for (const w of [390, 360]) {
 test.describe('accessibilité', () => {
   test.use({ bypassCSP: true });
   for (const theme of ['dark', 'light']) {
-    test(`espaces, les trois onglets et le menu : aucune violation WCAG (thème ${theme === 'dark' ? 'sombre' : 'clair'})`, async ({ page, context }) => {
+    test(`espaces, chaque vue et le menu : aucune violation WCAG (thème ${theme === 'dark' ? 'sombre' : 'clair'})`, async ({ page, context }) => {
       await page.setViewportSize({ width: 1486, height: 850 });
       await open(page, context, { theme });
       await page.addStyleTag({ content: '.view.active, .view.active > * { animation: none !important; } .hover-glow { display: none !important; }' });
       await page.evaluate((s) => { if (!window.axe) (0, eval)(s); }, AXE);
       const found = [];
-      for (const k of ['chat', 'docs', 'members', 'menu']) {
-        if (k === 'menu') await page.locator('[data-spc="menu"]').click();
-        else await page.locator(`[data-stab="${k}"]`).click();
+      const steps = {
+        tous: async () => {}, julie: () => pick(page, JULIE.email), vide: () => pick(page, 'thomas@exemple.fr'), inviter: () => pick(page, '+'),
+        conversation: () => page.locator('#chat-big').click(),
+        reunions: async () => { await page.locator('#chat-big').click(); await page.locator('[data-spc="docs"]').click(); },
+        menu: () => page.locator('[data-spc="menu"]').click(),
+      };
+      for (const [k, go] of Object.entries(steps)) {
+        await settled(page);
+        await go();
+        await settled(page);
         await page.mouse.move(1485, 849);
         await page.waitForTimeout(300);
         await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
@@ -304,7 +464,7 @@ test('photo de l’espace : la propriétaire l’ajoute (logo ou menu), un membr
   await (await chooser).setFiles(img);
   await expect(page.locator('#spc-head .spc-ico.has-photo img.logo-photo')).toBeVisible();
   await expect(page.locator('.toast')).toContainText('Photo ajoutée');
-  await expect(page.locator('.spc-item.active .spc-ico img.logo-photo')).toBeVisible();
+  await expect(page.locator('.rt-core .spc-ico img.logo-photo')).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('mock.sb.db')).spaces.find((s) => s.id === 's1').photo);
   expect(saved).toMatch(/^data:image\/(webp|jpeg);base64,/);
 

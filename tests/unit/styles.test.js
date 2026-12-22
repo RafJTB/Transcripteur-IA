@@ -41,7 +41,7 @@ function rules() {
 // Sélecteurs écrits à plusieurs endroits (même contexte) : chaque retouche ajoutée plus loin rend la
 // règle d'origine trompeuse. Le 13/12/2026, 116 doublons ont été ramenés à 81 sans rien changer à
 // l'affichage ; ceux qui restent ne peuvent pas être regroupés sans changer l'ordre de la cascade.
-const MAX_DOUBLONS = 79;
+const MAX_DOUBLONS = 77;
 test('styles.css : pas de nouveau sélecteur écrit à deux endroits (regrouper avec la règle existante)', () => {
   const count = new Map();
   for (const { ctx, sel } of rules()) {

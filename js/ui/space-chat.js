@@ -15,7 +15,9 @@ const chat = {
   mounted: null, // { space, docs, own, messages, more, openDoc }
   attach: null, // réunion jointe au prochain message
   sending: false,
-  shown: true, // onglet « Conversation » affiché (sinon les messages qui arrivent restent non lus)
+  shown: true, // conversation entière affichée (sinon les messages qui arrivent restent non lus)
+  only: '', // adresse d'un membre : seulement ses messages
+  onMessage: null, // prévenu à chaque message reçu dans l'espace ouvert
 };
 
 // (par compte : deux personnes peuvent utiliser le même navigateur)
@@ -64,13 +66,13 @@ function renderBadges() {
     i.textContent = n > 99 ? '99+' : n;
     i.title = `${n} message${n > 1 ? 's' : ''} non lu${n > 1 ? 's' : ''}`;
   }
-  // Onglet « Conversation » de l'espace ouvert, quand on est sur un autre onglet
-  const tab = $('#spc-tab-unread');
-  if (tab) {
+  // Centre de la table de l'espace ouvert, quand la conversation entière n'est pas affichée
+  const mid = $('#spc-core-unread');
+  if (mid) {
     const n = chat.mounted ? chat.unread[chat.mounted.space.id] || 0 : 0;
-    tab.hidden = !n;
-    tab.textContent = n ? (n > 99 ? '99+' : String(n)) : '';
-    tab.title = n ? `${n} message${n > 1 ? 's' : ''} non lu${n > 1 ? 's' : ''}` : '';
+    mid.hidden = !n;
+    mid.textContent = n ? (n > 99 ? '99+' : String(n)) : '';
+    mid.parentElement.setAttribute('aria-label', n ? `Tous les membres, ${n} message${n > 1 ? 's' : ''} non lu${n > 1 ? 's' : ''}` : 'Tous les membres');
   }
 }
 const viewing = (spaceId) => state.page === 'spaces' && chat.mounted?.space.id === spaceId && chat.shown && !document.hidden;
@@ -88,7 +90,7 @@ function onInsert(msg) {
   if (!msg?.space_id) return;
   const m = chat.mounted;
   if (m && m.space.id === msg.space_id) {
-    if (!m.messages.some((x) => x.id === msg.id)) { m.messages.push(msg); renderMessages({ stick: true }); }
+    if (!m.messages.some((x) => x.id === msg.id)) { m.messages.push(msg); renderMessages({ stick: true }); chat.onMessage?.(msg); }
     if (viewing(msg.space_id)) return markRead();
   }
   if (msg.author === chat.me?.id) return;
@@ -158,6 +160,7 @@ export function chatCardHtml(space, members) {
       <div class="chat-attach-chip" id="chat-attach-chip" hidden></div>
       <div class="chat-row">
         <button class="icon-btn" type="button" id="chat-attach" title="Joindre une réunion de l’espace" aria-label="Joindre une réunion de l’espace"><svg viewBox="0 0 24 24"><path d="m21 11-8.6 8.6a5 5 0 0 1-7-7l8.5-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.3-2.4l7.9-7.9"/></svg></button>
+        <button class="icon-btn chat-big" type="button" id="chat-big" data-spc="big" aria-pressed="false" title="Agrandir la conversation" aria-label="Agrandir la conversation"><svg viewBox="0 0 24 24" class="out"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><svg viewBox="0 0 24 24" class="in"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg></button>
         <textarea id="chat-text" rows="1" maxlength="4000" placeholder="Écrire ${members.length > 1 ? `aux ${members.length} membres` : 'un message'}…" aria-label="Message"></textarea>
         <button class="btn primary sm chat-go" type="submit" aria-label="Envoyer"><svg viewBox="0 0 24 24"><path d="M4 12 20 4l-4 16-4-7z"/><path d="m12 13 8-9"/></svg></button>
       </div>
@@ -166,10 +169,16 @@ export function chatCardHtml(space, members) {
   </div>`;
 }
 
-/** L'onglet « Conversation » est affiché ou caché : en revenant, on descend au dernier message et il est lu. */
-export function setChatShown(on) {
-  chat.shown = on;
-  if (!on) return;
+/**
+ * Ce que la page montre de la conversation : tout, les messages d'une seule personne (`only`), ou rien (`shown`).
+ * En revenant à la conversation entière, on descend au dernier message et il est lu.
+ */
+export function setChatView({ shown = true, only = '' } = {}) {
+  const changed = chat.only !== only;
+  chat.only = only;
+  chat.shown = shown && !only;
+  if (changed && chat.mounted?.ready) renderMessages();
+  if (!chat.shown) return;
   const box = $('#chat-msgs');
   if (box) box.scrollTop = box.scrollHeight;
   markRead();
@@ -181,7 +190,10 @@ export function chatAuthorName(email) {
   return chat.mounted?.messages.find((x) => x.author_email === email && x.author_name)?.author_name || '';
 }
 
-function renderStatus() {
+/** Adresse de la dernière personne à avoir écrit : elle est assise devant. */
+export const lastAuthor = () => chat.mounted?.messages.at(-1)?.author_email || '';
+
+export function renderStatus() {
   const el = $('#chat-live');
   if (!el) return;
   el.classList.toggle('on', chat.live);
@@ -195,14 +207,19 @@ function renderMessages({ stick = false, keep = false } = {}) {
   if (!box || !m) return;
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
   const prevH = box.scrollHeight;
-  if (!m.messages.length) {
+  const list = chat.only ? m.messages.filter((x) => x.author_email === chat.only) : m.messages;
+  if (!list.length && chat.only) {
+    box.innerHTML = `<div class="chat-empty"><b>${chat.only === chat.me?.email ? 'Tu n’as rien écrit récemment' : `Aucun message récent de ${esc(m.nameOf?.(chat.only) || chat.only)}`}</b>${m.more ? '<button class="link-btn chat-more" type="button" data-more>Chercher plus loin</button>' : ''}</div>`;
+    return;
+  }
+  if (!list.length) {
     box.innerHTML = `<div class="chat-empty"><b>Aucun message</b><small>Écris le premier : il sera visible par tous les membres de « ${esc(m.space.name)} ».</small></div>`;
     return;
   }
   let html = m.more ? '<button class="link-btn chat-more" type="button" data-more>Messages précédents</button>' : '';
   let day = '';
   let prev = null;
-  for (const x of m.messages) {
+  for (const x of list) {
     const d = dayOf(x.created_at);
     if (d !== day) { html += `<p class="chat-day"><span>${esc(d)}</span></p>`; day = d; prev = null; }
     const mine = x.author === chat.me?.id;
@@ -233,8 +250,11 @@ function renderAttach() {
 }
 
 /** Affiche la conversation d'un espace (appelé à chaque ouverture d'un espace). */
-export async function mountChat(space, { docs = [], own = false, openDoc } = {}) {
-  chat.mounted = { space, docs, own, messages: [], more: false, openDoc };
+export async function mountChat(space, { docs = [], own = false, openDoc, nameOf, onMessage, onSend } = {}) {
+  chat.mounted = { space, docs, own, messages: [], more: false, openDoc, nameOf, onSend };
+  chat.onMessage = onMessage;
+  const again = { docs, own, openDoc, nameOf, onMessage, onSend };
+  chat.mounted.again = () => mountChat(space, again);
   chat.attach = null;
   renderStatus();
   bindCard();
@@ -244,6 +264,7 @@ export async function mountChat(space, { docs = [], own = false, openDoc } = {})
     $('#chat-compose')?.classList.remove('blocked');
     chat.mounted.messages = rows;
     chat.mounted.more = rows.length === 50;
+    chat.mounted.ready = true;
     renderMessages();
     markRead();
   } catch (e) {
@@ -288,9 +309,10 @@ async function send() {
     chat.attach = null;
     renderAttach();
     if (chat.mounted?.space.id === m.space.id && !m.messages.some((x) => x.id === row.id)) { m.messages.push(row); renderMessages({ stick: true }); }
+    m.onSend?.();
     markRead();
   } catch (e) {
-    if (isMissingTable(e)) return mountChat(m.space, { docs: m.docs, own: m.own, openDoc: m.openDoc });
+    if (isMissingTable(e)) return m.again();
     toast(spacesError(e), 'err', 6000);
   } finally {
     chat.sending = false;
@@ -328,7 +350,7 @@ function bindCard() {
       return;
     }
     if (e.target.closest('[data-copy-sql]')) return copySql();
-    if (e.target.closest('[data-retry-chat]')) { $('#chat-compose')?.classList.remove('blocked'); return mountChat(m.space, { docs: m.docs, own: m.own, openDoc: m.openDoc }); }
+    if (e.target.closest('[data-retry-chat]')) { $('#chat-compose')?.classList.remove('blocked'); return m.again(); }
     const open = e.target.closest('[data-open-sdoc]');
     if (open) return m.openDoc?.(open.dataset.openSdoc);
     const msg = e.target.closest('.cm');

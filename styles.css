@@ -1081,8 +1081,8 @@ kbd { font: 600 10.5px var(--mono); color: var(--text-2); border: 1px solid var(
 /* =====================================================================
    Compte Google, synchronisation, dossiers
    ===================================================================== */
-.user-wrap { position: relative; margin-top: 8px; border-top: 1px solid rgb(255 255 255 / 0.07); }
-button.user { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; border-radius: 12px; margin: 0; border-top: 0; padding: 14px 8px 4px; }
+.user-wrap { position: relative; margin-top: 8px; }
+button.user { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; border-radius: 12px; margin: 0; border-top: 0; padding: 10px; }
 button.user:hover b { text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.35); text-underline-offset: 3px; }
 img.avatar { object-fit: cover; }
 .avatar.g { background: #fff; }
@@ -2995,6 +2995,12 @@ html.lg-refract .lg-pill { -webkit-backdrop-filter: url(#lg-refract) blur(8px) s
 .seg > .lg-pill { border-radius: 9px; }
 .dtabs > .lg-pill { border-radius: 11px; }
 #set-nav > .lg-pill, .proj-side .folder-bar > .lg-pill { border-radius: 12px; }
+/* Compte, en bas du menu : la même bulle de verre, sans couleur pour ne pas passer pour la page ouverte */
+.user-glass { position: relative; isolation: isolate; }
+.user-glass > .lg-pill { inset: 0; border-radius: 18px; transition: filter 0.2s; }
+.user-glass > .user { position: relative; z-index: 1; }
+.user-glass:hover > .lg-pill { filter: brightness(1.08); }
+.user-glass > .user :is(small, .chev) { color: var(--text-2); }
 /* thème clair : verre blanc, plus de contraste */
 :root[data-theme='light'] .lg-pill {
   box-shadow: inset 0 1px 0.5px #fff, inset 0 -1px 1px rgb(255 255 255 / 0.6), 0 0 0 0.5px rgb(var(--ov) / 0.12), 0 8px 22px -12px var(--lg-shadow), 0 3px 8px -5px rgb(15 23 42 / 0.25);
@@ -3292,6 +3298,14 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 :root[data-theme='light'] .lg-pill {
   background: linear-gradient(180deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.55)), linear-gradient(120deg, rgb(var(--lg-a, var(--sel-a)) / calc(0.22 * var(--lg-k))), rgb(var(--lg-a, var(--sel-b)) / calc(0.12 * var(--lg-k))));
 }
+/* En clair, la bulle du compte laisse passer le fond, avec des reflets sur les bords : grande et fixe, elle serait sinon un simple bloc blanc */
+:root[data-theme='light'] .user-glass > .lg-pill {
+  background: linear-gradient(165deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.08) 45%, rgb(255 255 255 / 0.28)), linear-gradient(120deg, rgb(var(--sel-a) / 0.1), rgb(var(--sel-b) / 0.04));
+  -webkit-backdrop-filter: blur(8px) saturate(1.7); backdrop-filter: blur(8px) saturate(1.7);
+  box-shadow: inset 0 1.5px 0.5px #fff, inset 0 -1.5px 1px rgb(255 255 255 / 0.75), inset 1.5px 0 0.5px rgb(255 255 255 / 0.7), inset -1.5px 0 0.5px rgb(255 255 255 / 0.6), inset 0 0 16px rgb(255 255 255 / 0.4),
+    0 0 0 0.5px rgb(var(--ov) / 0.14), 0 12px 24px -14px rgb(var(--sel-b) / 0.55), 0 3px 8px -5px rgb(15 23 42 / 0.25);
+}
+html.lg-refract[data-theme='light'] .user-glass > .lg-pill { -webkit-backdrop-filter: url(#lg-refract) blur(6px) saturate(1.7); backdrop-filter: url(#lg-refract) blur(6px) saturate(1.7); }
 :root[data-theme='light'] .lg-pill.neutral { --lg-shadow: rgb(15 23 42 / 0.3); }
 :root[data-theme='light'] .lg-host > [data-lg-on] { color: var(--text) !important; }
 
@@ -3933,7 +3947,7 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .side-rec { margin-bottom: 10px; }
   .nav button { height: 36px; }
   .nav-head { margin: 5px 4px 1px; padding-top: 7px; }
-  button.user { padding-top: 12px; }
+  button.user { padding: 8px 10px; }
   .side-mini .side-brand { gap: 8px; padding-bottom: 8px; }
   .side-mini .side-rec { margin-bottom: 10px; }
   .side-mini .nav button { height: 44px; gap: 3px; }
@@ -3946,7 +3960,7 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   /* Rubriques réduites à leur trait de séparation */
   .nav-head { height: 0; margin: 5px 4px 4px; padding: 0; overflow: hidden; }
   .user-wrap { margin-top: 4px; }
-  button.user { padding: 8px 8px 2px; }
+  button.user { padding: 6px 9px; }
   .user .avatar { width: 34px; height: 34px; font-size: 12.5px; }
   .side-mini .sidebar { padding-top: 12px; padding-bottom: 8px; }
   .side-mini .side-brand { gap: 6px; padding-bottom: 6px; }

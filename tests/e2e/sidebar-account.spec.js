@@ -38,6 +38,27 @@ for (const mini of ['0', '1']) {
   }
 }
 
+for (const mini of ['0', '1']) {
+  test(`menu ${mini === '1' ? 'réduit' : 'déplié'} : une bulle de verre derrière le compte, centrée, qui ne gêne ni le clic ni la page ouverte`, async ({ page }) => {
+    await page.setViewportSize({ width: 1486, height: 850 });
+    await page.addInitScript(signedIn, mini);
+    await boot(page);
+    const m = await page.evaluate(() => {
+      const r = (q) => document.querySelector(q).getBoundingClientRect();
+      const glass = document.querySelector('.user-glass > .lg-pill'), g = glass.getBoundingClientRect(), c = r('#user-card'), a = r('#user-card .avatar');
+      return { same: [g.left - c.left, g.right - c.right, g.top - c.top, g.bottom - c.bottom].map(Math.abs), up: a.top - g.top, down: g.bottom - a.bottom, inside: g.left >= r('.sidebar').left && g.right <= r('.sidebar').right, blur: getComputedStyle(glass).backdropFilter, active: document.querySelectorAll('#nav > .lg-pill').length,
+        hits: [[0.15, 0.2], [0.85, 0.2], [0.15, 0.8], [0.85, 0.8]].map(([x, y]) => !!document.elementFromPoint(g.left + g.width * x, g.top + g.height * y)?.closest('#user-card')) };
+    });
+    for (const d of m.same) expect(d).toBeLessThanOrEqual(1);
+    expect(Math.abs(m.up - m.down)).toBeLessThanOrEqual(2);
+    expect(m.up).toBeGreaterThanOrEqual(5);
+    expect(m.inside).toBe(true);
+    expect(m.blur).toContain('blur');
+    expect(m.active).toBe(1);
+    expect(m.hits, 'toute la bulle est cliquable').toEqual([true, true, true, true]);
+  });
+}
+
 test('Carte du compte : état court sur une ligne, détail complet au survol', async ({ page }) => {
   await page.setViewportSize({ width: 1486, height: 850 });
   await page.addInitScript(signedIn, '0');

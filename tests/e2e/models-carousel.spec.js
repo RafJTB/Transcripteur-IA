@@ -15,7 +15,7 @@ test('carrousel : moteur utilisé au centre, flèches, points, groupes, clavier 
   await nav(page, 'models');
   await expect(centerName(page)).toHaveAttribute('data-name', 'Whisper Small');
   await expect(center(page).locator('.mcar-go')).toHaveText('Modèle actuel');
-  await expect(page.locator('#models-page .mcar-live')).toHaveText('Whisper Small, 2 sur 10');
+  await expect(page.locator('#models-page .mcar-live')).toHaveText('Whisper Small, 2 sur 11');
   // Un seul modèle marqué « recommandé » (sans texte affiché) : celui que le réglage automatique conseille pour cet appareil
   await expect(page.locator('#models-page .mcar-card[data-reco]')).toHaveCount(1);
   await expect(page.locator('#models-page .mcar-card[data-reco]')).toHaveAttribute('data-group', 'local');
@@ -295,7 +295,7 @@ test('écran d’ordinateur : le carrousel au milieu de la place libre, la note 
     const n = document.querySelector('#models-page .mcar-note'), v = document.querySelector('.view.active');
     return { head: r('.hero').bottom, stage: r('#models-page .mcar-stage').top, tip: r('#models-page .mcar').bottom, note: r('#models-page .mcar-note'), view: r('.view.active').bottom, cut: n.scrollWidth > n.clientWidth, scroll: v.scrollHeight - v.clientHeight };
   });
-  for (const name of ['Whisper Small', 'Gemini', 'ElevenLabs', 'Gladia', 'Claude']) {
+  for (const name of ['Whisper Small', 'Gemini', 'Microsoft', 'ElevenLabs', 'Gladia', 'Claude']) {
     await page.locator(`#models-page .mcar-dot[aria-label="${name}"]`).click();
     const g = await geo();
     expect(g.note.height, name).toBeLessThan(24); // une seule ligne
@@ -333,11 +333,11 @@ test('cartes : le vrai logo de chaque IA et son nom, rien d’autre ; la carte d
   const logo = (f) => `assets/logos/${f}.svg`;
   expect(cards.map((c) => [c.name, c.logo])).toEqual([
     ['Whisper Base', logo('openai')], ['Whisper Small', logo('openai')], ['Whisper Large v3 Turbo', logo('openai')], ['Voxtral Realtime', logo('mistral')],
-    ['Gemini', logo('gemini')], ['ChatGPT', logo('openai')], ['Groq', logo('groq')], ['ElevenLabs', logo('elevenlabs')], ['Gladia', logo('gladia')], ['Claude', logo('claude')],
+    ['Gemini', logo('gemini')], ['ChatGPT', logo('openai')], ['Microsoft', logo('microsoft')], ['Groq', logo('groq')], ['ElevenLabs', logo('elevenlabs')], ['Gladia', logo('gladia')], ['Claude', logo('claude')],
   ]);
   // Le nom de l'IA en titre, le modèle utilisé dessous ; plus d'astuce « Espace » sous le carrousel
   expect(cards.map((c) => [c.title, c.model])).toEqual([['Whisper', 'Base'], ['Whisper', 'Small'], ['Whisper', 'Large v3 Turbo'], ['Voxtral', 'Mini 4B Realtime'],
-    ['Gemini', '3.5 Transcribe'], ['ChatGPT', 'GPT Transcribe'], ['Groq', 'Whisper Large v3 Turbo'], ['ElevenLabs', 'Scribe v3'], ['Gladia', 'Solaria 3'], ['Claude', 'Opus 5.6']]);
+    ['Gemini', '3.5 Transcribe'], ['ChatGPT', 'GPT Transcribe'], ['Microsoft', 'MAI Transcribe 2.5'], ['Groq', 'Whisper Large v3 Turbo'], ['ElevenLabs', 'Scribe v3'], ['Gladia', 'Solaria 3'], ['Claude', 'Opus 5.6']]);
   await expect(page.locator('#models-page .mcar-tip')).toHaveCount(0);
   for (const c of cards) {
     expect(c.parts, c.name).toBe('span.mdl-mark h3 small.mdl-model div.mcar-act');

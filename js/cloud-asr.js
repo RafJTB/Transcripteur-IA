@@ -1,4 +1,4 @@
-// Transcription par une IA en ligne (Gemini, ChatGPT, Groq, ElevenLabs, Gladia), au choix de l'utilisateur
+// Transcription par une IA en ligne (Gemini, ChatGPT, Microsoft, Groq, ElevenLabs, Gladia), au choix de l'utilisateur
 // et avec sa clé API.
 // L'audio est découpé aux silences, compressé (Ogg/Opus, sinon WAV), puis envoyé directement au
 // fournisseur depuis le navigateur : la clé reste dans ce navigateur et n'est envoyée qu'à lui.
@@ -14,6 +14,12 @@ const OPENAI = 'https://api.openai.com/v1';
 const GROQ = 'https://api.groq.com/openai/v1';
 const ELEVEN = 'https://api.elevenlabs.io/v1';
 const GLADIA = 'https://api.gladia.io/v2';
+/**
+ * Régions Azure où MAI-Transcribe existe (l'Europe d'abord). Une clé Microsoft ne marche que dans la région de sa
+ * ressource : l'appli la trouve toute seule. Chacune est autorisée dans la politique de sécurité (index.html).
+ */
+export const MS_REGIONS = ['westeurope', 'northeurope', 'swedencentral', 'eastus', 'westus', 'westus2', 'centralus', 'centralindia', 'southeastasia'];
+const msUrl = (region, path) => `https://${region}.api.cognitive.microsoft.com/speechtotext/${path}api-version=2025-10-15`;
 
 /** Clé partagée avec l'assistant (Gemini, ChatGPT) : même rangement dans ce navigateur. */
 const shared = (p) => ({ key: PROVIDERS[p].key, hint: PROVIDERS[p].hint, console: PROVIDERS[p].console, color: PROVIDERS[p].color, shared: true });
@@ -23,7 +29,8 @@ const shared = (p) => ({ key: PROVIDERS[p].key, hint: PROVIDERS[p].hint, console
  * la devise `cur` (tarifs officiels, sauf Google : estimation, le prix dépend du modèle).
  * vocabExtra : supplément quand le lexique est envoyé (ElevenLabs : +20 %). sub : 2e ligne affichée
  * (l'entreprise, ou le modèle quand elle porte le même nom que le service). lex : prise en compte du
- * lexique (fiche « Comparer »), country : pays du siège de l'entreprise, erased : l'appli fait effacer l'envoi.
+ * lexique (fiche « Comparer »), country : pays du siège de l'entreprise, erased : l'appli fait effacer l'envoi,
+ * unkept : le service ne garde ni l'audio ni le texte. steps : quoi créer pour avoir la clé, si ce n'est pas évident.
  */
 export const ASR_CLOUD = {
   gemini: {
@@ -39,6 +46,14 @@ export const ASR_CLOUD = {
     description: 'Le modèle de transcription d’OpenAI : précis dans toutes les langues, et il tient compte de ton lexique.',
     lex: ['yes', 'Oui', 'envoyé avec l’audio'], country: 'États-Unis',
     ...shared('openai'),
+  },
+  microsoft: {
+    label: 'Microsoft', company: 'Microsoft', sub: 'MAI-Transcribe', perHour: 0.1, cur: '$', maxS: 300,
+    model: 'MAI-Transcribe-2.5', fallback: 'MAI-Transcribe-2',
+    description: 'MAI-Transcribe, le modèle de transcription de Microsoft : 65 langues, il tient compte de ton lexique, et Microsoft ne garde ni l’audio ni le texte.',
+    lex: ['yes', 'Oui', 'envoyé avec l’audio'], country: 'États-Unis', unkept: true,
+    key: 'transcripteur.asr.key.microsoft', hint: 'Clé Azure', console: 'portal.azure.com', color: '0 120 212',
+    steps: 'une ressource Speech, région West Europe, puis copie sa «\u00a0KEY\u00a01\u00a0»',
   },
   groq: {
     label: 'Groq', company: 'Groq', sub: 'Whisper Turbo', perHour: 0.04, cur: '$', maxS: 300,
@@ -319,7 +334,8 @@ export async function asrFailure(p, res) {
   } catch { /* réponse vide */ }
   const s = res.status;
   const noRight = /permission/i.test(`${code} ${detail}`);
-  const err = noRight ? new Error(`Cette clé API ${name} n’a pas le droit de transcrire : autorise « Speech to Text » dans les permissions de la clé, chez ${ASR_CLOUD[p].company}.`)
+  const err = p === 'microsoft' && s === 401 ? new Error(`Clé Microsoft refusée : vérifie-la, et que ta ressource Speech est dans une région qui propose MAI-Transcribe (West Europe par exemple, pas France Central).`)
+    : noRight ? new Error(`Cette clé API ${name} n’a pas le droit de transcrire : autorise « Speech to Text » dans les permissions de la clé, chez ${ASR_CLOUD[p].company}.`)
     : s === 401 ? new Error(`Clé API ${name} refusée : vérifie-la dans ${WHERE}.`)
     : s === 402 ? new Error(`Crédit ${name} épuisé : recharge ton compte chez ${ASR_CLOUD[p].company}, puis « Reprendre ».`)
     : s === 403 ? new Error(`Cette clé API ${name} n’a pas accès à ce service (ou la facturation n’est pas activée).`)
@@ -414,6 +430,38 @@ async function checkOther(p, key, signal) {
   if (e.kind === 'key' && !(p === 'elevenlabs' && /permission/i.test(e.detail || ''))) throw e;
 }
 
+// ---------- Microsoft : région de la clé ----------
+const MS_REGION = 'transcripteur.asr.microsoft.region';
+const savedRegion = () => { try { return localStorage.getItem(MS_REGION); } catch { return null; } };
+
+/**
+ * Région de la clé Microsoft, par une lecture sans frais (liste des modèles) : la dernière connue, puis l'Europe,
+ * puis les autres. Une clé d'une autre région est refusée (401), comme une mauvaise clé.
+ */
+async function findRegion(key, signal) {
+  const known = MS_REGIONS.filter((r) => r === savedRegion());
+  const rest = MS_REGIONS.filter((r) => !known.includes(r));
+  let refused = null, broken = null;
+  for (const group of [known, rest.slice(0, 3), rest.slice(3)]) {
+    const found = await Promise.all(group.map(async (region) => {
+      try {
+        const res = await fetch(msUrl(region, 'models/base?top=1&'), { headers: { 'Ocp-Apim-Subscription-Key': key }, signal });
+        if (res.ok) return region;
+        const e = await asrFailure('microsoft', res);
+        if (res.status === 401) refused = e; else broken = e;
+      } catch { broken ??= offline('microsoft'); }
+      return null;
+    }));
+    if (signal?.aborted) throw cancelled();
+    const region = found.find(Boolean);
+    if (region) {
+      try { localStorage.setItem(MS_REGION, region); } catch { /* stockage indisponible */ }
+      return region;
+    }
+  }
+  throw broken || refused;
+}
+
 /** Modèle à utiliser avec cette clé : lu dans la liste du fournisseur (une fois par session). */
 export async function resolveModel(p, key, { signal } = {}) {
   const k = `${p}|${key.slice(-8)}`;
@@ -422,6 +470,11 @@ export async function resolveModel(p, key, { signal } = {}) {
     // Pas de liste des modèles de transcription : modèle par défaut, et repli s'il est refusé à l'envoi
     await checkOther(p, key, signal);
     const info = { id: ASR_CLOUD[p].model, transcriber: true };
+    modelCache.set(k, info);
+    return info;
+  }
+  if (p === 'microsoft') {
+    const info = { id: ASR_CLOUD[p].model, transcriber: true, region: await findRegion(key, signal) };
     modelCache.set(k, info);
     return info;
   }
@@ -592,6 +645,39 @@ async function elevenChunk({ key, model, audio, durS, language, vocab, signal })
   }
 }
 
+// ---------- Microsoft (MAI-Transcribe) ----------
+/** Segments d'une réponse Microsoft (temps en millisecondes) : mots horodatés, sinon les phrases, sinon le texte. */
+export function microsoftSegments(j, durS) {
+  const at = (x) => ({ start: x.offsetMilliseconds / 1000, end: (x.offsetMilliseconds + (x.durationMilliseconds || 0)) / 1000 });
+  const timed = (x) => Number.isFinite(x?.offsetMilliseconds);
+  const phrases = j?.phrases || [];
+  const words = phrases.flatMap((ph) => alignWords(ph.text, (ph.words || []).filter(timed).map((w) => ({ word: w.text, ...at(w) }))));
+  // Toutes les phrases ont leurs mots : sinon on perdrait le texte de celles qui n'en ont pas
+  if (words.length && phrases.every((ph) => !ph.text?.trim() || ph.words?.some(timed))) return segmentsFromWords(words);
+  if (phrases.length > 1 && phrases.every(timed)) return segmentsFromList(phrases.map((ph) => ({ ...at(ph), text: ph.text })), 0, durS);
+  return segmentsFromText((j?.combinedPhrases || []).map((x) => x.text).join(' ') || phrases.map((x) => x.text).join(' '), 0, durS);
+}
+
+async function microsoftChunk({ key, model, audio, durS, language, vocab, signal }) {
+  const { fallback } = ASR_CLOUD.microsoft;
+  for (;;) {
+    const fd = new FormData();
+    fd.append('audio', audio.blob, `audio.${audio.ext}`);
+    fd.append('definition', JSON.stringify({
+      ...(language && language !== 'auto' ? { locales: [language] } : {}),
+      // « clean » : sans les « euh » ni les faux départs, comme les autres modèles
+      enhancedMode: { enabled: true, model: model.id, modelOptions: { timestamps: 'word', transcribeStyle: 'clean' } },
+      ...(vocab.length ? { phraseList: { phrases: vocab.slice(0, 200) } } : {}),
+    }));
+    try {
+      return microsoftSegments(await post('microsoft', msUrl(model.region, 'transcriptions:transcribe?'), { headers: { 'Ocp-Apim-Subscription-Key': key }, body: fd }, signal), durS);
+    } catch (e) {
+      if (!modelRefused(e) || model.id === fallback) throw e;
+      model.id = fallback;
+    }
+  }
+}
+
 // ---------- Gladia (Solaria) ----------
 /** Segments d'un résultat Gladia : mots horodatés de chaque phrase, sinon les phrases, sinon le texte. */
 export function gladiaSegments(t, durS) {
@@ -673,7 +759,7 @@ async function gladiaChunk({ key, model, audio, durS, language, vocab, signal })
   }
 }
 
-const CHUNK = { gemini: geminiChunk, openai: openaiChunk, groq: groqChunk, elevenlabs: elevenChunk, gladia: gladiaChunk };
+const CHUNK = { gemini: geminiChunk, openai: openaiChunk, microsoft: microsoftChunk, groq: groqChunk, elevenlabs: elevenChunk, gladia: gladiaChunk };
 
 /** Taille des blocs : 5 min, ou 30 s pour un modèle qui ne renvoie pas d'horodatage. */
 const blockS = (p, model) => (p === 'openai' && openaiFlags[model.id]?.plain ? 30 : ASR_CLOUD[p].maxS);

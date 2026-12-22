@@ -42,7 +42,7 @@ function render() {
       return `<tr class="${cloudEngine() === p ? 'on' : ''}"><th scope="row"><span class="cmp-nm">${logo(p)}<span><b>${c.label}</b><small>${c.sub}</small></span></span></th>
         ${price}
         <td><span class="cmp-lx"><span class="${kind}">${lex}</span><small>${lexSub}</small></span></td>
-        <td>${c.company} · ${c.country}${c.erased ? ' <span class="cmp-chip">Effacé après</span>' : ''}</td>
+        <td>${c.company} · ${c.country}${c.erased ? ' <span class="cmp-chip">Effacé après</span>' : c.unkept ? ' <span class="cmp-chip">Non gardé</span>' : ''}</td>
         <td class="cmp-act">${action(p, c.label)}</td></tr>`;
     }),
   ];

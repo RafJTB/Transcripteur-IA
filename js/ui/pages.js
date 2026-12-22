@@ -305,7 +305,7 @@ const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 // Vrais logos des IA (assets/logos, provenance dans assets/logos/LISEZMOI.md). Chaque carte prend la couleur de son
 // logo ; les logos noir et blanc (OpenAI, ElevenLabs, Gladia) donnent une carte neutre (.mono : noire en thème clair,
 // blanche en thème sombre).
-const LOGO_COLOR = { gemini: '49 134 255', claude: '217 119 87', mistral: '250 80 15', groq: '244 62 1' };
+const LOGO_COLOR = { gemini: '49 134 255', microsoft: '0 120 212', claude: '217 119 87', mistral: '250 80 15', groq: '244 62 1' };
 /** Nom lisible d'un modèle (« whisper-large-v3-turbo » → « Large v3 Turbo » sous « Whisper »), sans répéter le nom de l'IA. */
 const modelLabel = (id, ai) => String(id).replace(/^.*\//, '').replace(/-ONNX$/i, '').replace(/-\d{4}(?=-|$)/, '')
   .split(/[-_]/).map((w) => (/^gpt$/i.test(w) ? 'GPT' : /^v\d/.test(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ')
@@ -366,7 +366,7 @@ function modelItems() {
     return {
       id: `cloud:${p}`, group: 'cloud', name: c.label, model: modelLabel(c.model, c.label), logo: p, current,
       act: open && !key ? keyForm(p, { id: `mc-key-${p}` }) : goBtn(`cloud:${p}`, { current, label: key ? 'Sélectionner' : 'Ajouter ma clé' }) + (key ? `<button class="mc-clear" type="button" data-forget="${p}">Retirer la clé</button>` : ''),
-      note: `Ton audio part chez ${c.company} avec ta clé, sans passer par l’appli${c.erased ? ', qui l’y fait ensuite effacer.' : `. Facturé par ${c.company}.`}`,
+      note: `Ton audio part chez ${c.company} avec ta clé, sans passer par l’appli${c.erased ? ', qui l’y fait ensuite effacer.' : `${c.unkept ? ', et n’y est pas gardé' : ''}. Facturé par ${c.company}.`}`,
     };
   });
   const claude = {

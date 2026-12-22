@@ -1965,7 +1965,7 @@ body { background: var(--bg); }
 .rt-ring { width: calc(2 * var(--rx, 0px)); height: calc(2 * var(--ry, 0px)); border: 1.2px dashed rgb(var(--ov) / 0.22); }
 .rt-disc { width: calc(1.62 * var(--rx, 0px)); height: calc(1.56 * var(--ry, 0px)); border: 1.4px solid rgb(var(--ov) / 0.3); background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--g1) 55%, transparent), color-mix(in srgb, var(--g1) 12%, transparent) 75%); box-shadow: 0 12px 0 -1px rgb(0 0 0 / 0.16), 0 0 60px -16px var(--g1); }
 .rt-core, .rt-seat { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; --s: 0.6; }
-.rt.moving :is(.rt-core, .rt-seat) { will-change: transform; }
+.rt:is(.moving, .spin) :is(.rt-core, .rt-seat) { will-change: transform; }
 .rt-core .rt-ico, .rt-av { position: absolute; left: 0; top: 0; translate: -50% -50%; scale: var(--s); display: grid; place-items: center; }
 .rt-core .rt-ico { width: 84px; height: 84px; border-radius: 25px; font-size: 27px; transition: box-shadow 0.25s; box-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.7), inset 0 2px 0 rgb(255 255 255 / 0.3); }
 .rt-core.on .rt-ico { box-shadow: 0 0 0 3px #fff, 0 0 54px color-mix(in srgb, var(--g1) 85%, transparent), inset 0 2px 0 rgb(255 255 255 / 0.3); }
@@ -1973,7 +1973,8 @@ body { background: var(--bg); }
 .rt-core .spc-n[hidden] { display: none; }
 .rt-av { width: 78px; height: 78px; border-radius: 50%; background: var(--k); color: #fff; font: 700 25px var(--font); box-shadow: 0 0 0 4px rgb(var(--card-solid-rgb)), 0 12px 26px -10px rgb(0 0 0 / 0.7); transition: box-shadow 0.25s, filter 0.2s; }
 .rt-core b { position: absolute; left: 0; top: calc(39px * var(--s) + 7px); translate: -50% 0; font: 600 12.5px/16px var(--font); opacity: var(--m, 0); pointer-events: none; }
-.rt-seat b { position: absolute; left: 0; top: calc(39px * var(--s) + 7px); translate: -50% 0; font: 600 12.5px/16px var(--font); white-space: nowrap; transition: opacity 0.2s; }
+.rt-seat b { position: absolute; left: 0; top: calc(39px * var(--s) + 7px); translate: -50% 0; font: 600 12.5px/16px var(--font); white-space: nowrap; opacity: var(--lo, 1); transition: opacity 0.2s; }
+.rt-seat:is(:hover, :focus-visible, .on) b { opacity: 1; }
 .rt-seat.up b { top: calc(-39px * var(--s) - 23px); }
 .rt-seat.on b { font-size: 13.5px; font-weight: 700; }
 .rt-seat.on .rt-av { box-shadow: 0 0 0 4px #fff, 0 0 44px color-mix(in srgb, var(--k) 90%, transparent); }
@@ -1983,6 +1984,8 @@ body { background: var(--bg); }
 .rt-seat.add .rt-av { background: rgb(var(--card-solid-rgb) / 0.75); color: var(--text); border: 2.5px dashed rgb(var(--ov) / 0.45); box-shadow: none; }
 .rt-seat.add.on .rt-av { border: 3px solid var(--accent-text); box-shadow: 0 0 34px rgb(var(--accent-rgb) / 0.7); }
 .rt-av svg { width: 30px; height: 30px; }
+/* Photo de profil Google : elle remplit l'avatar (.av-face est aussi l'élément de repli, avec les initiales) */
+.av-face { display: grid; place-items: center; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .rt-core:focus-visible, .rt-seat:focus-visible { outline: none; }
 .rt-core:focus-visible .rt-ico, .rt-seat:focus-visible .rt-av { outline: 4px solid var(--accent-text); outline-offset: 5px; }
 .rt-seat.ping .rt-av { animation: rt-ping 1.1s var(--ease) 2; }

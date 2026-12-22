@@ -363,7 +363,7 @@ complet et reformulé, **Affiner avec Claude** ouvre Claude avec une consigne d�
 
 Onglet **Espaces** : un espace = un groupe de personnes qui partagent des réunions (un projet, une équipe, la famille).
 
-- une **table ronde** : chaque membre a sa place, l'espace est au centre. Choisir quelqu'un (clic, glisser, flèches du clavier) fait
+- une **table ronde** : chaque membre a sa place, l'espace est au centre. Elle tourne doucement toute seule, et s'arrête sous la souris ou dès que quelqu'un est choisi. Choisir quelqu'un (clic, glisser, flèches du clavier) fait
   tourner la table et n'affiche que ses réunions et ses messages ; le centre ramène tout le monde ;
 - le propriétaire crée l'espace et **invite par adresse e-mail** (Google) ; la personne le voit dès sa connexion
   dans l'onglet Espaces avec cette adresse (aucun e-mail n'est envoyé : « Copier l'invitation » prépare le message) ;
@@ -405,6 +405,8 @@ Chaque espace a sa **Conversation** (sous la table ; un bouton l'agrandit et met
 - l'auteur d'un message, ou la propriétaire de l'espace, peut le supprimer (il disparaît pour tout le monde).
 
 **Mise à jour du projet Supabase** : la conversation utilise une nouvelle table. Recopie le script (onglet Espaces → *Copier le script SQL*, ou `supabase/schema.sql`) dans **SQL Editor → Run** : il est ré-exécutable sans danger, il ajoute la table `space_messages`, ses règles d'accès (seuls les membres lisent et écrivent) et l'active pour le direct.
+
+**Photos de profil** : la table ronde et la conversation montrent la photo du compte Google de chaque membre, dès qu'il s'est connecté une fois à l'appli. Il faut le script à jour (fonction `member_photos`, à relancer de la même façon) ; sans lui, tu vois ta photo et les initiales des autres. Seuls les membres d'un espace peuvent demander ces photos, et rien n'est copié : le lien est lu dans le compte de la personne.
 
 ## Calendrier (Outlook ou fichier .ics)
 

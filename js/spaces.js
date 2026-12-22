@@ -131,6 +131,13 @@ export const Spaces = {
     if (error) throw error;
     return data || [];
   },
+  /** Photos de profil Google des membres : { adresse: lien }. Base pas encore mise à jour : aucune, les initiales restent. */
+  async photos(spaceId) {
+    const c = await Spaces.client();
+    const { data, error } = await c.rpc('member_photos', { s: spaceId });
+    if (error) return {};
+    return Object.fromEntries((data || []).map((r) => [r.email, r.photo]));
+  },
   async invite(spaceId, email) {
     const c = await Spaces.client();
     const { error } = await c.from('space_members').insert({ space_id: spaceId, email: email.trim().toLowerCase() });

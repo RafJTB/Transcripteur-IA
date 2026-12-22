@@ -1,7 +1,7 @@
 // Espaces partagés, table ronde : les membres autour de la table, leurs réunions et la conversation dessous.
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { test, expect, boot, nav, pngImage } from './helpers.js';
+import { test, expect, boot, holdTable, nav, pngImage } from './helpers.js';
 
 const MOCK = readFileSync(new URL('./mocks/supabase.js', import.meta.url), 'utf8');
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -61,10 +61,20 @@ async function open(page, context, { nDocs = 3, user = RAF, theme } = {}) {
 }
 
 const seat = (page, id) => page.locator(`[data-seat="${id}"]`);
-const pick = (page, id) => seat(page, id).locator('.rt-av').click();
+async function pick(page, id) { await holdTable(page); await seat(page, id).locator('.rt-av').click(); }
+/** Clic au centre de la table : tout le monde. */
+async function everyone(page) { await holdTable(page); await page.locator('.rt-core .rt-ico').click(); }
 const settled = (page) => expect(page.locator('#spc-table')).not.toHaveClass(/moving/);
 /** Qui est assis devant : la place la plus basse à l'écran. */
 const inFront = (page) => page.locator('.rt-seat').evaluateAll((els) => els.map((e) => ({ id: e.dataset.seat, y: e.getBoundingClientRect().top })).sort((a, b) => b.y - a.y)[0].id);
+
+/** Images demandées par la table en 400 ms. */
+const frames = (page) => page.evaluate(() => new Promise((ok) => {
+  let n = 0;
+  const mo = new MutationObserver(() => { n += 1; });
+  mo.observe(document.querySelector('.rt-seat'), { attributes: true });
+  setTimeout(() => { mo.disconnect(); ok(n); }, 400);
+}));
 
 test('table ronde : une place par membre, choisir quelqu’un le fait venir devant avec ses réunions et ses messages', async ({ page, context }) => {
   await open(page, context);
@@ -93,7 +103,7 @@ test('table ronde : une place par membre, choisir quelqu’un le fait venir deva
   await expect(page.locator('#spc-docs')).toContainText('n’a pas encore partagé');
   await expect(page.locator('#chat-msgs')).toContainText('Aucun message récent de thomas');
   // Le centre : tout le monde ; un second clic sur une personne aussi
-  await page.locator('.rt-core .rt-ico').click();
+  await everyone(page);
   await expect(page.locator('.cm')).toHaveCount(2);
   await expect(page.locator('.spc-doc')).toHaveCount(3);
   await settled(page);
@@ -110,7 +120,7 @@ test('table ronde : une place par membre, choisir quelqu’un le fait venir deva
   await expect(page.locator('.rt-core')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('table ronde : au clavier et en la faisant glisser ; rien ne tourne au repos', async ({ page, context }) => {
+test('table ronde : au clavier et en la faisant glisser ; rien ne tourne quand quelqu’un est choisi', async ({ page, context }) => {
   await open(page, context);
   await settled(page);
   await seat(page, RAF.email).focus();
@@ -149,14 +159,95 @@ test('table ronde : au clavier et en la faisant glisser ; rien ne tourne au repo
   await page.mouse.up();
   await settled(page);
   await expect(page.locator('#spc-invite')).toHaveCount(0);
-  // Au repos : plus aucune image demandée par la table
-  const frames = await page.evaluate(() => new Promise((ok) => {
-    const el = document.querySelector('.rt-seat'); let n = 0;
-    const mo = new MutationObserver(() => { n += 1; });
-    mo.observe(el, { attributes: true });
-    setTimeout(() => { mo.disconnect(); ok(n); }, 400);
-  }));
-  expect(frames).toBe(0);
+  // Quelqu'un est choisi : plus aucune image demandée par la table
+  expect(await frames(page)).toBe(0);
+});
+
+test('la table tourne toute seule, doucement ; elle s’arrête à la souris, au clavier, sur une personne et hors de l’écran', async ({ page, context }) => {
+  await open(page, context);
+  const table = page.locator('#spc-table');
+  await page.mouse.move(2, 2);
+  await expect(table).toHaveClass(/spin/);
+  // Tour complet en une cinquantaine de secondes : ça bouge, mais lentement
+  const at = () => seat(page, JULIE.email).evaluate((e) => { const m = new DOMMatrixReadOnly(getComputedStyle(e).transform); return [m.m41, m.m42]; });
+  await page.waitForTimeout(600);
+  const [a, t0] = [await at(), Date.now()];
+  await page.waitForTimeout(1500);
+  const b = await at();
+  const speed = Math.hypot(b[0] - a[0], b[1] - a[1]) / ((Date.now() - t0) / 1000);
+  expect(speed).toBeGreaterThan(1); // (sur une machine très chargée, elle peut prendre du retard)
+  expect(speed).toBeLessThan(80);
+  // Souris dessus : elle s'arrête ; souris partie : elle repart
+  await holdTable(page);
+  expect(await frames(page)).toBe(0);
+  await page.mouse.move(2, 2);
+  await expect(table).toHaveClass(/spin/);
+  // Au clavier : elle attend
+  await page.keyboard.press('Tab');
+  await seat(page, RAF.email).focus();
+  await expect(table).not.toHaveClass(/spin/);
+  await page.evaluate(() => document.activeElement.blur());
+  await expect(table).toHaveClass(/spin/);
+  // Quelqu'un de choisi reste devant ; revenir à tout le monde la relance
+  await pick(page, JULIE.email);
+  await page.mouse.move(2, 2);
+  await settled(page);
+  expect(await inFront(page)).toBe(JULIE.email);
+  expect(await frames(page)).toBe(0);
+  await everyone(page);
+  await page.mouse.move(2, 2);
+  await expect(table).toHaveClass(/spin/);
+  // À plat, puis sur une autre page : plus rien ne tourne
+  await page.locator('#chat-big').click();
+  await settled(page);
+  await expect(table).not.toHaveClass(/spin/);
+  await page.locator('#chat-big').click();
+  await page.mouse.move(2, 2);
+  await expect(table).toHaveClass(/spin/);
+  await nav(page, 'home');
+  await page.waitForTimeout(700);
+  expect(await frames(page)).toBe(0);
+  await nav(page, 'spaces');
+  await page.mouse.move(2, 2);
+  await expect(table).toHaveClass(/spin/);
+});
+
+test('la table ne tourne pas si le système demande moins d’animations', async ({ page, context }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, context);
+  await page.mouse.move(2, 2);
+  await page.waitForTimeout(500);
+  await expect(page.locator('#spc-table')).not.toHaveClass(/spin/);
+  expect(await frames(page)).toBe(0);
+  expect(await inFront(page)).toBe(RAF.email);
+});
+
+test('photos Google des membres : à la table et dans la conversation ; initiales sans photo, lien refusé ou base pas à jour', async ({ page, context }) => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPj/HwAEAQH/7yMK/gAAAABJRU5ErkJggg==', 'base64');
+  const asked = [];
+  await page.route(/googleusercontent\.com|pirate\.example/, (r) => { asked.push(r.request().url()); return r.request().url().includes('cassee') ? r.abort() : r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: png }); });
+  // Base pas encore mise à jour : ma photo quand même, les initiales des autres
+  await open(page, context, { user: { ...RAF, picture: 'https://lh3.googleusercontent.com/a/raf=s96-c' } });
+  await expect(seat(page, RAF.email).locator('img.av-face')).toHaveAttribute('src', 'https://lh3.googleusercontent.com/a/raf=s192-c');
+  await expect(seat(page, JULIE.email).locator('.rt-av')).toHaveText('JM');
+  // Base à jour : celle de Julie aussi ; un lien qui ne vient pas de Google n'est jamais demandé
+  const photos = (p) => page.evaluate((p) => { const d = JSON.parse(localStorage.getItem('mock.sb.db')); d.photos = p; localStorage.setItem('mock.sb.db', JSON.stringify(d)); }, p);
+  await photos({ [JULIE.email]: 'https://lh3.googleusercontent.com/a/julie=s96-c', 'thomas@exemple.fr': 'https://pirate.example/.googleusercontent.com/x' });
+  await nav(page, 'home');
+  await nav(page, 'spaces');
+  await expect(seat(page, JULIE.email).locator('img.av-face')).toHaveAttribute('src', 'https://lh3.googleusercontent.com/a/julie=s192-c');
+  await expect(page.locator('.cm:not(.mine) .cm-av img.av-face')).toHaveCount(1);
+  await expect(seat(page, 'thomas@exemple.fr').locator('img')).toHaveCount(0);
+  await expect(seat(page, 'thomas@exemple.fr').locator('.rt-av')).toHaveText('T');
+  expect(asked.some((u) => u.includes('pirate'))).toBe(false);
+  // La photo remplit le rond
+  const [im, av] = await seat(page, JULIE.email).locator('.rt-av').evaluate((e) => [e.querySelector('img').getBoundingClientRect().width, e.getBoundingClientRect().width]);
+  expect(Math.abs(im - av)).toBeLessThan(1);
+  // Photo introuvable : les initiales, à la même place
+  await photos({ [JULIE.email]: 'https://lh3.googleusercontent.com/a/cassee=s96-c' });
+  await nav(page, 'home');
+  await nav(page, 'spaces');
+  await expect(seat(page, JULIE.email).locator('span.av-face')).toHaveText('JM');
 });
 
 test('réunions : écoute sur place, ouverture au clavier, rien n’est copié ni écrit sur ce PC', async ({ page, context }) => {
@@ -316,7 +407,7 @@ test('non-lus : pastille au centre de la table quand on regarde une personne, lu
   await expect(badge).toHaveText('1');
   await expect(page.locator('.rt-core')).toHaveAttribute('aria-label', 'Tous les membres, 1 message non lu');
   await expect(page.locator('[data-nav="spaces"].has-unread').first()).toHaveAttribute('data-unread', '1');
-  await page.locator('.rt-core .rt-ico').click();
+  await everyone(page);
   await expect(badge).toBeHidden();
   await expect(page.locator('[data-nav="spaces"].has-unread')).toHaveCount(0);
   await expect(page.locator('.cm:not(.mine)').last()).toContainText('Tu as vu la réunion ?');

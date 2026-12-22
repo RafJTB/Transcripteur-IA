@@ -1,6 +1,6 @@
 // Espaces collaboratifs, avec un faux Supabase (en mémoire, partagé entre onglets du même navigateur).
 import { readFileSync } from 'node:fs';
-import { test, expect, boot, nav, seedMeetings } from './helpers.js';
+import { test, expect, boot, nav, seedMeetings, holdTable } from './helpers.js';
 import { fakeDrive } from './mocks/drive.js';
 
 const MOCK = readFileSync(new URL('./mocks/supabase.js', import.meta.url), 'utf8');
@@ -30,6 +30,7 @@ test('créer un espace, inviter, partager ; l’invitée voit la réunion, un ti
   await expect(page.locator('#spc-name')).toHaveText('Projet Ledona');
 
   // Invitation : la place libre à la table, curseur dans l'adresse
+  await holdTable(page);
   await page.locator('[data-seat="+"] .rt-av').click();
   await expect(page.locator('#spc-email')).toBeFocused();
   await page.fill('#spc-email', 'julie@exemple.fr');
@@ -59,6 +60,7 @@ test('créer un espace, inviter, partager ; l’invitée voit la réunion, un ti
   await expect(j.locator('#spc-name')).toHaveText('Projet Ledona');
   await expect(j.locator('.rt-seat')).toHaveCount(2); // seule la propriétaire a une place « Inviter »
   await expect(j.locator('[data-seat="+"]')).toHaveCount(0);
+  await holdTable(j);
   await j.locator('[data-seat="raf@exemple.fr"] .rt-av').click();
   await expect(j.locator('#spc-who')).toContainText('Propriétaire');
   await expect(j.locator('[data-remove]')).toHaveCount(0);

@@ -106,11 +106,18 @@
   const toB64 = (buf) => { let s = ''; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
   window.__spacesClient = {
     auth: {
-      async getSession() { const u = me(); return { data: { session: u ? { user: { id: u.id, email: u.email, user_metadata: { full_name: u.name } } } : null } }; },
+      async getSession() { const u = me(); return { data: { session: u ? { user: { id: u.id, email: u.email, user_metadata: { full_name: u.name, avatar_url: u.picture } } } : null } }; },
       async signInWithOAuth() { return { error: null }; },
       async signOut() { sessionStorage.removeItem('mock.sb.user'); return { error: null }; },
     },
     from: query,
+    // Photos des membres : `photos` de la base ({ adresse: lien }) ; sans elle, base pas encore mise à jour
+    async rpc(name, { s }) {
+      const d = load();
+      if (name !== 'member_photos' || !d.photos) return { data: null, error: { code: 'PGRST202', message: `Could not find the function public.${name}(s) in the schema cache` } };
+      if (!isMember(d, s)) return { data: [], error: null };
+      return { data: d.space_members.filter((m) => m.space_id === s && d.photos[m.email]).map((m) => ({ email: m.email, photo: d.photos[m.email] })), error: null };
+    },
     channel() {
       const ch = { handlers: [], on(kind, opts, cb) { ch.handlers.push({ event: opts.event, cb }); return ch; }, subscribe(cb) { if (!window.__mockRealtime.offline) channels.add(ch); setTimeout(() => cb?.(window.__mockRealtime.offline ? 'CHANNEL_ERROR' : 'SUBSCRIBED'), 50); return ch; } };
       return ch;

@@ -82,6 +82,19 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.spaces x where x.id = s and x.owner = auth.uid())
 $$;
 
+-- Photos de profil Google des membres d'un espace. Lues dans les comptes déjà connectés à l'appli : rien n'est copié.
+-- Sécurité : réservé aux membres de l'espace ; la photo vient de Google (auth.identities), pas du profil que chacun peut modifier.
+create or replace function public.member_photos(s uuid) returns table (email text, photo text)
+language sql stable security definer set search_path = '' as $$
+  select distinct on (m.email) m.email, p.photo
+  from public.space_members m
+  join auth.identities i on i.provider = 'google' and lower(i.identity_data ->> 'email') = m.email
+  cross join lateral (select coalesce(i.identity_data ->> 'avatar_url', i.identity_data ->> 'picture') as photo) p
+  where m.space_id = s and public.is_member(s) and p.photo ~ '^https://[a-z0-9-]+\.googleusercontent\.com/'
+  order by m.email, i.last_sign_in_at desc nulls last
+$$;
+revoke all on function public.member_photos(uuid) from public, anon;
+
 -- Le créateur d'un espace en devient automatiquement membre (propriétaire)
 create or replace function public.add_owner_member() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -131,7 +144,7 @@ end $$;
 -- aux tables créées par script). Les règles ci-dessous (RLS) restent le vrai contrôle.
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.spaces, public.space_members, public.space_docs, public.space_messages to authenticated;
-grant execute on function public.my_email(), public.is_member(uuid), public.is_owner(uuid) to authenticated;
+grant execute on function public.my_email(), public.is_member(uuid), public.is_owner(uuid), public.member_photos(uuid) to authenticated;
 
 -- Règles d'accès (Row Level Security)
 alter table public.spaces enable row level security;

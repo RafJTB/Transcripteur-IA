@@ -1432,7 +1432,7 @@ body { background: var(--bg); }
 .assistant { display: flex; flex-direction: column; min-height: 300px; flex: 1; }
 .chat { flex: 1 1 0; min-height: 140px; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 2px 2px 10px; }
 .chat-hello { display: flex; gap: 12px; align-items: flex-start; }
-.chat-hello p { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--text); line-height: 30px; } /* à la hauteur du cube */
+.chat-hello p { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--text); line-height: 32px; } /* à la hauteur du logo de l'IA */
 .bot-ico { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, rgb(var(--sel-a)), rgb(var(--sel-b))); box-shadow: 0 8px 20px -8px rgb(var(--sel-b)); }
 .bot-ico svg { width: 18px; height: 18px; }
 .chat-sugg { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1655,28 +1655,18 @@ body { background: var(--bg); }
 .chat-detail code { display: block; margin-top: 4px; font: 11px/1.45 var(--mono); word-break: break-word; color: var(--text-2); }
 .asst-claude .label { margin: 4px 0 0; }
 
-/* ---------- Assistant : Rubik's cube à côté de la réponse (js/ui/think-cube.js) ---------- */
-/* Cube tout blanc (nuances par face, dans think-cube.js), joints gris clair ; ombre portée en thème clair */
-.bot-ico.cube { --tc-joint: #a9a7c2; position: relative; width: 30px; height: 30px; background: none; box-shadow: none; }
-:root[data-theme='light'] .bot-ico.cube { --tc-joint: #9c99b8; }
-.bot-ico.cube::before { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 255 255 / 0.5), transparent); filter: blur(6px); opacity: 0.25; transition: opacity 0.4s; }
-:root[data-theme='light'] .bot-ico.cube::before { background: radial-gradient(closest-side, rgb(var(--sel-b) / 0.45), transparent); }
-.msg.tc-live .bot-ico.cube::before { opacity: 0.8; }
-:root[data-theme='light'] .bot-ico .tc-svg, :root[data-theme='light'] .tcube { filter: drop-shadow(0 1px 1.5px rgb(30 34 72 / 0.35)); }
-/* Icône fixe (SVG) : le même cube vu de la même façon */
-.bot-ico .tc-svg { width: 27px; height: 27px; overflow: visible; }
-.tc-body { fill: var(--tc-joint); stroke: var(--tc-joint); stroke-width: 1; stroke-linejoin: round; }
-.tc-f { fill: rgb(var(--c)); stroke: rgb(40 36 70 / 0.12); stroke-width: 0.4; stroke-linejoin: round; }
-/* Cube en 3D : 26 petits cubes réduits à 74 % (28 px), faces intérieures couleur des joints */
-.tcube { position: relative; width: 28px; height: 28px; display: grid; place-items: center; }
-.tc-view { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(-28deg) rotateY(-40deg); scale: 0.74; }
-.tc-cb { position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; transform-style: preserve-3d; }
-.tc-cb i { position: absolute; inset: 0; border-radius: 1.3px; background: rgb(var(--c)); box-shadow: inset 0 0 0 0.4px rgb(40 36 70 / 0.14); backface-visibility: hidden; }
-.tc-cb i.in { background: var(--tc-joint); }
-/* Cube au repos (think-cube.js) : chaque face couvre toute la case, joint compris (et déborde un peu sur ses voisines,
-   pour que leurs bords lissés ne laissent pas voir le fond pendant qu'il tourne) ; la case blanche est dessinée dessus */
-.tcube.rest .tc-cb i { inset: -0.8px; border-radius: 0; background: var(--tc-joint); box-shadow: none; }
-.tcube.rest .tc-cb i:not(.in)::before { content: ''; position: absolute; inset: 0.8px; border-radius: 1.3px; background: rgb(var(--c)); box-shadow: inset 0 0 0 0.4px rgb(40 36 70 / 0.14); }
+/* ---------- Assistant : logo de l'IA choisie, à côté de l'accueil et de chaque réponse ---------- */
+/* Le même dessin que dans « Changer d'IA » : vrai logo sur sa tuile blanche, icône de l'appli pour « Local » et « Sans IA » */
+.bot-ico.ai { position: relative; width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #818cf8, #6366f1); box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.55); }
+.bot-ico.ai.is-search { background: linear-gradient(135deg, #64748b, #475569); }
+.bot-ico.ai:has(.ai-real) { background: #fff; }
+.bot-ico.ai .ai-real { border-radius: inherit; }
+/* L'IA réfléchit ou écrit : le logo bat doucement et une onde en part (transform et opacity seulement) */
+.msg.ai-live .bot-ico.ai { animation: aiBeat 1.6s var(--ease) infinite; }
+.msg.ai-live .bot-ico.ai::after { content: ''; position: absolute; inset: -1px; border-radius: 11px; border: 2px solid var(--accent-text); pointer-events: none; animation: aiWave 1.6s ease-out infinite; }
+@keyframes aiBeat { 50% { transform: scale(0.9); } }
+@keyframes aiWave { from { transform: scale(0.95); opacity: 0.8; } to { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .msg.ai-live .bot-ico.ai { animation: none; } .msg.ai-live .bot-ico.ai::after { animation: none; opacity: 0.8; } }
 /* Texte « Je réfléchis… » qui brille en attendant les premiers mots */
 .think-txt { margin: 0 !important; font-size: 13px; color: transparent; background: linear-gradient(100deg, var(--text-3) 0 40%, var(--text) 50%, var(--text-3) 60% 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; animation: tcShimmer 1.9s linear infinite; }
 @keyframes tcShimmer { from { background-position: 120% 0; } to { background-position: -130% 0; } }
@@ -3459,12 +3449,6 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 /* =====================================================================
    Assistant : « Brancher une IA » (Claude, ChatGPT, Gemini, Mistral ou Local)
    ===================================================================== */
-.ai-badge { flex: none; height: 24px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--line-2); background: rgb(var(--ov) / 0.07); color: var(--text-2); font: 600 11.5px var(--font); cursor: pointer; transition: background 0.15s, color 0.15s; }
-.ai-badge:hover { background: rgb(var(--ov) / 0.12); color: var(--text); }
-.ai-badge[data-ai='claude'] { color: #fff; border-color: transparent; background: linear-gradient(100deg, #d97757, #c2410c); }
-.ai-badge[data-ai='openai'] { color: #fff; border-color: transparent; background: linear-gradient(100deg, #10a37f, #0e8a6c); }
-.ai-badge[data-ai='gemini'] { color: #fff; border-color: transparent; background: linear-gradient(100deg, #4285f4, #9b72cb); }
-.ai-badge[data-ai='mistral'] { color: #fff; border-color: transparent; background: linear-gradient(100deg, #c94209, #a41b0a); }
 .ai-connect { margin-left: auto; flex: none; height: 30px; padding: 0 4px; border: 0; background: none; color: var(--accent-text); font: 600 12.5px var(--font); cursor: pointer; white-space: nowrap; }
 .ai-connect:hover { text-decoration: underline; }
 .ai-pop { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 30; width: min(320px, 100%); padding: 8px; border-radius: 16px;
@@ -3839,7 +3823,7 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 @keyframes al-dst { 0% { transform: scale(1.7); opacity: 1; } 14%, 100% { transform: scale(1); opacity: 0.75; } }
 
 /* ---------- Filament du logo vers l'Assistant (Accueil, ordinateur et tablette en paysage) ----------
-   Part d'un anneau du logo et arrive sur le bord de l'Assistant à la hauteur de son cube (placé par ai-aura.js).
+   Part d'un anneau du logo et arrive sur le bord de l'Assistant à la hauteur du logo de l'IA (placé par ai-aura.js).
    Au repos : un fil discret, immobile. Quand l'Assistant rédige : il s'illumine et envoie une impulsion à chaque cycle
    de l'aura (animations lancées par ai-aura.js, calées sur elle). */
 .logo-link { display: none; }

@@ -11,7 +11,6 @@ import { newId } from '../history.js';
 import { searchMeetings } from '../insights.js';
 import { aiStart, aiStop, refreshAiAura } from './ai-aura.js';
 import { refreshHoverGlow } from './hover-glow.js';
-import { cubeIcon, makeCube } from './think-cube.js';
 import { $, $$, CLAUDE_ICON, aiMark, ask, caps, esc, fmtMB, fmtShortDur, fold, lsGet, lsSet, relDay, state, toast, writeClipboard } from './core.js';
 import { STAT_ICONS, actionSources, docIcon } from './dashboard.js';
 import { openInClaude } from './doc.js';
@@ -20,8 +19,9 @@ import { actionToast } from './undo.js';
 
 // ---------- Assistant (recherche locale + Claude) ----------
 const chatLog = [];
-function chatAdd(role, html) {
-  const entry = { role, html };
+/** `ai` : l'IA qui répond (son logo reste à côté de sa réponse, même si on en change ensuite). */
+function chatAdd(role, html, ai) {
+  const entry = { role, html, ...(ai ? { ai } : {}) };
   chatLog.push(entry);
   if (chatLog.length > LOG_MAX) chatLog.shift();
   histView = false;
@@ -131,7 +131,6 @@ export function renderChat() {
   const clear = $('#chat-new');
   if (clear) clear.hidden = !chatLog.length;
   if (!chatLog.length && histView) {
-    setRestCube(null);
     renderConvList(box);
     refreshAiAura();
     return;
@@ -142,17 +141,15 @@ export function renderChat() {
     const sugg = helloDoc
       ? [['Résume cette réunion', 'Résume cette réunion'], ['Quelles décisions ont été prises ?', 'Décisions prises'], ['Qui fait quoi, et pour quand ?', 'Qui fait quoi ?']]
       : [['Quelles décisions cette semaine ?', 'Décisions de la semaine'], ['Quelles actions restent à faire ?', 'Actions à faire'], ['Questionne-moi sur ces réunions', 'Me questionner']];
-    box.innerHTML = `<div class="chat-hello"><span class="bot-ico cube">${cubeIcon()}</span><div><p>Comment je peux t’aider aujourd’hui ?</p>
+    box.innerHTML = `<div class="chat-hello">${botIcon(aiOf(asstEngine()))}<div><p>Comment je peux t’aider aujourd’hui ?</p>
       <div class="chat-sugg">${sugg.map(([q, label]) => `<button type="button" data-q="${esc(q)}"${helloDoc ? ` data-on-doc="${esc(helloDoc)}"` : ''}>${label}</button>`).join('')}</div></div></div>
       <section class="hx-recent" aria-labelledby="hx-recent-t" hidden></section>`;
-    placeRestCube(box.querySelector('.chat-hello .bot-ico'));
     fillRecent(box);
-    refreshAiAura(); // le filament du logo suit le cube
+    refreshAiAura(); // le filament de l'en-tête suit le logo de l'IA
     return;
   }
-  box.innerHTML = chatLog.map((m, k) => m.role === 'sys' ? `<p class="msg-sys" data-k="${k}">${m.html}</p>` : `<div class="msg ${m.role}" data-k="${k}">${m.role === 'bot' ? `<span class="bot-ico cube">${cubeIcon()}</span>` : ''}<div class="bubble">${m.html}</div></div>`).join('');
-  // Réponse en cours : son cube reprend sa place ; sinon, celui de la dernière réponse tourne doucement
-  if (relinkLive) { setRestCube(null); relinkLive(); } else placeRestCube([...box.querySelectorAll('.msg.bot .bot-ico')].at(-1));
+  box.innerHTML = chatLog.map((m, k) => m.role === 'sys' ? `<p class="msg-sys" data-k="${k}">${m.html}</p>` : `<div class="msg ${m.role}" data-k="${k}">${m.role === 'bot' ? botIcon(m.ai || aiOf(asstEngine())) : ''}<div class="bubble">${m.html}</div></div>`).join('');
+  relinkLive?.(); // réponse en cours : elle retrouve sa bulle, et son logo continue de battre
   box.scrollTop = box.scrollHeight;
   refreshAiAura();
 }
@@ -300,7 +297,9 @@ async function openConv(id) {
   const c = await Convs.get(id).catch(() => null);
   if (!c || !isMine(c) || asstBusy) return;
   setScope(c.scope || { type: 'all' }, { quiet: true });
-  chatLog.splice(0, chatLog.length, ...c.log.map((m) => ({ ...m })));
+  // Conversations rangées avant les logos : l'IA de la conversation
+  const ai = c.conv?.engine && aiOf(c.conv.engine);
+  chatLog.splice(0, chatLog.length, ...c.log.map((m) => ({ ...(ai && m.role === 'bot' ? { ai } : {}), ...m })));
   conv = c.conv ? { ...c.conv, turns: c.conv.turns.map((t) => ({ ...t })) } : null;
   convId = c.id;
   convCreated = c.created;
@@ -365,22 +364,8 @@ export function bindConvs() {
   });
 }
 
-/** Réponse en cours : remet son cube animé dans la conversation réaffichée. */
+/** Réponse en cours : la rattache à sa bulle dans la conversation réaffichée. */
 let relinkLive = null;
-/** Cube qui tourne doucement au repos (accueil de la conversation ou dernière réponse) : un seul à la fois. */
-let restCube = null;
-function setRestCube(cube) {
-  if (restCube && restCube !== cube) restCube.stop();
-  restCube = cube;
-}
-/** Met un cube au repos dans cet emplacement (dessin fixe si le système demande moins d'animations). */
-function placeRestCube(slot) {
-  if (!slot || matchMedia('(prefers-reduced-motion: reduce)').matches) return setRestCube(null);
-  const cube = makeCube({ rest: true });
-  slot.replaceChildren(cube.el);
-  setRestCube(cube);
-  cube.set('calm');
-}
 const thinking = (s) => `<p class="think-txt">${esc(s || 'Je réfléchis…')}</p>`;
 
 export let lastQuestion = '';
@@ -398,6 +383,10 @@ const autoModel = (p) => lsGet(`${PROVIDERS[p].model}.auto`, '') || PROVIDERS[p]
 const modelOf = (p) => (p === 'claude' ? claudeModel(lsGet('assistant.model', '')).id : lsGet(PROVIDERS[p].model, '') || autoModel(p));
 const savedModels = (p) => { try { return JSON.parse(lsGet(`assistant.models.${p}`, '[]')) || []; } catch { return []; } };
 const engineName = (e) => (CLOUD.includes(e) ? PROVIDERS[e].label : e === 'search' ? 'Recherche' : 'Local');
+/** Moteur choisi → IA affichée : une IA en ligne, « search » (sans IA) ou « local ». */
+const aiOf = (e) => (CLOUD.includes(e) || e === 'search' ? e : 'local');
+/** Logo de l'IA, à côté de l'accueil et de chaque réponse. */
+const botIcon = (ai) => `<span class="bot-ico ai is-${ai}" role="img" aria-label="${engineName(ai)}" title="${engineName(ai)}">${ai === 'search' ? SEARCH_ICO : aiMark(ai)}</span>`;
 /** Lit les modèles disponibles avec la clé, et retient le plus récent comme modèle automatique. */
 async function refreshModels(p) {
   if (p === 'claude' || !keyOf(p)) return [];
@@ -633,7 +622,7 @@ export async function askAssistant(q) {
   lastQuestion = q;
   chatAdd('me', esc(q)).text = q;
   // Réponse immédiate (sans IA) : rangée aussitôt dans l'historique
-  const reply = (html) => { const e = chatAdd('bot', html); saveConv(); return e; };
+  const reply = (html) => { const e = chatAdd('bot', html, aiOf(asstEngine())); saveConv(); return e; };
   await checkScope();
   const all = (await myDocs()).filter((d) => d.status !== 'running' && d.status !== 'live' && d.segments?.length);
   if (!all.length) return reply('<p>Tu n’as encore aucune transcription : enregistre une réunion et je pourrai répondre à tes questions.</p>');
@@ -674,22 +663,17 @@ export async function askAssistant(q) {
   /** Réponse sans sa ligne de questions de suite (cachée dès qu'elle commence à s'écrire). */
   const split = (t) => (claude ? splitFollowUps(t) : { body: t, next: [] });
   // Bulle de réponse mise à jour au fil de l'eau
-  const entry = chatAdd('bot', thinking());
-  // Cube animé à côté de la réponse : il réfléchit, puis s'active quand les mots arrivent
-  const cube = makeCube();
-  // La conversation peut être réaffichée pendant la réponse (changement de projet…) : on retrouve alors sa bulle, et le cube la suit
+  const entry = chatAdd('bot', thinking(), aiOf(engine));
+  // La conversation peut être réaffichée pendant la réponse (changement de projet…) : on retrouve alors sa bulle
   let bubble = null;
   const relink = () => {
     const row = $(`#chat [data-k="${chatLog.indexOf(entry)}"]`);
     if (!row) return;
     bubble = row.querySelector('.bubble');
-    setRestCube(null); // la réponse en cours est la dernière : c'est son cube qui bouge
-    row.querySelector('.bot-ico').replaceChildren(cube.el);
-    row.classList.add('tc-live');
+    row.classList.add('ai-live'); // le logo bat tant que l'IA travaille (styles.css)
   };
   relink();
   relinkLive = relink;
-  cube.set('think');
   const box = $('#chat');
   /** La conversation est-elle en bas ? Sinon, l'utilisateur est remonté lire : on ne la fait pas défiler. */
   const atBottom = () => box.scrollHeight - box.scrollTop - box.clientHeight < 40;
@@ -709,7 +693,7 @@ export async function askAssistant(q) {
     }
     if (stick) box.scrollTop = box.scrollHeight;
   };
-  const onToken = (t) => { text += t; cube.set('speak'); if (!raf) raf = requestAnimationFrame(paint); };
+  const onToken = (t) => { text += t; if (!raf) raf = requestAnimationFrame(paint); };
   const onStatus = (s) => { status.textContent = s; if (!raf) raf = requestAnimationFrame(paint); };
   let note = '';
   const onNote = (n) => { note = n; };
@@ -756,10 +740,7 @@ export async function askAssistant(q) {
   } finally {
     asstAbort = null;
     if (relinkLive === relink) relinkLive = null;
-    $(`#chat [data-k="${chatLog.indexOf(entry)}"]`)?.classList.remove('tc-live');
-    // Le cube se résout et se pose, puis laisse la place au cube « au repos » (même dessin), qui tourne doucement
-    cube.set('idle');
-    cube.settled().then(() => { if (cube.el.isConnected && !relinkLive && $$('#chat .msg.bot').at(-1)?.contains(cube.el)) placeRestCube(cube.el.parentElement); });
+    $(`#chat [data-k="${chatLog.indexOf(entry)}"]`)?.classList.remove('ai-live');
     setChatBusy(false);
     // Conversation rangée dans l'historique (sauf si elle a été vidée entre-temps : « Nouvelle conversation »)
     if (chatLog.includes(entry)) saveConv();
@@ -868,7 +849,7 @@ function renderAssistantSettings() {
     : isClaude ? 'Le plus intelligent : comprend les demandes complexes, relie plusieurs réunions, te fait réviser un dossier… Les extraits utiles de tes réunions (jusqu’à environ 60 000 caractères) et ta question sont envoyés à Claude (Anthropic) via ta clé API. Facturé à l’usage : de l’ordre de quelques centimes par question avec Opus, moins pour les questions suivantes d’une même conversation.'
     : isCloud ? `Les extraits utiles de tes réunions (jusqu’à environ 60 000 caractères) et ta question sont envoyés à ${PROVIDERS[p].label} (${PROVIDERS[p].company}) via ta clé API. Facturé à l’usage par ${PROVIDERS[p].company}.`
     : `${m.label} (${fmtMB(m.sizeMB)}), sur ${m.device === 'webgpu' ? 'la carte graphique' : 'le processeur'}. Rien ne quitte ton appareil.${m.device === 'wasm' ? ' Sans carte graphique, une réponse prend de 20 s à 1 min.' : ''}`;
-  renderAiBadge();
+  renderAiChoice();
 }
 
 /** Enregistre une clé API (et, pour ChatGPT / Gemini / Mistral, lit les modèles disponibles). */
@@ -919,14 +900,15 @@ const currentAi = () => (CLOUD.includes(asstEngine()) ? asstEngine() : 'local');
 // Une IA en ligne est branchée quand elle est choisie et que sa clé est là
 const connectLabel = () => (CLOUD.includes(asstEngine()) && keyOf(asstEngine()) ? 'Changer d’IA' : 'Brancher une IA');
 
-function renderAiBadge() {
-  const b = $('#ai-badge');
+/** L'IA choisie se voit à son logo, sur l'accueil de l'Assistant. */
+function renderAiChoice() {
+  const b = $('#ai-connect');
   if (!b) return;
   const e = asstEngine();
-  b.textContent = engineName(e);
-  b.dataset.ai = currentAi();
-  b.setAttribute('aria-label', `IA de l’assistant : ${engineName(e)}. Changer`);
-  $('#ai-connect').textContent = connectLabel();
+  b.textContent = connectLabel();
+  b.title = `IA actuelle : ${engineName(e)}`;
+  const ico = $('#chat .chat-hello .bot-ico');
+  if (ico) ico.outerHTML = botIcon(aiOf(e));
 }
 
 function renderAiPop(expand = null) {
@@ -972,7 +954,6 @@ function bindAiPicker() {
   const pop = $('#ai-pop');
   if (!pop) return;
   $('#ai-connect').onclick = (e) => { e.stopPropagation(); pop.hidden ? openAiPop() : closeAiPop(); };
-  $('#ai-badge').onclick = (e) => { e.stopPropagation(); pop.hidden ? openAiPop() : closeAiPop(); };
   pop.addEventListener('click', (e) => {
     e.stopPropagation();
     if (e.target.closest('[data-ai-settings]')) {
@@ -995,7 +976,7 @@ function bindAiPicker() {
     useAi(f.dataset.p);
   });
   pop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeAiPop(); $('#ai-connect').focus(); } });
-  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#ai-pop, #ai-connect, #ai-badge')) closeAiPop(); });
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#ai-pop, #ai-connect')) closeAiPop(); });
 }
 
 /** Claude : la question + les transcriptions les plus utiles (dans la limite d'une consigne raisonnable). */

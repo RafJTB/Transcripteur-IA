@@ -128,12 +128,15 @@ async function fakeGemini(page, reply) {
   return seen;
 }
 
+/** Logo de l'IA choisie, sur l'accueil de l'Assistant. */
+const helloAi = (page) => page.locator('#chat .chat-hello .bot-ico');
+
 test('Brancher une IA : ChatGPT avec une clé saisie dans la conversation, modèle le plus récent choisi', async ({ page }) => {
   await page.addInitScript(() => { if (!localStorage.getItem('assistant.engine')) localStorage.setItem('assistant.engine', 'search'); });
   const seen = await fakeOpenAI(page, 'C’est Julie qui intègre le scan dans Revit, avant vendredi [R1].');
   await boot(page);
   await seedMeetings(page);
-  await expect(page.locator('#ai-badge')).toHaveText('Recherche');
+  await expect(helloAi(page)).toHaveAttribute('aria-label', 'Recherche');
   await page.locator('#ai-connect').click();
   const pop = page.locator('#ai-pop');
   await expect(pop).toBeVisible();
@@ -143,7 +146,7 @@ test('Brancher une IA : ChatGPT avec une clé saisie dans la conversation, modè
   await pop.locator('.ai-key input').fill('sk-test-openai');
   await pop.locator('.ai-key button[type="submit"]').click();
   await expect(pop).toBeHidden();
-  await expect(page.locator('#ai-badge')).toHaveText('ChatGPT');
+  await expect(helloAi(page)).toHaveAttribute('aria-label', 'ChatGPT');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('assistant.model.openai.auto'))).toBe('gpt-6.2-astra');
   expect(seen.modelsAuth).toBe('Bearer sk-test-openai');
 
@@ -188,7 +191,7 @@ test('Brancher une IA : Mistral avec sa clé, Mistral 5 Flash choisi, sa réflex
   await expect(pop.locator('.ai-key small')).toContainText('console.mistral.ai');
   await pop.locator('.ai-key input').fill('mistral-test-cle');
   await pop.locator('.ai-key button[type="submit"]').click();
-  await expect(page.locator('#ai-badge')).toHaveText('Mistral');
+  await expect(helloAi(page)).toHaveAttribute('aria-label', 'Mistral');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('assistant.model.mistral.auto'))).toBe('mistral-5-flash');
   expect(seen.modelsAuth).toBe('Bearer mistral-test-cle');
   const b = await ask(page, 'Qui intègre le scan dans Revit ?');
@@ -229,7 +232,7 @@ test('Gemini : réponse en flux, consigne système et clé dans l’en-tête', a
   const seen = await fakeGemini(page, 'La dalle du R+2 est coulée [R1].');
   await boot(page);
   await seedMeetings(page);
-  await expect(page.locator('#ai-badge')).toHaveText('Gemini');
+  await expect(helloAi(page)).toHaveAttribute('aria-label', 'Gemini');
   const b = await ask(page, 'Où en est la dalle ?');
   await expect(b).toContainText('La dalle du R+2 est coulée');
   const { url, body, key } = seen.chat[0];
@@ -247,9 +250,9 @@ test('ChatGPT : clé refusée → message clair ; « Local » ramène l’assist
   await seedMeetings(page);
   const b = await ask(page, 'Qui gère Revit ?');
   await expect(b.locator('.chat-err')).toContainText('Clé API ChatGPT refusée');
-  await page.locator('#ai-badge').click();
+  await page.locator('#ai-connect').click();
   await page.locator('#ai-pop [data-ai="local"]').click();
-  await expect(page.locator('#ai-badge')).toHaveText('Local');
+  await expect(page.locator('#ai-connect')).toHaveAttribute('title', 'IA actuelle : Local');
   expect(await page.evaluate(() => localStorage.getItem('assistant.engine'))).toBe('auto');
 });
 
@@ -588,72 +591,65 @@ test('questions de suite : proposées sous la dernière réponse, un clic les po
   await expect(page.locator('#chat .chat-next:visible button')).toHaveText(['Et le planning ?']);
 });
 
-// ---------- Cube animé à côté de la réponse ----------
-/** Mouvements en cours dans la conversation (Web Animations et animations CSS ; le fondu du halo, une transition, n'en est pas un). */
+// ---------- Logo de l'IA à côté de l'accueil et des réponses ----------
+/** Animations en cours dans la conversation (les fondus, des transitions, n'en sont pas). */
 const chatAnims = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && !(a instanceof CSSTransition) && document.querySelector('#chat').contains(a.effect?.target)).length);
-/** Animations qui tournent encore sur un élément retiré de la page (fuite). */
-const lostAnims = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target && !a.effect.target.isConnected).length);
 
-test('cube : il réfléchit, s’active quand les mots arrivent, suit la conversation réaffichée, puis tourne doucement', async ({ page }) => {
+test('logo de l’IA choisie à la place du cube : accueil, réponse en cours (il bat), puis immobile', async ({ page }) => {
   await claudeOn(page);
   await streamClaude(page, Array.from({ length: 40 }, (_, i) => `mot${i}`).join(' '), { thinkMs: 1500, wordMs: 60 });
   await boot(page);
   await seedMeetings(page);
-  // Au repos : « Pose-moi une question », et le cube tourne doucement, en continu
   await expect(page.locator('#chat .chat-hello p')).toHaveText('Comment je peux t’aider aujourd’hui\u00a0?');
-  await expect(page.locator('#chat .chat-hello .bot-ico.cube .tcube')).toHaveAttribute('data-state', 'calm');
-  expect(await chatAnims(page)).toBeGreaterThan(1);
-  // Les couches tournent pour de vrai : un petit cube a bougé au bout de quelques secondes
-  const pose = () => page.locator('#chat .chat-hello .tc-cb').evaluateAll((els) => els.map((e) => getComputedStyle(e).transform).join('|'));
-  const p0 = await pose();
-  await expect.poll(pose, { timeout: 6000 }).not.toBe(p0);
+  await expect(helloAi(page)).toHaveAttribute('aria-label', 'Claude');
+  await expect(helloAi(page).locator('img')).toHaveAttribute('src', 'assets/logos/claude.svg');
+  // Plus de cube, et plus de nom d'IA en haut à droite
+  await expect(page.locator('.tcube, .tc-svg, #ai-badge')).toHaveCount(0);
+  await expect(page.locator('.pcard.assistant .dash-head')).toHaveText('Assistant');
+  expect(await chatAnims(page)).toBe(0);
   await page.fill('#chat-input', 'Quelles décisions ?');
   await page.press('#chat-input', 'Enter');
-  const live = page.locator('#chat .msg.tc-live .bot-ico .tcube');
-  await expect(live).toHaveAttribute('data-state', 'think');
-  await expect(page.locator('#chat .msg.tc-live .think-txt')).toHaveText('Claude réfléchit…');
-  await expect.poll(() => chatAnims(page)).toBeGreaterThan(0);
-  // Changer de projet réaffiche la conversation : le cube animé reste à côté de la réponse
+  const live = page.locator('#chat .msg.ai-live .bot-ico');
+  await expect(live.locator('img')).toHaveAttribute('src', 'assets/logos/claude.svg');
+  await expect(page.locator('#chat .msg.ai-live .think-txt')).toHaveText('Claude réfléchit…');
+  await expect.poll(() => chatAnims(page)).toBeGreaterThan(1);
+  // Changer de projet réaffiche la conversation : le logo bat toujours à côté de la réponse en cours
   await page.locator('#asst-scope').click();
   await page.locator('#sp-list [data-scope="doc"]').first().click();
   await expect(page.locator('#chat .msg-sys')).toContainText('Je réponds maintenant sur');
   await expect(live).toHaveCount(1);
-  await expect(live).toHaveAttribute('data-state', 'speak');
   await expect(page.locator('#chat-form')).not.toHaveClass(/busy/);
-  await expect(page.locator('#chat .msg.tc-live')).toHaveCount(0);
-  // Le cube se résout, se pose, puis continue de tourner doucement à côté de la dernière réponse (un seul cube animé)
-  await expect(page.locator('#chat .msg.bot .tcube[data-state="calm"]')).toHaveCount(1, { timeout: 8000 });
-  await expect(page.locator('#chat .tcube')).toHaveCount(1);
-  expect(await chatAnims(page)).toBeGreaterThan(1);
-  expect(await lostAnims(page)).toBe(0);
-  // Nouvelle question : l'ancien cube redevient un dessin fixe, rien ne continue de tourner hors de la page
-  await page.fill('#chat-input', 'Et ensuite ?');
+  await expect(page.locator('#chat .msg.ai-live')).toHaveCount(0);
+  expect(await chatAnims(page)).toBe(0);
+  // Une autre IA : les réponses déjà écrites gardent le logo de celle qui les a écrites, la suivante a le sien
+  await page.locator('#ai-connect').click();
+  await page.locator('#ai-pop [data-ai="local"]').click();
+  await expect(page.locator('#ai-connect')).toHaveAttribute('title', 'IA actuelle : Local');
+  await expect(page.locator('#chat .msg.bot .bot-ico')).toHaveAttribute('aria-label', 'Claude');
+  await page.evaluate(() => localStorage.setItem('assistant.engine', 'search'));
+  await page.fill('#chat-input', 'scan');
   await page.press('#chat-input', 'Enter');
-  await expect(page.locator('#chat .msg.tc-live .tcube')).toHaveCount(1);
-  await expect(page.locator('#chat .tcube')).toHaveCount(1);
-  expect(await lostAnims(page)).toBe(0);
-  await expect(page.locator('#chat .msg.bot .tcube[data-state="calm"]')).toHaveCount(1, { timeout: 15000 });
-  await expect(page.locator('#chat .msg.bot .bot-ico .tc-svg')).toHaveCount(1);
-  expect(await lostAnims(page)).toBe(0);
+  await expect(page.locator('#chat .msg.bot .bot-ico')).toHaveCount(2);
+  expect(await page.locator('#chat .msg.bot .bot-ico').evaluateAll((l) => l.map((e) => e.ariaLabel))).toEqual(['Claude', 'Recherche']);
+  // Conversation rouverte depuis l'historique : les mêmes logos
+  await page.locator('#chat-new').click();
+  await expect(helloAi(page)).toHaveAttribute('aria-label', 'Recherche');
+  await page.locator('#chat [data-conv]').first().click();
+  await expect(page.locator('#chat .msg.bot .bot-ico')).toHaveCount(2);
+  expect(await page.locator('#chat .msg.bot .bot-ico').evaluateAll((l) => l.map((e) => e.ariaLabel))).toEqual(['Claude', 'Recherche']);
 });
 
-test('cube : rien ne bouge quand le système demande de réduire les animations', async ({ page }) => {
+test('logo de l’IA : rien ne bouge quand le système demande de réduire les animations', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await claudeOn(page);
   await streamClaude(page, Array.from({ length: 30 }, (_, i) => `mot${i}`).join(' '), { thinkMs: 800, wordMs: 60 });
   await boot(page);
   await seedMeetings(page);
-  // Au repos : le cube dessiné, immobile
-  await expect(page.locator('#chat .chat-hello .bot-ico.cube .tc-svg')).toHaveCount(1);
-  expect(await chatAnims(page)).toBe(0);
   await page.fill('#chat-input', 'Quelles décisions ?');
   await page.press('#chat-input', 'Enter');
-  await expect(page.locator('#chat .msg.tc-live .tcube')).toHaveAttribute('data-state', 'think');
-  expect(await chatAnims(page)).toBe(0);
-  await expect(page.locator('#chat .msg.tc-live .tcube')).toHaveAttribute('data-state', 'speak');
+  await expect(page.locator('#chat .msg.ai-live .bot-ico')).toHaveCount(1);
   expect(await chatAnims(page)).toBe(0);
   await expect(page.locator('#chat-form')).not.toHaveClass(/busy/);
-  await page.waitForTimeout(1500);
   expect(await chatAnims(page)).toBe(0);
 });
 

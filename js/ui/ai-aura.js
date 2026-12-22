@@ -1,8 +1,8 @@
 // IA au travail : quand l'IA travaille (transcription…), l'aura de la barre de gauche alimente ce bloc au lieu du
 // vocal de l'Accueil. Sur l'Accueil, le filament glisse jusqu'au bloc (par une allée libre entre les cartes) ; partout,
 // deux lueurs font le tour du bloc au rythme de l'aura et se rejoignent en face. Le travail fini, tout revient au vocal.
-// L'Assistant, lui, est relié au logo de l'en-tête : un filament part des anneaux du logo et arrive à la hauteur de son
-// cube. Toujours là sur l'Accueil, il envoie ses impulsions en permanence : au repos, l'Assistant garde une aura douce ;
+// L'Assistant, lui, est relié au logo de l'en-tête : un filament part des anneaux du logo et arrive à la hauteur du
+// logo de l'IA choisie. Toujours là sur l'Accueil, il envoie ses impulsions en permanence : au repos, l'Assistant garde une aura douce ;
 // quand il rédige, le filament s'illumine et l'aura passe à pleine intensité.
 
 import { $ } from './core.js';
@@ -179,23 +179,23 @@ function ringSegments(hero, tile, ty) {
   return segs;
 }
 
-/** Hauteur du cube de l'Assistant (réponse en cours, sinon le dernier), gardée dans la zone visible de la conversation. */
-function cubeY(card) {
+/** Hauteur du logo de l'IA dans l'Assistant (réponse en cours, sinon le dernier), gardée dans la zone visible de la conversation. */
+function aiIconY(card) {
   const chat = card.querySelector('#chat');
   if (!chat) return null;
   const c = chat.getBoundingClientRect();
-  const cubes = chat.querySelectorAll('.bot-ico.cube');
-  const cube = chat.querySelector('.msg.tc-live .bot-ico.cube') || cubes[cubes.length - 1];
-  const r = cube?.getBoundingClientRect();
+  const icons = chat.querySelectorAll('.bot-ico.ai');
+  const ico = chat.querySelector('.msg.ai-live .bot-ico.ai') || icons[icons.length - 1];
+  const r = ico?.getBoundingClientRect();
   const y = r?.height ? r.top + r.height / 2 : c.top + 20;
   return Math.min(c.bottom - 12, Math.max(c.top + 12, y));
 }
 
 let llPath = '', llPts = [], llOn = false, llAnims = [], llRun = null, llLast = null;
 /**
- * Place le filament : départ sur un anneau du logo, arrivée sur le bord de l'Assistant à la hauteur du cube.
+ * Place le filament : départ sur un anneau du logo, arrivée sur le bord de l'Assistant à la hauteur du logo de l'IA.
  * Tout droit s'il croise un anneau à cette hauteur ; sinon il part du point d'anneau le plus proche et rejoint la
- * hauteur du cube par l'allée entre l'en-tête et l'Assistant. Renvoie { f, fresh } quand l'Assistant travaille.
+ * hauteur du logo de l'IA par l'allée entre l'en-tête et l'Assistant. Renvoie { f, fresh } quand l'Assistant travaille.
  */
 function logoLink(withHero, job) {
   const ll = $('.logo-link'), main = $('.main'), hero = $('.hero'), card = $('.pcard.assistant');
@@ -215,12 +215,12 @@ function logoLink(withHero, job) {
   const ty = new DOMMatrixReadOnly(getComputedStyle(hero).transform).m42;
   const mv = (r) => ({ left: r.left, right: r.right, width: r.width, top: r.top - ty, bottom: r.bottom - ty });
   const h = mv(hero.getBoundingClientRect()), c = card.getBoundingClientRect(), t = mv(tile.getBoundingClientRect());
-  const yt = cubeY(card);
+  const yt = aiIconY(card);
   // L'Assistant doit être à côté de l'en-tête (pas dessous, comme sur tablette en portrait)
   if (yt == null || c.left < h.right || c.top > h.bottom || yt < 0 || yt > innerHeight) return off();
   const segs = ringSegments(hero, tile, ty).filter(([a, b]) => Math.max(a.x, b.x) > t.left + t.width / 2);
   if (!segs.length) return off();
-  // Point d'anneau à la hauteur du cube (le plus à droite), sinon le plus proche de l'arrivée
+  // Point d'anneau à la hauteur du logo de l'IA (le plus à droite), sinon le plus proche de l'arrivée
   let s = null;
   for (const [a, b] of segs) {
     if ((a.y - yt) * (b.y - yt) > 0 || a.y === b.y) continue;
@@ -434,6 +434,6 @@ function unring(el) {
 
 export function bindAiAura() {
   addEventListener('resize', refreshAiAura);
-  // Défilement (page, conversation) : le filament du logo suit le cube de l'Assistant
+  // Défilement (page, conversation) : le filament du logo suit le logo de l'IA dans l'Assistant
   document.addEventListener('scroll', () => { if (jobs.size || heroShown()) refreshAiAura(); }, { capture: true, passive: true });
 }

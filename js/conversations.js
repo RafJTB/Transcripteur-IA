@@ -23,7 +23,7 @@ export function packConv({ id, owner, created, now, scope, log, conv }) {
     id, ...(owner ? { owner } : {}), created, updated: now,
     title: convTitle(log),
     scope: scope?.type && scope.type !== 'all' ? { ...scope } : { type: 'all' },
-    log: log.slice(-LOG_MAX).map(({ role, html, text }) => ({ role, html, ...(text != null ? { text } : {}) })),
+    log: log.slice(-LOG_MAX).map(({ role, html, text, ai }) => ({ role, html, ...(text != null ? { text } : {}), ...(ai ? { ai } : {}) })),
     conv: conv ? { scopeKey: conv.scopeKey, engine: conv.engine, task: conv.task, context: conv.context, turns: conv.turns.map((t) => ({ ...t })), refs: packRefs(conv.refs) } : null,
   };
 }

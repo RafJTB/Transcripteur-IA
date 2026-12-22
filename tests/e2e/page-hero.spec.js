@@ -17,7 +17,7 @@ const atVocal = async (page) => {
   return Math.abs(f.right - b.left) <= 6 && Math.abs(f.y - (e.top + e.bottom) / 2) <= 4 && Math.abs(f.ymY - f.y) <= 3;
 };
 
-/** Le filament du logo part d'un anneau et arrive sur le bord de l'Assistant, à la hauteur de son cube. */
+/** Le filament du logo part d'un anneau et arrive sur le bord de l'Assistant, à la hauteur du logo de l'IA. */
 const linked = (page) => page.evaluate(() => {
   const mid = (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
   const s = mid(document.querySelector('.logo-link .ll-src')), d = mid(document.querySelector('.logo-link .ll-dst'));
@@ -30,9 +30,9 @@ const linked = (page) => page.evaluate(() => {
     }
   }
   const card = document.querySelector('.pcard.assistant').getBoundingClientRect();
-  const cubes = document.querySelectorAll('#chat .bot-ico.cube');
-  const cube = mid(cubes[cubes.length - 1]);
-  return ring <= 2 && Math.abs(d.x - card.left) <= 2 && Math.abs(d.y - cube.y) <= 2;
+  const icons = document.querySelectorAll('#chat .bot-ico.ai');
+  const ico = mid(icons[icons.length - 1]);
+  return ring <= 2 && Math.abs(d.x - card.left) <= 2 && Math.abs(d.y - ico.y) <= 2;
 });
 
 /** Plus grand écart (ms) entre les animations de l'en-tête (rythme de l'aura) et l'aura de la barre. */
@@ -281,7 +281,11 @@ test('tous les onglets (ordinateur et portable) : l’en-tête de l’Accueil, �
   await expect(page.locator('.hero-ps')).toContainText('Le micro se règle au moment de transcrire');
   // Mes projets : titre réduit (Personnalisation) puis rendu à sa taille
   await nav(page, 'custom');
-  const small = await page.locator('.hero-pt').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  await expect(page.locator('.hero-pt')).toHaveText('Bienvenue dans Personnalisation');
+  // La taille s'ajuste juste après le texte : on attend qu'elle ne bouge plus avant de la retenir
+  const size = () => page.locator('.hero-pt').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  let small = 0;
+  await expect.poll(async () => { const was = small; small = await size(); return small === was; }, { intervals: [400] }).toBe(true);
   await nav(page, 'projects');
   await expect(page.locator('.hero-pt')).toHaveText('Bienvenue dans Mes projets');
   await expect.poll(() => page.locator('.hero-pt').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThan(small);

@@ -1,5 +1,5 @@
 // IA au travail : l'aura de la barre alimente le bloc où l'IA travaille (transcription…), puis revient au vocal de
-// l'Accueil. L'Assistant, lui, est relié au logo de l'en-tête (des anneaux à la hauteur de son cube).
+// l'Accueil. L'Assistant, lui, est relié au logo de l'en-tête (des anneaux à la hauteur du logo de l’IA).
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { test, expect, boot, nav, noModels, seedMeetings, toRecord, toDoc } from './helpers.js';
@@ -47,7 +47,7 @@ async function atVocal(page) {
   await expect(page.locator('.hero')).not.toHaveClass(/ai-away/);
 }
 
-/** Filament du logo : distance de son départ aux anneaux, écart de son arrivée au bord de l'Assistant et au cube. */
+/** Filament du logo : distance de son départ aux anneaux, écart de son arrivée au bord de l'Assistant et au logo de l'IA. */
 const logoLink = (page) => page.evaluate(() => {
   const mid = (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
   const s = mid(document.querySelector('.logo-link .ll-src')), d = mid(document.querySelector('.logo-link .ll-dst'));
@@ -60,9 +60,9 @@ const logoLink = (page) => page.evaluate(() => {
     }
   }
   const card = document.querySelector('.pcard.assistant').getBoundingClientRect();
-  const cubes = document.querySelectorAll('#chat .bot-ico.cube');
-  const cube = mid(document.querySelector('#chat .msg.tc-live .bot-ico.cube') || cubes[cubes.length - 1]);
-  return { ring, dx: d.x - card.left, dy: d.y - cube.y, dstY: d.y, anims: [...document.querySelectorAll('.logo-link *')].flatMap((e) => e.getAnimations()).filter((a) => !(a instanceof CSSTransition)).length };
+  const icons = document.querySelectorAll('#chat .bot-ico.ai');
+  const ico = mid(document.querySelector('#chat .msg.ai-live .bot-ico.ai') || icons[icons.length - 1]);
+  return { ring, dx: d.x - card.left, dy: d.y - ico.y, dstY: d.y, anims: [...document.querySelectorAll('.logo-link *')].flatMap((e) => e.getAnimations()).filter((a) => !(a instanceof CSSTransition)).length };
 });
 const linked = async (page) => { const g = await logoLink(page); return g.ring <= 2 && Math.abs(g.dx) <= 2 && Math.abs(g.dy) <= 2; };
 const ON = /(^|\s)on(\s|$)/;
@@ -75,13 +75,13 @@ const inPhase = (page) => page.evaluate(() => {
   return ts.length === 3 && ts.every((t) => { if (t == null) return false; const d = Math.abs((t % 3200) - (ref % 3200)); return Math.min(d, 3200 - d) < 30; });
 });
 
-test('Assistant : relié au logo, des anneaux à la hauteur de son cube ; quand il rédige, le logo l’alimente et la barre reste au vocal', async ({ page }) => {
+test('Assistant : relié au logo, des anneaux à la hauteur du logo de l’IA ; quand il rédige, le logo l’alimente et la barre reste au vocal', async ({ page }) => {
   await page.addInitScript(() => { localStorage.setItem('assistant.engine', 'claude'); localStorage.setItem('assistant.key', 'sk-ant-test'); });
   await slowClaude(page, 3000);
   await home(page);
   await atVocal(page);
-  // Au repos : un filament discret part d'un anneau du logo et arrive sur le bord de l'Assistant, à la hauteur de son
-  // cube. Ses impulsions l'alimentent en permanence : l'Assistant garde une aura douce, qui bat avec celle de la barre
+  // Au repos : un filament discret part d'un anneau du logo et arrive sur le bord de l'Assistant, à la hauteur du
+  // logo de l'IA. Ses impulsions l'alimentent en permanence : l'Assistant garde une aura douce, qui bat avec celle de la barre
   const ll = page.locator('.logo-link');
   await expect(ll).toBeVisible();
   await expect(ll).not.toHaveClass(ON);
@@ -103,10 +103,10 @@ test('Assistant : relié au logo, des anneaux à la hauteur de son cube ; quand 
   // La barre ne part pas vers l'Assistant : son filament reste sur le vocal, l'en-tête reste alimenté
   await expect(page.locator('.hero')).not.toHaveClass(/ai-away/);
   await atVocal(page);
-  // Le filament suit le cube de la réponse en cours ; ses impulsions et les lueurs de l'Assistant battent avec l'aura
+  // Le filament suit le logo de l'IA de la réponse en cours ; ses impulsions et les lueurs de l'Assistant battent avec l'aura
   await expect.poll(() => linked(page)).toBe(true);
   await expect.poll(() => inPhase(page)).toBe(true);
-  // Réponse prête : l'Assistant revient à son aura douce, le filament redevient discret (au cube de la réponse),
+  // Réponse prête : l'Assistant revient à son aura douce, le filament redevient discret (au logo de la réponse),
   // toujours traversé d'impulsions
   await expect(page.locator('#chat-form')).not.toHaveClass(/busy/, { timeout: 15_000 });
   await expect(card).toHaveClass(/ai-calm/);
@@ -129,10 +129,10 @@ test('filament du logo : suit le menu réduit et la conversation qui défile, su
   await expect.poll(() => linked(page)).toBe(true);
   await page.locator('#side-toggle').click();
   await page.waitForTimeout(600);
-  // Longue conversation : en bas, le filament arrive au dernier cube ; défilée vers le haut (dernier cube hors de vue),
+  // Longue conversation : en bas, le filament arrive au dernier logo ; défilée vers le haut (dernier logo hors de vue),
   // il reste en bas de la zone visible
   await page.locator('#chat').evaluate((box) => {
-    box.innerHTML = Array.from({ length: 12 }, (_, i) => `<div class="msg bot"><span class="bot-ico cube"></span><div class="bubble">${'Réponse '.repeat(30)} ${i}</div></div>`).join('');
+    box.innerHTML = Array.from({ length: 12 }, (_, i) => `<div class="msg bot"><span class="bot-ico ai"></span><div class="bubble">${'Réponse '.repeat(30)} ${i}</div></div>`).join('');
     box.scrollTop = box.scrollHeight;
   });
   await expect.poll(() => linked(page)).toBe(true);

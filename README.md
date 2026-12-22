@@ -69,6 +69,7 @@ js/history.js       Stockage local (IndexedDB) : transcriptions, audios, morceau
 |---|---|---|---|
 | Léger | `onnx-community/whisper-base` | 206 Mo | 77 Mo (rangé dans l’appli, dossier `models/`) |
 | **Précis** (par défaut) | `ryusei-46/cohere-transcribe-2-nano-ONNX` (Cohere Transcribe 2 Nano, Apache 2.0, version figée) | 358 Mo | 437 Mo |
+| Précision max | `ryusei-46/cohere-transcribe-2-ONNX` (Cohere Transcribe 2, Apache 2.0, version figée) | 1,42 Go | indisponible |
 | Multilingue | `onnx-community/whisper-large-v3-turbo` | 1,61 Go (759 Mo sans fp16) | 1,09 Go |
 | Temps réel | `onnx-community/Voxtral-Mini-4B-Realtime-2602-ONNX` (Mistral, Apache 2.0) | 2,83 Go (3,18 Go sans fp16) | indisponible |
 
@@ -523,7 +524,7 @@ Résultat de la comparaison, phrase par phrase :
 
 Dans le texte, les phrases corrigées sont surlignées en vert (« corrigé » : avant / après, confiance, **Annuler la correction**), celles à vérifier en orange (« à vérifier » : les deux versions, **Écouter**, **Prendre la seconde écoute**, **Garder**). Le bandeau donne le bilan et passe d'une différence à l'autre. Les phrases **corrigées à la main ne sont jamais touchées**.
 
-Modèle de seconde écoute : Cohere Nano, le plus juste. Un texte déjà écrit par Cohere est réécouté par Whisper Large v3 Turbo si la carte graphique le permet : moins juste que Cohere, il signale les doutes sans corriger tout seul. La vérification automatique ne se lance que s'il est **déjà téléchargé** (sinon, le bouton « Vérifier » propose de le télécharger). Lancer un enregistrement arrête une vérification en cours. Limite : si l'audio est mauvais, les deux écoutes peuvent se tromper de la même façon ; la vérification réduit les erreurs sans les supprimer.
+Modèle de seconde écoute : « Précision max » s'il est déjà téléchargé, sinon Cohere Nano. Un texte de Cohere, quand rien de plus juste n'est là, est réécouté par Whisper Large v3 Turbo si la carte graphique le permet : moins juste que Cohere, il signale les doutes sans corriger tout seul. La vérification automatique ne se lance que s'il est **déjà téléchargé** (sinon, le bouton « Vérifier » propose de le télécharger). Lancer un enregistrement arrête une vérification en cours. Limite : si l'audio est mauvais, les deux écoutes peuvent se tromper de la même façon ; la vérification réduit les erreurs sans les supprimer.
 
 ## Couper les animations
 
@@ -546,9 +547,9 @@ Sur un ordinateur peu puissant : **Paramètres → Moteur de calcul → Animatio
 ## Limites connues
 
 - **Premier lancement** : il faut accéder à `cdn.jsdelivr.net` (moteur de calcul, 27 Mo) et, sauf pour Whisper Base sur processeur, à `huggingface.co` (modèles). Si le proxy de l’entreprise bloque Hugging Face, voir « Si le réseau de l’entreprise bloque Hugging Face » ci-dessous.
-- **Vitesse** : avec WebGPU, la vitesse dépend de la carte graphique ; sans elle (processeur seul), Cohere Nano fait environ 5× le temps réel avec 4 cœurs de calcul et 2,5× avec 2 (mesuré dans Chromium). Large v3 Turbo n’est réaliste qu’avec WebGPU.
+- **Vitesse** : avec WebGPU, la vitesse dépend de la carte graphique ; sans elle (processeur seul), Cohere Nano fait environ 5× le temps réel avec 4 cœurs de calcul et 2,5× avec 2 (mesuré dans Chromium). Large v3 Turbo n’est réaliste qu’avec WebGPU. « Précision max » est 2,5 à 3 fois plus lent que Nano (mesuré sans vraie carte graphique).
 - **Durée conseillée** : jusqu’à ~1 h par fichier. Au-delà, ça fonctionne mais la mémoire (audio décodé ≈ 230 Mo/heure) et le temps deviennent contraignants : découpe en plusieurs fichiers.
-- **Précision** : mesuré sur 97 extraits en français (mots faux : lecture / réunions, un micro par personne) : Cohere Nano 4 % / 11 %, Whisper Large v3 Turbo 5 % / 13 %, Whisper Small (retiré) 12 % / 21 %, Whisper Base 31 % / 31 %. Tous se trompent sur les sigles et noms propres (d’où le lexique), sur la parole superposée et les mauvais micros. La reconnaissance de qui parle peut confondre deux voix proches (voir « Qui parle ? »).
+- **Précision** : mesuré sur 97 extraits en français (mots faux : lecture / réunions, un micro par personne) : Cohere Transcribe 2 (« Précision max ») 2,6 % / 7 %, Cohere Nano 4 % / 11 %, Whisper Large v3 Turbo 5 % / 13 %, Whisper Small (retiré) 12 % / 21 %, Whisper Base 31 % / 31 %. Tous se trompent sur les sigles et noms propres (d’où le lexique), sur la parole superposée et les mauvais micros. La reconnaissance de qui parle peut confondre deux voix proches (voir « Qui parle ? »).
 - **Stockage** : l'audio d'origine est conservé avec chaque transcription (nécessaire pour reprendre et réécouter). Un enregistrement micro pèse environ 0,5 Mo/min ; un fichier importé garde sa taille. Supprime ce dont tu n'as plus besoin.
 - **Direct** : sans carte graphique, Whisper Base suit la parole partout, Cohere Nano à partir de 8 cœurs logiques ; les autres prennent du retard (le texte est complété à l'arrêt).
 - **Langue** : la langue est détectée par blocs de 30 s, parmi les 14 langues de l’appli ; une phrase à cheval sur deux blocs de langues différentes peut être mal transcrite (voir « Langue détectée et traduction automatique en français »).

@@ -48,9 +48,12 @@ function call(worker, msg, done, { transfer = [], onProgress } = {}) {
   });
 }
 
+/** Question courte : Cohere Nano suffit, inutile de charger le grand (3 Go de mémoire) à côté de la transcription. */
+const quick = (m) => (m?.id === 'cohere-max' ? modelById('cohere') : m);
+
 /** Modèles à essayer : celui choisi pour les transcriptions s'il est déjà là et rapide (carte graphique, ou Cohere même sans), sinon Whisper Base, livré avec l'appli. */
 function candidates() {
-  const mine = modelById(state.modelId);
+  const mine = quick(modelById(state.modelId));
   const fast = caps().webgpu || mine?.kind === 'cohere';
   const list = fast && mine && !isStreaming(mine) && state.cache[mine.id] && speaks(mine, state.language) ? [{ repo: mine.repo, kind: mine.kind, ...pickVariant(mine, caps()) }] : [];
   const base = MODELS.find((m) => m.variants.wasm?.local);

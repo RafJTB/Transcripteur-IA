@@ -576,7 +576,7 @@ export function updateButtons() {
   if (!has) $('#pdf-more').open = false;
   $('#find').disabled = !state.segments.length;
   $('#result-title').disabled = !state.doc;
-  $$('#models input').forEach((i) => (i.disabled = busy || recording));
+  $$('#models input').forEach((i) => (i.disabled = busy || recording || !!i.closest('.eng-row.off')));
   $('#lang').disabled = busy || recording;
   $('#audio-delete').disabled = busy;
   $('#audio-clear').disabled = busy;

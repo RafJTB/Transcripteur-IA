@@ -306,7 +306,7 @@ export async function runJob(doc) {
         await startWorker().catch(() => {});
         continue;
       }
-      const next = fallbackFor(err, model);
+      const next = fallbackFor(err, model, doc.job.language);
       if (!next) {
         const msg = err.kind === 'network'
           ? 'Téléchargement impossible : vérifie la connexion (huggingface.co et cdn.jsdelivr.net doivent être accessibles pour le premier chargement).'
@@ -482,15 +482,18 @@ export function finalizeDoc(doc, newSegments) {
 }
 
 /** Décide du repli : WebGPU → WASM, ou gros modèle → modèle plus léger. */
-function fallbackFor(err, model) {
+function fallbackFor(err, model, language) {
   // Hugging Face injoignable (réseau d'entreprise, pare-feu) : Whisper Base est rangé dans l'appli
   const base = modelById('base');
   if (err.kind === 'network' && !pickVariant(model, caps())?.local && base?.variants.wasm?.local)
     return { model: model.id === base.id ? null : base, wasm: true, reason: `${model.name} n’a pas pu être téléchargé (Hugging Face ne répond pas depuis ce réseau). Bascule sur Whisper Base, rangé dans l’appli.` };
   if (err.kind === 'network' || err.kind === 'integrity') return null;
-  const lighter = lighterModel(model.id);
+  const lighter = lighterModel(model.id, language);
   if (err.kind === 'memory' && lighter)
     return { model: lighter, reason: `Mémoire insuffisante pour ${model.name}. Bascule automatique sur ${lighter.name}.` };
+  // Modèle sans version processeur : un plus léger reste sur la carte graphique
+  if (model.gpuOnly && lighter && (err.kind === 'webgpu' || err.kind === 'unknown'))
+    return { model: lighter, reason: `${model.name} n’a pas pu tourner sur ta carte graphique. Bascule automatique sur ${lighter.name}.` };
   if (caps().webgpu && (err.kind === 'webgpu' || err.kind === 'unknown' || err.kind === 'memory'))
     return { wasm: true, reason: 'Le calcul WebGPU a échoué sur ce PC. Bascule automatique sur le processeur (WASM).' };
   if (lighter) return { model: lighter, reason: `${model.name} n’a pas pu être utilisé (${err.message.slice(0, 80)}). Essai avec ${lighter.name}.` };

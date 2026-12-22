@@ -117,7 +117,7 @@ test('carrousel : 2 voisines de chaque côté sur grand écran, 1 sur portable, 
   await boot(page);
   await nav(page, 'models');
   await page.locator('#models-page .mcar-dot[aria-label="Voxtral Realtime"]').click();
-  await expect.poll(() => shown(page)).toEqual(['Cohere Nano', 'Whisper Large v3 Turbo', 'Voxtral Realtime', 'Gemini', 'ChatGPT']);
+  await expect.poll(() => shown(page)).toEqual(['Cohere Transcribe 2', 'Whisper Large v3 Turbo', 'Voxtral Realtime', 'Gemini', 'ChatGPT']);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect.poll(() => shown(page)).toEqual(['Whisper Large v3 Turbo', 'Voxtral Realtime', 'Gemini']);
   // Tout tient à l'écran, note comprise : la page ne défile pas (sinon un clic sur un point la décale)
@@ -332,11 +332,11 @@ test('cartes : le vrai logo de chaque IA et son nom, rien d’autre ; la carte d
   })));
   const logo = (f) => `assets/logos/${f}.svg`;
   expect(cards.map((c) => [c.name, c.logo])).toEqual([
-    ['Whisper Base', logo('openai')], ['Cohere Nano', logo('cohere')], ['Whisper Large v3 Turbo', logo('openai')], ['Voxtral Realtime', logo('mistral')],
+    ['Whisper Base', logo('openai')], ['Cohere Nano', logo('cohere')], ['Cohere Transcribe 2', logo('cohere')], ['Whisper Large v3 Turbo', logo('openai')], ['Voxtral Realtime', logo('mistral')],
     ['Gemini', logo('gemini')], ['ChatGPT', logo('openai')], ['Microsoft', logo('microsoft')], ['Groq', logo('groq')], ['ElevenLabs', logo('elevenlabs')], ['Gladia', logo('gladia')], ['Claude', logo('claude')],
   ]);
   // Le nom de l'IA en titre, le modèle utilisé dessous ; plus d'astuce « Espace » sous le carrousel
-  expect(cards.map((c) => [c.title, c.model])).toEqual([['Whisper', 'Base'], ['Cohere', 'Transcribe 2 Nano'], ['Whisper', 'Large v3 Turbo'], ['Voxtral', 'Mini 4B Realtime'],
+  expect(cards.map((c) => [c.title, c.model])).toEqual([['Whisper', 'Base'], ['Cohere', 'Transcribe 2 Nano'], ['Cohere', 'Transcribe 2'], ['Whisper', 'Large v3 Turbo'], ['Voxtral', 'Mini 4B Realtime'],
     ['Gemini', '3.5 Transcribe'], ['ChatGPT', 'GPT Transcribe'], ['Microsoft', 'MAI Transcribe 2.5'], ['Groq', 'Whisper Large v3 Turbo'], ['ElevenLabs', 'Scribe v3'], ['Gladia', 'Solaria 3'], ['Claude', 'Opus 5.6']]);
   await expect(page.locator('#models-page .mcar-tip')).toHaveCount(0);
   for (const c of cards) {

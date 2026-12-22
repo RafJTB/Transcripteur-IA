@@ -44,12 +44,30 @@ export const MODELS = [
     label: 'Précis',
     name: 'Cohere Nano',
     params: '450 M',
-    description: 'Le plus juste en français dans nos essais, et rapide même sans carte graphique. Connaît 14 langues, mais pas le russe, le turc ni le roumain.',
+    description: 'Très juste en français, et rapide même sans carte graphique. Connaît 14 langues, mais pas le russe, le turc ni le roumain.',
     langs: COHERE_LANGS,
     variants: {
       webgpu: { dtype: { encoder: 'q4', decoder: 'q4' }, sizeMB: 358 },
       wasm: { dtype: { encoder: 'int8h', decoder: 'int8' }, sizeMB: 437 },
     },
+  },
+  {
+    id: 'cohere-max', // même moteur que Nano, en plus grand
+    kind: 'cohere',
+    repo: 'ryusei-46/cohere-transcribe-2-ONNX',
+    logo: 'cohere',
+    label: 'Précision max',
+    note: 'Précision max : moins d’erreurs que Nano, mais plus lent.', // page Modèles
+    name: 'Cohere Transcribe 2',
+    params: '2 B',
+    description: 'Le plus juste en français dans nos essais : un tiers d’erreurs en moins que Cohere Nano, mais plus lent. Idéal pour un fichier ou une réunion importante. Mêmes 14 langues. Carte graphique obligatoire.',
+    langs: COHERE_LANGS,
+    variants: {
+      webgpu: { dtype: { encoder: 'q4', decoder: 'q4' }, sizeMB: 1421 },
+      // Pas de version processeur : environ 3 fois plus lent que Nano, avec 3 Go de mémoire.
+    },
+    heavy: true,
+    gpuOnly: true,
   },
   {
     id: 'turbo',
@@ -99,10 +117,10 @@ export function pickVariant(model, caps) {
   return { device: 'wasm', ...model.variants.wasm };
 }
 
-/** Modèle plus léger à proposer en cas d'échec (mémoire insuffisante, etc.). */
-export function lighterModel(id) {
+/** Modèle plus léger à proposer en cas d'échec (mémoire insuffisante, etc.), qui connaît la langue demandée. */
+export function lighterModel(id, language = null) {
   const i = MODELS.findIndex((m) => m.id === id);
-  return i > 0 ? MODELS[i - 1] : null;
+  return MODELS.slice(0, Math.max(0, i)).findLast((m) => !m.heavy && speaks(m, language)) || null;
 }
 
 /** Ce modèle connaît-il cette langue ? (« auto » : il la reconnaît lui-même) */

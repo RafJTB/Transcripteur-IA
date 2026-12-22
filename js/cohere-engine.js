@@ -1,4 +1,5 @@
-// Cohere Transcribe 2 Nano : modèle de transcription local (450 M de paramètres, 14 langues, licence Apache 2.0).
+// Cohere Transcribe 2 : modèles de transcription locaux (14 langues, licence Apache 2.0). Deux tailles, un seul moteur :
+// Nano (450 M de paramètres, par défaut) et le grand (2 milliards, « Précision max », carte graphique obligatoire).
 //
 // Transformers.js ne connaît pas encore cette famille de modèles : ses deux fichiers ONNX sont donc chargés
 // comme de simples réseaux, et tout ce qui les entoure est fait ici :
@@ -13,16 +14,19 @@
 const SR = 16000;
 
 /**
- * Version exacte des fichiers sur Hugging Face : une mise à jour du dépôt ne change rien à l'appli
- * tant que cette ligne ne change pas.
+ * Dépôts connus : version exacte des fichiers sur Hugging Face (une mise à jour du dépôt ne change rien à l'appli
+ * tant que cette ligne ne change pas) et nombre de couches du décodeur.
  */
-export const COHERE_REVISION = '6166e6d4a54f07f5d8a3524961d9edbc5cfc8502';
+export const COHERE_REPOS = {
+  'ryusei-46/cohere-transcribe-2-nano-ONNX': { revision: '6166e6d4a54f07f5d8a3524961d9edbc5cfc8502', layers: 4 },
+  'ryusei-46/cohere-transcribe-2-ONNX': { revision: 'e801bb77ee513e893d351fc9690a3dc60a892dfe', layers: 8 },
+};
 /** Langues du modèle. Le turc, le russe et le roumain n'en font pas partie. */
 export const COHERE_LANGS = ['ar', 'de', 'el', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'vi', 'zh'];
 const CACHE = 'transformers-cache'; // cache de Transformers.js : la gestion des modèles téléchargés le connaît déjà
 const TOKENIZERS = ['tokenizer.json', 'alignment_tokenizer/tokenizer.json'];
 
-const hub = (repo, file) => `https://huggingface.co/${repo}/resolve/${COHERE_REVISION}/${file}`;
+const hub = (repo, file) => `https://huggingface.co/${repo}/resolve/${COHERE_REPOS[repo].revision}/${file}`;
 const onnxFiles = (dtype) => [`encoder_${dtype.encoder}`, `decoder_${dtype.decoder}`];
 const allUrls = (repo, dtype) => [...onnxFiles(dtype).map((f) => `onnx/${f}.onnx`), ...TOKENIZERS].map((f) => hub(repo, f));
 
@@ -65,18 +69,19 @@ export async function loadCohere(T, { repo, device, dtype }, onProgress) {
     onProgress?.({ loaded, total, progress: (loaded / total) * 100 });
   };
   const [encFile, decFile] = onnxFiles(dtype);
+  const { revision, layers } = COHERE_REPOS[repo];
   // Carte graphique : la mémoire du modèle y reste d'un mot à l'autre ; seuls les scores reviennent au processeur
   const keep = (names) => (device === 'webgpu' ? { preferredOutputLocation: Object.fromEntries(names.map((n) => [n, 'gpu-buffer'])) } : {});
-  const layers = (p) => [0, 1, 2, 3].flatMap((i) => [`${p}_k_${i}`, `${p}_v_${i}`]);
+  const kv = (p) => Array.from({ length: layers }, (_, i) => [`${p}_k_${i}`, `${p}_v_${i}`]).flat();
   // `config` fourni : Transformers.js lit le fichier ONNX tel quel, sans chercher à reconnaître le modèle
   const net = (file, session_options) => T.AutoModel.from_pretrained(repo, {
-    revision: COHERE_REVISION, config: { model_type: 'bert' }, model_file_name: file, dtype: 'fp32', device, session_options, progress_callback,
+    revision, config: { model_type: 'bert' }, model_file_name: file, dtype: 'fp32', device, session_options, progress_callback,
   });
   const [enc, dec, tok, ali] = await Promise.all([
-    net(encFile, keep(layers('cross'))), net(decFile, keep(layers('present'))),
+    net(encFile, keep(kv('cross'))), net(decFile, keep(kv('present'))),
     ...TOKENIZERS.map((f) => fetchJson(hub(repo, f))),
   ]);
-  return new CohereEngine(T, { enc, dec, vocab: new Vocab(tok), aligner: new Aligner(ali) });
+  return new CohereEngine(T, { layers, enc, dec, vocab: new Vocab(tok), aligner: new Aligner(ali) });
 }
 
 // ---------- 1. Découpage ----------
@@ -386,8 +391,9 @@ export const unpunctuated = ({ text }) => text.split(' ').length >= 10 && !/[.,?
 
 // ---------- Moteur ----------
 export class CohereEngine {
-  constructor(T, { enc, dec, vocab, aligner }) {
+  constructor(T, { layers, enc, dec, vocab, aligner }) {
     Object.assign(this, { T, enc, dec, vocab, aligner });
+    this.slots = Array.from({ length: layers }, (_, i) => [`k_${i}`, `v_${i}`]).flat(); // mémoire du décodeur
   }
 
   tensor(type, data, dims) { return new this.T.Tensor(type, data, dims).ort_tensor; }
@@ -432,12 +438,12 @@ export class CohereEngine {
     const probs = [];
     const seen = new Map(); // suites déjà écrites → morceaux qui les ont suivies
     let feed = this.vocab.prompt(language);
-    let past = Object.fromEntries([0, 1, 2, 3].flatMap((i) => ['k', 'v'].map((a) => [`past_${a}_${i}`, this.tensor('float32', new Float32Array(0), [1, 4, 0, 128])])));
+    let past = Object.fromEntries(this.slots.map((s) => [`past_${s}`, this.tensor('float32', new Float32Array(0), [1, 4, 0, 128])]));
     const free = (o) => { for (const t of Object.values(o)) if (t.location === 'gpu-buffer') t.dispose(); };
     while (ids.length < max && !cancelled()) {
       const r = await session.run({ input_ids: this.tensor('int64', BigInt64Array.from(feed.map(BigInt)), [1, feed.length]), ...past, ...cross });
       free(past);
-      past = Object.fromEntries([0, 1, 2, 3].flatMap((i) => ['k', 'v'].map((a) => [`past_${a}_${i}`, r[`present_${a}_${i}`]])));
+      past = Object.fromEntries(this.slots.map((s) => [`past_${s}`, r[`present_${s}`]]));
       const logits = r.logits.data;
       // Seulement après une douzaine de morceaux sans signe : la suite garde le même style d'elle-même
       if (punctuate && !ids.slice(-12).some((x) => this.vocab.marks.includes(x))) for (const m of this.vocab.marks) logits[m] += punctuate;

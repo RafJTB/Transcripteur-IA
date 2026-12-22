@@ -8,13 +8,17 @@ import { blockModels, importAudio, lastDoc, makeWav } from './cloud-fixtures.js'
 const REPO = 'https://huggingface.co/ryusei-46/cohere-transcribe-2-nano-ONNX/resolve/6166e6d4a54f07f5d8a3524961d9edbc5cfc8502/';
 const FILES = { 'onnx/encoder_int8h.onnx': 'encoder.onnx', 'onnx/decoder_int8.onnx': 'decoder.onnx', 'tokenizer.json': 'tokenizer.json', 'alignment_tokenizer/tokenizer.json': 'alignment.json' };
 
+// Le grand modèle (« Précision max ») : ses propres fichiers, à sa propre version
+const REPO_MAX = 'https://huggingface.co/ryusei-46/cohere-transcribe-2-ONNX/resolve/e801bb77ee513e893d351fc9690a3dc60a892dfe/';
+const FILES_MAX = { 'onnx/encoder_q4.onnx': 'encoder-max.onnx', 'onnx/decoder_q4.onnx': 'decoder-max.onnx', 'tokenizer.json': 'tokenizer.json', 'alignment_tokenizer/tokenizer.json': 'alignment.json' };
+
 /** Hugging Face factice : renvoie les fichiers demandés, 404 pour le reste. */
-async function fakeHub(page) {
+async function fakeHub(page, REPO_ = REPO, FILES_ = FILES) {
   const asked = [];
   await page.context().route(/huggingface\.co|hf\.co/, async (r) => {
     const u = decodeURIComponent(r.request().url());
     asked.push(u);
-    const file = u.startsWith(REPO) && FILES[u.slice(REPO.length)];
+    const file = u.startsWith(REPO_) && FILES_[u.slice(REPO_.length)];
     if (!file) return r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' });
     const body = readFileSync(new URL(`../fixtures/cohere/${file}`, import.meta.url));
     return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-length': String(body.length) }, contentType: file.endsWith('json') ? 'application/json' : 'application/octet-stream', body });
@@ -143,4 +147,66 @@ test('réglage automatique : Cohere si la machine suit, Whisper Base sur un peti
   expect(r.auto).toEqual(['cohere', 'base', 'base', 'cohere', 'base']);
   expect(r.small).toEqual([false, true]);
   expect(r.second).toEqual([['turbo', true], ['cohere', false], ['cohere', true]]);
+});
+
+test('« Précision max » : le moteur lit ses 8 couches, à sa version figée', async ({ page }) => {
+  const asked = await fakeHub(page, REPO_MAX, FILES_MAX);
+  await boot(page);
+  await ready(page);
+  // Pas de carte graphique ici : le même calcul est demandé au processeur, directement au moteur
+  const segs = await page.evaluate(() => new Promise((ok, ko) => {
+    const w = new Worker('/js/asr-worker.js', { type: 'module' });
+    w.onerror = (e) => ko(new Error(e.message));
+    w.onmessage = ({ data }) => {
+      if (data.type === 'boot') w.postMessage({ type: 'load', repo: 'ryusei-46/cohere-transcribe-2-ONNX', kind: 'cohere', device: 'wasm', dtype: { encoder: 'q4', decoder: 'q4' } });
+      if (data.type === 'ready') w.postMessage({ type: 'transcribe', jobId: 1, language: 'fr', audio: Float32Array.from({ length: 16000 * 6 }, (_, i) => Math.sin(i / 20) * 0.3 * Math.sin(i / 3000)) });
+      if (data.type === 'result') { w.terminate(); ok(data.segments); }
+      if (data.type === 'error') ko(new Error(JSON.stringify(data)));
+    };
+  }));
+  expect(segs.map((s) => [s.start, s.end, s.text])).toEqual([[0.4, 1.44, 'Bonjour à tous.'], [1.6, 2.48, 'On commence.']]);
+  expect(asked.length).toBeGreaterThan(3);
+  expect(asked.filter((u) => !u.startsWith(REPO_MAX))).toEqual([]);
+});
+
+test('« Précision max » : proposé seulement avec une carte graphique, jamais choisi tout seul', async ({ page }) => {
+  await blockModels(page);
+  await boot(page);
+  await ready(page);
+  await page.locator('#nav-rec').click();
+  await page.locator('#model-pick summary').click();
+  const row = page.locator('#models .eng-row', { hasText: 'Précision max' });
+  await expect(row).toContainText('Carte graphique requise');
+  await expect(row.locator('input')).toBeDisabled();
+  const r = await page.evaluate(async () => {
+    const { renderModels } = await import('/js/ui/engine.js');
+    const { autoModelFor } = await import('/js/ui/sound.js');
+    const { modelFor } = await import('/js/ui/transcription.js');
+    const { verifierModel, shouldAutoVerify } = await import('/js/ui/verify-ui.js');
+    localStorage.setItem('transcripteur.verify.auto', '1');
+    const { state } = window.__app;
+    state.caps = { ...state.caps, webgpu: true, f16: true, memoryGB: 32, threads: 16 };
+    const doc = (modelId) => ({ modelId, language: 'fr', audioId: 'a', segments: [{ start: 0, end: 3, text: 'peu sûr', conf: 0.3 }] });
+    const second = (id, cache) => { state.cache = cache; return [verifierModel(doc(id)).id, shouldAutoVerify(doc(id))]; };
+    const out = {
+      auto: autoModelFor(state.caps).id,
+      second: [second('cohere', {}), second('cohere', { 'cohere-max': true }), second('cohere-max', { 'cohere-max': true, cohere: true }), second('cohere-max', { turbo: true })],
+    };
+    state.cache = {};
+    state.modelId = 'cohere-max';
+    out.lang = ['fr', 'ru'].map((l) => modelFor(l).id);
+    state.modelId = 'cohere';
+    renderModels();
+    return out;
+  });
+  expect(r.auto).toBe('cohere');
+  // Seconde écoute : le grand modèle seulement s'il est déjà là ; son texte est réécouté par un autre modèle, pas par un moins juste de la même famille
+  expect(r.second).toEqual([['turbo', false], ['cohere-max', true], ['turbo', false], ['turbo', true]]);
+  expect(r.lang).toEqual(['cohere-max', 'turbo']);
+  await expect(row).toContainText('Cohere Transcribe 2 · 1,4');
+  await row.click();
+  await expect(page.locator('#pk-label')).toHaveText('Précision max');
+  expect(await page.evaluate(() => window.__app.state.modelId)).toBe('cohere-max');
+  await nav(page, 'models');
+  await expect(page.locator('#models-page .mcar-note')).toContainText('moins d’erreurs que Nano, mais plus lent');
 });

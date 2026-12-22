@@ -396,3 +396,27 @@ test('barre sous le carrousel : « Sur ton appareil » et « En ligne » sur une
     }, w > 760), { message: `${w} × ${h}` }).toBe('');
   }
 });
+
+test('carrousel : tous les points restent là sur ordinateur et tablette, même si la police est plus large', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await boot(page);
+  await nav(page, 'models');
+  await expect(page.locator('#models-page .mcar-card[data-reco]')).toHaveCount(1);
+  const bar = page.locator('#models-page .mcar-nav');
+  for (const width of [1920, 1440, 1300, 1280, 1024, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(bar.locator('.mcar-dot').last(), `${width} px`).toBeVisible();
+    // Une police plus large (PC sans Segoe UI ni Inter) : rien ne déborde
+    const over = await bar.evaluate((n) => {
+      const l = [...n.querySelectorAll('.mcar-glabel')];
+      l.forEach((e) => { e.style.fontFamily = 'DejaVu Sans, Verdana, sans-serif'; });
+      const o = n.scrollWidth - n.clientWidth;
+      l.forEach((e) => { e.style.fontFamily = ''; });
+      return o;
+    });
+    expect(over, `${width} px, police large`).toBeLessThanOrEqual(1);
+  }
+  // Téléphone : les points sont là aussi, plus serrés
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(bar.locator('.mcar-dot').last()).toBeVisible();
+});

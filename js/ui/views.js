@@ -11,6 +11,7 @@ import { placeHero } from './page-hero.js';
 import { renderPdf } from './pdf-tab.js';
 import { freshSource, monitor, player, recorder } from './recording.js';
 import { renderSpaces } from './spaces.js';
+import { stopSpaceAudio } from './space-audio.js';
 import { renderCalendar } from './calendar-ui.js';
 import { renderSettings } from './settings-ui.js';
 import { renderActionBoard } from './actions-board.js';
@@ -69,7 +70,7 @@ export function setView(name) {
   if (page === 'analytics') renderAnalytics();
   if (page === 'models') renderModelsPage();
   if (page === 'custom') renderPerso();
-  if (page === 'spaces') renderSpaces();
+  if (page === 'spaces') renderSpaces(); else stopSpaceAudio();
   if (page === 'calendar') renderCalendar();
   if (page === 'settings') renderSettings();
   if (page === 'actions') renderActionBoard({ deal: true });

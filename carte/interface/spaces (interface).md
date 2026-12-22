@@ -2,20 +2,21 @@
 
 Espaces collaboratifs (interface).
 
-Fichier : `js/ui/spaces.js` (504 lignes)
+Fichier : `js/ui/spaces.js` (569 lignes)
 
 ## Utilise
 - [[account]]
 - [[audio]]
 - [[cloud]]
 - [[core]]
-- [[dashboard]]
 - [[diagnostic]]
 - [[empty]]
 - [[history]]
 - [[history (interface)]]
 - [[opus-ogg]]
 - [[photo]]
+- [[round-table]]
+- [[space-audio]]
 - [[space-chat]]
 - [[spaces]]
 - [[transcription]]

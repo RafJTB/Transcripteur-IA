@@ -21,16 +21,16 @@ test('créer un espace, inviter, partager ; l’invitée voit la réunion, un ti
   });
   await nav(page, 'spaces');
 
-  // Nouvel espace (aucun espace : la liste est masquée, le bouton est dans la carte vide)
-  await expect(page.locator('.spc-side')).toBeHidden();
+  // Nouvel espace (aucun espace : ni table ni raccourcis, le bouton est dans la carte vide)
+  await expect(page.locator('#spc-table')).toBeHidden();
+  await expect(page.locator('#spc-new')).toBeHidden();
   await page.locator('[data-spc="new"]').click();
   await page.locator('.modal input.text-input').fill('Projet Ledona');
   await page.locator('.modal [data-ok]').click();
-  await expect(page.locator('.spc-item b')).toContainText(['Projet Ledona']);
   await expect(page.locator('#spc-name')).toHaveText('Projet Ledona');
 
-  // Invitation : « Inviter » (avatars de l'en-tête) ouvre l'onglet Membres, curseur dans l'adresse
-  await page.locator('[data-spc="invite"]').click();
+  // Invitation : la place libre à la table, curseur dans l'adresse
+  await page.locator('[data-seat="+"] .rt-av').click();
   await expect(page.locator('#spc-email')).toBeFocused();
   await page.fill('#spc-email', 'julie@exemple.fr');
   await page.locator('#spc-invite button').click();
@@ -56,12 +56,12 @@ test('créer un espace, inviter, partager ; l’invitée voit la réunion, un ti
   await as(j, JULIE);
   await boot(j);
   await nav(j, 'spaces');
-  await expect(j.locator('.spc-item b')).toContainText(['Projet Ledona']);
-  await j.locator('[data-stab="members"]').click();
-  await expect(j.locator('.spc-member')).toHaveCount(2);
-  await expect(j.locator('#spc-invite')).toBeHidden(); // seule la propriétaire invite
+  await expect(j.locator('#spc-name')).toHaveText('Projet Ledona');
+  await expect(j.locator('.rt-seat')).toHaveCount(2); // seule la propriétaire a une place « Inviter »
+  await expect(j.locator('[data-seat="+"]')).toHaveCount(0);
+  await j.locator('[data-seat="raf@exemple.fr"] .rt-av').click();
+  await expect(j.locator('#spc-who')).toContainText('Propriétaire');
   await expect(j.locator('[data-remove]')).toHaveCount(0);
-  await j.locator('[data-stab="docs"]').click();
   await j.locator('.spc-doc').first().click();
   await expect.poll(() => j.evaluate(() => window.__app.state.doc?.fromSpace?.name)).toBe('Projet Ledona');
 
@@ -70,6 +70,7 @@ test('créer un espace, inviter, partager ; l’invitée voit la réunion, un ti
   await as(x, { id: 'u-x', email: 'autre@exemple.fr', name: 'Autre' });
   await boot(x);
   await nav(x, 'spaces');
+  await expect(x.locator('#spc-none')).toBeVisible();
   await expect(x.locator('.spc-item')).toHaveCount(0);
 });
 

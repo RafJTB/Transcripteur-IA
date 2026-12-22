@@ -86,15 +86,18 @@ test('texte échappé, suppression visible chez l’autre, Maj + Entrée pour al
   await expect(page.locator('.cm')).toHaveCount(0);
 });
 
-test('non-lus : pastille dans le menu et sur l’espace, notification, remise à zéro à la lecture', async ({ page, context }) => {
+test('non-lus : pastille dans le menu et sur l’espace, bulle à l’écran, remise à zéro à la lecture', async ({ page, context }) => {
   const julie = await setup(page, context);
   await nav(page, 'home'); // Raf n'est plus sur la conversation
   await send(julie, 'Point à 14 h ?');
   await send(julie, 'Je réserve la salle.');
   const navBtn = page.locator('#nav [data-nav="spaces"], .side [data-nav="spaces"]').first();
   await expect(page.locator('[data-nav="spaces"].has-unread').first()).toHaveAttribute('data-unread', '2');
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('transcripteur.notifs') || '[]').filter((n) => /Julie/.test(n.title)).length)).toBeGreaterThan(0);
-  await nav(page, 'spaces');
+  // Une seule bulle par espace (le dernier message) ; son bouton ouvre la conversation
+  const alert = page.locator('.toast.alert', { hasText: 'Julie' });
+  await expect(alert).toHaveCount(1);
+  await expect(alert).toContainText('Je réserve la salle.');
+  await alert.getByRole('button', { name: 'Ouvrir' }).click();
   await expect(page.locator('.cm:not(.mine)')).toHaveCount(2);
   await expect(page.locator('[data-nav="spaces"].has-unread')).toHaveCount(0);
   await expect(navBtn).toBeAttached();

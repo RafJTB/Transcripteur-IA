@@ -208,8 +208,7 @@ function tick() {
     if (e.allDay || cal.reminded.has(e.id)) continue;
     if (e.start > now && e.start - now <= 2 * 60000) {
       cal.reminded.add(e.id);
-      notify({ kind: 'info', title: `Ta réunion commence : ${e.title}`, text: `${fmtH(e.start)}${e.online ? ` · ${e.online}` : ''} · ouvre la notification pour l’enregistrer.`, action: `cal:${e.id}`, system: true });
-      toast(`« ${e.title} » commence à ${fmtH(e.start)} : pense à l’enregistrer.`, 'info', 8000);
+      notify({ kind: 'info', title: `Ta réunion commence : ${e.title}`, text: `${fmtH(e.start)}${e.online ? ` · ${e.online}` : ''} · pense à l’enregistrer.`, action: `cal:${e.id}`, label: 'Enregistrer', ms: 60_000, system: true });
     }
   }
 }

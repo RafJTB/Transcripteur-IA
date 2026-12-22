@@ -1,8 +1,8 @@
 <!-- Note générée par node tools/carte.mjs : ne pas modifier à la main. -->
 
-Notifications (cloche).
+Alertes : une bulle à l'écran, et une notification du système si l'appli est en arrière-plan (option).
 
-Fichier : `js/ui/notifs.js` (105 lignes)
+Fichier : `js/ui/notifs.js` (84 lignes)
 
 ## Utilise
 - [[calendar-ui]]
@@ -12,4 +12,5 @@ Fichier : `js/ui/notifs.js` (105 lignes)
 - [[settings-ui]]
 - [[spaces (interface)]]
 - [[transcription]]
+- [[undo]]
 - [[views]]

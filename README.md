@@ -250,11 +250,10 @@ Fond photo flouté et panneaux en **verre dépoli** (violet), en mode **clair** 
 - **Personnalisation** : couleur d'accent (onglet sélectionné, boutons, liens : 10 couleurs ou couleur libre, adaptée au mode clair et sombre), fond d'écran (photo, dégradés, ou ta propre image, réduite et gardée dans le navigateur), flou du fond, assombrissement (éclaircissement en mode clair) et opacité des panneaux. Appliqué tout de suite, gardé dans ce navigateur.
 - **Nouvelle transcription** : la page d'enregistrement (source, réglage automatique, modèle, langue) avec, à droite,
   le moniteur et les réglages du son.
-- **En haut** : recherche dans les transcriptions, thème, **notifications** et menu **Exporter** (.txt, .md, .srt, copier, Résumer avec Claude).
-- **Notifications (cloche)** :
-  - événements signalés : transcription terminée, voix reconnues, traduction terminée, enregistrement récupéré, transcription interrompue, synchronisation en erreur, reconnexion Google, synchronisation rétablie ;
-  - un clic ouvre la transcription concernée ;
-  - option : notification Windows quand l'appli est en arrière-plan.
+- **Menu** : recherche dans les transcriptions (Ctrl + K) au-dessus de « Transcrire », bouton jour/nuit au-dessus du compte. Sur téléphone, les deux sont dans la barre du haut.
+- **Alertes** : une bulle à l'écran avec un bouton qui ouvre ce dont elle parle :
+  - réunion qui commence, message d'un membre, transcription ou traduction terminée quand une autre page est affichée, voix reconnues, synchronisation en erreur ou rétablie ;
+  - option (**Paramètres → Compte**) : notification Windows quand l'appli est en arrière-plan (réunion, message, transcription terminée).
 - **Vue transcription** (ouverte automatiquement pendant un enregistrement ou une transcription) :
   - titre modifiable et pastilles d'infos ;
   - barre d'enregistrement (pause, arrêt) quand le micro tourne ;
@@ -401,7 +400,7 @@ Chaque espace a sa **Conversation** (sous la table ; un bouton l'agrandit et met
 - messages entre les membres, qui arrivent **en direct** (Supabase Realtime, inclus dans l'offre gratuite) ; si le direct est coupé, les messages sont relus toutes les 20 secondes (« reconnexion… ») ;
 - **Entrée** envoie, **Maj + Entrée** va à la ligne ; les liens sont cliquables ;
 - trombone : **joindre une réunion** partagée de l'espace (un clic l'ouvre) ;
-- **non-lus** : pastille sur l'espace et sur « Espaces » dans le menu, notification dans la cloche (et notification du système si elle est activée) ; comptés aussi à l'ouverture de l'appli ;
+- **non-lus** : pastille sur l'espace et sur « Espaces » dans le menu, bulle à l'écran (et notification du système si elle est activée) ; comptés aussi à l'ouverture de l'appli ;
 - l'auteur d'un message, ou la propriétaire de l'espace, peut le supprimer (il disparaît pour tout le monde).
 
 **Mise à jour du projet Supabase** : la conversation utilise une nouvelle table. Recopie le script (onglet Espaces → *Copier le script SQL*, ou `supabase/schema.sql`) dans **SQL Editor → Run** : il est ré-exécutable sans danger, il ajoute la table `space_messages`, ses règles d'accès (seuls les membres lisent et écrivent) et l'active pour le direct.

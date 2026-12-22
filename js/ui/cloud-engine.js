@@ -78,25 +78,15 @@ export function setCloudEngine(p) {
   renderEngineTexts();
 }
 
-const SHIELD_PATH = '<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>';
 const CLOUD_PATH = '<path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17.5 18z"/>';
 const LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const CLOUD_ICO = `<svg viewBox="0 0 24 24">${CLOUD_PATH}</svg>`;
 const KEYS = '<kbd>Ctrl</kbd> + <kbd>Entrée</kbd>';
 
-/** Textes qui disent où l'audio est traité : pastille de l'en-tête, carte Transcription, page Enregistrer. */
+/** Textes qui disent où l'audio est traité : carte Transcription, page Enregistrer. */
 export function renderEngineTexts() {
   const p = cloudEngine();
   const c = p && ASR_CLOUD[p];
-  const pill = $('.local-pill');
-  if (pill) {
-    pill.classList.toggle('online', !!c);
-    pill.title = c ? `La transcription est faite en ligne par ${asrWho(p)} : l’audio lui est envoyé avec ta clé API.` : 'La transcription est calculée sur cet appareil : l’audio n’est envoyé à aucun serveur.';
-    const txt = [...pill.childNodes].find((n) => n.nodeType === 3);
-    if (txt) txt.textContent = c ? `En ligne · ${c.label}` : 'Traitement local';
-    const ico = pill.querySelector('svg');
-    if (ico) ico.innerHTML = c ? CLOUD_PATH : SHIELD_PATH;
-  }
   const co = $('#eng-send-co');
   if (co && c) co.textContent = c.company;
   renderGoHint();

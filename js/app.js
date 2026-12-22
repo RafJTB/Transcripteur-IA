@@ -24,7 +24,8 @@ import { applyLexiconTo, clearResult, copyText, deleteRecording, exportAs, find,
 import { bindSpeakers, bindV3 } from './ui/doc-tabs.js';
 import { freeModels, refreshCache, renderEngine, renderLangHint, renderLiveHint, renderModelPick, renderModels, renderStorage, request, signalCrash, startWorker } from './ui/engine.js';
 import { renderHistory, renderLexicon } from './ui/history.js';
-import { bindBell, notifs, notify } from './ui/notifs.js';
+import { bindNotifs, notify } from './ui/notifs.js';
+import { bindSideTools } from './ui/side-tools.js';
 import { applyThemeColors, showModel } from './ui/pages.js';
 import { ASR_CLOUD } from './cloud-asr.js';
 import { cloudKey, saveCloudKey, setCloudEngine, submitKeyForm } from './ui/cloud-engine.js';
@@ -75,7 +76,6 @@ async function recover() {
       } else {
         await setAudioFromBlob(blob, name, { audioId: act.id });
         toast('Un enregistrement interrompu a été récupéré : tu peux le transcrire.', 'ok', 9000);
-        notify({ kind: 'warn', title: 'Enregistrement récupéré', text: `${name} : il a été sauvegardé avant la fermeture de l’onglet. Tu peux le transcrire.` });
       }
     }
   }
@@ -96,7 +96,6 @@ async function recover() {
   const auto = !autoDoc.job?.cloud && (autoDoc.autoResumes || 0) < 3;
   renderResume(autoDoc, { auto });
   toast(auto ? 'Une transcription a été interrompue : elle va reprendre automatiquement.' : 'Une transcription a été interrompue plusieurs fois : clique sur « Reprendre » quand tu veux.', 'warn', 8000);
-  notify({ kind: 'warn', title: 'Transcription interrompue', text: `« ${autoDoc.title} » ${auto ? 'reprend automatiquement' : 'attend que tu cliques sur « Reprendre »'}.`, docId: autoDoc.id });
   return true;
 }
 
@@ -403,7 +402,8 @@ async function init() {
   bindStorage();
   bindFluidity();
   bindAiAura();
-  bindBell();
+  bindNotifs();
+  bindSideTools();
   $('#toggle-auto').onchange = (e) => setAutoTune(e.target.checked, e.target.checked ? 'Réglage automatique activé : le son et le modèle seront réglés avant chaque enregistrement.' : '');
   $('#auto-redo').onclick = async () => {
     if (micBusy() || state.phase !== 'idle') return toast('Attends la fin de l’enregistrement en cours.', 'warn');
@@ -450,7 +450,7 @@ init();
 
 // Accès de débogage / tests automatisés
 window.__app = {
-  notify, notifs, verifyDoc, finalizeDoc,
+  notify, verifyDoc, finalizeDoc,
   Auth, Sync, Folders, syncNow, isMine,
   recorder, monitor: () => monitor, renderMeta, identifySpeakers, applySpeakers, spkCache,
   state, exportAs, sendToClaude, translateDoc, shownSegments, autoTranslate, guessLang, buildPrompt, showDoc, find, player: () => player, toTxt, toSrt, toMarkdown, signalCrash, History, Audios, RecChunks,

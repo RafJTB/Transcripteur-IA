@@ -63,7 +63,8 @@ test('messages en direct entre deux membres, avec réunion jointe', async ({ pag
   await expect(reply).toHaveCount(1);
   await expect(reply.locator('a[href="https://exemple.fr/plan"]')).toHaveCount(1);
   await reply.locator('.cm-doc').click();
-  await expect.poll(() => page.evaluate(() => window.__app.state.doc?.fromSpace?.name)).toBe('Projet Ledona');
+  // (c'est une réunion de Raf : son original s'ouvre, pas une copie)
+  await expect.poll(() => page.evaluate(() => window.__app.state.doc?.id)).toBe('d1');
 });
 
 test('texte échappé, suppression visible chez l’autre, Maj + Entrée pour aller à la ligne', async ({ page, context }) => {

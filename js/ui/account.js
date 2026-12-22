@@ -1,5 +1,6 @@
 // Compte Google, synchronisation, dossiers, installation.
 
+import { onlyInSpace } from '../spaces.js';
 import { NO_FOLDER_COLOR, folderColor } from '../projects.js';
 import { Audios, History } from '../history.js';
 import { Auth, Folders, Sync, redirectUri } from '../cloud.js';
@@ -212,7 +213,8 @@ export async function moveToFolder(doc, value) {
 
 export function renderDocFolder() {
   const sel = $('#doc-folder');
-  sel.hidden = !state.doc || state.doc.status === 'running' || state.doc.status === 'live';
+  // (réunion partagée : elle n'est pas dans Mes projets, rien à ranger)
+  sel.hidden = !state.doc || onlyInSpace(state.doc) || state.doc.status === 'running' || state.doc.status === 'live';
   if (sel.hidden) return;
   sel.innerHTML = folderOptions(state.doc.folderId);
 }

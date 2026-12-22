@@ -12,11 +12,11 @@ import { STAT_ICONS, actionSources, docIcon, renderAnalytics, renderDashboard } 
 import { clearResult, showDoc, updateButtons } from './doc.js';
 import { renderStorage } from './engine.js';
 import { clearAudio, micBusy, player, setAudioFromBlob, videoIdOf } from './recording.js';
-import { SP_PEOPLE } from './spaces.js';
 import { getAudio, isMine, persist, renderResume } from './transcription.js';
 import { closeDrawers } from './views.js';
 import { removeMeeting } from './undo.js';
 import { emptyState } from './empty.js';
+import { onlyInSpace } from '../spaces.js';
 import { CAM_ICON, photoImg, photoMenu, pickPhoto, safePhoto } from '../photo.js';
 
 // ======================================================================
@@ -52,6 +52,9 @@ export function renderLexicon() {
 // ======================================================================
 // Historique
 // ======================================================================
+/** Rien à montrer parce que tout est partagé : on dit où sont les réunions. */
+export const allSharedState = () => emptyState({ art: 'people', title: 'Tes réunions sont dans Espaces partagés', text: 'Une réunion partagée ne s’affiche que dans son espace.', actions: [{ label: 'Ouvrir Espaces partagés', attrs: 'data-em="spaces"', primary: true }, { label: 'Nouvelle transcription', attrs: 'data-em="record"' }] });
+
 export async function renderHistory() {
   if (state.page === 'home') renderDashboard();
   if (state.page === 'analytics') renderAnalytics();
@@ -59,7 +62,10 @@ export async function renderHistory() {
   let items = [];
   let sizes = {};
   try { [items, sizes] = await Promise.all([History.list(), Audios.sizes()]); } catch { list.innerHTML = '<p class="hist-empty">Historique indisponible dans ce navigateur.</p>'; return; }
+  // Réunions partagées : seulement dans leur espace, pas ici
   items = items.filter(isMine);
+  const inSpaces = items.filter(onlyInSpace).length;
+  items = items.filter((it) => !onlyInSpace(it));
   list.removeAttribute('aria-busy');
   renderFolderBar(items);
   renderFolderCarousel(items);
@@ -71,7 +77,7 @@ export async function renderHistory() {
   $('#hist-count').innerHTML = items.length ? parts.map((p, i) => `<span>${p}${i < parts.length - 1 ? ' ·' : ''}</span>`).join(' ') : '';
   renderProjStorage(sizes);
   if (!items.length) {
-    list.innerHTML = state.folder === 'all'
+    list.innerHTML = state.folder === 'all' && inSpaces ? allSharedState() : state.folder === 'all'
       ? emptyState({ art: 'meetings', title: 'Aucune réunion pour l’instant', text: 'Tes réunions transcrites apparaîtront ici, classées par date et par dossier.', actions: [{ label: 'Nouvelle transcription', attrs: 'data-em="record"', primary: true }, { label: 'Importer un fichier', attrs: 'data-em="import"' }] })
       : emptyState({ art: 'folder', title: 'Ce dossier est vide', text: 'Range une réunion ici avec le bouton « Dossier » de sa ligne (au survol).' });
     return;
@@ -120,7 +126,7 @@ export async function renderHistory() {
       <span class="pr-stripe" aria-hidden="true"></span>
       <span class="pr-title"><button class="pr-ico${safePhoto(it.photo) ? ' has-photo' : ''}" type="button" data-photo title="${it.photo ? 'Photo de la réunion' : 'Ajouter une photo'}" aria-label="${it.photo ? 'Changer ou retirer la photo' : 'Ajouter une photo'}">${safePhoto(it.photo) ? photoImg(it.photo) : icon}<i class="logo-cam" aria-hidden="true">${CAM_ICON}</i></button><span class="pr-txt"><b></b><small></small></span></span>
       <span class="pr-who">${shares.length ? `<span class="pr-av">${shares.slice(0, 4).map((x) => `<i style="--c:${speakerColor(x.spk)}" title="${esc(x.name)} · ${x.pct} %">${esc(/^Personne (\d+)$/.test(x.name) ? x.name.replace(/\D/g, '') : initials(x.name).slice(0, 1))}</i>`).join('')}${shares.length > 4 ? `<i class="more">+${shares.length - 4}</i>` : ''}</span><span class="pr-share" title="Temps de parole">${shares.map((x) => `<i style="--c:${speakerColor(x.spk)};flex:${Math.max(1, x.pct)}" title="${esc(x.name)} · ${x.pct} %"></i>`).join('')}</span>` : ''}</span>
-      <span class="pr-chips">${interrupted ? '<span class="pr-chip warn">Interrompue</span>' : ''}${it.fromSpace ? `<span class="pr-chip shared" title="Partagée dans l’espace « ${esc(it.fromSpace.name)} »${it.fromSpace.by ? ` par ${esc(it.fromSpace.by)}` : ''}">${SP_PEOPLE}</span>` : ''}${hasVideo ? `<span class="pr-chip vid" title="Vidéo de l’écran gardée (${fmtBytes(sizes[videoIdOf(it.audioId)])})"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg></span>` : ''}${open ? `<span class="pr-chip act" title="${open} action${open > 1 ? 's' : ''} à faire"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>${open}</span>` : ''}</span>
+      <span class="pr-chips">${interrupted ? '<span class="pr-chip warn">Interrompue</span>' : ''}${hasVideo ? `<span class="pr-chip vid" title="Vidéo de l’écran gardée (${fmtBytes(sizes[videoIdOf(it.audioId)])})"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg></span>` : ''}${open ? `<span class="pr-chip act" title="${open} action${open > 1 ? 's' : ''} à faire"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>${open}</span>` : ''}</span>
       <span class="pr-end">
         <label class="pr-btn pr-folder" title="Ranger dans un dossier"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><select class="hist-move" aria-label="Dossier"></select></label>
         <button class="pr-btn danger pc-del" type="button" aria-label="Supprimer" title="Supprimer la transcription et son audio"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>

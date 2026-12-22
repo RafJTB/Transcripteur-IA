@@ -371,6 +371,9 @@ Onglet **Espaces** : un espace = un groupe de personnes qui partagent des réuni
   (Opus mono ≈ 24 kbit/s, ≈ 11 Mo par heure, fait dans le navigateur) ; les empreintes de voix ne sont pas partagées ;
 - **écouter** une réunion sur place (l'audio est téléchargé au premier clic, sans rien écrire sur l'ordinateur), ou l'**ouvrir** :
   onglet Actions, assistant… Elle est gardée le temps de la session, pas copiée dans « Mes projets » ;
+- une réunion partagée **ne s'affiche que dans son espace** : la tienne quitte « Mes projets » et les réunions récentes de l'Accueil
+  (l'original reste sur le PC, et ses actions dans le Suivi des actions). Elle y revient si tu la retires de l'espace, si l'espace est
+  supprimé, ou si tu te déconnectes des espaces ;
 - l'auteur ou le propriétaire peut retirer une réunion ; le propriétaire peut retirer un membre, renommer ou supprimer
   l'espace ; un membre peut quitter l'espace.
 

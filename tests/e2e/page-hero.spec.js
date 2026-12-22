@@ -161,7 +161,7 @@ test('ordinateur : sur Mes projets, l’en-tête de l’Accueil avec « Bienvenu
   const hero = page.locator('.hero');
   await expect(page.locator('#step-history > .hero')).toHaveCount(1);
   await expect(hero.locator('.hero-pt')).toHaveText('Bienvenue dans Mes projets');
-  await expect(hero.locator('.hero-ps')).toHaveText('Retrouve toutes tes réunions, rangées par dossier.');
+  await expect(hero.locator('.hero-ps')).toHaveText('Retrouve tes réunions, rangées par dossier.');
   await expect(page.locator('#hero-hello')).toBeHidden();
   await expect(hero).not.toContainText('Bienvenue dans Transcripteur IA', { useInnerText: true });
   await expect(page.locator('#h-hist')).toBeHidden();

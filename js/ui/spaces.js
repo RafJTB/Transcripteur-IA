@@ -186,7 +186,6 @@ function renderHead(s) {
   const m = spState.members.length || s.members;
   const d = spState.docs.length || (spState.members.length ? 0 : s.docs);
   $('#spc-head').innerHTML = `${logo}<div class="spc-title"><h3 id="spc-name" title="${esc(s.name)}">${esc(s.name)}</h3><small><span class="chat-live" id="chat-live"><i></i><span class="sr-only"></span></span>${plural(m, 'membre')}${d ? ` · ${plural(d, 'réunion')}` : ''}</small></div>`;
-  $('#spc-content').style.setProperty('--g1', toneOf(s)[0]);
   renderStatus();
 }
 

@@ -1928,9 +1928,10 @@ body { background: var(--bg); }
 /* Pas d'ombre portée : coupée net sous le bloc, elle dessinait une bande sombre */
 .view[data-page="spaces"] .glass.dash-card { background: linear-gradient(180deg, rgb(var(--ov) / 0.075), rgb(var(--ov) / 0.035)); border: 1px solid rgb(var(--ov) / 0.12); box-shadow: 0 1px 0 var(--glass-hi) inset; }
 .spc-main { display: flex; flex-direction: column; }
-.spc-card { position: relative; isolation: isolate; overflow: hidden; flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 16px 18px 14px; --g1: rgb(var(--sel-a)); }
+.spc-card { position: relative; isolation: isolate; overflow: hidden; flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 16px 18px 14px; }
+/* La lueur de la page et de la table suit la couleur d'accent du thème, pas celle de l'espace */
 .spc-card:has(.chat-pick:not([hidden])) { overflow: visible; }
-.spc-card::before { content: ''; position: absolute; z-index: -1; inset: -30% -10% auto auto; width: 75%; height: 90%; background: radial-gradient(closest-side, color-mix(in srgb, var(--g1) 26%, transparent), transparent); pointer-events: none; }
+.spc-card::before { content: ''; position: absolute; z-index: -1; inset: -30% -10% auto auto; width: 75%; height: 90%; background: radial-gradient(closest-side, rgb(var(--sel-a) / 0.26), transparent); pointer-events: none; }
 .spc-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .spc-switch { flex: 0 1 auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
 /* Marge pour les pastilles de non-lus et le contour du clavier, que le défilement couperait */
@@ -1964,13 +1965,13 @@ body { background: var(--bg); }
 .rt.flat { flex: none; height: 72px; min-height: 0; }
 .rt-ring, .rt-disc { position: absolute; left: var(--cx, 50%); top: var(--cy, 50%); translate: -50% -50%; border-radius: 50%; pointer-events: none; opacity: calc(1 - var(--m, 0)); }
 .rt-ring { width: calc(2 * var(--rx, 0px)); height: calc(2 * var(--ry, 0px)); border: 1.2px dashed rgb(var(--ov) / 0.22); }
-.rt-disc { width: calc(1.62 * var(--rx, 0px)); height: calc(1.56 * var(--ry, 0px)); border: 1.4px solid rgb(var(--ov) / 0.3); background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--g1) 55%, transparent), color-mix(in srgb, var(--g1) 12%, transparent) 75%); box-shadow: 0 12px 0 -1px rgb(0 0 0 / 0.16), 0 0 60px -16px var(--g1); }
+.rt-disc { width: calc(1.62 * var(--rx, 0px)); height: calc(1.56 * var(--ry, 0px)); border: 1.4px solid rgb(var(--ov) / 0.3); background: radial-gradient(ellipse at 50% 30%, rgb(var(--sel-a) / 0.55), rgb(var(--sel-a) / 0.12) 75%); box-shadow: 0 12px 0 -1px rgb(0 0 0 / 0.16), 0 0 60px -16px rgb(var(--sel-a)); }
 .rt-core, .rt-seat { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; --s: 0.6; }
 /* Chaque avatar et chaque prénom sur son propre calque : la carte graphique les déplace sans les recaler sur les pixels */
 .rt :is(.rt-core, .rt-seat, .rt-av, .rt-seat b) { will-change: transform; }
 .rt-core .rt-ico, .rt-av { position: absolute; left: 0; top: 0; translate: -50% -50%; scale: var(--s); display: grid; place-items: center; }
 .rt-core .rt-ico { width: 84px; height: 84px; border-radius: 25px; font-size: 27px; transition: box-shadow 0.25s; box-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.7), inset 0 2px 0 rgb(255 255 255 / 0.3); }
-.rt-core.on .rt-ico { box-shadow: 0 0 0 3px #fff, 0 0 54px color-mix(in srgb, var(--g1) 85%, transparent), inset 0 2px 0 rgb(255 255 255 / 0.3); }
+.rt-core.on .rt-ico { box-shadow: 0 0 0 3px #fff, 0 0 54px rgb(var(--sel-a) / 0.85), inset 0 2px 0 rgb(255 255 255 / 0.3); }
 .rt-core .spc-n { position: absolute; left: calc(30px * var(--s)); top: calc(-52px * var(--s)); box-shadow: 0 0 0 2px rgb(var(--card-solid-rgb)); }
 .rt-core .spc-n[hidden] { display: none; }
 .rt-av { width: 78px; height: 78px; border-radius: 50%; background: var(--k); color: #fff; font: 700 25px var(--font); box-shadow: 0 0 0 4px rgb(var(--card-solid-rgb)), 0 12px 26px -10px rgb(0 0 0 / 0.7); transition: box-shadow 0.25s, filter 0.2s; }

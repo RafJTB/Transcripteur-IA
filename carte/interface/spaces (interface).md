@@ -2,7 +2,7 @@
 
 Espaces collaboratifs (interface).
 
-Fichier : `js/ui/spaces.js` (585 lignes)
+Fichier : `js/ui/spaces.js` (584 lignes)
 
 ## Utilise
 - [[account]]

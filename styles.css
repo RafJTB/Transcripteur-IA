@@ -2895,7 +2895,7 @@ label.sx-row:hover, button.sx-row:hover { background: rgb(var(--ov) / 0.08); }
 .ab-body .sx-actions { justify-content: center; }
 
 /* Scène étroite (écran moyen, panneau Assistant ouvert, mobile) : on empile et on resserre */
-@container scene (max-width: 600px) {
+@container scene (max-width: 560px) {
   .gauge-box { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 22px; }
   .hw-list { width: 100%; }
   .st-top { grid-template-columns: minmax(0, 1fr); justify-items: center; }

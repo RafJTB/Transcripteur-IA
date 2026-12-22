@@ -112,13 +112,16 @@ async function changeWhere(d, to) {
   if (to === 'drive' && !Sync.enabled()) return toast('Connecte-toi d’abord avec Google (Paramètres → Compte).', 'warn', 5000);
   if (to === 'local') {
     // Rapatrié sur ce PC, puis retiré du Drive
-    let a = await Audios.get(d.audioId).catch(() => null);
-    if (!a?.blob && Sync.enabled()) a = await Sync.pullAudio(d.audioId).catch(() => null);
-    if (!a?.blob) return toast('Audio introuvable sur ce PC et dans le Drive.', 'err', 5000);
-    Sync.forget(null, d.audioId);
-    d.audioWhere = 'local';
-    d.updatedAt = Date.now();
-    await History.put(d);
+    Sync.staying.add(d.audioId);
+    try {
+      let a = await Audios.get(d.audioId).catch(() => null);
+      if (!a?.blob && Sync.enabled()) a = await Sync.pullAudio(d.audioId).catch(() => null);
+      if (!a?.blob) return toast('Audio introuvable sur ce PC et dans le Drive.', 'err', 5000);
+      d.audioWhere = 'local';
+      d.updatedAt = Date.now();
+      await History.put(d);
+      Sync.forget(null, d.audioId); // après le choix : la synchro vérifie alors que la copie est bien ici
+    } finally { Sync.staying.delete(d.audioId); }
     toast(Auth.token() ? 'Audio gardé sur ce PC : il est supprimé de ton Google Drive dans quelques secondes (définitivement, sans passer par la corbeille).' : 'Audio gardé sur ce PC. Ta connexion Google a expiré : reconnecte-toi pour qu’il soit supprimé de ton Drive.', Auth.token() ? 'ok' : 'warn', 7000);
   } else if (to === 'drive') {
     d.audioWhere = 'drive';

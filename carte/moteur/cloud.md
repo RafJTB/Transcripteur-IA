@@ -2,7 +2,7 @@
 
 Compte Google (facultatif) : connexion, et sauvegarde / synchronisation des transcriptions dans le Google Drive de chaque utilisateur (dossier « Transcripteur IA »).
 
-Fichier : `js/cloud.js` (518 lignes)
+Fichier : `js/cloud.js` (531 lignes)
 
 ## Utilise
 - [[config]]

@@ -1407,8 +1407,8 @@ body { background: var(--bg); }
 /* Historique des conversations : les récentes sous l'accueil de l'Assistant, et la liste complète avec une recherche */
 .hx-recent { margin-top: auto; padding-top: 14px; }
 .hx-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 8px 2px; }
-.hx-top .sp-label { margin: 0; }
-.hx-all { border: 0; background: none; padding: 2px 0; color: var(--accent-text); font: 600 12.5px var(--font); cursor: pointer; }
+.hx-top .sp-label { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* une ligne, même avec une police large */
+.hx-all { flex: none; border: 0; background: none; padding: 2px 0; color: var(--accent-text); font: 600 12.5px var(--font); cursor: pointer; }
 .hx-all:hover { text-decoration: underline; }
 .hx-row { display: flex; align-items: center; gap: 4px; border-radius: 10px; }
 .hx-row:hover, .hx-row:focus-within { background: rgb(var(--ov) / 0.08); }

@@ -35,14 +35,16 @@ test('sphère : six bulles, tout tient dans la carte à toutes les tailles ; une
   await page.waitForFunction(() => window.__appBoot && window.__app);
   await expect(page.locator('#chat .hx-recent .hx-open')).toHaveCount(2);
   await expect(page.locator('#chat .ao-sat')).toHaveText(['Décisions', 'Actions', 'Rédiger un mail', 'Me questionner', 'Résumer', 'Retrouver']);
-  for (const [w, h] of [[1869, 1084], [1366, 720], [1180, 820], [820, 1180]]) {
+  // Police du système, puis une police large (sans Segoe UI ni Inter, le navigateur prend la sienne)
+  for (const [w, h, font] of [[1869, 1084], [1366, 720], [1180, 820], [820, 1180], [820, 1180, 'wide'], [1366, 720, 'wide']]) {
+    if (font) await page.addStyleTag({ content: ':root { --font: "DejaVu Sans", Verdana, sans-serif !important; --font-display: var(--font) !important; }' });
     await page.setViewportSize({ width: w, height: h });
     await settled(page);
     expect(await page.evaluate(() => {
       const c = document.querySelector('#chat'), r = c.getBoundingClientRect(), ball = document.querySelector('.ao-orb .ao-ball').getBoundingClientRect();
       const out = [...document.querySelectorAll('.ao-sat span, .ao-sat i')].filter((e) => { const b = e.getBoundingClientRect(); return b.left < r.left || b.right > r.right; }).length;
       return { out, scroll: c.scrollHeight - c.clientHeight, round: Math.abs(ball.width - ball.height) < 1 };
-    }), `${w} × ${h}`).toEqual({ out: 0, scroll: 0, round: true });
+    }), `${w} × ${h} ${font || ''}`).toEqual({ out: 0, scroll: 0, round: true });
   }
   await sat(page, 'Décisions').click();
   await expect(page.locator('#chat .msg.me')).toHaveText('Quelles décisions cette semaine\u00a0?');

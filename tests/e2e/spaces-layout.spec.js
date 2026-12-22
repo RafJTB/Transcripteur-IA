@@ -235,6 +235,34 @@ test('la table tourne sans trembler : trajet joué par la carte graphique, et ri
   expect(await rides()).toBe(0);
 });
 
+for (const [w, h] of [[1366, 768], [1280, 720]]) {
+  test(`${w}×${h} : pendant tout un tour, aucun prénom ne passe sur la ligne du dessous`, async ({ page, context }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, context);
+    await page.mouse.move(2, 2);
+    await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.id === 'rt-spin').length)).toBeGreaterThan(0);
+    const hits = await page.evaluate(() => {
+      const anims = document.getAnimations().filter((a) => a.id === 'rt-spin');
+      const from = anims.map((a) => a.currentTime);
+      anims.forEach((a) => a.pause());
+      const line = [...document.querySelectorAll('#spc-who > *, #spc-who button')].filter((e) => !e.matches('.spc-who-r') && e.offsetParent);
+      const out = new Set();
+      for (let k = 0; k < 96; k += 1) { // un tour de 48 s, par pas d'une demi-seconde
+        anims.forEach((a, i) => { a.currentTime = from[i] + k * 500; });
+        const boxes = line.map((e) => e.getBoundingClientRect());
+        for (const e of document.querySelectorAll('.rt-seat b, .rt-av')) {
+          if (e.matches('b') && getComputedStyle(e).opacity < 0.1) continue;
+          const r = e.getBoundingClientRect();
+          if (boxes.some((b) => r.left < b.right && r.right > b.left && r.top < b.bottom - 1 && r.bottom > b.top + 1)) out.add(e.textContent);
+        }
+      }
+      return { lines: line.length, names: [...out] };
+    });
+    expect(hits.lines).toBeGreaterThan(0);
+    expect(hits.names).toEqual([]);
+  });
+}
+
 test('la table ne tourne pas si le système demande moins d’animations', async ({ page, context }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, context);

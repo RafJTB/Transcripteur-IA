@@ -2057,12 +2057,13 @@ body { background: var(--bg); }
 @media (min-width: 1101px) {
   .spc-main { flex: 1 1 auto; min-height: 540px; }
 }
-/* Écran peu haut (portable 1366 × 768) : la ligne d'information remonte de chaque côté de la personne assise devant */
+/* Écran peu haut (portable 1366 × 768) : la ligne d'information remonte de chaque côté de la personne assise devant,
+   sans atteindre les prénoms qui passent sur les côtés quand la table tourne */
 @media (min-width: 1101px) and (max-height: 843px) {
   .spc-main { min-height: 462px; }
   .spc-card { gap: 8px; padding: 12px 18px; }
   .spc-talk { min-height: 122px; }
-  .rt:not(.flat) + .spc-who { margin-top: -36px; pointer-events: none; }
+  .rt:not(.flat) + .spc-who { margin-top: -24px; pointer-events: none; }
   .rt:not(.flat) + .spc-who :is(button, small, .spc-who-t) { pointer-events: auto; }
   .rt:not(.flat) + .spc-who > .spc-who-t { max-width: 26%; }
   .rt:not(.flat) + .spc-who > small { max-width: 16%; }

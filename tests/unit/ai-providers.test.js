@@ -1,7 +1,7 @@
 // IA en ligne (ChatGPT, Gemini, Mistral) : choix du modèle par défaut et lecture des flux.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chatModels, pickDefault, sseData } from '../../js/ai-providers.js';
+import { CLAUDE_MODELS, chatModels, claudeModel, pickDefault, sseData } from '../../js/ai-providers.js';
 
 test('OpenAI : garde les modèles de conversation, propose le plus récent « complet »', () => {
   const ids = ['gpt-5.6-sol', 'gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.2-mini', 'gpt-6.2-astra-2026-11-17', 'gpt-image-2', 'gpt-realtime-6', 'text-embedding-4', 'whisper-2', 'o4-mini', 'gpt-6.1-terra'];
@@ -40,4 +40,12 @@ test('flux SSE : découpe les données, même coupées en morceaux, et s’arrê
   const out = [];
   for await (const d of sseData(body)) out.push(JSON.parse(d).a);
   assert.deepEqual(out, [1, 2]);
+});
+
+test('Claude : un choix d’une ancienne version suit la version actuelle de la même gamme', () => {
+  assert.equal(claudeModel().id, 'claude-opus-5-6'); // aucun choix : le premier de la liste
+  assert.equal(claudeModel('claude-opus-5-5').id, 'claude-opus-5-6');
+  assert.equal(claudeModel('claude-sonnet-5-5').id, 'claude-sonnet-5-6'); // jamais vers Opus, plus cher
+  assert.equal(claudeModel('inconnu').id, 'claude-opus-5-6');
+  for (const m of CLAUDE_MODELS) assert.equal(claudeModel(m.id), m);
 });

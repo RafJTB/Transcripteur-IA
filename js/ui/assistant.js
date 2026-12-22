@@ -3,7 +3,7 @@
 
 import { Auth, Folders } from '../cloud.js';
 import { LLM_MODELS } from '../config.js';
-import { CLOUD, PROVIDERS, listModels, pickDefault, streamChat } from '../ai-providers.js';
+import { CLAUDE_MODELS, CLOUD, PROVIDERS, claudeModel, listModels, pickDefault, streamChat } from '../ai-providers.js';
 import { answerPlainText, buildContext, buildMessages, citedRefs, isFollowUp, renderAnswer, splitFollowUps, stripRefs, taskOf } from '../assistant.js';
 import { Convs, LOG_MAX, convMatch, convWhen, dayGroup, packConv, sortConvs } from '../conversations.js';
 import { fmtClock, toTxt } from '../exporters.js';
@@ -390,17 +390,12 @@ let conv = null;
 // ---------- Moteurs de l'assistant ----------
 // SDK d'Anthropic copié dans le site (js/vendor/LICENCES.md) : rien n'est chargé d'un autre serveur
 const CLAUDE_SDK_URL = '../vendor/anthropic-sdk.js';
-const CLAUDE_MODELS = [
-  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 (le plus capable)', fallbacks: true },
-  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (rapide)', fallbacks: true },
-  { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (le plus économique)', fallbacks: false },
-];
 const asstEngine = () => lsGet('assistant.engine', 'auto');
 const claudeKey = () => lsGet('assistant.key', '');
 /** Clé et modèle de chaque IA en ligne. Modèle vide = automatique (le plus récent disponible avec la clé). */
 const keyOf = (p) => lsGet(PROVIDERS[p].key, '');
 const autoModel = (p) => lsGet(`${PROVIDERS[p].model}.auto`, '') || PROVIDERS[p].fallback?.[0] || '';
-const modelOf = (p) => (p === 'claude' ? lsGet('assistant.model', CLAUDE_MODELS[0].id) : lsGet(PROVIDERS[p].model, '') || autoModel(p));
+const modelOf = (p) => (p === 'claude' ? claudeModel(lsGet('assistant.model', '')).id : lsGet(PROVIDERS[p].model, '') || autoModel(p));
 const savedModels = (p) => { try { return JSON.parse(lsGet(`assistant.models.${p}`, '[]')) || []; } catch { return []; } };
 const engineName = (e) => (CLOUD.includes(e) ? PROVIDERS[e].label : e === 'search' ? 'Recherche' : 'Local');
 /** Lit les modèles disponibles avec la clé, et retient le plus récent comme modèle automatique. */
@@ -548,7 +543,7 @@ async function answerClaude(messages, { onToken, onStatus }) {
   onStatus('Claude réfléchit…');
   const { default: Anthropic } = await import(CLAUDE_SDK_URL);
   const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
-  const model = CLAUDE_MODELS.find((x) => x.id === lsGet('assistant.model', CLAUDE_MODELS[0].id)) || CLAUDE_MODELS[0];
+  const model = claudeModel(lsGet('assistant.model', ''));
   const [sys, ...rest] = messages;
   const params = {
     model: model.id,
@@ -735,7 +730,7 @@ export async function askAssistant(q) {
     status.textContent = '';
     // Quiz : pas de sources « par défaut » sous une question, elles donneraient la réponse
     const src = citedRefs(text, refs, 4, task === 'qa' || task === 'list' || task === 'summary');
-    const engineLabel = engine === 'claude' ? (CLAUDE_MODELS.find((x) => x.id === lsGet('assistant.model', CLAUDE_MODELS[0].id)) || CLAUDE_MODELS[0]).label.replace(/ \(.*/, '')
+    const engineLabel = engine === 'claude' ? claudeModel(lsGet('assistant.model', '')).label.replace(/ \(.*/, '')
       : claude ? `${PROVIDERS[engine].label} · ${modelOf(engine)}` : `${localLlm().label}, sur ton appareil`;
     // Les sources s'ajoutent sous la réponse sans faire défiler : on reste sur ce qu'on lisait
     const keep = box.scrollTop;
@@ -853,7 +848,7 @@ function renderAssistantSettings() {
     $('#asst-model').innerHTML = isClaude
       ? CLAUDE_MODELS.map((m) => `<option value="${m.id}">${esc(m.label)}</option>`).join('')
       : `<option value="">Automatique : le plus récent (${esc(autoModel(p))})</option>${(savedModels(p).length ? savedModels(p) : P.fallback).map((id) => `<option value="${esc(id)}">${esc(id)}</option>`).join('')}`;
-    $('#asst-model').value = isClaude ? lsGet('assistant.model', CLAUDE_MODELS[0].id) : lsGet(P.model, '');
+    $('#asst-model').value = isClaude ? modelOf('claude') : lsGet(P.model, '');
     $('#asst-key').value = keyOf(p) ? '••••••••••••' : '';
   }
   const m = localLlm();

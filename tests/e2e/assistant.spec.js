@@ -49,7 +49,7 @@ test('Claude : quiz en deux tours, extraits en cache, historique transmis', asyn
 
   expect(bodies).toHaveLength(2);
   const [r1, r2] = bodies;
-  expect(r1.model).toBe('claude-opus-5-5');
+  expect(r1.model).toBe('claude-opus-5-6');
   expect(r1.output_config).toEqual({ effort: 'medium' });
   expect(r1.cache_control).toEqual({ type: 'ephemeral' });
   expect(r1.system).toContain('<extraits>');
@@ -57,6 +57,18 @@ test('Claude : quiz en deux tours, extraits en cache, historique transmis', asyn
   expect(r2.system).toBe(r1.system); // mêmes extraits : le cache sert au 2e tour
   expect(r2.messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
   expect(r2.messages.at(-1).content).toContain('C’est Julie');
+});
+
+test('Claude : « Sonnet 5.5 » enregistré devient Sonnet 5.6, dans les Paramètres et dans la demande envoyée', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('assistant.engine', 'claude'); localStorage.setItem('assistant.key', 'sk-ant-test'); localStorage.setItem('assistant.model', 'claude-sonnet-5-5'); });
+  const bodies = await fakeClaude(page, ['Réponse.']);
+  await boot(page);
+  await seedMeetings(page);
+  await expect(page.locator('#asst-model')).toHaveValue('claude-sonnet-5-6');
+  await expect(page.locator('#asst-model option')).toHaveText([/Opus 5\.6/, /Sonnet 5\.6/, /Haiku 5\.5/]);
+  await ask(page, 'Qui gère Revit ?');
+  expect(bodies[0].model).toBe('claude-sonnet-5-6');
+  expect(bodies[0].fallbacks).toBe('default');
 });
 
 test('Claude : clé refusée → message clair', async ({ page }) => {
@@ -258,7 +270,7 @@ async function streamClaude(page, text, { thinkMs = 300, wordMs = 20 } = {}) {
       const body = new ReadableStream({
         async start(c) {
           init?.signal?.addEventListener('abort', () => { stop = true; try { c.error(new DOMException('Arrêté', 'AbortError')); } catch { /* déjà fermé */ } });
-          c.enqueue(ev('message_start', { message: { id: 'm1', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content: [], stop_reason: null, usage: { input_tokens: 1, output_tokens: 0 } } }));
+          c.enqueue(ev('message_start', { message: { id: 'm1', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [], stop_reason: null, usage: { input_tokens: 1, output_tokens: 0 } } }));
           c.enqueue(ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } }));
           await sleep(thinkMs);
           for (const w of text.match(/\S+\s*/g)) { if (stop) return; c.enqueue(ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: w } })); await sleep(wordMs); }

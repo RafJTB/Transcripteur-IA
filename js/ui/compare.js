@@ -27,7 +27,7 @@ function render() {
   const cheapest = ASR_IDS.slice().sort((a, b) => cost(a) - cost(b))[0];
   const file = d ? `<th scope="col">Pour ce fichier</th>` : '';
   const rows = [
-    `<tr><th scope="row"><span class="cmp-nm">${logo('local')}<span><b>Sur ton PC</b><small>${esc(m?.label || '')} · ${esc((m?.name || '').replace(/^Whisper /, ''))}</small></span></span></th>
+    `<tr><th scope="row"><span class="cmp-nm">${logo('local')}<span><b>Sur ton PC</b><small>${esc(m?.label || '')} · ${esc(m?.name || '')}</small></span></span></th>
       ${d ? '<td><span class="cmp-big free">Gratuit</span></td><td class="cmp-sub">—</td>' : '<td><span class="cmp-big free">Gratuit</span></td>'}
       <td><span class="cmp-lx"><span>Corrigé après</span><small>remplacements du lexique</small></span></td>
       <td><span class="cmp-chip ok">Reste sur ton PC</span></td>

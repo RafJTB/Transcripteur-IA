@@ -18,12 +18,15 @@
 //   → 'stream-seg' (phrase validée), 'stream-partial' (phrase en cours), 'stream-pos', 'stream-done'
 //   { type: 'stream-abort' } arrête sans rien garder.
 //   'transcribe' fonctionne aussi avec Voxtral (fichiers, reprise par sessions de ~2 min).
+//
+// Cohere Nano (kind 'cohere') : mêmes messages que Whisper ; chaque bloc donne directement ses phrases (cohere-engine.js).
 
 import { TRANSFORMERS_URL } from './config.js';
 import { VoxtralSession, planSessions, SESSION_SOFT_S, SESSION_HARD_S } from './voxtral-engine.js';
+import { cohereCached, dropRepo, loadCohere, planCohere } from './cohere-engine.js';
 import { boostForAsr, snapStarts } from './audio.js';
 
-const { engineReady, pipeline, env, ModelRegistry, VoxtralRealtimeForConditionalGeneration, VoxtralRealtimeProcessor, LogitsProcessor, Tensor } = await import(TRANSFORMERS_URL);
+const { engineReady, AutoModel, pipeline, env, ModelRegistry, VoxtralRealtimeForConditionalGeneration, VoxtralRealtimeProcessor, LogitsProcessor, Tensor } = await import(TRANSFORMERS_URL);
 
 /**
  * Capteur de confiance : à chaque mot (token) généré, mesure la probabilité que le modèle
@@ -64,6 +67,7 @@ const TASK = 'automatic-speech-recognition';
 const SR = 16000;
 let asr = null; // Whisper (pipeline)
 let vox = null; // Voxtral { model, processor, tokenizer }
+let coh = null; // Cohere Nano (CohereEngine)
 let loadedKey = null;
 let cancelRequested = false;
 
@@ -98,7 +102,8 @@ async function cacheStatus(models) {
   const out = {};
   for (const m of models) {
     try {
-      out[m.id] = m.kind === 'voxtral'
+      out[m.id] = m.kind === 'cohere' ? await cohereCached(m)
+        : m.kind === 'voxtral'
         ? await ModelRegistry.is_cached(m.repo, { device: m.device, dtype: m.dtype })
         : await ModelRegistry.is_pipeline_cached(TASK, m.repo, { device: m.device, dtype: m.dtype });
     } catch {
@@ -122,14 +127,16 @@ function classifyError(e) {
 async function unload() {
   try { await asr?.dispose(); } catch { /* ignore */ }
   try { await vox?.model.dispose(); } catch { /* ignore */ }
+  try { await coh?.dispose(); } catch { /* ignore */ }
   asr = null;
   vox = null;
+  coh = null;
   loadedKey = null;
 }
 
 async function load({ repo, device, dtype, kind, local = false }) {
   const key = `${repo}|${device}|${JSON.stringify(dtype)}`;
-  if ((asr || vox) && loadedKey === key) return post({ type: 'ready', repo, device, cached: true });
+  if ((asr || vox || coh) && loadedKey === key) return post({ type: 'ready', repo, device, cached: true });
   await unload();
   post({ type: 'load-start', repo, device });
   const t0 = performance.now();
@@ -143,7 +150,13 @@ async function load({ repo, device, dtype, kind, local = false }) {
       post({ type: 'load-file', status: p.status, file: p.file });
     }
   };
-  if (kind === 'voxtral') {
+  if (kind === 'cohere') {
+    coh = await loadCohere({ AutoModel, Tensor }, { repo, device, dtype }, (p) => post({ type: 'load-progress', ...p }));
+    post({ type: 'warmup' });
+    await coh.transcribe(new Float32Array(SR));
+    // Whisper Small, qu'il remplace : ses fichiers (jusqu'à 586 Mo) ne servent plus à rien
+    dropRepo('onnx-community/whisper-small').catch(() => {});
+  } else if (kind === 'voxtral') {
     const [model, processor] = await Promise.all([
       VoxtralRealtimeForConditionalGeneration.from_pretrained(repo, { device, dtype, progress_callback }),
       VoxtralRealtimeProcessor.from_pretrained(repo),
@@ -291,6 +304,7 @@ function withConf(segs, seqs) {
 
 async function transcribe(job) {
   if (vox) return transcribeVoxtral(job);
+  if (coh) return transcribeCohere(job);
   return transcribeWhisper(job);
 }
 
@@ -337,6 +351,37 @@ async function transcribeVoxtral({ jobId, audio, offsetS = 0, resumeSeqs = [] })
     });
   }
   post({ type: 'result', jobId, segments: all(), seconds: (performance.now() - t0) / 1000, audioSeconds: totalS });
+}
+
+const round2 = (x) => Math.round(x * 100) / 100;
+
+/** Cohere Nano : blocs coupés dans les silences ; chaque bloc terminé est sauvegardé (reprise). */
+async function transcribeCohere({ jobId, audio, language, offsetS = 0, resumeSeqs = [], quiet = false }) {
+  cancelRequested = false;
+  const blocks = planCohere(audio);
+  const seqs = resumeSeqs.slice(0, blocks.length);
+  const first = seqs.length;
+  const all = () => seqs.flatMap((q) => q.segments || []);
+  const known = language && language !== 'auto' ? { lang: language } : {};
+  const t0 = performance.now();
+  for (let i = first; i < blocks.length; i++) {
+    await new Promise((r) => setTimeout(r, 0)); // laisse passer « cancel »
+    if (cancelRequested) return post({ type: 'cancelled', jobId });
+    const b = blocks[i];
+    const sub = audio.subarray(b.off, b.end);
+    const segs = hasSpeech(sub) ? await coh.transcribe(sub, { language, isLoop: looksLikeLoop, cancelled: () => cancelRequested }) : [];
+    if (cancelRequested) return post({ type: 'cancelled', jobId });
+    const at = offsetS + b.off / SR;
+    seqs.push({ segments: cleanList(segs.map((s) => ({ ...s, ...known, text: collapseRepeats(s.text), start: round2(s.start + at), end: round2(s.end + at) }))) });
+    if (quiet) continue;
+    const elapsed = (performance.now() - t0) / 1000;
+    const doneHere = i + 1 - first;
+    post({
+      type: 'progress', jobId, done: i + 1, total: blocks.length, index: i, seq: seqs[i], first, elapsed,
+      eta: (elapsed / doneHere) * (blocks.length - i - 1), segments: all(),
+    });
+  }
+  post({ type: 'result', jobId, segments: all(), seconds: (performance.now() - t0) / 1000, audioSeconds: audio.length / SR });
 }
 
 function cleanList(segs) {
@@ -640,7 +685,8 @@ self.onmessage = async ({ data }) => {
         break;
       case 'cache-clear':
         if (loadedKey?.startsWith(data.repo + '|')) await unload();
-        if (data.kind === 'voxtral') await ModelRegistry.clear_cache(data.repo, { device: data.device, dtype: data.dtype });
+        if (data.kind === 'cohere') await dropRepo(data.repo);
+        else if (data.kind === 'voxtral') await ModelRegistry.clear_cache(data.repo, { device: data.device, dtype: data.dtype });
         else await ModelRegistry.clear_pipeline_cache(TASK, data.repo, { device: data.device, dtype: data.dtype });
         post({ type: 'cache-cleared', repo: data.repo });
         break;
@@ -671,6 +717,7 @@ self.onmessage = async ({ data }) => {
     if (data.type === 'load') {
       asr = null;
       vox = null;
+      coh = null;
       loadedKey = null;
     }
     if (data.type === 'stream-start') live = null;

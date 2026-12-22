@@ -58,7 +58,7 @@ export const ASR_CLOUD = {
   groq: {
     label: 'Groq', company: 'Groq', sub: 'Whisper Turbo', perHour: 0.04, cur: '$', maxS: 300,
     model: 'whisper-large-v3-turbo', fallback: 'whisper-large-v3',
-    description: 'Whisper Large v3 Turbo, le modèle de « Précis », calculé en quelques secondes par Groq : le moins cher, et rapide même sans carte graphique.',
+    description: 'Whisper Large v3 Turbo, le même que sur ton PC, calculé en quelques secondes par Groq : le moins cher, et rapide même sans carte graphique.',
     lex: ['part', 'En partie', 'liste raccourcie'], country: 'États-Unis',
     key: 'transcripteur.asr.key.groq', hint: 'gsk_…', console: 'console.groq.com/keys', color: '245 80 54',
   },

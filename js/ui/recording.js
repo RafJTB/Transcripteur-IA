@@ -11,7 +11,7 @@ import { tool } from './diagnostic.js';
 import { applyLexiconTo, clearResult, renderMeta, renderSegments, showDoc, showWaiting, updateButtons } from './doc.js';
 import { renderModels, renderStorage, request, worker } from './engine.js';
 import { autoSetup, refreshDevices, renderSound, startAutoGain, stopMicTest } from './sound.js';
-import { cloudJob, confirmBigDownload, ensureLoaded, finalizeDoc, getAudio, hideResume, newDoc, persist, runJob, skipLeadingSilence } from './transcription.js';
+import { cloudJob, confirmBigDownload, ensureLoaded, finalizeDoc, getAudio, hideResume, modelFor, newDoc, persist, runJob, skipLeadingSilence } from './transcription.js';
 import { ASR_CLOUD } from '../cloud-asr.js';
 import { cloudConsent, cloudEngine, cloudKey } from './cloud-engine.js';
 import { carryTranslations, liveTranslate } from './translation.js';
@@ -214,7 +214,7 @@ async function recStart() {
   }
   if (cloud && !(await cloudConsent(cloud))) return drop();
   const live = !!state.caps; // la transcription en direct est toujours active
-  if (live && !(await confirmBigDownload(modelById(state.modelId)))) return drop();
+  if (live && !(await confirmBigDownload(modelFor(state.language, { tell: true })))) return drop();
   stopMicTest();
   try {
     await recorder.start({ pcm: live, settings: sound, capture: mode, video: state.keepVideo && mode !== 'mic', sys });
@@ -237,8 +237,8 @@ async function recStart() {
   store.set('rec.active', JSON.stringify({ id: rec.id, live, mime: rec.mime, video: rec.video, startedAt: rec.startedAt }));
   clearAudio();
   hideResume();
-  // Amplification réservée à Voxtral (sensible au volume absolu). Whisper normalise lui-même chaque bloc.
-  state.booster = live && isStreaming(modelById(state.modelId)) ? new LevelBooster() : null;
+  // Amplification réservée à Voxtral (sensible au volume absolu). Whisper et Cohere normalisent eux-mêmes chaque bloc.
+  state.booster = live && isStreaming(modelFor()) ? new LevelBooster() : null;
   state.lagStats = null;
   if (live) startLive(rec);
   renderRec();
@@ -259,7 +259,7 @@ function focusText(shown) {
 }
 
 function startLive(rec) {
-  const model = modelById(state.modelId);
+  const model = modelFor();
   const doc = newDoc({ id: rec.id, title: rec.event?.title || recName(), source: 'Micro (direct)', modelId: model.id, model: model.name, status: 'live', liveP: 0, ...(rec.event ? { event: rec.event } : {}) });
   showDoc(doc, { editable: false });
   persist(doc);
@@ -281,7 +281,7 @@ function startLive(rec) {
       renderRecState();
     },
   };
-  // Voxtral : vrai flux continu. Whisper : relecture de fenêtres toutes les ~3 s.
+  // Voxtral : vrai flux continu. Whisper et Cohere : relecture de fenêtres toutes les ~3 s.
   const session = isStreaming(model)
     ? new VoxtralLive({ send: (msg, transfer) => worker.postMessage(msg, transfer || []), ...handlers })
     : new LiveSession({

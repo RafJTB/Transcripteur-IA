@@ -189,12 +189,10 @@ test('vérification automatique à la fin d’une transcription (modèle déjà 
   await fakeSecondListen(page);
   await page.evaluate(async () => {
     const st = window.__app.state;
-    const m = ['small', 'turbo', 'base'].find(Boolean);
-    st.cache = { ...(st.cache || {}), small: true, turbo: true };
+    st.cache = { ...(st.cache || {}), cohere: true, turbo: true };
     const d = await window.__app.History.get('dv');
     d.job.baseSegments = d.segments;
     window.__app.finalizeDoc(d, []);
-    void m;
   });
   await expect(page.locator('#verify-bar')).toContainText('Vérifiée', { timeout: 15_000 });
   await expect(page.locator('#verify-bar')).toContainText('1 corrigé');

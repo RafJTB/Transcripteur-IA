@@ -2,7 +2,7 @@
 
 import { Audios, History, newId } from '../history.js';
 import { Auth, Sync } from '../cloud.js';
-import { CHUNKING, SAMPLE_RATE as SR, isStreaming, lighterModel, pickVariant } from '../config.js';
+import { CHUNKING, DEFAULT_MODEL, LANGUAGES, SAMPLE_RATE as SR, isStreaming, lighterModel, pickVariant, speaks } from '../config.js';
 import { fmtClock } from '../exporters.js';
 import { speechStart } from '../audio.js';
 import { aiProgress, aiStart, aiStop } from './ai-aura.js';
@@ -47,6 +47,19 @@ export async function ensureLoaded(model) {
   renderModels();
   renderStorage();
   return v;
+}
+
+/**
+ * Modèle à utiliser pour cette langue : celui choisi, ou un Whisper s'il ne la connaît pas (Cohere et le russe,
+ * par exemple). Le choix de l'utilisateur ne change pas : il vaut toujours pour les autres langues.
+ */
+export function modelFor(language = state.language, { tell = false } = {}) {
+  const mine = modelById(state.modelId);
+  if (speaks(mine, language)) return mine;
+  const other = modelById(caps().webgpu || state.cache.turbo ? 'turbo' : 'base');
+  const name = (LANGUAGES.find(([c]) => c === language)?.[1] || 'cette langue').toLowerCase();
+  if (tell) toast(`${mine.name} ne connaît pas le ${name} : cette transcription se fait avec ${other.name}.`, 'info', 7000);
+  return other;
 }
 
 export function newDoc(fields) {
@@ -183,11 +196,11 @@ export const cloudJob = (p, language, fallback = null) => ({ cloud: p, modelId: 
 export async function startTranscription() {
   if (!state.audio || state.phase !== 'idle' || micBusy()) return;
   if (cloudEngine()) return startCloudTranscription(cloudEngine());
-  const model = modelById(state.modelId);
+  const model = modelFor(state.language, { tell: true });
   if (model.heavy && !caps().webgpu) {
     const ok = await ask(
       'Modèle lourd sans carte graphique',
-      `WebGPU n’est pas disponible : ${model.name} tournera sur le processeur et peut prendre plusieurs fois la durée de l’audio (téléchargement ${fmtMB(pickVariant(model, caps()).sizeMB)}). Le modèle « Équilibré » est conseillé ici.`,
+      `WebGPU n’est pas disponible : ${model.name} tournera sur le processeur et peut prendre plusieurs fois la durée de l’audio (téléchargement ${fmtMB(pickVariant(model, caps()).sizeMB)}). ${speaks(modelById(DEFAULT_MODEL), state.language) ? `${modelById(DEFAULT_MODEL).name} est bien plus rapide ici.` : ''}`,
       'Continuer quand même'
     );
     if (!ok) return;
@@ -232,7 +245,12 @@ export async function runJob(doc) {
   if (doc.job.cloud) return runCloudJob(doc);
   // Reprise en milieu d'audio : on démarre au début de la parole (Whisper date mal après un silence).
   if (doc.job.fromS > 0 && !doc.job.seqs.length) doc.job.fromS = skipLeadingSilence(state.audio.pcm, doc.job.fromS);
-  let model = modelById(doc.job.modelId) || modelById(state.modelId);
+  let model = modelById(doc.job.modelId);
+  if (!model) {
+    // Commencée avec un modèle qui n'est plus dans l'appli (Whisper Small) : ses blocs ne servent pas à un autre
+    model = modelFor(doc.job.language);
+    Object.assign(doc.job, { seqs: [], total: null });
+  }
   let v;
   let crashes = 0;
   showWaiting(true);

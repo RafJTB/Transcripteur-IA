@@ -1,6 +1,8 @@
 // Configuration centrale : modèles, langues, paramètres de découpage.
 // Versions vérifiées le 17/11/2026 sur npm et Hugging Face.
 
+import { COHERE_LANGS } from './cohere-engine.js';
+
 /**
  * Connexion Google (facultative) : identifiant client OAuth « Application Web » créé dans
  * Google Cloud (pas un secret). Vide = connexion désactivée, sauf si un identifiant est saisi
@@ -22,10 +24,11 @@ export const MODELS = [
   {
     id: 'base',
     repo: 'onnx-community/whisper-base',
-    label: 'Rapide',
+    logo: 'openai',
+    label: 'Léger',
     name: 'Whisper Base',
     params: '74 M',
-    description: 'Léger et rapide. Correct sur une voix claire, plus d’erreurs sur le vocabulaire technique.',
+    description: 'Petit et livré avec l’appli : il marche tout de suite, même si Hugging Face est bloqué. Beaucoup plus d’erreurs que les autres.',
     variants: {
       webgpu: { dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' }, sizeMB: 206 },
       // local : fichiers rangés dans l'appli (models/), pas sur Hugging Face. Marche aussi sur un réseau
@@ -34,24 +37,28 @@ export const MODELS = [
     },
   },
   {
-    id: 'small',
-    repo: 'onnx-community/whisper-small',
-    label: 'Équilibré',
-    name: 'Whisper Small',
-    params: '244 M',
-    description: 'Nettement meilleur en français que Base. Bon compromis sur la plupart des PC.',
+    id: 'cohere',
+    kind: 'cohere', // moteur à part : js/cohere-engine.js (Transformers.js ne connaît pas encore ce modèle)
+    repo: 'ryusei-46/cohere-transcribe-2-nano-ONNX',
+    logo: 'cohere',
+    label: 'Précis',
+    name: 'Cohere Nano',
+    params: '450 M',
+    description: 'Le plus juste en français dans nos essais, et rapide même sans carte graphique. Connaît 14 langues, mais pas le russe, le turc ni le roumain.',
+    langs: COHERE_LANGS,
     variants: {
-      webgpu: { dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' }, sizeMB: 586 },
-      wasm: { dtype: { encoder_model: 'q8', decoder_model_merged: 'q8' }, sizeMB: 249 },
+      webgpu: { dtype: { encoder: 'q4', decoder: 'q4' }, sizeMB: 358 },
+      wasm: { dtype: { encoder: 'int8h', decoder: 'int8' }, sizeMB: 437 },
     },
   },
   {
     id: 'turbo',
     repo: 'onnx-community/whisper-large-v3-turbo',
-    label: 'Précis',
+    logo: 'openai',
+    label: 'Multilingue',
     name: 'Whisper Large v3 Turbo',
     params: '809 M',
-    description: 'La meilleure précision. Conçu pour WebGPU ; très lent sans carte graphique.',
+    description: 'Très précis, dans presque toutes les langues. Conçu pour une carte graphique ; très lent sans.',
     variants: {
       // shader-f16 disponible : encodeur fp16 (meilleure qualité)
       webgpu: { dtype: { encoder_model: 'fp16', decoder_model_merged: 'q4' }, sizeMB: 1609 },
@@ -65,6 +72,7 @@ export const MODELS = [
     id: 'voxtral',
     kind: 'voxtral',
     repo: 'onnx-community/Voxtral-Mini-4B-Realtime-2602-ONNX',
+    logo: 'mistral',
     label: 'Temps réel',
     name: 'Voxtral Realtime (Mistral)',
     params: '4 B',
@@ -79,7 +87,7 @@ export const MODELS = [
   },
 ];
 
-export const DEFAULT_MODEL = 'small';
+export const DEFAULT_MODEL = 'cohere';
 
 /** Retourne la variante adaptée aux capacités détectées (null = modèle inutilisable sur ce PC). */
 export function pickVariant(model, caps) {
@@ -97,11 +105,14 @@ export function lighterModel(id) {
   return i > 0 ? MODELS[i - 1] : null;
 }
 
+/** Ce modèle connaît-il cette langue ? (« auto » : il la reconnaît lui-même) */
+export const speaks = (model, language) => !model?.langs || !language || language === 'auto' || model.langs.includes(language);
+
 /** Modèle conçu pour le flux continu (direct sans re-transcription). */
 export const isStreaming = (model) => model?.kind === 'voxtral';
 
 // Whisper (Transformers.js v4) ne détecte pas la langue automatiquement :
-// elle doit être fournie explicitement. Voxtral, lui, la détecte seul.
+// elle doit être fournie explicitement. Voxtral et Cohere, eux, la détectent seuls.
 export const LANGUAGES = [
   ['fr', 'Français'], ['en', 'Anglais'], ['es', 'Espagnol'], ['de', 'Allemand'],
   ['it', 'Italien'], ['pt', 'Portugais'], ['nl', 'Néerlandais'], ['ar', 'Arabe'],

@@ -7,16 +7,16 @@
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Transcripteur IA by RJB</title>
-  <meta name="description" content="Transcription audio → texte dans le navigateur : en local (Whisper, WebGPU/WASM), sans rien envoyer, ou avec l'IA en ligne de ton choix (Gemini, ChatGPT, Microsoft, Groq, ElevenLabs, Gladia) et ta propre clé." />
+  <meta name="description" content="Transcription audio → texte dans le navigateur : en local (Cohere, Whisper, WebGPU/WASM), sans rien envoyer, ou avec l'IA en ligne de ton choix (Gemini, ChatGPT, Microsoft, Groq, ElevenLabs, Gladia) et ta propre clé." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='#6366f1'/%3E%3Cstop offset='1' stop-color='#7c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect class='tile' x='.5' y='.5' width='39' height='39' rx='10.5' fill='#fff' stroke='#d9e0ea'/%3E%3Cpath fill='url(#g)' d='M11.2 9.5h20.6l-1.1 5.4h-7.5l-3.1 14.6c-.3 1.6-1.8 2.6-3.4 2.3-1.6-.3-2.6-1.8-2.3-3.4l2.9-13.5h-7.2z'/%3E%3C/svg%3E" />
   <meta name="theme-color" content="#11153a" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-22-18" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-22-18" />
-  <script src="js/boot.js?v=2026-12-22-18"></script>
+  <meta name="app-version" content="2026-12-22-19" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-22-19" />
+  <script src="js/boot.js?v=2026-12-22-19"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -675,7 +675,7 @@
               <details class="glass help-item" open><summary>Comment enregistrer une réunion ?</summary><p>Accueil → <b>Nouvelle transcription</b>, puis le gros bouton rouge. À l’arrêt, la transcription démarre toute seule. En salle, choisis « Ma voix » ; en visio, « Voix + visio » pour entendre tous les participants.</p></details>
               <details class="glass help-item"><summary>Comment transcrire une visio Teams, Meet ou Zoom ?</summary><p>Choisis « Voix + visio ». Au démarrage, le navigateur te demande quoi partager : prends l’onglet de la visio (ou « Écran entier » pour l’appli Teams / Zoom) et coche <b>Partager l’audio</b>.</p></details>
               <details class="glass help-item"><summary>Garder la vidéo de l’écran d’une visio ?</summary><p>En « Voix + visio » ou « Visio seule », active <b>Garder la vidéo de l’écran</b>. Dans le projet, l’écran enregistré s’affiche à droite et suit la lecture : clique sur une phrase pour revoir la slide ou la maquette montrée à ce moment. Environ 150 Mo par heure, sauvegardés dans ton Google Drive si tu es connecté (tu peux ensuite libérer la place sur ce PC). Préviens les participants.</p></details>
-              <details class="glass help-item"><summary>Quel modèle choisir ?</summary><p>Laisse le <b>réglage automatique</b> : il choisit selon ton PC. Sans carte graphique, « Rapide » ou « Équilibré » ; avec une carte graphique, « Précis ». Détails dans la page <b>Modèles</b>.</p></details>
+              <details class="glass help-item"><summary>Quel modèle choisir ?</summary><p>Laisse le <b>réglage automatique</b> : il choisit selon ton PC. <b>Cohere Nano</b> est le plus juste en français, même sans carte graphique. Whisper Base, plus léger, prend le relais sur un téléphone, un petit PC ou un réseau qui bloque les téléchargements. Pour une réunion en russe, en turc ou en roumain, l’appli passe seule sur Whisper. Détails dans la page <b>Modèles</b>.</p></details>
               <details class="glass help-item"><summary>Comment savoir qui parle ?</summary><p>Après la transcription, les voix sont comparées et chaque phrase reçoit une couleur. Clique sur « Personne 1 » pour la renommer : sa voix est alors mémorisée et elle sera reconnue toute seule aux réunions suivantes (Paramètres → Voix connues).</p></details>
               <details class="glass help-item"><summary>À quoi sert l’onglet Actions ?</summary><p>Il relève les décisions (« on valide », « on part sur ») et les actions (« tu peux… », « je m’en occupe »), avec le responsable et l’échéance. Coche ce qui est fait ; pour un relevé reformulé, « Affiner avec une IA ».</p></details>
               <details class="glass help-item"><summary>Mes données sont-elles envoyées quelque part ?</summary><p>Par défaut, non : l’audio et la transcription restent sur ton appareil. Exceptions, seulement si tu le choisis : la transcription par une IA en ligne (Gemini, ChatGPT, Microsoft, Groq, ElevenLabs ou Gladia, avec ta clé : l’audio part directement chez ce service), la sauvegarde dans <b>ton</b> Google Drive (compte Google) et l’envoi du texte à l’IA que tu choisis (« Résumer avec une IA », assistant). <a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p></details>
@@ -873,6 +873,7 @@
                     </div>
                     <ul class="ab-facts">
                       <li><b>Traitement local</b><small>Tes réunions restent sur ton appareil</small></li>
+                      <li><b>Cohere Transcribe</b><small>Cohere, licence Apache 2.0</small></li>
                       <li><b>Whisper</b><small>OpenAI, licence MIT</small></li>
                       <li><b>Transformers.js <span id="foot-version"></span></b><small>Le moteur qui fait tourner les modèles</small></li>
                     </ul>
@@ -987,6 +988,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-22-18"></script>
+  <script type="module" src="js/app.js?v=2026-12-22-19"></script>
 </body>
 </html>

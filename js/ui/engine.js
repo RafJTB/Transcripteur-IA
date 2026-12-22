@@ -192,7 +192,7 @@ export function renderModels() {
     const off = !!state.caps && !v;
     const on = !cloud && m.id === state.modelId;
     const slow = m.heavy && state.caps && !caps().webgpu && !off;
-    const name = m.name.replace(/^Whisper /, '');
+    const name = m.name.replace(/\s*\(.*\)$/, '');
     const sub = off ? 'Carte graphique requise' : `${name} · ${slow ? 'lent ici' : state.cache[m.id] ? 'prêt' : fmtMB((v || m.variants.webgpu).sizeMB)}`;
     return `<label class="eng-row${on ? ' on' : ''}${off ? ' off' : ''}" style="--c:${LOCAL_C}" title="${esc(m.description)}">
       <input class="sr-only" type="radio" name="model" value="${m.id}"${on ? ' checked' : ''}${off ? ' disabled' : ''} />
@@ -248,7 +248,7 @@ export function renderModelPick() {
   }
   // Bouton du dock : le vrai logo de l'IA qui transcrit, le détail au survol, un point vert si l'appli l'a choisie seule
   const logo = $('#model-pick .pk-logo');
-  const file = `assets/logos/${p || (m.id === 'voxtral' ? 'mistral' : 'openai')}.svg`;
+  const file = `assets/logos/${p || m.logo}.svg`;
   if (logo && logo.getAttribute('src') !== file) logo.setAttribute('src', file);
   const sum = $('#model-pick summary');
   if (sum) {

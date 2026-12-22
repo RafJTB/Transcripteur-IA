@@ -1925,7 +1925,8 @@ body { background: var(--bg); }
 .spc-login p { margin: 4px 0 0; color: var(--text-2); font-size: 14px; }
 /* Espaces : une seule scène. En-tête (l'espace, mes autres espaces), table ronde, réunions, conversation */
 /* Même verre que « Mes projets » (dossiers et réunions) pour tous les blocs des Espaces */
-.view[data-page="spaces"] .glass.dash-card { background: linear-gradient(180deg, rgb(var(--ov) / 0.075), rgb(var(--ov) / 0.035)); border: 1px solid rgb(var(--ov) / 0.12); box-shadow: var(--shadow); }
+/* Pas d'ombre portée : coupée net sous le bloc, elle dessinait une bande sombre */
+.view[data-page="spaces"] .glass.dash-card { background: linear-gradient(180deg, rgb(var(--ov) / 0.075), rgb(var(--ov) / 0.035)); border: 1px solid rgb(var(--ov) / 0.12); box-shadow: 0 1px 0 var(--glass-hi) inset; }
 .spc-main { display: flex; flex-direction: column; }
 .spc-card { position: relative; isolation: isolate; overflow: hidden; flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 16px 18px 14px; --g1: rgb(var(--sel-a)); }
 .spc-card:has(.chat-pick:not([hidden])) { overflow: visible; }
@@ -1965,7 +1966,8 @@ body { background: var(--bg); }
 .rt-ring { width: calc(2 * var(--rx, 0px)); height: calc(2 * var(--ry, 0px)); border: 1.2px dashed rgb(var(--ov) / 0.22); }
 .rt-disc { width: calc(1.62 * var(--rx, 0px)); height: calc(1.56 * var(--ry, 0px)); border: 1.4px solid rgb(var(--ov) / 0.3); background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--g1) 55%, transparent), color-mix(in srgb, var(--g1) 12%, transparent) 75%); box-shadow: 0 12px 0 -1px rgb(0 0 0 / 0.16), 0 0 60px -16px var(--g1); }
 .rt-core, .rt-seat { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; --s: 0.6; }
-.rt:is(.moving, .spin) :is(.rt-core, .rt-seat) { will-change: transform; }
+/* Chaque avatar et chaque prénom sur son propre calque : la carte graphique les déplace sans les recaler sur les pixels */
+.rt :is(.rt-core, .rt-seat, .rt-av, .rt-seat b) { will-change: transform; }
 .rt-core .rt-ico, .rt-av { position: absolute; left: 0; top: 0; translate: -50% -50%; scale: var(--s); display: grid; place-items: center; }
 .rt-core .rt-ico { width: 84px; height: 84px; border-radius: 25px; font-size: 27px; transition: box-shadow 0.25s; box-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.7), inset 0 2px 0 rgb(255 255 255 / 0.3); }
 .rt-core.on .rt-ico { box-shadow: 0 0 0 3px #fff, 0 0 54px color-mix(in srgb, var(--g1) 85%, transparent), inset 0 2px 0 rgb(255 255 255 / 0.3); }
@@ -1973,9 +1975,8 @@ body { background: var(--bg); }
 .rt-core .spc-n[hidden] { display: none; }
 .rt-av { width: 78px; height: 78px; border-radius: 50%; background: var(--k); color: #fff; font: 700 25px var(--font); box-shadow: 0 0 0 4px rgb(var(--card-solid-rgb)), 0 12px 26px -10px rgb(0 0 0 / 0.7); transition: box-shadow 0.25s, filter 0.2s; }
 .rt-core b { position: absolute; left: 0; top: calc(39px * var(--s) + 7px); translate: -50% 0; font: 600 12.5px/16px var(--font); opacity: var(--m, 0); pointer-events: none; }
-.rt-seat b { position: absolute; left: 0; top: calc(39px * var(--s) + 7px); translate: -50% 0; font: 600 12.5px/16px var(--font); white-space: nowrap; opacity: var(--lo, 1); transition: opacity 0.2s; }
+.rt-seat b { position: absolute; left: 0; top: 0; transform: translateY(var(--ny, 40px)); translate: -50% 0; font: 600 12.5px/16px var(--font); white-space: nowrap; opacity: var(--lo, 1); transition: opacity 0.2s; }
 .rt-seat:is(:hover, :focus-visible, .on) b { opacity: 1; }
-.rt-seat.up b { top: calc(-39px * var(--s) - 23px); }
 .rt-seat.on b { font-size: 13.5px; font-weight: 700; }
 .rt-seat.on .rt-av { box-shadow: 0 0 0 4px #fff, 0 0 44px color-mix(in srgb, var(--k) 90%, transparent); }
 .rt-seat:hover .rt-av, .rt-core:hover .rt-ico { filter: brightness(1.14); }
@@ -2415,7 +2416,7 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
    (la page descend de sa marge du bas, gardée : les blocs y montent à leur arrivée sans faire défiler la page) */
 @media (min-width: 1101px) and (min-height: 700px) {
   .content { padding-bottom: 14px; }
-  .view.active:is([data-page='record'], [data-page='models'], [data-page='actions'], [data-page='history'], [data-page='doc']) { margin-bottom: -8px; }
+  .view.active:is([data-page='record'], [data-page='models'], [data-page='actions'], [data-page='history'], [data-page='doc'], [data-page='spaces']) { margin-bottom: -8px; }
 }
 
 /* Fichier : une grande zone de dépôt ; une fois chargé, sa carte et « Transcrire » à la place */

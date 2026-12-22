@@ -581,7 +581,8 @@ kbd { font: 600 10.5px var(--mono); color: var(--text-2); border: 1px solid var(
 .search:focus-within { border-color: rgb(var(--accent-rgb) / 0.6); }
 .search svg { width: 15px; height: 15px; }
 .search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: none; color: var(--text); font: inherit; font-size: 13px; }
-.search input::placeholder { color: var(--text-3); }
+/* Texte indicatif de tous les champs : couleur du thème (le gris par défaut du navigateur ne suivait ni le clair, ni le sombre) */
+::placeholder { color: var(--text-2); opacity: 1; }
 .search input::-webkit-search-cancel-button { filter: invert(0.6); cursor: pointer; }
 .search input:disabled { cursor: not-allowed; }
 .hist-card .search { margin-bottom: 8px; flex: none; }
@@ -1480,9 +1481,9 @@ body { background: var(--bg); }
 .chat-hits .tag.act { background: var(--accent-soft); color: var(--accent-text); }
 .chat-note { font-size: 11.5px !important; color: var(--text-3); display: block !important; margin: 0 !important; }
 .chat-claude { border: 0; background: none; padding: 0; color: var(--accent-text); font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; vertical-align: -2px; }
-.chat-form { display: flex; align-items: flex-end; gap: 8px; min-height: 50px; padding: 4px 4px 4px 16px; border-radius: 16px; border: 1px solid var(--line-2); background: rgb(var(--ov) / 0.06); }
+.chat-form { display: flex; align-items: flex-end; gap: 8px; min-height: 50px; padding: 4px 4px 4px 16px; border-radius: 16px; border: 1px solid var(--line-2); background: rgb(var(--card-solid-rgb) / 0.55); }
 .chat-form textarea { flex: 1; min-width: 0; align-self: center; border: 0; outline: none; background: none; color: var(--text); font: inherit; font-size: 14px; line-height: 1.45; padding: 8px 0; resize: none; max-height: 160px; }
-.chat-form textarea::placeholder { color: var(--text-3); white-space: nowrap; overflow: hidden; }
+.chat-form textarea::placeholder { white-space: nowrap; overflow: hidden; }
 .chat-send { width: 40px; height: 40px; flex: none; border: 0; border-radius: 12px; display: grid; place-items: center; cursor: pointer; color: #fff; background: linear-gradient(140deg, var(--accent), var(--accent-2)); box-shadow: 0 8px 18px -8px rgb(var(--accent-2-rgb)); }
 .chat-send svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
 
@@ -2201,7 +2202,7 @@ body { background: var(--bg); }
 .chat-big[aria-pressed='true'] .in { display: block; }
 .chat-big[aria-pressed='true'] { color: var(--accent-text); background: var(--accent-soft); }
 .chat-row { display: flex; align-items: flex-end; gap: 8px; }
-.chat-row textarea { flex: 1; min-width: 0; resize: none; max-height: 160px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: rgb(var(--ov) / 0.05); color: var(--text); font: 14px/1.4 var(--font); outline: none; }
+.chat-row textarea { flex: 1; min-width: 0; resize: none; max-height: 160px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: rgb(var(--card-solid-rgb) / 0.55); color: var(--text); font: 14px/1.4 var(--font); outline: none; } /* fond assez opaque pour rester lisible sur une photo contrastée */
 .chat-row textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .chat-go { height: 38px; width: 42px; padding: 0; justify-content: center; }
 .chat-go svg { width: 17px; height: 17px; }

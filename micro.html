@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data:; media-src 'self' blob: mediastream:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Mon micro · Transcripteur IA</title>
+  <link rel="icon" type="image/png" href="icons/favicon-32.png" />
+  <link rel="stylesheet" href="micro.css" />
+</head>
+<body class="tel">
+  <main id="phone" data-step="join">
+    <img class="logo" src="icons/icon-192.png" alt="" width="64" height="64" />
+    <section class="card" data-show="join">
+      <h1>Rejoins la réunion avec ton micro</h1>
+      <p>Le PC qui affiche le QR code va entendre, enregistrer et écrire ce que ton téléphone capte.</p>
+      <form id="join">
+        <label for="name">Ton prénom</label>
+        <input id="name" name="name" autocomplete="given-name" maxlength="40" required />
+        <button class="go" type="submit">Activer mon micro</button>
+      </form>
+      <p class="small">Le son va directement au PC, chiffré. Aucun serveur ne le garde. Tu peux couper ton micro à tout moment.</p>
+    </section>
+    <section class="card" data-show="on">
+      <h1 id="phone-title">Connexion au PC…</h1>
+      <div class="level" id="level" aria-hidden="true"><i></i></div>
+      <p id="phone-text"></p>
+      <button class="go" type="button" id="mute">Couper mon micro</button>
+      <button class="soft" type="button" id="leave">Quitter la réunion</button>
+      <p class="small">Garde cette page ouverte et ton écran allumé.</p>
+    </section>
+    <section class="card" data-show="end">
+      <h1 id="end-title">C’est terminé</h1>
+      <p id="end-text">Ton micro est coupé. Tu peux fermer cette page.</p>
+    </section>
+    <p id="alert" class="alert" role="alert" hidden></p>
+  </main>
+  <script type="module" src="js/micro-phone.js"></script>
+</body>
+</html>

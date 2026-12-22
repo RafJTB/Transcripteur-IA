@@ -59,6 +59,7 @@ Empreintes SHA-256 des fichiers d'origine (identiques sur npm et sur jsDelivr, v
 | `pako.js` | pako 2.1.0 | MIT et Zlib | https://github.com/nodeca/pako |
 | `liquidglass.js` | @ybouane/liquidglass 1.0.3 + html-to-image 1.11.13 | MIT | https://github.com/ybouane/liquidglass · https://github.com/bubkoo/html-to-image |
 | `supabase.js` | @supabase/supabase-js 2.118.0, avec auth-js, functions-js, postgrest-js, realtime-js, storage-js 2.118.0, @supabase/phoenix 0.4.5, iceberg-js 0.8.1, tslib 2.8.1 | MIT (tslib : 0BSD) | https://github.com/supabase/supabase-js |
+| `qrcode.js` | qrcode-generator 2.0.4, copié tel quel (`npm pack qrcode-generator@2.0.4`, fichier `dist/qrcode.mjs`) | MIT | https://github.com/kazuhikoarase/qrcode-generator |
 | `docx.js` | docx 9.15.2 | MIT | https://github.com/dolanmiu/docx |
 | `anthropic-sdk.js` | @anthropic-ai/sdk 1.5.0, avec @opentelemetry/api 1.10.0, standardwebhooks 1.4.2 | Apache-2.0 (standardwebhooks : MIT) | https://github.com/anthropics/anthropic-sdk-typescript |
 | `transformers.js` | @huggingface/transformers 4.3.2, avec @huggingface/jinja 0.5.10, @huggingface/tokenizers 0.2.0, onnxruntime-common 1.30.0, onnxruntime-web 1.31.0-dev.20260914-8d85527a0 | Apache-2.0 (jinja et onnxruntime : MIT) | https://github.com/huggingface/transformers.js |

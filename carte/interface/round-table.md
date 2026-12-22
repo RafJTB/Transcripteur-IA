@@ -2,7 +2,7 @@
 
 Table ronde (Espaces partagés) : des personnes assises autour d'une table en perspective. Choisir quelqu'un (clic, glisser ou flèches) fait tourner la table jusqu'à amener sa place devant. À plat, les mêmes places se rangent sur une ligne, pour laisser la hauteur à ce qu'il y a dessous. Tant que …
 
-Fichier : `js/ui/round-table.js` (266 lignes)
+Fichier : `js/ui/round-table.js` (341 lignes)
 
 ## Utilise
 _Aucun autre module._

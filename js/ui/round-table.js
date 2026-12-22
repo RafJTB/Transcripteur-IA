@@ -12,8 +12,11 @@ const LAP = 48000; // tour complet quand la table tourne toute seule (ms)
 const SOFT = 450; // départ et arrêt en douceur de cette rotation (ms)
 const FLAT = 420; // durée du passage à plat (ms)
 const AV = 78; // taille de l'avatar mis en avant, à pleine échelle (px)
+const UP = 0.3; // plus au fond que ça, le prénom passe au-dessus de l'avatar
+const STEPS = 180; // étapes du trajet calculé d'avance (moins de 0,1 px d'écart avec l'ellipse)
 const ease = (t) => 1 - (1 - t) ** 3;
 const clamp = (a, x, b) => Math.max(a, Math.min(b, x));
+const depth = (d) => Math.round(d * 100) + 2;
 
 /**
  * @param {HTMLElement} el  conteneur (`.rt`)
@@ -42,49 +45,109 @@ export function createRoundTable(el, { onPick }) {
     if (!el.classList.contains('flat') && H) roundH = H;
   }
 
-  function layout() {
-    if (!W || !H) return;
+  /** Mesures de la table à sa taille actuelle. */
+  function geometry() {
     const h = roundH || H;
     // Beaucoup de monde, ou petit écran : tout rétrécit ensemble
     const k = clamp(0.62, Math.min(h / 262, W / 520), 1) * clamp(0.45, 9 / n(), 1);
-    const front = AV * k;
-    const back = 40 * k;
-    const pad = Math.max(34, 44 * k);
-    const top = back / 2 + 24, bottom = front / 2 + 26;
-    const rx = Math.min(W / 2 - pad, 330);
+    const top = (40 * k) / 2 + 24, bottom = (AV * k) / 2 + 26;
+    const rx = Math.min(W / 2 - Math.max(34, 44 * k), 330);
     const ry = Math.max(26, Math.min((h - top - bottom) / 2, rx * 0.36));
-    const cx = W / 2, cy = top + ry + Math.max(0, (h - top - bottom - 2 * ry) / 2);
+    return { k, rx, ry, cx: W / 2, cy: top + ry + Math.max(0, (h - top - bottom - 2 * ry) / 2) };
+  }
+  /** Place à l'angle `a` : position, taille, profondeur (0 : au fond, 1 : devant) et prénom (au-dessus au fond, en dessous devant). */
+  function spot(g, a, near = 0) {
+    const d = (Math.sin(a) + 1) / 2;
+    return { x: g.cx + g.rx * Math.cos(a), y: g.cy + g.ry * Math.sin(a), s: (0.49 + 0.33 * d + 0.18 * near) * g.k, d, up: d < UP };
+  }
+  const nameY = (s, up) => (up ? -AV / 2 * s - 23 : AV / 2 * s + 7);
+  /** Le prénom s'efface en passant d'un côté à l'autre, au lieu de sauter. */
+  const fade = (d) => clamp(0, Math.abs(d - UP) / 0.09, 1);
+  const crowded = (d) => n() > 10 && d < 0.6;
+
+  function layout() {
+    if (!W || !H) return;
+    const g = geometry();
     const m = flat;
     const gap = Math.min(70, (W - 30) / (n() + 1));
     const small = Math.min(0.49, (gap * 0.88) / AV); // à plat, sans se chevaucher
     el.classList.toggle('tight', m > 0.5 && gap < 60); // serrés : seul le prénom de la personne choisie reste
     const x0 = (W - gap * n()) / 2;
-    el.style.setProperty('--cx', `${cx}px`);
-    el.style.setProperty('--cy', `${cy}px`);
-    el.style.setProperty('--rx', `${rx}px`);
-    el.style.setProperty('--ry', `${ry}px`);
+    el.style.setProperty('--cx', `${g.cx}px`);
+    el.style.setProperty('--cy', `${g.cy}px`);
+    el.style.setProperty('--rx', `${g.rx}px`);
+    el.style.setProperty('--ry', `${g.ry}px`);
     el.style.setProperty('--m', m.toFixed(3));
     const lineY = 24;
     const place = (node, x, y, s, z) => {
-      node.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      node.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
       node.style.zIndex = z;
-      node.style.setProperty('--s', s.toFixed(3));
+      node.style.setProperty('--s', s.toFixed(4));
     };
     const mix = (a, b) => a + (b - a) * m;
     const c = core();
-    if (c) place(c, mix(cx, x0), mix(cy - ry * 0.12, lineY), mix(clamp(0.5, (ry * 1.02) / 84, 1), small * 0.94), 60);
+    if (c) place(c, mix(g.cx, x0), mix(g.cy - g.ry * 0.12, lineY), mix(clamp(0.5, (g.ry * 1.02) / 84, 1), small * 0.94), 60);
     seats.forEach((s, i) => {
-      const a = Math.PI / 2 + ((i - rot) * 2 * Math.PI) / n();
-      const d = (Math.sin(a) + 1) / 2; // 0 : au fond, 1 : devant
       // La personne choisie grandit en arrivant devant
       const near = s.id === grown ? lift * clamp(0, 1 - Math.abs(((((i - rot) % n()) + n() * 1.5) % n()) - n() / 2), 1) : 0;
-      const size = (0.49 + 0.33 * d + 0.18 * near) * k;
-      place(s.el, mix(cx + rx * Math.cos(a), x0 + gap * (i + 1)), mix(cy + ry * Math.sin(a), lineY), mix(size, small), Math.round(d * 100) + 2);
-      s.el.classList.toggle('up', m < 0.5 && d < 0.3);
-      // Prénom au-dessus au fond, en dessous devant : il s'efface au passage au lieu de sauter
-      s.el.style.setProperty('--lo', speed && m < 0.5 ? clamp(0, Math.abs(d - 0.3) / 0.09, 1).toFixed(2) : 1);
-      s.el.classList.toggle('quiet', n() > 10 && d < 0.6 && s.id !== picked);
+      const p = spot(g, Math.PI / 2 + ((i - rot) * 2 * Math.PI) / n(), near);
+      const size = mix(p.s, small), up = m < 0.5 && p.up;
+      place(s.el, mix(p.x, x0 + gap * (i + 1)), mix(p.y, lineY), size, depth(p.d));
+      s.el.style.setProperty('--ny', `${nameY(size, up).toFixed(2)}px`);
+      s.el.style.setProperty('--lo', speed && m < 0.5 ? fade(p.d).toFixed(2) : 1);
+      s.el.classList.toggle('quiet', crowded(p.d) && s.id !== picked);
     });
+  }
+
+  // ---------- Rotation automatique ----------
+  // Une fois lancée, elle est confiée au navigateur : le trajet complet est calculé d'avance (transform, scale et opacity),
+  // et la carte graphique le joue. Aucun recalage sur les pixels, donc pas de tremblement, même si la page est occupée.
+  let ride = null; // { anims, timer } pendant qu'elle tourne
+  function rideOn() {
+    const g = geometry(), seat = [], face = [], name = [];
+    const key = (u, up) => {
+      const p = spot(g, Math.PI / 2 - u * 2 * Math.PI);
+      seat.push({ offset: u, transform: `translate3d(${p.x.toFixed(3)}px, ${p.y.toFixed(3)}px, 0)` });
+      face.push({ offset: u, scale: p.s.toFixed(5) });
+      name.push({ offset: u, transform: `translateY(${nameY(p.s, up ?? p.up).toFixed(3)}px)`, opacity: crowded(p.d) ? 0 : fade(p.d) });
+    };
+    // Le prénom change de côté quand il est effacé : deux étapes au même instant
+    const flip = Math.acos(1 - 2 * UP) / (2 * Math.PI);
+    const cuts = [[0.5 - flip, true], [0.5 + flip, false]];
+    for (let i = 0; i <= STEPS; i++) {
+      const u = i / STEPS;
+      while (cuts.length && cuts[0][0] <= u) { const [at, up] = cuts.shift(); key(at, !up); key(at, up); }
+      key(u);
+    }
+    const anims = [];
+    seats.forEach((s, i) => {
+      const at = ((((rot - i) / n()) % 1) + 1) % 1;
+      for (const [node, frames] of [[s.el, seat], [s.el.querySelector('.rt-av'), face], [s.el.querySelector('b'), name]]) {
+        const a = node.animate(frames, { id: 'rt-spin', duration: LAP, iterations: Infinity });
+        a.currentTime = at * LAP;
+        anims.push(a);
+      }
+    });
+    // Qui passe devant qui : quelques fois par seconde suffisent
+    const timer = setInterval(() => {
+      const now = rideAt();
+      seats.forEach((s, i) => {
+        const z = String(depth(spot(g, Math.PI / 2 + ((i - now) * 2 * Math.PI) / n()).d));
+        if (s.el.style.zIndex !== z) s.el.style.zIndex = z;
+      });
+    }, 250);
+    ride = { anims, timer };
+  }
+  const rideAt = () => ((ride.anims[0].currentTime / LAP) * n()) % n();
+  /** Reprend la main sur la rotation, exactement là où elle en est. */
+  function rideOff() {
+    if (!ride) return;
+    rot = rideAt();
+    clearInterval(ride.timer);
+    const { anims } = ride;
+    ride = null;
+    layout(); // d'abord la place exacte, puis la fin de l'animation : rien ne saute
+    anims.forEach((a) => a.cancel());
   }
 
   /** La table tourne-t-elle toute seule en ce moment ? */
@@ -111,6 +174,8 @@ export function createRoundTable(el, { onPick }) {
       rot = (rot + (speed * dt * n()) / LAP) % n();
     }
     if (!picked) lift = reduce() ? 0 : Math.max(0, lift - dt / 300);
+    // Lancée à pleine vitesse, plus rien à animer d'autre : le navigateur prend le relais
+    if (go && speed === 1 && !lift) { rideOn(); last = 0; el.classList.remove('moving'); return; }
     layout();
     const moving = !!(turn || fold);
     el.classList.toggle('moving', moving);
@@ -119,15 +184,20 @@ export function createRoundTable(el, { onPick }) {
     else last = 0;
   }
   function run() {
+    rideOff();
     if (turn || fold) el.classList.add('moving');
     if (!raf) raf = requestAnimationFrame(tick);
   }
   /** Quelque chose a changé (souris, clavier, écran…) : la rotation automatique repart ou s'arrête d'elle-même. */
-  const wake = () => { if (!raf && (free() || speed > 0)) run(); };
+  const wake = () => {
+    if (ride) { if (free()) return; rideOff(); }
+    if (!raf && (free() || speed > 0)) run();
+  };
 
   /** Amène une place devant, par le chemin le plus court. */
   function turnTo(i, { animate = true } = {}) {
     if (i < 0) return;
+    rideOff();
     let d = (((i - rot) % n()) + n()) % n();
     if (d > n() / 2) d -= n();
     if (Math.abs(d) < 0.001 && !turn) return layout(); // déjà devant
@@ -152,11 +222,13 @@ export function createRoundTable(el, { onPick }) {
     if (picked) { grown = picked; lift = 1; }
     mark();
     // Personne de choisi : la table repart de là où elle est (ou, si elle ne tourne pas seule, revient à sa place de départ)
+    if (ride && !picked) return; // elle tourne déjà
     if (!picked && !reduce() && !flat) { if (!raf) layout(); if (seen) run(); } else if (index(picked || home) >= 0) turnTo(index(picked || home), o); else layout();
   }
 
   /** Remplit la table : `html` contient le centre et les places (`[data-seat]`). `front` : qui est devant au départ. */
   function fill(html, { front = '', pick: id = '', enter = false } = {}) {
+    rideOff();
     for (const x of el.querySelectorAll('.rt-core, .rt-seat')) x.remove();
     el.insertAdjacentHTML('beforeend', html);
     seats = [...el.querySelectorAll('[data-seat]')].map((node) => ({ id: node.dataset.seat, el: node }));
@@ -178,6 +250,7 @@ export function createRoundTable(el, { onPick }) {
   /** À plat (une ligne) ou en rond. */
   function setFlat(on, { animate = true } = {}) {
     if (el.classList.contains('flat') === on) return;
+    rideOff();
     el.classList.toggle('flat', on);
     measure();
     if (!animate || reduce() || !W || document.hidden) { fold = null; flat = on ? 1 : 0; layout(); wake(); return; }
@@ -226,6 +299,7 @@ export function createRoundTable(el, { onPick }) {
     if (!drag.on) {
       if (Math.abs(dx) < 8) return;
       drag.on = true;
+      rideOff();
       turn = null;
       speed = 0;
       drag.from = rot;
@@ -254,12 +328,13 @@ export function createRoundTable(el, { onPick }) {
   el.addEventListener('pointercancel', drop);
 
   // La souris sur la table l'arrête, pour viser quelqu'un tranquillement (au doigt : elle continue, un appui suffit)
-  el.addEventListener('pointerenter', (e) => { over = e.pointerType === 'mouse'; });
+  el.addEventListener('pointerenter', (e) => { over = e.pointerType === 'mouse'; wake(); });
+  el.addEventListener('focusin', wake);
   el.addEventListener('pointerleave', () => { over = false; wake(); });
   el.addEventListener('focusout', () => setTimeout(wake)); // une fois le focus parti
   calm.addEventListener('change', wake);
   // Hors de l'écran (autre page, défilement) : plus aucune image demandée
   new IntersectionObserver((l) => { seen = l.at(-1).isIntersecting; wake(); }).observe(el);
-  new ResizeObserver(() => { measure(); layout(); wake(); }).observe(el);
+  new ResizeObserver(() => { rideOff(); measure(); layout(); wake(); }).observe(el);
   return { fill, pick, setFlat, ping };
 }

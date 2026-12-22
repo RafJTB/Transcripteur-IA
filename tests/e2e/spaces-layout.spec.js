@@ -212,6 +212,29 @@ test('la table tourne toute seule, doucement ; elle s’arrête à la souris, au
   await expect(table).toHaveClass(/spin/);
 });
 
+test('la table tourne sans trembler : trajet joué par la carte graphique, et rien ne saute quand elle s’arrête', async ({ page, context }) => {
+  await open(page, context);
+  await page.mouse.move(2, 2);
+  const rides = () => page.evaluate(() => document.getAnimations().filter((a) => a.id === 'rt-spin').length);
+  await expect.poll(rides).toBe((await page.locator('#spc-table .rt-seat').count()) * 3); // la place, l'avatar, le prénom
+  // Seules des propriétés jouées par la carte graphique sont animées
+  const props = await page.evaluate(() => [...new Set(document.getAnimations().filter((a) => a.id === 'rt-spin').flatMap((a) => a.effect.getKeyframes().flatMap((k) => Object.keys(k))))]);
+  expect(props.filter((k) => !['offset', 'computedOffset', 'easing', 'composite'].includes(k)).sort()).toEqual(['opacity', 'scale', 'transform']);
+  // La page ne calcule plus chaque image : seulement qui passe devant qui, 4 fois par seconde (image par image : 24 en 0,4 s)
+  expect(await frames(page)).toBeLessThanOrEqual(3);
+  // À l'arrêt, chacun reste où il était : même place, même taille, même hauteur de prénom (mesuré dans la même image)
+  const jump = await page.evaluate(() => {
+    const t = document.querySelector('#spc-table');
+    const at = () => [...t.querySelectorAll('.rt-seat, .rt-seat .rt-av, .rt-seat b')].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width]; });
+    const before = at();
+    t.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+    const after = at();
+    return Math.max(...before.flatMap((b, i) => b.map((v, j) => Math.abs(v - after[i][j]))));
+  });
+  expect(jump).toBeLessThan(0.3);
+  expect(await rides()).toBe(0);
+});
+
 test('la table ne tourne pas si le système demande moins d’animations', async ({ page, context }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, context);
@@ -439,13 +462,16 @@ for (const [w, h] of [[1486, 850], [1366, 768]]) {
       const r = (q) => document.querySelector(q).getBoundingClientRect();
       const name = document.querySelector('#spc-name');
       const docs = document.querySelector('#spc-docs');
-      return { over: v.scrollHeight - v.clientHeight, cardBottom: card.getBoundingClientRect().bottom, vh: innerHeight, cut: card.scrollHeight - card.clientHeight, send: r('.chat-go').bottom, table: r('#spc-table').height, name: name.scrollWidth - name.clientWidth, docsScroll: docs.scrollHeight > docs.clientHeight + 1 };
+      return { over: v.scrollHeight - v.clientHeight, cardBottom: card.getBoundingClientRect().bottom, side: r('.sidebar').bottom, shadow: getComputedStyle(card).boxShadow, vh: innerHeight, cut: card.scrollHeight - card.clientHeight, send: r('.chat-go').bottom, table: r('#spc-table').height, name: name.scrollWidth - name.clientWidth, docsScroll: docs.scrollHeight > docs.clientHeight + 1 };
     });
     let m = await measure();
     expect(m.over).toBeLessThanOrEqual(1);
     expect(m.cut).toBeLessThanOrEqual(1);
     expect(m.cardBottom).toBeLessThanOrEqual(m.vh);
     expect(m.send).toBeLessThan(m.cardBottom);
+    // Même niveau que le menu et l'Assistant, sans ombre coupée dessous
+    expect(Math.abs(m.cardBottom - m.side)).toBeLessThanOrEqual(1);
+    expect(m.shadow).not.toMatch(/-\d+px(?! inset)/);
     expect(m.table).toBeGreaterThanOrEqual(170);
     expect(m.name).toBeLessThanOrEqual(0);
     await expect(page.locator('[data-spc="share"]')).toHaveText('Partager');

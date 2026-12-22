@@ -228,7 +228,7 @@ test('clés propres à la transcription : ElevenLabs limitée à « Speech to Te
   await boot(page);
   await page.locator('#nav-rec').click();
   await page.locator('#model-pick summary').click();
-  await expect(page.locator('#models .eng-row')).toHaveCount(9);
+  await expect(page.locator('#models .eng-row')).toHaveCount(10);
   await page.locator('#models .eng-row', { hasText: 'ElevenLabs' }).click();
   const el = page.locator('#models .eng-key[data-p="elevenlabs"]');
   await expect(el).toContainText('Elle reste dans ce navigateur.');
@@ -257,14 +257,14 @@ test('clés propres à la transcription : ElevenLabs limitée à « Speech to Te
   expect(await page.evaluate(() => [localStorage.getItem('assistant.key.gemini'), localStorage.getItem('assistant.key.openai')])).toEqual([null, null]);
 });
 
-test('page Modèles : 5 IA en ligne avec leur vrai logo, retirer une clé propre à la transcription', async ({ page }) => {
+test('page Modèles : 6 IA en ligne avec leur vrai logo, retirer une clé propre à la transcription', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('transcripteur.asr.key.groq', 'gsk_test'));
   await noModels(page);
   await boot(page);
   await nav(page, 'models');
   const card = (name) => page.locator('#models-page .mcar-card', { has: page.locator('h3', { hasText: name }) });
-  await expect(page.locator('#models-page .mcar-grp[data-grp="cloud"] .mcar-dot')).toHaveCount(6); // 5 IA qui transcrivent, et Claude
-  for (const [name, logo] of [['Gemini', 'gemini'], ['ChatGPT', 'openai'], ['Groq', 'groq'], ['ElevenLabs', 'elevenlabs'], ['Gladia', 'gladia']]) {
+  await expect(page.locator('#models-page .mcar-grp[data-grp="cloud"] .mcar-dot')).toHaveCount(7); // 6 IA qui transcrivent, et Claude
+  for (const [name, logo] of [['Gemini', 'gemini'], ['ChatGPT', 'openai'], ['Microsoft', 'microsoft'], ['Groq', 'groq'], ['ElevenLabs', 'elevenlabs'], ['Gladia', 'gladia']]) {
     await expect(card(name).locator('img.mdl-logo')).toHaveAttribute('src', `assets/logos/${logo}.svg`);
   }
   await page.locator('#models-page .mcar-dot[aria-label="Groq"]').click();
@@ -294,7 +294,8 @@ test('fiche « Comparer » depuis « Transcrire avec » : prix pour ce fichier, 
   await expect(page.locator('#cmp-lead')).toHaveText('Pour « Point Ledona » (1 min). Prix publics de décembre 2026, payés au service avec ta clé.');
   await expect(box.locator('thead th')).toHaveText(['Moteur', 'Pour ce fichier', 'Pour 1 h', 'Ton lexique', 'Audio envoyé à', 'Choix']);
   const rows = box.locator('tbody tr');
-  await expect(rows.locator('th b')).toHaveText(['Sur ton PC', 'Gemini', 'ChatGPT', 'Groq', 'ElevenLabs', 'Gladia']);
+  await expect(rows.locator('th b')).toHaveText(['Sur ton PC', 'Gemini', 'ChatGPT', 'Microsoft', 'Groq', 'ElevenLabs', 'Gladia']);
+  await expect(rows.nth(3)).toContainText('Non gardé'); // Microsoft ne garde rien
   const row = (name) => box.locator('tbody tr', { has: page.locator('th b', { hasText: name }) });
   await expect(row('Gemini')).toHaveClass(/on/);
   await expect(row('Gemini').locator('.cmp-cur')).toHaveText('Choisi');

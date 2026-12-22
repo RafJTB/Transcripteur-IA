@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
-const { alignWords, asrFailure, asrKeyName, cloudTranscribe, costFor, elevenTerms, encodeWav, fmtCost, fmtRate, gladiaSegments, parseDuration, pickAsrModel, segmentsFromText, segmentsFromWords, splitAtSilences, vocabPrompt } = await import('../../js/cloud-asr.js');
+const { alignWords, asrFailure, asrKeyName, cloudTranscribe, costFor, elevenTerms, encodeWav, fmtCost, fmtRate, gladiaSegments, microsoftSegments, parseDuration, pickAsrModel, segmentsFromText, segmentsFromWords, splitAtSilences, vocabPrompt } = await import('../../js/cloud-asr.js');
 
 const SR = 16000;
 /** Parole simulée (sinusoïde) avec des silences de `gapS` secondes toutes les `everyS` secondes. */
@@ -197,4 +197,17 @@ test('premier bloc sans parole : le 1er bloc envoyé reste seul, le redécoupage
   assert.equal(sent[0].fmt, 'verbose_json');
   assert.ok(sent.slice(1).every((x) => x.fmt === 'json' && x.durS <= 45));
   assert.ok(chunks.reduce((a, n) => a + n, 0) > 0, 'texte reçu');
+});
+
+test('Microsoft : mots horodatés en millisecondes, sinon phrases, sinon texte ; rien n’est perdu', () => {
+  const w = (text, offsetMilliseconds, durationMilliseconds) => ({ text, offsetMilliseconds, durationMilliseconds });
+  const full = { combinedPhrases: [{ text: 'Bonjour à tous. On fait le point.' }], phrases: [
+    { offsetMilliseconds: 100, durationMilliseconds: 2500, text: 'Bonjour à tous. On fait le point.', words: [w('bonjour', 100, 400), w('à', 550, 50), w('tous', 600, 400), w('on', 1600, 200), w('fait', 1800, 200), w('le', 2000, 100), w('point', 2100, 500)] },
+  ] };
+  assert.deepEqual(microsoftSegments(full, 3), [{ start: 0.1, end: 1, text: 'Bonjour à tous.' }, { start: 1.6, end: 2.6, text: 'On fait le point.' }]);
+  // Une phrase sans mots horodatés : on garde les phrases, pour ne rien perdre
+  const mixed = { phrases: [{ ...full.phrases[0], text: 'Première phrase.', words: [w('première', 100, 400), w('phrase', 500, 400)] }, { offsetMilliseconds: 3000, durationMilliseconds: 1000, text: 'Deuxième phrase.' }] };
+  assert.deepEqual(microsoftSegments(mixed, 5).map((x) => [x.start, x.text]), [[0.1, 'Première phrase.'], [3, 'Deuxième phrase.']]);
+  assert.equal(microsoftSegments({ combinedPhrases: [{ text: 'Que du texte.' }] }, 4)[0].text, 'Que du texte.');
+  assert.deepEqual(microsoftSegments({}, 4), []);
 });

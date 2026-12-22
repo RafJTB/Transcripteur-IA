@@ -173,7 +173,7 @@ export function keyForm(p, { id = `eng-key-${p}` } = {}) {
   return `<form class="eng-key" data-p="${p}" novalidate>
     <label for="${id}">Ta clé API ${pr.label}</label>
     <span class="eng-key-row"><input id="${id}" type="password" autocomplete="off" spellcheck="false" placeholder="${pr.hint}" /><button class="btn primary sm" type="submit">Ajouter</button></span>
-    <small>À créer sur <a href="https://${pr.console}" target="_blank" rel="noopener">${pr.console}</a>. Elle reste dans ce navigateur${pr.shared ? ' et sert aussi à l’assistant' : ''}.</small>
+    <small>À créer sur <a href="https://${pr.console}" target="_blank" rel="noopener">${pr.console}</a>${pr.steps ? ` : ${pr.steps}` : ''}. Elle reste dans ce navigateur${pr.shared ? ' et sert aussi à l’assistant' : ''}.</small>
     <small class="eng-key-err" role="alert"></small>
   </form>`;
 }

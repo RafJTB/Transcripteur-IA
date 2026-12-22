@@ -106,7 +106,7 @@ test('liens : https uniquement', () => {
   assert.equal(meetingLink('javascript:https://teams.microsoft.com/l/meetup-join/x'), 'https://teams.microsoft.com/l/meetup-join/x');
 });
 
-test('page : politique de sécurité stricte, aucun script intégré', () => {
+test('page : politique de sécurité stricte, aucun script intégré', async () => {
   const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1] || '';
   assert.match(csp, /script-src 'self' 'wasm-unsafe-eval';/);
@@ -116,7 +116,8 @@ test('page : politique de sécurité stricte, aucun script intégré', () => {
   assert.match(csp, /base-uri 'self'/);
   assert.ok(!/connect-src[^;]*\s\*[\s;]/.test(csp), 'envois limités aux services utilisés');
   // Transcription en ligne : chaque service appelé depuis le navigateur est autorisé (et seulement son API)
-  for (const host of ['api.openai.com', 'generativelanguage.googleapis.com', 'api.mistral.ai', 'api.groq.com', 'api.elevenlabs.io', 'api.gladia.io']) {
+  const { MS_REGIONS } = await import('../../js/cloud-asr.js');
+  for (const host of ['api.openai.com', 'generativelanguage.googleapis.com', 'api.mistral.ai', 'api.groq.com', 'api.elevenlabs.io', 'api.gladia.io', ...MS_REGIONS.map((r) => `${r}.api.cognitive.microsoft.com`)]) {
     assert.match(csp, new RegExp(`connect-src[^;]*https://${host.replace(/\./g, '\\.')}[\\s;]`), host);
   }
   assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<script'), 'politique avant le premier script');

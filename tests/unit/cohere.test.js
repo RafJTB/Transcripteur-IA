@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Aligner, COHERE_LANGS, COHERE_REVISION, Vocab, ctcAlign, logMel, planCohere, scaleConf, toPhrases, unpunctuated } from '../../js/cohere-engine.js';
-import { LANGUAGES, MODELS, speaks } from '../../js/config.js';
+import { Aligner, COHERE_LANGS, COHERE_REPOS, Vocab, ctcAlign, logMel, planCohere, scaleConf, toPhrases, unpunctuated } from '../../js/cohere-engine.js';
+import { LANGUAGES, MODELS, lighterModel, pickVariant, speaks } from '../../js/config.js';
 
 const SR = 16000;
 const fixture = (f) => JSON.parse(readFileSync(new URL(`../fixtures/cohere/${f}`, import.meta.url), 'utf8'));
@@ -120,12 +120,23 @@ test('confiance : ramenée à l’échelle de l’appli (douteux sous 0,6)', () 
 });
 
 test('fiche du modèle : version figée, langues connues', () => {
-  assert.match(COHERE_REVISION, /^[0-9a-f]{40}$/);
+  const mine = MODELS.filter((x) => x.kind === 'cohere');
+  assert.deepEqual(mine.map((x) => x.repo).sort(), Object.keys(COHERE_REPOS).sort());
+  for (const r of Object.values(COHERE_REPOS)) assert.match(r.revision, /^[0-9a-f]{40}$/);
   const m = MODELS.find((x) => x.id === 'cohere');
   assert.ok(speaks(m, 'fr') && speaks(m, 'auto') && speaks(MODELS[0], 'ru'));
   const not = LANGUAGES.map(([c]) => c).filter((c) => c !== 'auto' && !speaks(m, c));
   assert.deepEqual(not.sort(), ['ro', 'ru', 'tr']); // celles que la description annonce
   assert.equal(COHERE_LANGS.length, 14);
+});
+
+test('« Précision max » : carte graphique obligatoire ; en cas de souci, Cohere Nano est proposé', () => {
+  const max = MODELS.find((x) => x.id === 'cohere-max');
+  assert.equal(pickVariant(max, { webgpu: false }), null);
+  assert.equal(pickVariant(max, { webgpu: true, f16: false }).device, 'webgpu');
+  assert.equal(speaks(max, 'ru'), false);
+  assert.deepEqual(['base', 'cohere', 'cohere-max', 'turbo', 'voxtral'].map((id) => lighterModel(id)?.id), [undefined, 'base', 'cohere', 'cohere', 'cohere']);
+  assert.equal(lighterModel('turbo', 'ru').id, 'base'); // Cohere ne connaît pas le russe
 });
 
 test('ponctuation oubliée : repérée seulement sur un passage long', () => {

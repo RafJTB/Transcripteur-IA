@@ -19,7 +19,7 @@
 //   { type: 'stream-abort' } arrête sans rien garder.
 //   'transcribe' fonctionne aussi avec Voxtral (fichiers, reprise par sessions de ~2 min).
 //
-// Cohere Nano (kind 'cohere') : mêmes messages que Whisper ; chaque bloc donne directement ses phrases (cohere-engine.js).
+// Cohere Nano et Cohere Transcribe 2 (kind 'cohere') : mêmes messages que Whisper ; chaque bloc donne directement ses phrases (cohere-engine.js).
 
 import { TRANSFORMERS_URL } from './config.js';
 import { VoxtralSession, planSessions, SESSION_SOFT_S, SESSION_HARD_S } from './voxtral-engine.js';

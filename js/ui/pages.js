@@ -355,7 +355,7 @@ function modelItems() {
       current, off, reco: m.id === reco,
       act: goBtn(m.id, { current, off, label: off ? 'Carte graphique requise' : 'Sélectionner' })
         + (state.cache[m.id] && !off ? `<button class="mc-clear" type="button" data-clear="${m.id}">Supprimer du cache</button>` : ''),
-      note: `${slow ? 'Lent sans carte graphique. ' : ''}Ton audio reste sur ton appareil.${state.autoTune ? (auto ? ' Choisir un modèle met en pause le réglage automatique.' : ' Réglage automatique en pause : c’est ton choix qui compte.') : ''}`,
+      note: `${m.note ? `${m.note} ` : ''}${slow ? 'Lent sans carte graphique. ' : ''}Ton audio reste sur ton appareil.${state.autoTune && !m.note ? (auto ? ' Choisir un modèle met en pause le réglage automatique.' : ' Réglage automatique en pause : c’est ton choix qui compte.') : ''}`,
     };
   });
   const online = ASR_IDS.map((p) => {

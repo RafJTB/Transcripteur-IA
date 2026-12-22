@@ -15,7 +15,7 @@ test('carrousel : moteur utilisé au centre, flèches, points, groupes, clavier 
   await nav(page, 'models');
   await expect(centerName(page)).toHaveAttribute('data-name', 'Cohere Nano');
   await expect(center(page).locator('.mcar-go')).toHaveText('Modèle actuel');
-  await expect(page.locator('#models-page .mcar-live')).toHaveText('Cohere Nano, 2 sur 11');
+  await expect(page.locator('#models-page .mcar-live')).toHaveText('Cohere Nano, 2 sur 12');
   // Un seul modèle marqué « recommandé » (sans texte affiché) : celui que le réglage automatique conseille pour cet appareil
   await expect(page.locator('#models-page .mcar-card[data-reco]')).toHaveCount(1);
   await expect(page.locator('#models-page .mcar-card[data-reco]')).toHaveAttribute('data-group', 'local');
@@ -25,7 +25,7 @@ test('carrousel : moteur utilisé au centre, flèches, points, groupes, clavier 
   await expect(page.locator('#models-page .mcar-arrow.prev')).toBeDisabled();
   await page.locator('#models-page .mcar-arrow.next').click();
   await page.locator('#models-page .mcar-arrow.next').click();
-  await expect(centerName(page)).toHaveAttribute('data-name', 'Whisper Large v3 Turbo');
+  await expect(centerName(page)).toHaveAttribute('data-name', 'Cohere Transcribe 2');
   // Points groupés : « En ligne » amène la première IA en ligne ; le groupe affiché est mis en avant
   await expect(page.locator('#models-page .mcar-grp[data-grp="local"]')).toHaveClass(/on/);
   await page.locator('#models-page .mcar-glabel', { hasText: 'En ligne' }).click();
@@ -101,7 +101,7 @@ test('carrousel : glisser à la souris change de carte ; la touche Espace écrit
   await page.mouse.move(st.x + st.width / 2 - 40, y, { steps: 6 });
   await page.waitForTimeout(150); // une pause avant de lâcher : glisser simple, sans lancer (qui sauterait plusieurs cartes)
   await page.mouse.up();
-  await expect(centerName(page)).toHaveAttribute('data-name', 'Whisper Large v3 Turbo');
+  await expect(centerName(page)).toHaveAttribute('data-name', 'Cohere Transcribe 2');
   // Gemini sans clé : le champ s'ouvre ; Espace y écrit une espace au lieu de faire défiler les cartes
   await page.locator('#models-page .mcar-dot[aria-label="Gemini"]').click();
   await center(page).locator('[data-use]').click();
@@ -117,7 +117,7 @@ test('carrousel : 2 voisines de chaque côté sur grand écran, 1 sur portable, 
   await boot(page);
   await nav(page, 'models');
   await page.locator('#models-page .mcar-dot[aria-label="Voxtral Realtime"]').click();
-  await expect.poll(() => shown(page)).toEqual(['Cohere Nano', 'Whisper Large v3 Turbo', 'Voxtral Realtime', 'Gemini', 'ChatGPT']);
+  await expect.poll(() => shown(page)).toEqual(['Cohere Transcribe 2', 'Whisper Large v3 Turbo', 'Voxtral Realtime', 'Gemini', 'ChatGPT']);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect.poll(() => shown(page)).toEqual(['Whisper Large v3 Turbo', 'Voxtral Realtime', 'Gemini']);
   // Tout tient à l'écran, note comprise : la page ne défile pas (sinon un clic sur un point la décale)
@@ -146,7 +146,7 @@ test('carrousel : le mouvement ne passe que par la carte graphique (transform, o
   // Mouvements réduits : les cartes changent de place sans glisser
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('#models-page .mcar-arrow.next').click();
-  await expect(centerName(page)).toHaveAttribute('data-name', 'Voxtral Realtime');
+  await expect(centerName(page)).toHaveAttribute('data-name', 'Whisper Large v3 Turbo');
   const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.('#models-page .mcar-stage') && a.transitionProperty === 'transform').length);
   expect(moving).toBe(0);
 });
@@ -179,7 +179,7 @@ test('glisser à la souris : les cartes suivent le pointeur en continu, puis la 
   // Pause puis relâcher : pas de lancer, la carte la plus proche (la suivante) se pose
   await page.waitForTimeout(150);
   await page.mouse.up();
-  await expect(centerName(page)).toHaveAttribute('data-name', 'Whisper Large v3 Turbo');
+  await expect(centerName(page)).toHaveAttribute('data-name', 'Cohere Transcribe 2');
   await expect(page.locator('#models-page .mcar-stage')).not.toHaveClass(/dragging/);
   // Un tout petit glisser : la carte revient au centre
   await settled(page);
@@ -188,7 +188,7 @@ test('glisser à la souris : les cartes suivent le pointeur en continu, puis la 
   await page.waitForTimeout(150);
   await page.mouse.up();
   await settled(page);
-  await expect(centerName(page)).toHaveAttribute('data-name', 'Whisper Large v3 Turbo');
+  await expect(centerName(page)).toHaveAttribute('data-name', 'Cohere Transcribe 2');
   // Au repos, la carte du centre n'a aucune transformation (texte net) et n'est plus « en mouvement »
   await expect(center(page)).toHaveCSS('transform', 'none');
   await expect(page.locator('#models-page .mcar-stage')).not.toHaveClass(/moving/);
@@ -238,13 +238,13 @@ test('pavé tactile : les cartes suivent les deux doigts, puis la plus proche se
     expect(mid.name).toBe('Cohere Nano');
     expect(mid.dragging).toBe(true);
   }).toPass({ timeout: 30_000 });
-  await expect(centerName(page)).toHaveAttribute('data-name', 'Whisper Large v3 Turbo'); // les doigts s'arrêtent : la suivante se pose
+  await expect(centerName(page)).toHaveAttribute('data-name', 'Cohere Transcribe 2'); // les doigts s'arrêtent : la suivante se pose
   await expect(page.locator('#models-page .mcar-stage')).not.toHaveClass(/dragging/);
   // Un petit mouvement ne change pas de carte
   await settled(page);
   await swipe(20, 5);
   await page.waitForTimeout(400);
-  await expect(centerName(page)).toHaveAttribute('data-name', 'Whisper Large v3 Turbo');
+  await expect(centerName(page)).toHaveAttribute('data-name', 'Cohere Transcribe 2');
   await expect(center(page)).toHaveCSS('transform', 'none');
 });
 
@@ -332,11 +332,11 @@ test('cartes : le vrai logo de chaque IA et son nom, rien d’autre ; la carte d
   })));
   const logo = (f) => `assets/logos/${f}.svg`;
   expect(cards.map((c) => [c.name, c.logo])).toEqual([
-    ['Whisper Base', logo('openai')], ['Cohere Nano', logo('cohere')], ['Whisper Large v3 Turbo', logo('openai')], ['Voxtral Realtime', logo('mistral')],
+    ['Whisper Base', logo('openai')], ['Cohere Nano', logo('cohere')], ['Cohere Transcribe 2', logo('cohere')], ['Whisper Large v3 Turbo', logo('openai')], ['Voxtral Realtime', logo('mistral')],
     ['Gemini', logo('gemini')], ['ChatGPT', logo('openai')], ['Microsoft', logo('microsoft')], ['Groq', logo('groq')], ['ElevenLabs', logo('elevenlabs')], ['Gladia', logo('gladia')], ['Claude', logo('claude')],
   ]);
   // Le nom de l'IA en titre, le modèle utilisé dessous ; plus d'astuce « Espace » sous le carrousel
-  expect(cards.map((c) => [c.title, c.model])).toEqual([['Whisper', 'Base'], ['Cohere', 'Transcribe 2 Nano'], ['Whisper', 'Large v3 Turbo'], ['Voxtral', 'Mini 4B Realtime'],
+  expect(cards.map((c) => [c.title, c.model])).toEqual([['Whisper', 'Base'], ['Cohere', 'Transcribe 2 Nano'], ['Cohere', 'Transcribe 2'], ['Whisper', 'Large v3 Turbo'], ['Voxtral', 'Mini 4B Realtime'],
     ['Gemini', '3.5 Transcribe'], ['ChatGPT', 'GPT Transcribe'], ['Microsoft', 'MAI Transcribe 2.5'], ['Groq', 'Whisper Large v3 Turbo'], ['ElevenLabs', 'Scribe v3'], ['Gladia', 'Solaria 3'], ['Claude', 'Opus 5.6']]);
   await expect(page.locator('#models-page .mcar-tip')).toHaveCount(0);
   for (const c of cards) {
@@ -395,4 +395,28 @@ test('barre sous le carrousel : « Sur ton appareil » et « En ligne » sur une
       return bad.join(', ');
     }, w > 760), { message: `${w} × ${h}` }).toBe('');
   }
+});
+
+test('carrousel : tous les points restent là sur ordinateur et tablette, même si la police est plus large', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await boot(page);
+  await nav(page, 'models');
+  await expect(page.locator('#models-page .mcar-card[data-reco]')).toHaveCount(1);
+  const bar = page.locator('#models-page .mcar-nav');
+  for (const width of [1920, 1440, 1300, 1280, 1024, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(bar.locator('.mcar-dot').last(), `${width} px`).toBeVisible();
+    // Une police plus large (PC sans Segoe UI ni Inter) : rien ne déborde
+    const over = await bar.evaluate((n) => {
+      const l = [...n.querySelectorAll('.mcar-glabel')];
+      l.forEach((e) => { e.style.fontFamily = 'DejaVu Sans, Verdana, sans-serif'; });
+      const o = n.scrollWidth - n.clientWidth;
+      l.forEach((e) => { e.style.fontFamily = ''; });
+      return o;
+    });
+    expect(over, `${width} px, police large`).toBeLessThanOrEqual(1);
+  }
+  // Téléphone : les points sont là aussi, plus serrés
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(bar.locator('.mcar-dot').last()).toBeVisible();
 });

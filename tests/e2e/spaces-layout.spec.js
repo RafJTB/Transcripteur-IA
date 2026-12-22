@@ -263,6 +263,17 @@ for (const [w, h] of [[1366, 768], [1280, 720]]) {
   });
 }
 
+test('la lueur de la table suit la couleur d’accent choisie, pas celle de l’espace', async ({ page, context }) => {
+  await page.addInitScript(() => localStorage.setItem('transcripteur.perso', JSON.stringify({ accent: '#0891b2' })));
+  await open(page, context);
+  const m = await page.evaluate(() => {
+    const css = (q, p, el) => getComputedStyle(document.querySelector(q), el)[p];
+    const root = getComputedStyle(document.documentElement).getPropertyValue('--sel-a').trim().split(/[ ,]+/).join(', ');
+    return { accent: root, disc: css('.rt-disc', 'backgroundImage'), edge: css('.rt-disc', 'boxShadow'), core: css('.rt-core .rt-ico', 'boxShadow'), card: css('#spc-content', 'backgroundImage', '::before') };
+  });
+  for (const k of ['disc', 'edge', 'core', 'card']) expect(m[k], k).toContain(m.accent);
+});
+
 test('la table ne tourne pas si le système demande moins d’animations', async ({ page, context }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, context);

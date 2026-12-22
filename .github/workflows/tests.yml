@@ -43,8 +43,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Sans « --with-deps » : les machines de GitHub ont déjà les bibliothèques de Chromium. L'option n'ajoutait que des
+      # polices asiatiques, et le serveur Ubuntu qui les envoie a déjà fait attendre 20 min.
       - name: Navigateur Chromium
-        run: npx playwright install --with-deps chromium
+        timeout-minutes: 5
+        run: npx playwright install chromium
       - name: Tests dans le navigateur
         run: npm run test:e2e -- --shard=${{ matrix.partie }}/3
       - name: Rapport en cas d'échec

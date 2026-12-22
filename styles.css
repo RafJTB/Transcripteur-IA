@@ -2011,7 +2011,7 @@ body { background: var(--bg); }
 .mode-chat .spc-who, .mode-chat .spc-docs:not(:has(.listening)), .mode-chat .spc-doc:not(.listening) { display: none; }
 .spc-hint { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--text-3); }
 /* Réunions partagées : cartes à la couleur de la personne, qui défilent de côté ; en grille avec « Tout voir » */
-.spc-docs { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: calc(50% - 5px); gap: 10px; min-height: 60px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.spc-docs { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: calc(50% - 5px); gap: 10px; min-height: 60px; overflow-x: auto; scroll-snap-type: x proximity; }
 .spc-docs:has(> :nth-child(3)) { grid-auto-columns: 44%; }
 .spc-card:not(.mode-docs, .mode-chat) .spc-docs:has(> :nth-child(3)) { padding-right: 26px; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 30px), transparent); }
 .spc-docs:has(> .spc-invite) { display: flex; align-items: center; gap: 14px; overflow: visible; }

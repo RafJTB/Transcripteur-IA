@@ -208,5 +208,6 @@ test('« Précision max » : proposé seulement avec une carte graphique, jamais
   await expect(page.locator('#pk-label')).toHaveText('Précision max');
   expect(await page.evaluate(() => window.__app.state.modelId)).toBe('cohere-max');
   await nav(page, 'models');
-  await expect(page.locator('#models-page .mcar-note')).toContainText('moins d’erreurs que Nano, mais plus lent');
+  await expect(page.locator('#models-page .mcar-note')).toContainText('moins d’erreurs que Nano, mais plus lent. Ton audio reste');
+  expect(await page.locator('#models-page .mcar-note').evaluate((e) => e.scrollWidth <= e.clientWidth), 'phrase entière, pas coupée').toBe(true);
 });

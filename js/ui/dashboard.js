@@ -9,6 +9,8 @@ import { aiJob, auraRest, refreshAiAura } from './ai-aura.js';
 import { bindAssistantSize } from './assistant-size.js';
 import { askAssistant, askClaudeAbout, askOnDoc, asstAbort, asstBusy, bindAssistantSettings, bindConvs, bindScope, copyAnswer, lastQuestion, newConversation, renderChat, setScope } from './assistant.js';
 import { playClip } from './clips.js';
+import { bindDictation, dictating, finishDictation } from './dictation.js';
+import { refreshHoverGlow } from './hover-glow.js';
 import { bindOrb } from './orb.js';
 import { $, $$, CLAUDE_ICON, DAY_MS, autosize, esc, fmtHours, fmtShortDur, modelById, relDay, state, store, toast } from './core.js';
 import { segmentIndexAt, sendToClaude, showPassage } from './doc.js';
@@ -373,6 +375,7 @@ export function bindDashboard() {
   $('#chat-form').addEventListener('submit', (e) => {
     e.preventDefault();
     if (asstBusy) return asstAbort?.();
+    if (dictating()) return finishDictation({ send: true }); // la question part dès qu'elle est écrite
     const q = $('#chat-input').value;
     $('#chat-input').value = '';
     autosize($('#chat-input'));
@@ -383,9 +386,10 @@ export function bindDashboard() {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#chat-form').requestSubmit(); }
     else if (e.key === 'Escape' && asstBusy) asstAbort?.();
   });
-  $('#chat-input').addEventListener('input', (e) => autosize(e.target));
+  $('#chat-input').addEventListener('input', (e) => { autosize(e.target); refreshHoverGlow(); }); // le champ a grandi : sa lueur aussi
   $('#chat-new').addEventListener('click', newConversation);
   bindOrb($('#chat'), $('#chat-input'));
+  bindDictation();
   $('#chat').addEventListener('click', async (e) => {
     const s = e.target.closest('[data-q]');
     if (s) return s.dataset.onDoc ? askOnDoc(s.dataset.onDoc, s.dataset.q) : askAssistant(s.dataset.q);

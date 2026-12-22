@@ -37,7 +37,7 @@ export function syncClip() {
 }
 
 /** Les autres lecteurs de l'appli se taisent. */
-function hush() {
+export function hush() {
   stopSpaceAudio();
   for (const m of document.querySelectorAll('audio, video')) if (!m.paused && !m.muted) m.pause();
 }

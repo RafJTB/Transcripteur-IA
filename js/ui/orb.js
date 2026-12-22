@@ -25,7 +25,7 @@ function satHtml([label, d, c, all, one], i, doc) {
 /** Accueil. `logo` : logo de l'IA choisie (HTML) ; `born` : les bulles sortent de la sphère. */
 export const orbHtml = (logo, doc, born) => `<div class="chat-hello ao${born ? ' born' : ''}">
     <div class="ao-orb" role="group" aria-label="Idées de questions"><span class="ao-ring"></span><span class="ao-ring in"></span><span class="ao-ball">${logo}</span>${IDEAS.map((x, i) => satHtml(x, i, doc)).join('')}</div>
-    <p class="ao-t">Que veux-tu savoir ?</p><p class="ao-s">Touche une bulle ou écris ta question.</p></div>`;
+    <p class="ao-t">Que veux-tu savoir ?</p><p class="ao-s">Touche une bulle, écris ou parle.</p></div>`;
 
 const WAVE = Array.from({ length: 22 }, (_, i) => 6 + Math.round(18 * Math.abs(Math.sin(i * 1.35) * Math.cos(i * 0.4))))
   .map((h, i) => `<u style="height:${h}px;--i:${i}"></u>`).join('');

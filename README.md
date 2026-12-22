@@ -233,6 +233,7 @@ Fond photo flouté et panneaux en **verre dépoli** (violet), en mode **clair** 
   - à droite, **Analyse rapide** (qui parle le plus, sur la semaine, le mois ou depuis le début) et l'**Assistant**.
 - **Assistant IA** : pose une question (« Quelles décisions sur le projet Ledona ? », « Qui doit envoyer les plans, et pour quand ? »).
   - **Accueil** : le logo de l'IA choisie dans une sphère, et six bulles autour (Décisions, Actions, Rédiger un mail, Me questionner, Résumer, Retrouver). On touche une bulle pour poser sa question, on glisse pour faire tourner l'anneau.
+  - **Dicter sa question** : le micro du champ écoute, s'arrête quand on se tait et écrit la question, à relire avant de l'envoyer (« Envoyer » pendant qu'on parle : elle part toute seule). La voix est transcrite sur l'appareil par Whisper et n'est ni envoyée ni gardée.
   - **Réponses en cartes** : une information par carte, avec un bouton ▶ qui fait réécouter le passage sans quitter la conversation, et la réunion d'où elle vient (clic : elle s'ouvre au bon endroit).
   1. il cherche les extraits utiles de tes réunions (décisions, actions, passages ; « cette semaine », « hier »… limitent la période) ;
   2. un modèle de langage rédige la réponse en citant ses sources (numéros cliquables qui ouvrent le passage).

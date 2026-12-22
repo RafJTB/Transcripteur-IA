@@ -11,6 +11,7 @@ import { newId } from '../history.js';
 import { searchMeetings } from '../insights.js';
 import { aiStart, aiStop, refreshAiAura } from './ai-aura.js';
 import { syncClip } from './clips.js';
+import { cancelDictation } from './dictation.js';
 import { orbHead, orbHtml } from './orb.js';
 import { refreshHoverGlow } from './hover-glow.js';
 import { $, $$, CLAUDE_ICON, aiMark, ask, caps, esc, fmtMB, fmtShortDur, fold, lsGet, lsSet, relDay, state, toast, writeClipboard } from './core.js';
@@ -611,6 +612,7 @@ function keywordAnswer(q, sources, note = '') {
 
 function setChatBusy(on) {
   asstBusy = on;
+  if (on) cancelDictation(); // une bulle touchée pendant qu'on dictait
   // Pendant que l'Assistant rédige, l'aura l'alimente (ai-aura.js)
   if (on) aiStart('assistant', () => $('.pcard.assistant'));
   else aiStop('assistant');

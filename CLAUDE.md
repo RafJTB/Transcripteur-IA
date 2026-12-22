@@ -20,14 +20,15 @@ Fichier lu automatiquement au début de chaque conversation. Il est court exprè
 2. **Nouveau module JS** : l'ajouter à la liste `APP_FILES` de `sw.js` **et** à la liste `FILES` de `js/boot.js` (des tests vérifient qu'aucun module n'y manque).
 3. **Module ajouté, supprimé ou `import` modifié** : lancer `node tools/carte.mjs` pour mettre à jour la carte Obsidian (`carte/`). Un test vérifie qu'elle suit le code.
 
-## Tests (suite complète, 1 passage en local avant de livrer ; la CI GitHub fait le 2e)
+## Tests (en local : seulement ceux concernés ; la CI GitHub fait le passage complet)
 ```bash
 npm run -s test:unit
-npx playwright test --reporter=line --trace off
+npx playwright test tests/e2e/<fichier>.spec.js --reporter=line --trace off
 ```
 - Le serveur des tests est lancé par `playwright.config.js`. Ne pas lancer `playwright install` : Chromium est déjà installé dans l'environnement cloud.
 - Attendu : 0 violation axe-core (accessibilité), en thème clair et en thème sombre.
-- Accord de Raf (pour gagner du temps) : un seul passage complet en local ; la CI GitHub, verte avant toute fusion, sert de second passage. Pendant le travail, ne lancer que les fichiers de tests concernés.
+- Accord de Raf (22/12/2026, pour gagner du temps) : avant une PR, lancer en local tous les tests unitaires et les fichiers Playwright concernés, pas la suite complète (16 min). La CI GitHub la passe en entier (environ 7 min, sur 3 machines) ; ne fusionner que si son contrôle final `tests` est vert.
+- Fichiers concernés : ceux de la page modifiée, `accessibility.spec` si l'affichage change, et ceux de **toute autre page qui utilise les mêmes classes CSS, identifiants ou fonctions**. Avant de créer une classe CSS, vérifier avec `grep` que son nom n'est pas déjà pris (la refonte de Paramètres a failli abîmer trois autres endroits de cette façon).
 - Tests connus pour être instables (un échec isolé se relance avant d'être pris pour une régression), dans `tablet.spec` : « deux lueurs partent du côté opposé… », « verre liquide : changer d'onglet en plein mouvement… », « retour sur l'Accueil sans calcul superflu… », « aura : continue sans repartir de zéro… » et « Accueil : les animations de l'en-tête ne sollicitent pas le processeur… » (mesures de vitesse et de fluidité ; ces deux derniers échouent environ 1 fois sur 20 dans l'environnement cloud, même sur un code qui n'y touche pas).
 - Un nouveau comportement s'accompagne d'un test Playwright dans `tests/e2e/`.
 

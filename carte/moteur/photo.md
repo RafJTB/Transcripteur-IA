@@ -2,7 +2,7 @@
 
 Photos des logos (espaces partagés, réunions) : petite image carrée, gardée en texte (data:image/…).
 
-Fichier : `js/photo.js` (266 lignes)
+Fichier : `js/photo.js` (291 lignes)
 
 ## Utilise
 - [[fast-png]]

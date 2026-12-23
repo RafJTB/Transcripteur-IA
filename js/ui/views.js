@@ -16,11 +16,12 @@ import { stopSpaceAudio } from './space-audio.js';
 import { renderCalendar } from './calendar-ui.js';
 import { renderSettings } from './settings-ui.js';
 import { renderActionBoard } from './actions-board.js';
+import { renderNews } from './news.js';
 
 // ======================================================================
 // Interface v3 : vues, onglets du document, panneau d'analyse
 // ======================================================================
-const PAGE_OF = { home: 'home', record: 'record', doc: 'doc', projects: 'history', history: 'history', settings: 'settings', analytics: 'analytics', models: 'models', help: 'help', custom: 'custom', spaces: 'spaces', calendar: 'calendar', actions: 'actions' };
+const PAGE_OF = { home: 'home', record: 'record', doc: 'doc', projects: 'history', history: 'history', settings: 'settings', analytics: 'analytics', models: 'models', help: 'help', custom: 'custom', spaces: 'spaces', calendar: 'calendar', actions: 'actions', news: 'news' };
 
 /** Affiche une vue (accueil, document, projets / historique, paramètres). */
 /** Téléphone : le panneau de droite (l'Assistant) s'ouvre en plein écran. */
@@ -75,6 +76,7 @@ export function setView(name) {
   if (page === 'calendar') renderCalendar();
   if (page === 'settings') renderSettings();
   if (page === 'actions') renderActionBoard({ deal: true });
+  if (page === 'news') renderNews();
   if (page === 'record') requestAnimationFrame(() => monitor?.draw());
   if (page === 'doc') requestAnimationFrame(() => player?.draw());
   else {

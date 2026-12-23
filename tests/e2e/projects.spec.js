@@ -75,7 +75,7 @@ test('téléphone : « Actions » dans la barre du bas, à la place d’Historiq
   expect(bar).toEqual(['Accueil', 'Mes projets', 'Actions', 'Analyse', 'Paramètres']);
   // Pas de doublon dans les raccourcis de Paramètres
   await page.locator('#nav [data-nav="settings"]').click();
-  await expect(page.locator('.m-links [data-nav]')).toHaveCount(6);
+  await expect(page.locator('.m-links [data-nav]')).toHaveCount(7);
   await expect(page.locator('.m-links [data-nav="actions"]')).toHaveCount(0);
   await page.locator('#nav [data-nav="actions"]').click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'actions');

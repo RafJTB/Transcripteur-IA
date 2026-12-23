@@ -24,6 +24,7 @@ import { applyLexiconTo, clearResult, copyText, deleteRecording, exportAs, find,
 import { bindSpeakers, bindV3 } from './ui/doc-tabs.js';
 import { freeModels, refreshCache, renderEngine, renderLangHint, renderLiveHint, renderModelPick, renderModels, renderStorage, request, signalCrash, startWorker } from './ui/engine.js';
 import { renderHistory, renderLexicon } from './ui/history.js';
+import { bindNews } from './ui/news.js';
 import { bindNotifs, notify } from './ui/notifs.js';
 import { bindSideTools } from './ui/side-tools.js';
 import { applyThemeColors, showModel } from './ui/pages.js';
@@ -402,6 +403,7 @@ async function init() {
   bindMotion();
   bindAiAura();
   bindNotifs();
+  bindNews();
   bindSideTools();
   $('#toggle-auto').onchange = (e) => setAutoTune(e.target.checked, e.target.checked ? 'Réglage automatique activé : le son et le modèle seront réglés avant chaque enregistrement.' : '');
   $('#auto-redo').onclick = async () => {

@@ -90,7 +90,7 @@ test('extractActions : relevé gardé en mémoire tant que la réunion ne change
   // Phrase corrigée, intervenant renommé, autre intervenant, autre horodatage, autre date : nouvelle analyse
   const edited = mk(); edited[1].text = 'Marc, tu peux t’en charger ?';
   assert.notEqual(extractActions(edited, { speakers: sp, meetingTime: NOW }), a);
-  assert.ok(extractActions(edited, { speakers: sp, meetingTime: NOW }).some((x) => /Marc/.test(x.text)));
+  assert.ok(extractActions(edited, { speakers: sp, meetingTime: NOW }).some((x) => x.who === 'Marc'));
   assert.notEqual(extractActions(mk(), { speakers: [{ name: 'Raf' }, { name: 'Léa' }], meetingTime: NOW }), a);
   const spk = mk(); spk[2].spk = 0;
   assert.notEqual(extractActions(spk, { speakers: sp, meetingTime: NOW }), a);

@@ -2,7 +2,7 @@
 
 Relevé de décisions et d'actions : repérage par règles (100 % local, sans IA). Fonctions pures, testables seules. Le repérage est volontairement prudent : mieux vaut rater une action que noyer le relevé de phrases sans intérêt. Pour un relevé fin, l'appli propose « Affiner avec Claude ».
 
-Fichier : `js/actions.js` (292 lignes)
+Fichier : `js/actions.js` (341 lignes)
 
 ## Utilise
 _Aucun autre module._

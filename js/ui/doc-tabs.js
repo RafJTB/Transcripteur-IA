@@ -1,7 +1,7 @@
 // Onglets d'une réunion : Analyse audio (qualité, intervenants, qui parle quand), réglages de la page.
 
 import { CONF } from '../monitor.js';
-import { extractActions } from '../actions.js';
+import { extractActions, withState } from '../actions.js';
 import { defaultSpeakerName, speakerColor, speakingTime } from '../speakers.js';
 import { $, $$, esc, state, store, toast } from './core.js';
 import { renderSegments, saveDoc, setSpeakerName, showPassage } from './doc.js';
@@ -104,9 +104,8 @@ function renderTimeline(d, segs) {
 /** Décisions et actions repérées, avec l'état choisi par l'utilisateur (fait / retiré). */
 export function docActions(d = state.doc) {
   if (!d || !state.segments.length) return [];
-  const st = d.actionState || {};
   return extractActions(state.segments, { speakers: d.speakers || [], meetingTime: d.createdAt })
-    .map((x) => ({ ...x, done: st[x.key] === 'done', hidden: st[x.key] === 'hidden', ...(d.actionWho && x.key in d.actionWho ? { who: d.actionWho[x.key] || null, whoSet: true } : {}) }));
+    .map((x) => withState(x, d));
 }
 
 async function toggleFullscreen() {

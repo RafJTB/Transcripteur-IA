@@ -238,7 +238,7 @@ Fond photo flouté et panneaux en **verre dépoli** (violet), en mode **clair** 
 - **Changer de compte Google** : clic sur ton profil (en bas à gauche) → les comptes déjà utilisés sur ce navigateur s'y affichent, un clic pour basculer ; « Utiliser un autre compte » ouvre le choix de Google. Chaque compte retrouve ses propres transcriptions et dossiers. (Téléphone : Paramètres → Compte Google → Changer de compte.)
 - **Tableau de bord** :
   - c'est la page d'arrivée ;
-  - **les actions à faire**, en pile, la plus urgente au-dessus : « C'est fait » (avec « Annuler »), « Plus tard » (elle passe à la fin, jusqu'au lendemain), « Écouter le passage » ; l'anneau montre ce qui est déjà fait ; une action qui ne se comprend pas seule (« tu peux t'en charger ? ») est suivie de la phrase dite juste avant, ici comme dans Suivi des actions ;
+  - **les actions à faire**, en pile, la plus urgente au-dessus : « C'est fait » (avec « Annuler »), « Plus tard » (elle passe à la fin, jusqu'au lendemain), « Écouter le passage » ; l'anneau montre ce qui est déjà fait ; une action qui ne se comprend pas seule (« tu peux t'en charger ? ») est suivie de la phrase dite juste avant, ici comme dans Suivi des actions ; une demande qui confie la tâche qu'on vient de dire (« Julie, tu peux t'en charger ? ») ne fait pas une 2e carte, elle lui donne son responsable ou son échéance ;
   - **Ensuite** : la prochaine réunion de l'agenda, ce qui s'est dit la dernière fois (même titre), et un bouton pour préparer la transcription ;
   - **Dernière réunion** : lecture sur place, onde aux couleurs des intervenants (un clic y avance), décisions et actions ; pendant une transcription, son avancement ;
   - une ligne de chiffres : réunions, heures d'audio, voix connues, compréhension moyenne ;
@@ -384,7 +384,7 @@ Onglet **Espaces** : un espace = un groupe de personnes qui partagent des réuni
 - **Partager une transcription** envoie le texte, les intervenants et, au choix, l'**audio compressé en qualité voix**
   (Opus mono ≈ 24 kbit/s, ≈ 11 Mo par heure, fait dans le navigateur) ; les empreintes de voix ne sont pas partagées ;
 - **écouter** une réunion sur place (l'audio est téléchargé au premier clic, sans rien écrire sur l'ordinateur), ou l'**ouvrir** :
-  onglet Actions, assistant… Elle est gardée le temps de la session, pas copiée dans « Mes projets » ;
+  transcription, Analyse audio, assistant… Elle est gardée le temps de la session, pas copiée dans « Mes projets » ;
 - une réunion partagée **ne s'affiche que dans son espace** : la tienne quitte « Mes projets » et les réunions récentes du Tableau de bord
   (l'original reste sur le PC, et ses actions dans le Suivi des actions). Elle y revient si tu la retires de l'espace, si l'espace est
   supprimé, ou si tu te déconnectes des espaces ;
@@ -511,12 +511,12 @@ En mode Test, seuls les comptes ajoutés à l'étape 3 peuvent se connecter. Goo
 de se reconnecter plus souvent : l'appli le fait automatiquement au démarrage quand c'est possible,
 sinon elle affiche « Reconnexion nécessaire ».
 
-## Compte rendu (Word ou PDF)
+## Compte rendu (Word)
 
-**Exporter → Compte rendu** (ou le bouton **Compte rendu** de l'onglet Actions) fabrique un document propre à envoyer après la réunion, sur l'appareil :
+Onglet PDF d'une réunion, **Autres formats → Compte rendu Word** : fabrique un document propre à envoyer après la réunion, sur l'appareil :
 - en-tête : titre, date et heure, durée, participants (noms de « Qui parle ? »), projet (dossier) ;
 - **Résumé** : le texte de l'onglet Résumé IA (le Markdown collé depuis Claude est mis en forme : titres, puces, gras) ;
-- **Décisions** et tableau des **Actions** (responsable, échéance, fait / à faire), repris de l'onglet Actions : ce qui y est retiré n'apparaît pas, ce qui est coché est barré ;
+- **Décisions** et tableau des **Actions** (responsable, échéance, fait / à faire), relevés dans la réunion : ce qui est coché est barré, une action qui ne se comprend pas seule est suivie de la phrase dite juste avant ;
 - **Transcription en annexe** (facultatif, avec ou sans les heures), sur une nouvelle page.
 
 Formats :

@@ -2,7 +2,7 @@
 
 Suivi des actions : toutes les actions relevées dans toutes les réunions (calculs purs).
 
-Fichier : `js/actionboard.js` (115 lignes)
+Fichier : `js/actionboard.js` (114 lignes)
 
 ## Utilise
 - [[actions]]

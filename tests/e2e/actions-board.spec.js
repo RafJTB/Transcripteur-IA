@@ -5,11 +5,16 @@ import { test, expect, boot, nav, seedMeetings } from './helpers.js';
 const count = (page, st) => page.locator(`#ab-stats [data-ab-status="${st}"] b`);
 const show = (page, st) => page.locator(`#ab-stats [data-ab-status="${st}"]`).click();
 
+/** Une action qui ne se comprend pas seule, et rien d'autre à faire dans cette réunion. */
+const vague = (page) => page.evaluate(() => window.__app.History.put({ id: 'd8', title: 'Point menuiseries', createdAt: Date.now() - 3600000, durationS: 60, status: 'done',
+  segments: ['Le devis des menuiseries est faux.', 'Julie, tu peux t’en charger ?'].map((text, i) => ({ text, start: i * 8, end: i * 8 + 7, spk: 0, conf: 0.9 })), speakers: [{ name: 'Raf' }, { name: 'Julie' }] }));
+
 test('suivi des actions : compteurs, responsables, cocher (repris dans la réunion), regrouper, copier', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.setViewportSize({ width: 700, height: 900 });
   await boot(page);
   await seedMeetings(page);
+  await vague(page);
   await nav(page, 'actions');
   const rows = page.locator('.ab-row');
   await expect(rows.first()).toBeVisible();
@@ -18,8 +23,11 @@ test('suivi des actions : compteurs, responsables, cocher (repris dans la réuni
   // Responsables : Julie (« tu peux t’en charger ? ») et Marc (« va relancer le BET »)
   await expect(page.locator('#ab-people')).toContainText('Julie');
   await expect(page.locator('#ab-people')).toContainText('Marc');
-  // « Julie, tu peux t’en charger ? » : la phrase d'avant dit de quoi il s'agit ; une action claire n'en a pas
-  await expect(rows.filter({ hasText: 't’en charger' }).locator('.ab-ctx')).toContainText('Juste avant : «\u00a0Il faut intégrer les données du scan');
+  // Confiée à Julie juste après avoir été dite : une seule ligne, avec son nom
+  await expect(rows.filter({ hasText: 'données du scan' })).toHaveCount(1);
+  await expect(rows.filter({ hasText: 'données du scan' }).locator('.ab-who')).toContainText('Julie');
+  // Action qui ne se comprend pas seule : la phrase d'avant dit de quoi il s'agit ; une action claire n'en a pas
+  await expect(rows.filter({ hasText: 't’en charger' }).locator('.ab-ctx')).toContainText('Juste avant : «\u00a0Le devis des menuiseries est faux.');
   await expect(rows.filter({ hasText: 'relancer le BET' }).locator('.ab-ctx')).toHaveCount(0);
   await page.locator('#ab-people [data-ab-who="Marc"]').click();
   await expect(rows).toHaveCount(1);

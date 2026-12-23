@@ -114,7 +114,7 @@ async function onClick(e) {
   if (a === 'allow') return startMic();
   if (a === 'record') { close(true); setView('record'); selectTab('mic'); return; }
   if (a === 'import') { close(true); setView('record'); selectTab('file'); $('#file-input')?.click(); return; }
-  if (a === 'demo') { close(true); openDoc(await createDemo()); toast('Voici une réunion d’exemple : regarde les onglets Analyse et Actions.', 'ok', 6000); }
+  if (a === 'demo') { close(true); openDoc(await createDemo()); toast('Voici une réunion d’exemple : regarde ses onglets, puis Suivi des actions.', 'ok', 6000); }
 }
 
 async function startMic(deviceId = sound.deviceId || '') {

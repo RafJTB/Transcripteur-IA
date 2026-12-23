@@ -1,5 +1,5 @@
 // Suivi des actions : toutes les actions relevées dans toutes les réunions (calculs purs).
-import { extractActions } from './actions.js';
+import { extractActions, withState } from './actions.js';
 
 const DAY = 86400000;
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -13,12 +13,11 @@ export function collectActions(docs, now = Date.now()) {
   const out = [];
   for (const d of docs) {
     if (!d?.segments?.length) continue;
-    const st = d.actionState || {};
-    for (const x of extractActions(d.segments, { speakers: d.speakers || [], meetingTime: d.createdAt })) {
-      if (x.type !== 'action' || st[x.key] === 'hidden') continue;
-      const who = d.actionWho && x.key in d.actionWho ? d.actionWho[x.key] || null : x.who || null;
+    for (const found of extractActions(d.segments, { speakers: d.speakers || [], meetingTime: d.createdAt })) {
+      const x = withState(found, d);
+      if (x.type !== 'action' || x.hidden) continue;
+      const { done } = x, who = x.who || null;
       const date = x.date ? new Date(x.date).getTime() : null;
-      const done = st[x.key] === 'done';
       out.push({
         docId: d.id, docTitle: d.title || 'Réunion', folderId: d.folderId || null, meetingAt: d.createdAt || 0,
         key: x.key, text: x.text, who, due: x.due || null, date, done, start: x.start, about: x.about,

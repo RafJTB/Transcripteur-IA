@@ -45,7 +45,8 @@ test('buildReport : en-tête, décisions, actions (responsable, échéance), opt
   assert.deepEqual(metaRows(r).map(([k]) => k), ['Date', 'Durée', 'Participants', 'Projet']);
   assert.equal(r.decisions.length, 1);
   assert.match(r.actions.find((a) => /Revit/.test(a.text)).due, /^ven\. 20 nov\.$/, 'échéance en date');
-  assert.equal(r.actions.find((a) => /charger/.test(a.text)).who, 'Julie');
+  assert.equal(r.actions.find((a) => /Revit/.test(a.text)).who, 'Julie', '« Julie, tu peux t’en charger ? » donne le responsable');
+  assert.equal(r.actions.length, 2);
   assert.equal(r.summary.length, 4);
   assert.equal(r.transcript.length, 3);
   const lite = buildReport(doc, { actions, include: { summary: false, transcript: false } });
@@ -72,6 +73,11 @@ test('reportDocx : un vrai fichier Word avec tout le contenu', async () => {
   for (const s of ['COMPTE RENDU DE RÉUNION', 'Point équipe projet Ledona', 'PARTICIPANTS', 'Raf, Julie, Marc', 'Résumé', 'validé', 'Décisions', 'Actions', 'RESPONSABLE', 'Revit', 'Julie', 'Annexe · Transcription', '00:13']) {
     assert.ok(xml.includes(s), `manque : ${s}`);
   }
+  // Action qui ne se comprend pas seule : la phrase d'avant est dans le tableau
+  const vague = [{ text: 'Le devis est faux.', start: 0, end: 3, spk: 0 }, { text: 'Julie, tu peux t’en charger ?', start: 4, end: 6, spk: 0 }];
+  const r2 = buildReport({ ...doc, segments: vague }, { actions: extractActions(vague, { speakers: doc.speakers, meetingTime: T }), include: { transcript: false } });
+  const xml2 = strFromU8(unzipSync(new Uint8Array(await (await reportDocx(r2, D)).arrayBuffer()))['word/document.xml']);
+  assert.ok(xml2.includes('Juste avant : «\u00a0Le devis est faux.\u00a0»'));
   const footer = Object.keys(files).find((k) => /word\/footer\d*\.xml/.test(k));
   assert.match(strFromU8(files[footer]), /PAGE/);
 });

@@ -207,6 +207,7 @@ export function renderSegments(segs, { editable = true } = {}) {
   rows = rows.slice(0, segs.length);
   const people = state.doc?.speakers;
   const multi = editable && people?.length > 1;
+  const marked = new Set(); // passages déjà signalés : une seule étiquette chacun
   segs.forEach((s, i) => {
     let row = rows[i];
     if (!row) {
@@ -225,7 +226,9 @@ export function renderSegments(segs, { editable = true } = {}) {
     row.classList.toggle('vcheck', !!s.vcheck);
     row.classList.toggle('vok', !!s.vok);
     const vm = $('.vmark', row);
-    const vFirst = (s.vfix || s.vcheck) && (i === 0 || (segs[i - 1].vfix || segs[i - 1].vcheck) !== (s.vfix || s.vcheck));
+    const vKey = s.vfix || s.vcheck;
+    const vFirst = vKey && !marked.has(vKey);
+    if (vKey) marked.add(vKey);
     vm.hidden = !vFirst || !editable;
     if (vFirst) { vm.dataset.i = i; vm.textContent = s.vfix ? 'corrigé' : 'à vérifier'; vm.title = s.vfix ? 'Corrigé par la seconde écoute : voir l’avant / après' : 'Les deux écoutes ne sont pas d’accord : choisir'; }
     const ts = $('.ts', row);

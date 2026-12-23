@@ -1,7 +1,7 @@
 // Vérification : passages à réécouter, comparaison des deux écoutes, intervenants.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normWords, similarity, wordDistance, blockConf, planBlocks, compareBlock, carrySpeakers, blockLang } from '../../js/verify.js';
+import { normWords, similarity, wordDistance, blockConf, planBlocks, compareBlock, carrySpeakers, blockLang, judgeBlock, planAgain } from '../../js/verify.js';
 
 const seg = (start, end, text, conf, extra = {}) => ({ start, end, text, conf, ...extra });
 
@@ -85,4 +85,45 @@ test('langue d’un passage et passages sans mélange de langues', () => {
   // Mode rapide : une phrase douteuse trop courte ne s'élargit pas à une voisine d'une autre langue
   const quick = [seg(0, 5, 'Bonjour', 0.9, { lang: 'fr' }), seg(5, 7, 'Ask not', 0.4, { lang: 'en' }), seg(7, 12, 'what your', 0.9, { lang: 'en' })];
   assert.deepEqual(planBlocks(quick, { mode: 'quick' }).map((b) => [b.from, b.to]), [[1, 2]]);
+});
+
+const TRUST = { base: 1, turbo: 3, cohere: 4, max: 5 };
+const judge = (texts, author, heard) => judgeBlock([].concat(texts).map((text) => ({ text })), author, Object.entries(heard).map(([by, text]) => ({ by: by.replace(/\d$/, ''), text })), (id) => TRUST[id] || 0);
+
+test('revérifier : un deuxième modèle confirme → réglé ; personne d’accord → meilleure version, toujours en doute', () => {
+  const one = (...a) => { const [r] = judge(...a); return [r.text, r.open, r.fixed]; };
+  assert.deepEqual(one('La grue arrive mardi.', 'turbo', { cohere: 'La grue arrive jeudi.', base: 'la grue arrive jeudi' }), ['La grue arrive jeudi.', false, true]);
+  assert.deepEqual(one('La grue arrive mardi.', 'cohere', { turbo: 'La grue arrive jeudi.', base: 'La grue arrive mardi.' }), ['La grue arrive mardi.', false, false]);
+  assert.deepEqual(one('La grue arrive mardi.', 'turbo', { cohere: 'La grue arrive jeudi.', max: 'La grue arrive lundi.' }), ['La grue arrive lundi.', true, true]);
+  // Le même modèle qui se répète ne confirme rien
+  assert.deepEqual(one('La grue arrive mardi.', 'turbo', { cohere: 'La grue arrive jeudi.', cohere2: 'La grue arrive jeudi.' }), ['La grue arrive jeudi.', true, true]);
+});
+
+test('revérifier : jugé mot à mot, chaque phrase à part, majuscule et ponctuation gardées', () => {
+  const r = judge(['Bonjour à tous.', 'Le bubget est validé, on avance.', 'La réunion est mardi ?'], 'turbo', {
+    cohere: 'Bonjour à tous. Le budget est validé on avance. La réunion est jeudi.',
+    max: 'Bonjour à tous. Le budget est validé, on avance. La réunion est lundi ?',
+  });
+  assert.deepEqual(r.map((x) => x.open), [false, false, true]);
+  assert.equal(r[0].fixed, false);
+  assert.equal(r[2].text, 'La réunion est lundi\u00a0?');
+  assert.deepEqual(r[2].alts, ['La réunion est jeudi.', 'La réunion est lundi\u00a0?']);
+  assert.equal(judge('Demain, on coule.', 'turbo', { cohere: 'hier on coule', max: 'hier on coule' })[0].text, 'Hier, on coule.');
+});
+
+test('revérifier : deux désaccords voisins, mots ajoutés ou oubliés, bords, silence', () => {
+  assert.equal(judge('un deux trois quatre cinq', 'turbo', { cohere: 'un douze trois quatre cinq', max: 'un douze treize quatre cinq' })[0].text, 'un douze treize quatre cinq');
+  assert.equal(judge('On valide la maquette demain.', 'turbo', { cohere: 'On valide pas la maquette demain.', max: 'On valide pas la maquette demain.' })[0].text, 'On valide pas la maquette demain.');
+  // Mots de la phrase voisine captés au bord : ignorés
+  assert.deepEqual(judge('On valide la maquette.', 'turbo', { cohere: 'bon On valide la maquette. Alors', max: 'bon On valide la maquette. Alors' }).map((x) => [x.text, x.open]), [['On valide la maquette.', false]]);
+  // Une phrase n'est jamais effacée
+  assert.deepEqual(judge(['Oui.', 'On avance.'], 'turbo', { cohere: 'On avance.', max: 'On avance.' }).map((x) => x.text), ['Oui.', 'On avance.']);
+  assert.deepEqual(judge('Merci.', 'turbo', { cohere: '' }).map((x) => [x.text, x.open]), [['Merci.', true]]);
+});
+
+test('revérifier : ne reprend que ce qui est en doute ; « Garder » est définitif', () => {
+  const S = (start, extra) => ({ text: 'x', start, end: start + 5, conf: 0.9, ...extra });
+  const segs = [S(0, { vok: true, conf: 0.3 }), S(5, { vgrp: 'd1' }), S(10, { vgrp: 'd1', vcheck: 'd1' }), S(15, { vfix: 'c1' }), S(20, { vkeep: true, vok: true, conf: 0.2 }), S(25, { vcheck: 'd2', edited: true }), S(30, { conf: 0.3 })];
+  assert.deepEqual(planAgain(segs).map((b) => [b.from, b.to, b.group]), [[1, 2, 'd1'], [6, 6, undefined]]);
+  assert.deepEqual(planAgain(segs, { mode: 'full' }).map((b) => [b.from, b.to, b.group]), [[0, 0, undefined], [1, 2, 'd1'], [3, 3, undefined], [6, 6, undefined]]);
 });

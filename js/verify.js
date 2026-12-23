@@ -240,6 +240,14 @@ function align(a, b) {
   return { match, zones };
 }
 
+/** Mots d'une version, avec ceux qui diffèrent du texte affiché : [{ raw, diff }]. */
+export function diffWords(text, shown) {
+  const b = tokens(text);
+  const { match } = align(tokens(shown), b);
+  const known = new Set(match);
+  return b.map((t, j) => ({ raw: t.raw, diff: !known.has(j) }));
+}
+
 /** Remplace des mots en gardant la majuscule de début et la ponctuation de fin d'origine. */
 function dress(raws, before) {
   if (!raws.length || !before.length) return raws;

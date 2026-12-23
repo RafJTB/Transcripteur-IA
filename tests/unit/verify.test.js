@@ -1,7 +1,7 @@
 // Vérification : passages à réécouter, comparaison des deux écoutes, intervenants.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normWords, similarity, wordDistance, blockConf, planBlocks, compareBlock, carrySpeakers, blockLang, judgeBlock, planAgain } from '../../js/verify.js';
+import { normWords, similarity, wordDistance, blockConf, planBlocks, compareBlock, carrySpeakers, blockLang, diffWords, judgeBlock, planAgain } from '../../js/verify.js';
 
 const seg = (start, end, text, conf, extra = {}) => ({ start, end, text, conf, ...extra });
 
@@ -126,4 +126,9 @@ test('revérifier : ne reprend que ce qui est en doute ; « Garder » est défin
   const segs = [S(0, { vok: true, conf: 0.3 }), S(5, { vgrp: 'd1' }), S(10, { vgrp: 'd1', vcheck: 'd1' }), S(15, { vfix: 'c1' }), S(20, { vkeep: true, vok: true, conf: 0.2 }), S(25, { vcheck: 'd2', edited: true }), S(30, { conf: 0.3 })];
   assert.deepEqual(planAgain(segs).map((b) => [b.from, b.to, b.group]), [[1, 2, 'd1'], [6, 6, undefined]]);
   assert.deepEqual(planAgain(segs, { mode: 'full' }).map((b) => [b.from, b.to, b.group]), [[0, 0, undefined], [1, 2, 'd1'], [3, 3, undefined], [6, 6, undefined]]);
+});
+
+test('versions : seuls les mots différents sont surlignés', () => {
+  assert.deepEqual(diffWords('la grue arrive jeudi matin.', 'La grue arrive mardi.').filter((w) => w.diff).map((w) => w.raw), ['jeudi', 'matin.']);
+  assert.deepEqual(diffWords('', 'Bonjour.'), []);
 });

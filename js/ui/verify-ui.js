@@ -5,7 +5,7 @@ import { MODELS, SAMPLE_RATE as SR, isStreaming, pickVariant, speaks } from '../
 import { ASR_CLOUD } from '../cloud-asr.js';
 import { decodeToMono16k } from '../audio.js';
 import { fmtClock } from '../exporters.js';
-import { blockLang, carrySpeakers, compareBlock, judgeBlock, planAgain, planBlocks, settled, similarity } from '../verify.js';
+import { blockLang, carrySpeakers, compareBlock, diffWords, judgeBlock, planAgain, planBlocks, settled, similarity } from '../verify.js';
 import { $, caps, esc, progress, state, store, toast } from './core.js';
 import { applyLexiconTo, renderMeta, renderSegments, showPassage } from './doc.js';
 import { request } from './engine.js';
@@ -345,16 +345,18 @@ function openPop(btn) {
       <div class="vp-acts"><button class="btn xs" type="button" data-vp="play">Écouter</button><button class="btn xs" type="button" data-vp="undo">Annuler la correction</button><button class="btn xs primary" type="button" data-vp="keep">OK</button></div>`;
   } else {
     const list = versions(d, s.vcheck);
+    const shown = groupText(state.segments, s.vcheck);
     pop.innerHTML = `<p class="vp-h">${list.length > 1 ? 'Les écoutes ne sont pas d’accord' : 'Les deux écoutes ne sont pas d’accord'}</p>
-      <div class="vp-row"><small>Transcription</small><p>${esc(groupText(state.segments, s.vcheck))}</p></div>
-      ${list.map((h, n) => `<div class="vp-row"><small>${esc(h.names.join(', '))}</small><p>${h.text ? esc(h.text) : '<i>rien entendu</i>'}</p>${h.text ? `<button class="btn xs" type="button" data-vp="take" data-n="${n}">Prendre cette version</button>` : ''}</div>`).join('')}
+      <div class="vp-list"><div class="vp-row"><small>Transcription</small><p>${esc(shown)}</p></div>
+      ${list.map((h, n) => `<div class="vp-row"><small>${esc(h.names.join(', '))}</small><p>${h.text ? diffWords(h.text, shown).map((w) => (w.diff ? `<mark>${esc(w.raw)}</mark>` : esc(w.raw))).join(' ').replaceAll('</mark> <mark>', ' ') : '<i>rien entendu</i>'}</p>${h.text ? `<button class="btn xs" type="button" data-vp="take" data-n="${n}">Prendre cette version</button>` : ''}</div>`).join('')}</div>
       <div class="vp-acts"><button class="btn xs" type="button" data-vp="play">Écouter</button><button class="btn xs primary" type="button" data-vp="ok">Garder</button></div>`;
   }
   pop.dataset.i = i;
   document.body.append(pop);
   const r = btn.getBoundingClientRect();
   pop.style.left = `${Math.max(12, Math.min(r.left - 8, innerWidth - pop.offsetWidth - 12))}px`;
-  pop.style.top = `${r.bottom + pop.offsetHeight + 10 > innerHeight ? r.top - pop.offsetHeight - 8 : r.bottom + 8}px`;
+  const top = r.bottom + pop.offsetHeight + 10 > innerHeight ? r.top - pop.offsetHeight - 8 : r.bottom + 8;
+  pop.style.top = `${Math.max(12, Math.min(top, innerHeight - pop.offsetHeight - 12))}px`; // toujours entière à l'écran
 }
 function closePop() { document.getElementById('v-pop')?.remove(); }
 

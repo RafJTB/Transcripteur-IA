@@ -297,8 +297,14 @@ test('revérifier ne fait jamais monter le compteur : une phrase réglée au mil
   await page.locator('[data-dtab="tr"]').click();
   await expect(page.locator('.segment.vcheck')).toHaveCount(2);
   await expect(page.locator('.segment.vcheck .vmark:visible')).toHaveCount(1);
-  // Reprendre une version entière : les trois phrases changent, dans l'ordre
+  // Reprendre une version entière : les trois phrases changent, dans l'ordre. La fenêtre tient toujours dans l'écran
+  await page.setViewportSize({ width: 1100, height: 420 });
   await page.locator('.segment.vcheck .vmark:visible').click();
+  const box = await page.locator('#v-pop').boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(420);
+  await expect(page.locator('#v-pop [data-vp="ok"]')).toBeInViewport();
+  await expect(page.locator('#v-pop mark').first()).toHaveText('mardi.'); // le texte affiché dit « jeudi » : seul ce qui diffère est surligné
   await page.locator('#v-pop .vp-row', { hasText: 'vendredi' }).locator('[data-vp="take"]').click();
   await expect(page.locator('#transcript .segment .txt')).toHaveText(['La grue arrive vendredi.', 'Le ciment est commandé.', 'On coule dimanche.']);
   await expect(bar).toContainText('0 à vérifier');

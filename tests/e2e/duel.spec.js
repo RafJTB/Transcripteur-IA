@@ -1,18 +1,13 @@
-// Page Analyses : bascule « Mes réunions / Les IA » et duel entre deux IA.
+// Page Analyses : duel entre deux IA.
 import { test, expect, boot, nav } from './helpers.js';
 
 const score = (page) => page.locator('#duel .duel-score b');
 const names = (page) => page.locator('#duel .duel-side > b');
 const pick = (page, name) => page.locator('#duel-pick button', { hasText: name }).click();
 
-test('duel des IA : choisir un côté, changer d’IA, ouvrir un test ; choix gardé au retour', async ({ page }) => {
+test('duel des IA : choisir un côté, changer d’IA, ouvrir un test', async ({ page }) => {
   await boot(page);
   await nav(page, 'analytics');
-  await expect(page.locator('#an-stats')).toBeVisible();
-  await expect(page.locator('#duel')).toBeHidden();
-  await page.locator('#an-view [data-an="ai"]').click();
-  await expect(page.locator('#an-stats, #an-range, .an-grid')).toHaveCount(3);
-  for (const s of ['#an-stats', '#an-range', '.an-grid']) await expect(page.locator(s)).toBeHidden();
   await expect(page.locator('.hero-ps')).toHaveText('La fiabilité de chaque IA, test par test.');
   await expect(names(page)).toHaveText(['Précision max', 'Whisper Turbo']);
   await expect(score(page)).toHaveText(['3', '0']);
@@ -45,23 +40,14 @@ test('duel des IA : choisir un côté, changer d’IA, ouvrir un test ; choix ga
 
   await expect(page.locator('#duel-pick button', { hasText: 'Voxtral' })).toBeDisabled();
   await expect(page.locator('#duel-web li')).toHaveCount(6);
-
-  await page.reload();
-  await nav(page, 'analytics');
-  await expect(page.locator('#duel')).toBeVisible();
-  await page.locator('#an-view [data-an="meet"]').click();
-  await expect(page.locator('#an-stats')).toBeVisible();
-  await expect(page.locator('#duel')).toBeHidden();
-  await expect(page.locator('.hero-ps')).toContainText('Ton temps en réunion');
 });
 
 test('duel des IA : rien ne dépasse, du téléphone au grand écran', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('transcripteur.analyses', 'ai'));
   await boot(page);
-  await page.evaluate(() => window.__app.setView?.('analytics') ?? document.querySelector('#nav [data-nav="analytics"]').click());
+  await nav(page, 'analytics');
   for (const [width, height] of [[360, 740], [768, 1024], [1100, 800], [1500, 950]]) {
     await page.setViewportSize({ width, height });
-    const out = await page.evaluate(() => [...document.querySelectorAll('.view[data-page="analytics"] :is(.duel, .duel *, .duel-pick button, .duel-pick b, .duel-pick small, .duel-web li, .an-top > *)')]
+    const out = await page.evaluate(() => [...document.querySelectorAll('.view[data-page="analytics"] :is(.duel, .duel *, .duel-pick button, .duel-pick b, .duel-pick small, .duel-web li, .duel-src)')]
       .filter((el) => el.checkVisibility() && !el.closest('.duel-bar') && !el.matches('.sr-only, .duel-logo') && (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline' || el.getBoundingClientRect().right > innerWidth + 1))
       .map((el) => `${el.className || el.tagName} ${el.textContent.slice(0, 30)}`));
     expect(out, `${width} px`).toEqual([]);

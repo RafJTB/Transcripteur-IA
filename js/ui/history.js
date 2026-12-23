@@ -8,7 +8,7 @@ import { dayGroup, dayLabel, folderColor, meetingPeople, saidBy, speakerShares }
 import { folderOptions, moveToFolder, renderFolderBar } from './account.js';
 import { renderFolderCarousel } from './folder-carousel.js';
 import { $, ask, esc, fmtBytes, fmtHours, fmtShortDur, fold, initials, relDay, state, toast } from './core.js';
-import { STAT_ICONS, actionSources, docIcon, renderAnalytics, renderDashboard } from './dashboard.js';
+import { STAT_ICONS, actionSources, docIcon, renderDashboard } from './dashboard.js';
 import { clearResult, showDoc, updateButtons } from './doc.js';
 import { renderStorage } from './engine.js';
 import { clearAudio, micBusy, player, setAudioFromBlob, videoIdOf } from './recording.js';
@@ -57,7 +57,6 @@ export const allSharedState = () => emptyState({ art: 'people', title: 'Tes réu
 
 export async function renderHistory() {
   if (state.page === 'home') renderDashboard();
-  if (state.page === 'analytics') renderAnalytics();
   const list = $('#hist-list');
   let items = [];
   let sizes = {};

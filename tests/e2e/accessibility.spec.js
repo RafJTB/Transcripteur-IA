@@ -10,7 +10,7 @@ const test = base.extend({});
 test.use({ bypassCSP: true }); // le navigateur de test seulement : pour injecter axe
 test.setTimeout(120_000);
 
-const PAGES = ['home', 'record', 'engine', 'projects', 'doc', 'doc-pdf', 'actions', 'news', 'news-edit', 'spaces', 'calendar', 'analytics', 'analytics-ai', 'models', 'models-cloud', 'compare', 'custom', 'custom-glow', 'custom-sync', 'settings', 'settings-ia', 'settings-voix', 'settings-moteur', 'settings-lexique', 'settings-stockage', 'settings-apropos', 'help'];
+const PAGES = ['home', 'record', 'engine', 'projects', 'doc', 'doc-pdf', 'actions', 'news', 'news-edit', 'spaces', 'calendar', 'analytics', 'models', 'models-cloud', 'compare', 'custom', 'custom-glow', 'custom-sync', 'settings', 'settings-ia', 'settings-voix', 'settings-moteur', 'settings-lexique', 'settings-stockage', 'settings-apropos', 'help'];
 
 for (const theme of ['dark', 'light']) {
   test(`accessibilité : aucune violation WCAG (thème ${theme === 'dark' ? 'sombre' : 'clair'})`, async ({ page }) => {
@@ -32,9 +32,9 @@ for (const theme of ['dark', 'light']) {
         await page.locator('#models .eng-row', { hasText: 'Gemini' }).click();
         await expect(page.locator('#models .eng-key')).toBeVisible();
       }
-      else if (p === 'analytics-ai') {
-        // Analyses, « Les IA » : duel, avec l'explication d'un test ouverte
-        await page.locator('#an-view [data-an="ai"]').click();
+      else if (p === 'analytics') {
+        // Duel des IA, avec l'explication d'un test ouverte
+        await nav(page, p);
         await page.locator('#duel [data-test="read"] .duel-row').click();
       }
       else if (p === 'models') { await nav(page, 'models'); await page.locator('#models-page .mcar-glabel', { hasText: 'Sur ton appareil' }).click(); }

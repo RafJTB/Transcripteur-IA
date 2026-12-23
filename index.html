@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-23-7" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-23-7" />
-  <script src="js/boot.js?v=2026-12-23-7"></script>
+  <meta name="app-version" content="2026-12-23-8" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-23-8" />
+  <script src="js/boot.js?v=2026-12-23-8"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -621,33 +621,14 @@
           </section>
 
           <!-- ===== ANALYSES ===== -->
-          <section class="view view-page" data-page="analytics" data-hero data-hero-title="Bienvenue dans Analyses" data-hero-sub="Ton temps en réunion : combien, avec qui, sur quoi.">
+          <section class="view view-page" data-page="analytics" data-hero data-hero-title="Bienvenue dans Analyses" data-hero-sub="La fiabilité de chaque IA, test par test.">
             <div class="home-head"><h2>Analyses</h2></div>
-            <div class="an-top">
-              <div class="seg" id="an-view" role="tablist" aria-label="Que veux-tu analyser ?">
-                <button type="button" role="tab" data-an="meet" aria-selected="true">Mes réunions</button>
-                <button type="button" role="tab" data-an="ai" aria-selected="false">Les IA</button>
-              </div>
-              <div class="seg" id="an-range" role="tablist" aria-label="Période" data-an-for="meet">
-                <button type="button" role="tab" data-range="week" aria-selected="false">7 jours</button>
-                <button type="button" role="tab" data-range="month" aria-selected="true">30 jours</button>
-                <button type="button" role="tab" data-range="all" aria-selected="false">Tout</button>
-              </div>
-              <span class="an-src" data-an-for="ai" hidden>Mesuré en français, sur 97 extraits</span>
-            </div>
-            <div class="stat-row" id="an-stats" data-an-for="meet"></div>
-            <div class="an-grid" data-an-for="meet">
-              <section class="glass dash-card an-wide"><header class="dash-head"><h3>Audio traité par semaine</h3></header><div id="an-weeks" class="an-bars"></div></section>
-              <section class="glass dash-card"><header class="dash-head"><h3>Temps de parole</h3></header><div id="an-speakers"></div></section>
-              <section class="glass dash-card"><header class="dash-head"><h3>Sujets principaux</h3></header><div id="an-topics"></div></section>
-              <section class="glass dash-card an-wide"><header class="dash-head"><h3>Actions en cours</h3><small class="dash-sub" id="an-actions-sum"></small></header><div id="an-actions"></div></section>
-            </div>
-            <section class="glass duel" id="duel" aria-label="Duel entre deux IA" data-an-for="ai" hidden></section>
-            <div class="duel-choose" data-an-for="ai" hidden>
+            <section class="glass duel" id="duel" aria-label="Duel entre deux IA"></section>
+            <div class="duel-choose">
               <div class="duel-pick" id="duel-pick" role="group" aria-label="IA à mettre dans le duel"></div>
               <p class="duel-tip" id="duel-tip"></p>
             </div>
-            <section class="glass dash-card" data-an-for="ai" hidden>
+            <section class="glass dash-card">
               <header class="dash-head duel-webh"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/></svg>IA en ligne</h3>
                 <p>Classement indépendant <a id="duel-src" target="_blank" rel="noopener noreferrer">Artificial Analysis</a>, en anglais : à ne pas comparer aux chiffres du haut.</p></header>
               <ul class="duel-web" id="duel-web"></ul>
@@ -1039,6 +1020,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-23-7"></script>
+  <script type="module" src="js/app.js?v=2026-12-23-8"></script>
 </body>
 </html>

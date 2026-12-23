@@ -49,17 +49,6 @@ export function dashStats(docs, now = Date.now()) {
   };
 }
 
-/** Minutes d'audio par semaine, sur les `weeks` dernières semaines. */
-export function weeklyMinutes(docs, weeks = 8, now = Date.now()) {
-  const w = weekStart(now);
-  const out = Array.from({ length: weeks }, (_, i) => ({ week: w - (weeks - 1 - i) * 7 * DAY, minutes: 0, count: 0 }));
-  for (const d of docs) {
-    const i = Math.round((weekStart(d.createdAt) - out[0].week) / (7 * DAY));
-    if (i >= 0 && i < weeks) { out[i].minutes += durOf(d) / 60; out[i].count++; }
-  }
-  return out;
-}
-
 /**
  * Temps de parole cumulé par personne nommée. Les « Personne N » (non identifiées) sont regroupées.
  * @returns {{name: string, seconds: number, unknown?: boolean}[]} trié du plus au moins bavard

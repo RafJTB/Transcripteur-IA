@@ -1,12 +1,9 @@
-// Page Analyses : bascule « Mes réunions / Les IA », et duel entre deux IA, test par test (chiffres : js/benchmarks.js).
+// Page Analyses : duel entre deux IA, test par test (chiffres : js/benchmarks.js).
 
-import { $, $$, aiMark, lsGet, lsSet } from './core.js';
-import { heroText } from './page-hero.js';
+import { $, $$, aiMark } from './core.js';
 import { LOCAL, ONLINE, ONLINE_URL, SILENCES, TESTS, UNTESTED, ai, duel } from '../benchmarks.js';
 import { ASR_CLOUD } from '../cloud-asr.js';
 
-const KEY = 'transcripteur.analyses';
-const HERO = { meet: 'Ton temps en réunion : combien, avec qui, sur quoi.', ai: 'La fiabilité de chaque IA, test par test.' };
 const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICONS = {
   read: ico('<path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5zM12 6v13.5"/>'),
@@ -32,7 +29,8 @@ function build() {
   const sideBtn = (s) => `<button type="button" class="duel-side ${s ? 'b' : 'a'}" data-side="${s}"><span class="duel-logo"></span><b></b><small></small></button>`;
   $('#duel').innerHTML = `<div class="duel-vs">${sideBtn(0)}<div class="duel-score" aria-hidden="true"><b></b><span>VS</span><b></b></div>${sideBtn(1)}</div>
     <p class="sr-only" id="duel-say" aria-live="polite"></p>
-    <ul class="duel-rows">${TESTS.map((t) => row(t.id, t.label)).join('')}${row('mute', 'Silences')}</ul>`;
+    <ul class="duel-rows">${TESTS.map((t) => row(t.id, t.label)).join('')}${row('mute', 'Silences')}</ul>
+    <p class="duel-src">Mesuré en français, sur 97 extraits</p>`;
   $('#duel-pick').innerHTML = LOCAL.map((m) => `<button type="button" data-ai="${m.id}"><span class="duel-logo">${aiMark(m.logo)}</span><b>${m.name}</b></button>`).join('')
     + UNTESTED.map((m) => `<button type="button" disabled><span class="duel-logo">${aiMark(m.logo)}</span><span><b>${m.name}</b><small>Pas encore testé</small></span></button>`).join('');
   $('#duel-web').innerHTML = ONLINE.map((o) => `<li><span class="duel-logo">${aiMark(o.id)}</span><b>${pct(o.score)}</b><small>${ASR_CLOUD[o.id].label}</small></li>`).join('');
@@ -45,7 +43,7 @@ function moreText(id, r) {
   return `${r.about} ${r.win === null ? 'Écart trop petit pour les départager.' : `Écart : ${String(gap).replace('.', ',')} ${gap >= 2 ? 'points' : 'point'}.`}`;
 }
 
-function render() {
+export function renderDuel() {
   if (!$('#duel').firstChild) build();
   const [a, b] = pair.map(ai);
   const { rows, score } = duel(...pair);
@@ -90,32 +88,18 @@ function pick(id) {
   if (pair[side] === id) return;
   if (pair[1 - side] === id) pair[1 - side] = pair[side];
   pair[side] = id;
-  render();
-}
-
-function show(view) {
-  $$('#an-view [data-an]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.an === view)));
-  $$('.view[data-page="analytics"] [data-an-for]').forEach((el) => { el.hidden = el.dataset.anFor !== view; });
-  heroText('analytics', { sub: HERO[view] });
-  if (view === 'ai') render();
+  renderDuel();
 }
 
 export function bindDuel() {
-  $('#an-view').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-an]');
-    if (!b) return;
-    lsSet(KEY, b.dataset.an);
-    show(b.dataset.an);
-  });
   $('#duel').addEventListener('click', (e) => {
     const s = e.target.closest('[data-side]');
-    if (s) { side = Number(s.dataset.side); return render(); }
+    if (s) { side = Number(s.dataset.side); return renderDuel(); }
     const id = e.target.closest('.duel-row')?.parentElement.dataset.test;
-    if (id) { open = open === id ? null : id; render(); }
+    if (id) { open = open === id ? null : id; renderDuel(); }
   });
   $('#duel-pick').addEventListener('click', (e) => {
     const b = e.target.closest('[data-ai]');
     if (b) pick(b.dataset.ai);
   });
-  show(lsGet(KEY, 'meet') === 'ai' ? 'ai' : 'meet');
 }

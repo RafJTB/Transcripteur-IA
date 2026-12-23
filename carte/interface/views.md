@@ -2,7 +2,7 @@
 
 Navigation entre les pages et les onglets.
 
-Fichier : `js/ui/views.js` (113 lignes)
+Fichier : `js/ui/views.js` (114 lignes)
 
 ## Utilise
 - [[actions-board]]
@@ -12,6 +12,7 @@ Fichier : `js/ui/views.js` (113 lignes)
 - [[core]]
 - [[dashboard]]
 - [[doc-tabs]]
+- [[duel]]
 - [[history (interface)]]
 - [[news (interface)]]
 - [[page-hero]]

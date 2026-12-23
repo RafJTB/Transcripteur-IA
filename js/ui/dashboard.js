@@ -1,8 +1,8 @@
-// Page « Tableau de bord » (l'Accueil dans les commentaires du code) et page Analyses.
+// Page « Tableau de bord » (l'Accueil dans les commentaires du code).
 
 import { emptyState } from './empty.js';
 import { Folders } from '../cloud.js';
-import { dashStats, periodStart, speakerTotals, topicShares, weeklyMinutes } from '../insights.js';
+import { dashStats, periodStart, speakerTotals, topicShares } from '../insights.js';
 import { extractActions } from '../actions.js';
 import { speakerColor } from '../speakers.js';
 import { aiJob, auraRest, refreshAiAura } from './ai-aura.js';
@@ -13,7 +13,7 @@ import { bindDictation, dictating, finishDictation } from './dictation.js';
 import { refreshHoverGlow } from './hover-glow.js';
 import { bindOrb } from './orb.js';
 import { $, $$, CLAUDE_ICON, DAY_MS, autosize, esc, fmtHours, fmtShortDur, modelById, relDay, state, store, toast } from './core.js';
-import { segmentIndexAt, sendToClaude, showPassage } from './doc.js';
+import { sendToClaude } from './doc.js';
 import { allSharedState, editDocPhoto, openDoc } from './history.js';
 import { onlyInSpace } from '../spaces.js';
 import { photoImg, safePhoto } from '../photo.js';
@@ -412,16 +412,6 @@ export function bindDashboard() {
       setTimeout(() => row?.classList.remove('flash'), 1300);
     });
   });
-  $$('#an-range [data-range]').forEach((b) => (b.onclick = () => {
-    $$('#an-range [data-range]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-    renderAnalytics();
-  }));
-  $('#an-actions').addEventListener('click', async (e) => {
-    const o = e.target.closest('[data-open]');
-    if (!o) return;
-    const d = (await myDocs()).find((x) => x.id === o.dataset.open);
-    if (d) { openDoc(d); if (state.page === 'doc') showPassage(segmentIndexAt(Number(o.dataset.t))); } // (au passage où l'action a été dite)
-  });
   $('#models-page').addEventListener('click', (e) => {
     const b = e.target.closest('[data-use]');
     if (!b) return;
@@ -481,42 +471,4 @@ function openRecentMenu(btn, d) {
     openDoc(d);
     if (m === 'claude') setTimeout(() => sendToClaude(), 50);
   };
-}
-
-// ---------- Page Analyses ----------
-export async function renderAnalytics() {
-  const docs = await myDocs();
-  const range = $('#an-range [aria-selected="true"]')?.dataset.range || 'month';
-  const sel = docs.filter((d) => d.createdAt >= periodStart(range));
-  const secs = sel.reduce((a, d) => a + (d.durationS || 0), 0);
-  const src = actionSources(sel);
-  const acts = src.flatMap((s) => s.items.filter((x) => x.type === 'action').map((x) => ({ ...x, doc: s.doc })));
-  const decs = src.reduce((a, s) => a + s.items.filter((x) => x.type === 'decision').length, 0);
-  const open = acts.filter((x) => !x.done);
-  $('#an-stats').innerHTML = [
-    statTile('t-violet', STAT_ICONS.docs, String(sel.length), sel.length > 1 ? 'Transcriptions' : 'Transcription'),
-    statTile('t-blue', STAT_ICONS.time, secs ? fmtHours(secs) : '0 h', 'Audio traité'),
-    statTile('t-indigo', STAT_ICONS.check, `${acts.length - open.length}/${acts.length}`, 'Actions faites'),
-    statTile('t-amber', STAT_ICONS.star, String(decs), decs > 1 ? 'Décisions' : 'Décision'),
-  ].join('');
-  // Semaines
-  const weeks = weeklyMinutes(docs, 8);
-  const wmax = Math.max(...weeks.map((w) => w.minutes), 1);
-  $('#an-weeks').innerHTML = weeks.map((w) => `<div class="an-bar" title="${w.count} transcription${w.count > 1 ? 's' : ''} · ${fmtShortDur(w.minutes * 60)}"><span style="height:${Math.max(2, (w.minutes / wmax) * 100)}%"></span><small>${new Date(w.week).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small><b>${w.minutes ? fmtShortDur(w.minutes * 60) : ''}</b></div>`).join('');
-  // Intervenants
-  const sp = speakerTotals(sel);
-  const stot = sp.reduce((a, p) => a + p.seconds, 0) || 1;
-  $('#an-speakers').innerHTML = sp.length
-    ? `<ul class="an-list">${sp.slice(0, 8).map((p, i) => `<li style="--spk:${p.unknown ? 'rgb(var(--ov) / 0.35)' : speakerColor(i)}"><span><i class="dot"></i>${esc(p.name)}</span><div class="bar-in"><i style="width:${Math.round((p.seconds / stot) * 100)}%"></i></div><b>${fmtShortDur(p.seconds)}</b></li>`).join('')}</ul>`
-    : '<p class="dash-empty">Pas encore d’intervenants reconnus sur cette période.</p>';
-  // Sujets
-  const tp = topicShares(sel);
-  $('#an-topics').innerHTML = tp.length
-    ? `<div class="ins-topics big"><svg class="mini-donut" viewBox="0 0 42 42" aria-hidden="true">${donutSvg(tp.map((t) => t.share), TOPIC_COLORS)}</svg><ul class="legend">${tp.map((t, i) => `<li style="--spk:${TOPIC_COLORS[i]}"><i class="dot"></i><span>${esc(t.label)}</span><b>${Math.round(t.share * 100)} %</b></li>`).join('')}</ul></div><p class="an-note">D’après les mots-clés entendus (BIM, technique, organisation, chantier).</p>`
-    : '<p class="dash-empty">Pas assez de texte sur cette période.</p>';
-  // Actions en cours
-  $('#an-actions-sum').textContent = acts.length ? `${open.length} à faire sur ${acts.length}` : '';
-  $('#an-actions').innerHTML = open.length
-    ? `<ul class="an-acts">${open.slice(0, 30).map((x) => `<li><button type="button" data-open="${esc(x.doc.id)}" data-t="${x.start ?? ''}"><span class="a-txt">${esc(x.text)}</span><span class="a-meta">${x.who ? `<i class="act-who"><i class="dot"></i>${esc(x.who)}</i>` : ''}${x.date ? `<i class="act-due">${esc(x.date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }))}</i>` : ''}<small>${esc(x.doc.title)} · ${relDay(x.doc.createdAt)}</small></span></button></li>`).join('')}</ul>`
-    : `<p class="dash-empty">${acts.length ? 'Tout est fait sur cette période. 👏' : 'Aucune action repérée sur cette période.'}</p>`;
 }

@@ -156,6 +156,10 @@ Au-dessus du bouton d'enregistrement :
 - **Ma voix** : le micro seul (réunion en salle, dictée).
 - **Voix + visio** : le micro et le son des autres participants, mélangés.
 - **Visio seule** : uniquement le son partagé (webinaire, vidéo, visio où l'on ne parle pas).
+- **Téléphone** : un QR code s'affiche à la place du bouton. La personne le scanne, donne son prénom et active son
+  micro : son téléphone devient le micro de la réunion, à la place de celui du PC. Un seul téléphone à la fois.
+  La voix va directement au PC (WebRTC, chiffrée) ; Supabase sert seulement à les mettre en relation, avec des messages
+  chiffrés par un secret qui n'est que dans le QR code. Le micro du téléphone est coupé à la fin de l'enregistrement.
 
 Au démarrage, Chrome ouvre la fenêtre de partage :
 

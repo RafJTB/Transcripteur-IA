@@ -1,4 +1,4 @@
-// Prototype « micro d'un téléphone » : la liaison entre un téléphone et ce PC, sans interface.
+// Un téléphone comme micro : la liaison entre lui et ce PC, sans interface (côté PC : js/ui/phone-mic.js).
 //
 // Le QR code contient un secret tiré au hasard, placé après le « # » de l'adresse : il n'est envoyé à aucun serveur.
 // - Mise en relation : quelques messages passent par Supabase (Realtime, rien n'est enregistré). Ils sont

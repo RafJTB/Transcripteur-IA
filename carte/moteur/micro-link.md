@@ -1,6 +1,6 @@
 <!-- Note générée par node tools/carte.mjs : ne pas modifier à la main. -->
 
-Prototype « micro d'un téléphone » : la liaison entre un téléphone et ce PC, sans interface.
+Un téléphone comme micro : la liaison entre lui et ce PC, sans interface (côté PC : js/ui/phone-mic.js).
 
 Fichier : `js/micro-link.js` (246 lignes)
 

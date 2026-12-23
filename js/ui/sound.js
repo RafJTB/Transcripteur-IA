@@ -328,7 +328,7 @@ export function setAutoTune(on, msg = '') {
  * Avant l'enregistrement : choisit le modèle, puis mesure le bruit de fond (3 s) pour régler le son.
  * Renvoie false si l'utilisateur annule.
  */
-export async function autoSetup({ force = false } = {}) {
+export async function autoSetup({ force = false, mic = true } = {}) {
   // 1. Modèle (instantané)
   if (state.caps && store.get('model.manual') !== '1') {
     const pick = autoModelFor();
@@ -340,6 +340,7 @@ export async function autoSetup({ force = false } = {}) {
       renderLangHint();
     }
   }
+  if (!mic) return true; // (le son vient d'un téléphone)
   // 2. Son : diagnostic récent pour ce micro → réutilisé, l'enregistrement démarre tout de suite
   const key = sound.deviceId || 'default';
   let last = null;

@@ -2409,6 +2409,20 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
 .rec-hero .rec-actions .btn.stop { background: var(--rec); border-color: transparent; color: #fff; box-shadow: 0 12px 26px -12px rgb(var(--rec-rgb) / 0.9); }
 .rec-hero .rec-actions .btn.icon-only { width: 40px; padding: 0; }
 
+/* Un téléphone comme micro : le QR code à la place du bouton, jusqu'à la connexion */
+.rec-hero .recorder[hidden], .phone-join[hidden] { display: none; }
+.phone-join { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max-content; max-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.rec-hero:has(.phone-join:not([hidden])) .rec-aura { top: 42%; }
+.phone-qr { box-sizing: border-box; width: clamp(150px, calc(100cqh - 150px), 288px); aspect-ratio: 1; margin-bottom: 6px; border-radius: 26px; background: #fff; overflow: hidden; box-shadow: 0 24px 50px -18px rgb(76 29 149 / 0.45); }
+.phone-qr svg { display: block; width: 100%; height: 100%; }
+.phone-qr svg path { stroke: none; fill: #0b0d1c; }
+.phone-join h3 { margin: 0; font: 700 21px/1.2 var(--font-display); letter-spacing: -0.01em; color: var(--text); }
+.phone-join p { margin: 0; font-size: 14px; color: var(--text-2); }
+:is(.phone-state, .rec-hero .rec-state:is([data-phone='ok'], [data-phone='bad'])) { display: inline-flex; align-items: center; gap: 9px; padding: 7px 16px; border-radius: 99px; font-size: 13.5px; font-weight: 600; color: var(--text); background: rgb(var(--card-solid-rgb) / 0.6); border: 1px solid rgb(var(--ov) / 0.12); }
+:is(.phone-state, .rec-state:is([data-phone='ok'], [data-phone='bad']))::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
+.rec-state[data-phone='ok']::before { background: #22c55e; }
+.rec-studio > .rec-scene:has(.phone-join:not([hidden])) { min-height: 340px; }
+
 /* Le bouton : un disque blanc, micro au repos, carré d'arrêt pendant l'enregistrement */
 .rec-btn.orb { position: relative; flex: none; width: var(--orb, 116px); height: var(--orb, 116px); border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #18181b;
   background: rgb(255 255 255 / 0.96);
@@ -2516,7 +2530,7 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
   .dk-btn { width: 44px; height: 44px; border-radius: 14px; }
   .dk-btn svg { width: 20px; height: 20px; }
   .dk-btn .pk-logo { width: 26px; height: 26px; border-radius: 8px; }
-  .dk-imp { width: 44px; padding: 0; }
+  .dk-imp { width: 44px; padding: 0; gap: 0; justify-content: center; }
   .dk-imp span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 /* (portable 1280 px, « Voix + visio » : 11 icônes, toujours sur une ligne) */
@@ -2527,6 +2541,7 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
 }
 @media (max-width: 760px) {
   .rec-studio { padding: 14px; }
+  .dk-btn[data-capture='phone'] { display: none; } /* (l'appli est déjà sur le téléphone) */
   .dk-sep { display: none; }
 }
 

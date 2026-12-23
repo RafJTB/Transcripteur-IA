@@ -2,7 +2,7 @@
 
 Enregistrement : audio chargé, micro, transcription en direct, décalage, vidéo de l’écran.
 
-Fichier : `js/ui/recording.js` (681 lignes)
+Fichier : `js/ui/recording.js` (731 lignes)
 
 ## Utilise
 - [[audio]]
@@ -19,6 +19,7 @@ Fichier : `js/ui/recording.js` (681 lignes)
 - [[focus]]
 - [[history]]
 - [[live]]
+- [[phone-mic]]
 - [[sound]]
 - [[storage-ui]]
 - [[transcription]]

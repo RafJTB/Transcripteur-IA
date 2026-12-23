@@ -23,7 +23,7 @@ test('studio : l’Assistant à droite, un dock d’icônes nommées, les régla
   expect((await page.locator('.rec-aura').boundingBox()).height).toBeGreaterThan(250);
   // Le dock : chaque icône a un nom
   const dock = page.getByRole('toolbar', { name: 'Source et réglages' });
-  for (const name of ['Ma voix', 'Voix + visio', 'Visio seule', 'Importer']) await expect(dock.getByRole('button', { name, exact: true })).toBeVisible();
+  for (const name of ['Ma voix', 'Voix + visio', 'Visio seule', 'Téléphone', 'Importer']) await expect(dock.getByRole('button', { name, exact: true })).toBeVisible();
   for (const name of ['Reconnaître qui parle', 'Seconde écoute', 'Traduire en français']) await expect(dock.getByRole('checkbox', { name })).toBeAttached();
   await expect(dock.getByRole('combobox', { name: 'Langue parlée' })).toBeVisible();
   // Source : un seul bouton enfoncé ; « Voix + visio » propose de garder la vidéo
@@ -130,7 +130,7 @@ test('studio : bouton blanc (micro, puis carré d’arrêt), aura qui suit la vo
   await expect.poll(() => page.evaluate(() => window.__app.recorderState())).toBe('recording');
   await expect(orb).toHaveAttribute('aria-label', 'Arrêter l’enregistrement');
   await expect.poll(() => op('#rec-main .orb-stop')).toBe(1);
-  expect(await op('#rec-main .orb-mic')).toBe(0);
+  await expect.poll(() => op('#rec-main .orb-mic')).toBe(0);
   await expect.poll(() => page.locator('#rec-hero').evaluate((h) => Number(h.style.getPropertyValue('--lvl')))).toBeGreaterThan(0); // (faux micro : un bip)
   await expect.poll(() => page.locator('.rec-aura').evaluate((a) => Number(getComputedStyle(a).scale))).toBeGreaterThan(1);
   await ctx.close();

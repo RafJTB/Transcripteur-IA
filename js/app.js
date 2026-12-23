@@ -30,7 +30,7 @@ import { applyThemeColors, showModel } from './ui/pages.js';
 import { ASR_CLOUD } from './cloud-asr.js';
 import { cloudKey, saveCloudKey, setCloudEngine, submitKeyForm } from './ui/cloud-engine.js';
 import { bindCompare, closeCompare } from './ui/compare.js';
-import { bindDocVideo, chooseCapture, clearAudio, handleFiles, micBusy, monitor, player, recDiscard, recStop, recToggle, recorder, renderCapture, renderRec, renderRecState, selectTab, setAudioFromBlob, setMonitor, setPlayer, showFocus, videoIdOf } from './ui/recording.js';
+import { bindDocVideo, chooseCapture, clearAudio, handleFiles, micBusy, monitor, player, recDiscard, recStop, recToggle, recorder, renderCapture, renderRec, renderRecState, selectTab, setAudioFromBlob, setMonitor, setPlayer, showFocus, showJoin, videoIdOf } from './ui/recording.js';
 import { closeFocus, focusOpen } from './ui/focus.js';
 import { autoSetup, bindSound, renderAutoInfo, setAutoTune, tooSmall } from './ui/sound.js';
 import { applySpeakers, bindVoices, identifySpeakers, openSpeakerMenu, spkCache } from './ui/speakers.js';
@@ -143,12 +143,14 @@ function bind() {
   $$('#capture-seg button').forEach((b) => (b.onclick = () => chooseCapture(b.dataset.capture)));
   renderCapture();
   $('#rec-main').onclick = recToggle;
+  $('#phone-go').onclick = recToggle;
   $('#rec-stop').onclick = recStop;
   $('#rec-discard').onclick = recDiscard;
   $('#rec-pause').onclick = () => { recorder.state === 'paused' ? recorder.resume() : recorder.pause(); renderRec(); };
   // Mode focus pendant l'enregistrement : Pause, Arrêter, Réduire (l'appli revient, l'enregistrement continue)
   $('#fx-pause').onclick = () => $('#rec-pause').click();
   $('#fx-stop').onclick = () => $('#rec-stop').click();
+  $('#fx-phone').onclick = () => showJoin(); // retardataire : le QR code par-dessus le texte
   $('#fx-min').onclick = () => { closeFocus({ keep: true }); monitor?.draw(); };
   $('#rb-focus').onclick = showFocus;
 
@@ -327,7 +329,7 @@ function bind() {
   $$('.drawer').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) closeDrawers(); }));
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (focusOpen() && $('#modal').hidden) return $('#fx-min').click();
+    if (focusOpen() && $('#modal').hidden) return showJoin(false) || $('#fx-min').click();
     closeDrawers();
     if (!$('#modal').hidden) $('#modal-cancel').click();
     else if (!$('#tool').hidden) tool.close();

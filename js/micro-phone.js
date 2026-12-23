@@ -25,8 +25,8 @@ const MIC = {
 function show(phase) {
   if (phase === 'end' || phase === 'full') {
     if (phase === 'full') {
-      $('end-title').textContent = 'Un téléphone est déjà connecté';
-      $('end-text').textContent = 'Ce QR code ne marche que pour un seul téléphone. Ton micro est coupé.';
+      $('end-title').textContent = 'La réunion est complète';
+      $('end-text').textContent = 'Trop de téléphones sont déjà connectés. Ton micro est coupé.';
     }
     stopExtras();
     return step('end');
@@ -74,7 +74,8 @@ $('join').addEventListener('submit', async (e) => {
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('ancien');
     // La demande d'autorisation du téléphone s'affiche ici
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    // (son brut : c'est ce qui permet au PC de savoir quel téléphone est le plus près de la personne qui parle)
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   } catch (err) {
     b.disabled = false;
     return alert(MIC[err.name] || 'Ce navigateur ne permet pas d’utiliser le micro. Essaie avec Chrome ou Safari.');

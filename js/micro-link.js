@@ -1,4 +1,4 @@
-// Un téléphone comme micro : la liaison entre lui et ce PC, sans interface (côté PC : js/ui/phone-mic.js).
+// Des téléphones comme micros : la liaison entre eux et ce PC, sans interface (côté PC : js/ui/phone-mic.js).
 //
 // Le QR code contient un secret tiré au hasard, placé après le « # » de l'adresse : il n'est envoyé à aucun serveur.
 // - Mise en relation : quelques messages passent par Supabase (Realtime, rien n'est enregistré). Ils sont
@@ -10,6 +10,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 const RTC = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] };
 const ASK_EVERY_MS = 2500;
 const LOST_MS = 4000;
+const GONE_MS = 45_000;
 
 const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -79,18 +80,16 @@ const gathered = (pc) => new Promise((resolve) => {
 const read = (e) => { try { return JSON.parse(e.data) || {}; } catch { return {}; } };
 
 /**
- * Côté PC : attend un téléphone, un seul.
- *  - onStream(stream) : la voix arrive (rappelé après une coupure, avec un nouveau flux)
- *  - onState({ phase, name, muted, hidden, route }) : phase = wait | link | live | lost | left (parti de lui-même)
+ * Côté PC : attend les téléphones, `max` au plus.
+ * `onStream(id, flux)` : le son d'un téléphone (à nouveau appelée après une coupure).
+ * `onState(liste)` : [{ id, name, phase, muted, hidden }] à chaque changement. phase : link (se connecte), live,
+ * stuck (n'y arrive pas), lost (coupé après avoir marché ; il réessaie tout seul). Qui s'en va quitte la liste.
  */
 export class PhoneHost {
-  constructor({ onStream, onState }) {
-    this.onStream = onStream;
-    this.onState = onState;
+  constructor({ max, onStream, onState }) {
+    Object.assign(this, { max, onStream, onState });
     this.secret = newSecret();
-    this.info = { phase: 'wait', name: '', muted: false, hidden: false, route: '' };
-    this.phone = null; // numéro du téléphone accepté
-    this.offer = null; // dernière demande traitée, et sa réponse (redonnée si le téléphone la redemande)
+    this.phones = new Map();
   }
 
   async open() {
@@ -98,66 +97,79 @@ export class PhoneHost {
     if (this.closed) this.ch.close();
   }
 
-  _set(change) {
-    if (this.closed) return;
-    Object.assign(this.info, change);
-    this.onState({ ...this.info });
+  _tell() {
+    if (!this.closed) this.onState([...this.phones.values()].map(({ id, name, phase, muted, hidden }) => ({ id, name, phase, muted, hidden })));
+  }
+
+  _drop(p) {
+    clearTimeout(p.gone);
+    p.pc?.close();
+    this.phones.delete(p.id);
   }
 
   async _receive(m) {
     if (this.closed || m.type !== 'offer' || !m.phone || !m.id) return;
-    // Un seul à la fois ; mais après un départ, une coupure ou une page rechargée, on peut revenir
-    if (this.phone !== m.phone && ['link', 'live'].includes(this.info.phase)) return this.ch.send({ type: 'full', to: m.phone });
-    if (this.offer?.id === m.id) return this.offer.answer && this.ch.send(this.offer.answer);
-    this.phone = m.phone;
-    const offer = (this.offer = { id: m.id, answer: null });
-    this._set({ phase: this.info.phase === 'wait' ? 'link' : this.info.phase, name: cleanName(m.name) || 'Téléphone' });
-    this.pc?.close();
-    const pc = (this.pc = new RTCPeerConnection(RTC));
-    pc.ontrack = (e) => { if (this.pc === pc) this.onStream(e.streams[0] || new MediaStream([e.track])); };
+    let p = this.phones.get(m.phone);
+    if (!p) {
+      const name = cleanName(m.name) || 'Téléphone';
+      // Page rechargée après une coupure : la même personne reprend sa place
+      for (const old of this.phones.values()) if (old.name === name && ['lost', 'stuck'].includes(old.phase)) this._drop(old);
+      if (this.phones.size >= this.max) { // plein : la place d'un téléphone perdu est donnée au nouveau
+        const free = [...this.phones.values()].find((x) => ['lost', 'stuck'].includes(x.phase));
+        if (free) this._drop(free);
+      }
+      if (this.phones.size >= this.max) return this.ch.send({ type: 'full', to: m.phone });
+      p = { id: m.phone, name, phase: 'link', muted: false, hidden: false };
+      this.phones.set(p.id, p);
+      this._tell();
+    }
+    // Page fermée avant d'avoir abouti : plus aucune demande, le téléphone sort de la liste
+    clearTimeout(p.gone);
+    p.gone = setTimeout(() => { if (['link', 'stuck'].includes(p.phase) && this.phones.get(p.id) === p) { this._drop(p); this._tell(); } }, GONE_MS);
+    if (p.offer?.id === m.id) return p.offer.answer && this.ch.send(p.offer.answer); // déjà traitée : la réponse est redonnée
+    const offer = (p.offer = { id: m.id, answer: null });
+    p.pc?.close();
+    const pc = (p.pc = new RTCPeerConnection(RTC));
+    const mine = () => !this.closed && p.pc === pc && this.phones.get(p.id) === p;
+    pc.ontrack = (e) => { if (mine()) this.onStream(p.id, e.streams[0] || new MediaStream([e.track])); };
     pc.ondatachannel = (e) => {
-      this.ctl = e.channel;
-      e.channel.onmessage = (ev) => { 
-        if (this.pc !== pc) return;
+      p.ctl = e.channel;
+      e.channel.onmessage = (ev) => {
+        if (!mine()) return;
         const { muted, hidden, bye } = read(ev);
-        this._set({ muted: !!muted, hidden: !!hidden, ...(bye ? { phase: 'left' } : {}) });
+        if (bye) this._drop(p);
+        else Object.assign(p, { muted: !!muted, hidden: !!hidden });
+        this._tell();
       };
     };
-    pc.onconnectionstatechange = async () => {
-      if (this.pc !== pc) return;
-      if (pc.connectionState === 'connected') this._set({ phase: 'live', route: await routeOf(pc) });
-      else if (['disconnected', 'failed'].includes(pc.connectionState) && this.info.phase !== 'left') this._set({ phase: 'lost' });
+    pc.onconnectionstatechange = () => {
+      if (!mine()) return;
+      const s = pc.connectionState;
+      if (s === 'connected') p.phase = 'live';
+      else if (s === 'disconnected' || s === 'failed') p.phase = ['live', 'lost'].includes(p.phase) ? 'lost' : 'stuck';
+      else return;
+      this._tell();
     };
     await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
     await pc.setLocalDescription();
     await gathered(pc);
-    if (this.offer !== offer) return;
+    if (p.offer !== offer || !mine()) return;
     offer.answer = { type: 'answer', to: m.phone, id: m.id, sdp: pc.localDescription.sdp };
     await this.ch.send(offer.answer);
   }
 
-  /** Fin de la réunion : le téléphone est prévenu et coupe son micro. */
+  /** Fin de la réunion : les téléphones sont prévenus et coupent leur micro. */
   async close() {
     if (this.closed) return;
     this.closed = true;
-    try { this.ctl?.send(JSON.stringify({ end: true })); } catch { /* liaison déjà coupée */ }
-    if (this.phone) await this.ch?.send({ type: 'end', to: this.phone }).catch(() => {});
+    const all = [...this.phones.values()];
+    for (const p of all) clearTimeout(p.gone);
+    for (const p of all) { try { p.ctl?.send(JSON.stringify({ end: true })); } catch { /* liaison déjà coupée */ } }
+    await Promise.all(all.map((p) => this.ch?.send({ type: 'end', to: p.id }).catch(() => {})));
     await new Promise((r) => setTimeout(r, 200)); // laisse partir le message de fin
-    this.pc?.close();
+    for (const p of all) p.pc?.close();
     this.ch?.close();
   }
-}
-
-/** Chemin pris par la voix : « wifi » (même réseau), « internet » (direct) ou « relais ». */
-async function routeOf(pc) {
-  const all = new Map();
-  (await pc.getStats()).forEach((s) => all.set(s.id, s));
-  const list = [...all.values()];
-  const chosen = all.get(list.find((s) => s.type === 'transport')?.selectedCandidatePairId) || list.find((s) => s.type === 'candidate-pair' && s.nominated && s.state === 'succeeded');
-  const kinds = [all.get(chosen?.localCandidateId)?.candidateType, all.get(chosen?.remoteCandidateId)?.candidateType];
-  if (kinds.includes('relay')) return 'relais';
-  // « prflx » : adresse découverte pendant l'essai. Chrome la cache souvent sur un même réseau : on ne sait pas trancher
-  return kinds.every((k) => k === 'host') ? 'wifi' : kinds.includes('srflx') ? 'internet' : 'direct';
 }
 
 /**

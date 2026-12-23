@@ -19,7 +19,7 @@ import { takeRecordingEvent } from './calendar-ui.js';
 import { stopVerify } from './verify-ui.js';
 import { closeFocus, focusLevel, focusOpen, focusTime, openFocus, renderFocus, renderFocusRec } from './focus.js';
 import { applyAudioChoice, askAudioStorage } from './storage-ui.js';
-import { canUsePhone, closePhone, onPhone, openPhone, phoneInfo, phoneStream, phoneText, renderPhone } from './phone-mic.js';
+import { canUsePhone, closePhone, heard, onPhone, openPhone, phoneStream, phoneText, phoneTrouble, phonesLive, phonesOk, renderPhone } from './phone-mic.js';
 
 // ======================================================================
 // Source audio
@@ -192,7 +192,7 @@ async function recStart() {
   const phone = mode === 'phone';
   const visio = mode === 'mix' || mode === 'system';
   let sys = null;
-  if (phone && phoneInfo().phase !== 'live') return; // pas encore de téléphone : la scène montre le QR code
+  if (phone && !phonesLive()) return; // pas encore de téléphone : la scène montre le QR code
   if (visio && (state.phase === 'idle' || state.phase === 'verifying')) {
     try {
       sys = await captureSystemAudio({ keepVideo: state.keepVideo });
@@ -221,12 +221,12 @@ async function recStart() {
   if (live && !(await confirmBigDownload(modelFor(state.language, { tell: true })))) return drop();
   stopMicTest();
   if (phone) {
-    // (parti pendant une question posée juste avant)
-    if (phoneInfo().phase !== 'live') return toast('Le téléphone n’est plus connecté : l’enregistrement n’a pas démarré.', 'warn', 6000);
+    // (partis pendant une question posée juste avant)
+    if (!phonesLive()) return toast('Plus aucun téléphone connecté : l’enregistrement n’a pas démarré.', 'warn', 6000);
     sys = phoneStream();
   }
   try {
-    // Le téléphone remplace le micro du PC : les deux ensemble donneraient chaque voix en double
+    // Les téléphones remplacent le micro du PC, qui n'entre pas dans leur mélange : chaque voix serait en double
     await recorder.start({ pcm: live, settings: sound, capture: phone ? 'system' : mode, video: state.keepVideo && visio, sys });
   } catch (e) {
     drop();
@@ -504,7 +504,7 @@ function renderLag(force = false) {
 export function renderRecState() {
   const s = micBusy() ? recorder.state : 'idle';
   let text = { idle: 'Prêt à enregistrer', recording: 'Enregistrement en cours…', paused: 'En pause' }[s];
-  if (captureMode() === 'phone') { if (s !== 'paused') text = phoneText(s !== 'idle'); }
+  if (captureMode() === 'phone') { if (s !== 'paused') text = phoneText(); }
   else if (s !== 'idle' && recorder.capturingSystem) text = text.replace('Enregistrement', recorder.stream ? 'Enregistrement voix + visio' : 'Enregistrement de la visio');
   else if (s === 'idle' && captureMode() !== 'mic') text = captureMode() === 'mix' ? 'Prêt : ta voix + la visio' : 'Prêt : son de la visio';
   const l = state.live;
@@ -514,14 +514,13 @@ export function renderRecState() {
     else text += ' · direct';
   }
   $('#rec-state').textContent = text;
-  // Téléphone : une pastille, verte quand on l'entend, orange sinon
-  const p = phoneInfo();
-  $('#rec-state').dataset.phone = captureMode() !== 'phone' ? '' : p.phase === 'live' && !p.muted && !p.hidden ? 'ok' : 'bad';
+  // Téléphones : une pastille, verte quand on les entend tous, orange sinon
+  $('#rec-state').dataset.phone = captureMode() !== 'phone' ? '' : phonesOk() ? 'ok' : 'bad';
   if (focusOpen() && !l?.committed.length && !l?.tentative.length) focusText([]); // (message d'attente : modèle prêt, direct interrompu…)
 }
 
 // ======================================================================
-// Ce qu'on enregistre : ma voix, ma voix + la visio, la visio seule, ou la voix d'un téléphone
+// Ce qu'on enregistre : ma voix, ma voix + la visio, la visio seule, ou les voix des téléphones
 // ======================================================================
 const captureMode = () => (canCaptureSystem() || state.capture === 'phone' ? state.capture : 'mic');
 const savedCapture = () => { const c = store.get('capture', 'mic'); return ['mix', 'system'].includes(c) ? c : 'mic'; };
@@ -540,22 +539,40 @@ export async function chooseCapture(mode) {
   toast('Impossible de préparer le QR code. Vérifie ta connexion Internet, puis réessaie.', 'err', 8000);
 }
 
-/** Fin de l'enregistrement : le micro du téléphone est coupé, la source habituelle revient. */
+/** Fin de l'enregistrement : le micro des téléphones est coupé, la source habituelle revient. */
 function leavePhone() {
   if (state.capture !== 'phone') return;
   closePhone();
+  joinOpen = false;
   state.capture = savedCapture();
+}
+
+let joinOpen = false; // QR code affiché dans le mode focus
+/** Mode focus : montre ou cache le QR code et les téléphones connectés, pour un retardataire. Vrai si l'état a changé. */
+export function showJoin(on = !joinOpen) {
+  if (on === joinOpen) return false;
+  joinOpen = on;
+  renderCapture();
+  return true;
 }
 
 onPhone((now, before) => {
   renderCapture();
   renderRecState();
   if (!micBusy()) return;
-  // En plein enregistrement (souvent en mode focus) : ce qui empêche d'entendre se dit tout de suite
-  const bad = (i) => i.phase !== 'live' || i.muted || i.hidden;
-  const text = phoneText(true);
-  if (bad(now) && (now.phase !== before.phase || now.muted !== before.muted || now.hidden !== before.hidden)) toast(`${text}. L’enregistrement continue.`, 'warn', 7000);
-  else if (bad(before) && !bad(now)) toast(`On entend de nouveau ${now.name}.`, 'ok', 3000);
+  // En plein enregistrement (souvent en mode focus) : qui arrive, qui part, et ce qui empêche d'entendre se dit tout de suite
+  for (const p of now) {
+    const old = before.find((q) => q.id === p.id) || { phase: 'link' };
+    const known = ['live', 'lost'].includes(old.phase);
+    if (!known) { if (p.phase === 'live') toast(`${p.name} a rejoint la réunion.`, 'ok', 3000); continue; }
+    if (!heard(p) && ['phase', 'muted', 'hidden'].some((k) => p[k] !== old[k])) toast(`${phoneTrouble(p)}. L’enregistrement continue.`, 'warn', 7000);
+    else if (heard(p) && !heard(old)) toast(`On entend de nouveau ${p.name}.`, 'ok', 3000);
+  }
+  for (const p of before) {
+    // (page rechargée : la même personne est déjà revenue)
+    if (now.some((q) => q.id === p.id || q.name === p.name) || !['live', 'lost'].includes(p.phase)) continue;
+    toast(`${p.name} a quitté la réunion. ${phonesLive() ? 'L’enregistrement continue.' : 'Plus aucun micro : montre le QR code pour en ajouter un.'}`, 'warn', 7000);
+  }
 });
 
 // ---------- Vidéo de l'écran (visio) ----------
@@ -677,7 +694,11 @@ export function renderCapture() {
     b.setAttribute('aria-pressed', String(!file && b.dataset.capture === m));
     b.disabled = micBusy();
   });
-  renderPhone(m === 'phone' && !micBusy() && phoneInfo().phase !== 'live');
+  const phone = m === 'phone';
+  renderPhone(phone && (!micBusy() || joinOpen), micBusy());
+  $('#fx-join').hidden = !(phone && micBusy() && joinOpen);
+  $('#fx-phone').hidden = !phone;
+  $('#fx-phone').setAttribute('aria-expanded', String(joinOpen));
 }
 
 // Niveau du micro : l'aura de la scène et le point du mode focus grossissent avec la voix.

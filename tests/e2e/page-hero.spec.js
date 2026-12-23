@@ -91,7 +91,7 @@ test('ordinateur : sur Modèles, l’en-tête de l’Accueil, même taille et m�
   await expect(page.locator('#hero-hello')).toBeVisible();
   await expect(page.locator('#hero-hello')).toHaveText('Bienvenue dans Transcripteur IA');
   await expect(page.locator('#hero-sub')).toBeVisible();
-  await expect(page.locator('#hero-sub')).toHaveText('Votre tableau de bord pour garder une vue d’ensemble de votre activité.');
+  await expect(page.locator('#hero-sub')).toHaveText('Ce qui s’est dit, ce qui reste à faire.');
   await expect(page.locator('.hero-pt')).toBeHidden();
   await expect(page.locator('.hero-ps')).toBeHidden();
   await expect.poll(() => atVocal(page)).toBe(true);

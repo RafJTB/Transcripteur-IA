@@ -1,8 +1,8 @@
 <!-- Note générée par node tools/carte.mjs : ne pas modifier à la main. -->
 
-Onglet Calendrier (Outlook ou fichier .ics), « Prochaine réunion » de l'Accueil, enregistrement relié à la réunion, rappels.
+Onglet Calendrier (Outlook ou fichier .ics), « Ensuite » du tableau de bord, enregistrement relié à la réunion, rappels.
 
-Fichier : `js/ui/calendar-ui.js` (271 lignes)
+Fichier : `js/ui/calendar-ui.js` (291 lignes)
 
 ## Utilise
 - [[calendar]]
@@ -11,4 +11,7 @@ Fichier : `js/ui/calendar-ui.js` (271 lignes)
 - [[history (interface)]]
 - [[notifs]]
 - [[outlook]]
+- [[today]]
+- [[today (interface)]]
+- [[transcription]]
 - [[views]]

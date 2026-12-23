@@ -152,7 +152,7 @@ test('réunion partagée : seulement dans l’espace, plus dans Mes projets ni s
     };
   }));
   const row = (id) => page.locator(`.proj-row[data-doc="${id}"]`);
-  const recent = (id) => page.locator(`#dash-recent [data-doc="${id}"]`);
+  const recent = (id) => page.locator(`#dash-last[data-doc="${id}"]`);
   const saved = () => page.evaluate(async () => (await window.__app.History.list()).length);
   await nav(page, 'projects');
   await expect(row('d1')).toBeVisible();
@@ -172,19 +172,19 @@ test('réunion partagée : seulement dans l’espace, plus dans Mes projets ni s
   await page.locator('#tool-actions button.primary').click();
   await expect(page.locator('.spc-doc')).toHaveCount(1);
 
-  // Partagée : ni dans Mes projets, ni dans les réunions récentes ; rien n'est effacé sur ce PC
+  // Partagée : ni dans Mes projets, ni en « Dernière réunion » ; rien n'est effacé sur ce PC
   await nav(page, 'projects');
   await expect(page.locator('.proj-row')).toHaveCount(n - 1);
   await expect(row('d1')).toHaveCount(0);
   await nav(page, 'home');
-  await expect(page.locator('#dash-recent [data-doc]').first()).toBeVisible();
+  await expect(page.locator('#dash-last[data-doc]')).toBeVisible();
   await expect(recent('d1')).toHaveCount(0);
   await expect(recent('vieille')).toHaveCount(0);
   expect(await saved()).toBe(kept);
 
   // Toujours masquée à la prochaine ouverture ; ses actions restent dans Suivi des actions
   await boot(page);
-  await expect(page.locator('#dash-recent [data-doc]').first()).toBeVisible();
+  await expect(page.locator('#dash-last[data-doc]')).toBeVisible();
   await expect(recent('d1')).toHaveCount(0);
 
   // Ouverte depuis l'espace : c'est mon original (mes corrections sont gardées), et le menu reste sur Espaces partagés
@@ -225,8 +225,8 @@ test('tout est partagé : Mes projets le dit et mène à Espaces partagés ; dé
   await nav(page, 'projects');
   await expect(page.locator('#hist-list')).toContainText('Tes réunions sont dans Espaces partagés');
   await nav(page, 'home');
-  await expect(page.locator('#dash-recent')).toContainText('Tes réunions sont dans Espaces partagés');
-  await page.locator('#dash-recent [data-em="spaces"]').click();
+  await expect(page.locator('#dash-last')).toContainText('Tes réunions sont dans Espaces partagés');
+  await page.locator('#dash-last [data-em="spaces"]').click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'spaces');
   await page.locator('[data-spc="menu"]').click();
   await page.locator('#spc-pop [data-spc="signout"]').click();

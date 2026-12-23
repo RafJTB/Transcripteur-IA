@@ -1,58 +1,31 @@
 // Page « Tableau de bord » (l'Accueil dans les commentaires du code).
 
-import { emptyState } from './empty.js';
-import { Folders } from '../cloud.js';
-import { dashStats, periodStart, speakerTotals, topicShares } from '../insights.js';
 import { extractActions } from '../actions.js';
-import { speakerColor } from '../speakers.js';
-import { aiJob, auraRest, refreshAiAura } from './ai-aura.js';
+import { auraRest, refreshAiAura } from './ai-aura.js';
 import { bindAssistantSize } from './assistant-size.js';
-import { askAssistant, askClaudeAbout, askOnDoc, asstAbort, asstBusy, bindAssistantSettings, bindConvs, bindScope, copyAnswer, lastQuestion, newConversation, renderChat, setScope } from './assistant.js';
+import { askAssistant, askClaudeAbout, askOnDoc, asstAbort, asstBusy, bindAssistantSettings, bindConvs, bindScope, copyAnswer, lastQuestion, newConversation, renderChat } from './assistant.js';
 import { playClip } from './clips.js';
 import { bindDictation, dictating, finishDictation } from './dictation.js';
 import { refreshHoverGlow } from './hover-glow.js';
 import { bindOrb } from './orb.js';
-import { $, $$, CLAUDE_ICON, DAY_MS, autosize, esc, fmtHours, fmtShortDur, modelById, relDay, state, store, toast } from './core.js';
-import { sendToClaude } from './doc.js';
-import { allSharedState, editDocPhoto, openDoc } from './history.js';
-import { onlyInSpace } from '../spaces.js';
-import { photoImg, safePhoto } from '../photo.js';
+import { $, $$, autosize, modelById, store, toast } from './core.js';
+import { openDoc } from './history.js';
 import { bindPerso, renderModelsPage, showModel } from './pages.js';
 import { ASR_CLOUD } from '../cloud-asr.js';
 import { cloudKey, setCloudEngine } from './cloud-engine.js';
 import { renderModels } from './engine.js';
-import { player, selectTab } from './recording.js';
+import { selectTab } from './recording.js';
 import { renderAutoInfo } from './sound.js';
 import { initSpaces } from './spaces.js';
+import { bindToday, renderToday } from './today.js';
 import { myDocs } from './transcription.js';
 import { setView, toggleSheet } from './views.js';
 import { scrollMode } from './motion.js';
 
-/** Petite pastille d'évolution (« ↑ 3 cette sem. »). */
-const trend = (txt, kind = 'up') => (txt ? `<span class="trend ${kind}">${kind === 'up' ? '↑' : kind === 'down' ? '↓' : ''} ${esc(txt)}</span>` : '');
-
 export const STAT_ICONS = {
   docs: '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
-  time: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   people: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 5.5 5.8"/></svg>',
-  star: '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
-  check: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
 };
-const statTile = (cls, icon, value, label, extra = '') => `<div class="glass stat-tile ${cls}"><span class="st-ico">${icon}</span><div><b>${esc(value)}</b><small>${esc(label)}${extra}</small></div></div>`;
-
-function statTiles(docs, st) {
-  const folders = Folders.list().length;
-  const people = speakerTotals(docs).filter((p) => !p.unknown).length;
-  const dConf = st.confWeek != null && st.confPrev != null ? Math.round((st.confWeek - st.confPrev) * 100) : null;
-  return [
-    statTile('t-violet', STAT_ICONS.docs, String(st.count), 'Transcriptions', trend(st.countWeek ? `${st.countWeek} cette sem.` : '')),
-    statTile('t-blue', STAT_ICONS.time, st.seconds ? fmtHours(st.seconds) : '0 h', 'Audio traité', trend(st.secondsWeek >= 60 ? `${fmtHours(st.secondsWeek)} cette sem.` : '')),
-    folders
-      ? statTile('t-indigo', STAT_ICONS.people, String(folders), folders > 1 ? 'Projets' : 'Projet')
-      : statTile('t-indigo', STAT_ICONS.people, String(people), people > 1 ? 'Voix connues' : 'Voix connue'),
-    statTile('t-amber', STAT_ICONS.star, st.conf != null ? `${Math.round(st.conf * 100)} %` : '—', 'Compréhension', dConf ? trend(`${Math.abs(dConf)} pts`, dConf > 0 ? 'up' : 'down') : ''),
-  ].join('');
-}
 
 /** Icône d'un projet, d'après les mots de son titre. */
 export function docIcon(title) {
@@ -62,47 +35,6 @@ export function docIcon(title) {
   if (/bim|maquette|synthèse|coordination|revit|ifc|modèle|clash/.test(t)) return ['violet', '<svg viewBox="0 0 24 24"><path d="M4 21V5l8-3v19M12 9l8 3v9M2 21h20M7 8h2M7 12h2M7 16h2M15 14h2M15 17h2"/></svg>'];
   if (/équipe|point|réunion|meeting|call|visio|daily/.test(t)) return ['indigo', STAT_ICONS.people];
   return ['slate', '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>'];
-}
-
-const STATUS = (d) => (d.status === 'running' || d.status === 'live' ? ['run', 'En cours'] : d.status === 'interrupted' ? ['warn', 'Interrompue'] : ['ok', 'Terminée']);
-
-function recentRows(docs) {
-  if (!docs.length) return emptyState({ art: 'meetings', title: 'Ta première réunion t’attend', text: 'Enregistre une réunion ou importe un fichier : la transcription, les intervenants et les actions apparaîtront ici.', actions: [{ label: 'Nouvelle transcription', attrs: 'data-em="record"', primary: true }, { label: 'Importer un fichier', attrs: 'data-em="import"' }], inline: true });
-  return docs.slice(0, 12).map((d) => {
-    const [tone, icon] = docIcon(d.title);
-    const [sk, sl] = STATUS(d);
-    const n = d.speakers?.length || 0;
-    const meta = [relDay(d.createdAt), d.durationS ? fmtShortDur(d.durationS) : null, n > 1 ? `${n} intervenants` : null].filter(Boolean).join(' · ');
-    // Transcription en train de tourner : avancement à la place des infos (rempli par ai-aura.js)
-    const live = aiJob('transcribe')?.doc === d.id;
-    return `<div class="recent-row${live ? ' is-live' : ''}" data-doc="${esc(d.id)}" tabindex="0">
-      <span class="r-ico ${tone}${safePhoto(d.photo) ? ' has-photo' : ''}">${safePhoto(d.photo) ? photoImg(d.photo) : icon}</span>
-      <div class="r-main"><b>${esc(d.title)}</b>${live
-        ? '<small class="r-live">Transcription en cours<span data-ai-pct="transcribe"></span></small><span class="r-bar" aria-hidden="true"><i data-ai-bar="transcribe"></i></span>'
-        : `<small><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>${esc(meta)}</small>`}</div>
-      <span class="r-status ${sk}">${sk === 'ok' ? '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>' : ''}${sl}</span>
-      <div class="r-acts">
-        <button class="r-btn" type="button" data-act="play" title="Écouter" aria-label="Écouter"${d.audioId ? '' : ' disabled'}><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
-        <button class="r-btn" type="button" data-act="open" title="Ouvrir la transcription" aria-label="Ouvrir"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></button>
-        <button class="r-btn ghost" type="button" data-act="more" title="Plus" aria-label="Plus d’options"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
-      </div>
-    </div>`;
-  }).join('');
-}
-
-const TOPIC_COLORS = ['#8b7cff', '#c4b5fd', '#6d5dfc', '#a5b4fc'];
-
-/** Donut SVG (parts 0..1) */
-function donutSvg(parts, colors, { gap = 0.8 } = {}) {
-  const R = 15.915;
-  let off = 0;
-  return `<circle cx="21" cy="21" r="${R}" stroke="rgb(var(--ov) / 0.08)"/>` + parts.map((v, i) => {
-    const pct = v * 100;
-    const len = Math.max(0, pct - (parts.length > 1 ? gap : 0));
-    const c = `<circle cx="21" cy="21" r="${R}" stroke="${colors[i % colors.length]}" stroke-dasharray="${len} ${100 - len}" stroke-dashoffset="${-off}"/>`;
-    off += pct;
-    return c;
-  }).join('');
 }
 
 export function actionSources(docs) {
@@ -115,41 +47,6 @@ export function actionSources(docs) {
   });
 }
 
-/** Carte « Vos insights » : sujets principaux et actions (le temps de parole, à gauche, vient de renderQuick). */
-function insightsHtml(docs) {
-  const now = Date.now();
-  const topics = topicShares(docs.slice(0, 40));
-  const week = actionSources(docs.filter((d) => d.createdAt >= now - 7 * DAY_MS));
-  const prev = actionSources(docs.filter((d) => d.createdAt >= now - 14 * DAY_MS && d.createdAt < now - 7 * DAY_MS));
-  const nAct = week.reduce((a, s) => a + s.items.filter((x) => x.type === 'action').length, 0);
-  const nPrev = prev.reduce((a, s) => a + s.items.filter((x) => x.type === 'action').length, 0);
-  const nOpen = week.reduce((a, s) => a + s.items.filter((x) => x.type === 'action' && !x.done).length, 0);
-  const aDelta = nPrev > 0 ? Math.round(((nAct - nPrev) / nPrev) * 100) : null;
-  return `
-    <div class="ins-col">
-      <h4>Sujets principaux</h4>
-      ${topics.length ? `<div class="ins-topics"><svg class="mini-donut" viewBox="0 0 42 42" aria-hidden="true">${donutSvg(topics.map((t) => t.share), TOPIC_COLORS)}</svg>
-        <ul class="legend">${topics.slice(0, 3).map((t, i) => `<li style="--spk:${TOPIC_COLORS[i]}"><i class="dot"></i><span>${esc(t.label)}</span><b>${Math.round(t.share * 100)} %</b></li>`).join('')}</ul></div>`
-      : '<p class="dash-empty sm">Les sujets apparaissent après quelques transcriptions.</p>'}
-    </div>
-    <div class="ins-col">
-      <h4>Actions extraites</h4>
-      <div class="ins-big"><b>${nAct}</b>${aDelta != null && aDelta !== 0 ? trend(`${Math.abs(aDelta)} %`, aDelta > 0 ? 'up' : 'down') : ''}</div>
-      <small class="ins-sub">ces 7 derniers jours${nAct ? ` · ${nOpen} à faire` : ''}</small>
-      <button class="link-btn more-link" type="button" data-nav="actions">Voir les actions<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-    </div>`;
-}
-
-// N'écrire dans la page que ce qui a changé : au retour sur l'Accueil (données identiques), rien n'est réécrit
-// ni recalculé, et l'arrivée de la page reste fluide (la pastille du menu ne « saute » plus sur iPad).
-const shown = new WeakMap();
-function setHtml(el, html) {
-  if (!el || shown.get(el) === html) return false;
-  el.innerHTML = html;
-  shown.set(el, html);
-  return true;
-}
-function setText(el, text) { if (el && el.textContent !== text) el.textContent = text; }
 function setVar(el, name, value) { if (el && el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value); }
 
 /**
@@ -191,14 +88,7 @@ export async function renderDashboard() {
   const t = ++dashToken;
   const docs = await myDocs();
   if (t !== dashToken) return;
-  setHtml($('#dash-stats'), statTiles(docs, dashStats(docs)));
-  // Réunions récentes : comme dans Mes projets, sans celles partagées (les chiffres, eux, comptent tout ton travail)
-  const recent = docs.filter((d) => !onlyInSpace(d));
-  setHtml($('#dash-recent'), docs.length && !recent.length ? allSharedState() : recentRows(recent));
-  $('#dash-recent').removeAttribute('aria-busy');
-  $('#dash-stats').removeAttribute('aria-busy');
-  setHtml($('#dash-insights'), insightsHtml(docs));
-  renderQuick(docs);
+  renderToday(docs);
   syncAura();
   refreshAiAura(); // lignes réaffichées : l'aura retrouve le bloc où l'IA travaille
 }
@@ -223,23 +113,6 @@ export function syncAura() {
     // elles reprendraient vie, figées, par-dessus les nouvelles (l'impulsion de l'en-tête restait bloquée, décalée).
     Promise.all(anims.map((a) => a.ready.catch(() => {}))).then(() => { const t = ref.currentTime; if (t != null) for (const a of anims) if (a.playState !== 'idle') a.currentTime = t; });
   });
-}
-
-/** « Temps de parole » (carte « Vos insights ») : temps de parole par personne sur la période choisie. */
-export async function renderQuick(docs = null) {
-  docs ??= await myDocs();
-  const range = $('#quick-range').value;
-  const from = periodStart(range);
-  const list = speakerTotals(docs.filter((d) => d.createdAt >= from));
-  const total = list.reduce((a, p) => a + p.seconds, 0);
-  const top = list.filter((p) => !p.unknown).slice(0, 3);
-  const rest = total - top.reduce((a, p) => a + p.seconds, 0);
-  const rows = [...top.map((p, i) => ({ name: p.name, s: p.seconds, c: speakerColor(i) })), ...(rest > 0 ? [{ name: top.length ? 'Autres' : 'Non identifiés', s: rest, c: 'rgb(var(--ov) / 0.35)' }] : [])];
-  setHtml($('#quick-donut'), total ? donutSvg(rows.map((r) => r.s / total), rows.map((r) => r.c)) : donutSvg([], []));
-  setText($('#quick-total'), total ? fmtShortDur(total) : '—');
-  setHtml($('#quick-legend'), total
-    ? rows.map((r) => `<li style="--spk:${r.c}"><i class="dot"></i><span>${esc(r.name)}</span><b>${Math.round((r.s / total) * 100)} %</b></li>`).join('')
-    : `<li class="none">${docs.length ? 'Lance « Qui parle ? » sur une réunion pour voir qui parle le plus.' : 'Rien sur cette période.'}</li>`);
 }
 
 /**
@@ -295,6 +168,7 @@ function fitEq(hero, eq) {
 }
 
 export function bindDashboard() {
+  bindToday();
   // Économie : animations de l'en-tête en pause dès qu'il n'est plus visible (page défilée, autre vue)
   const heroEl = $('.hero');
   // (Accueil masqué par une autre page : ses animations sont déjà arrêtées par le navigateur. Le marquer « en pause »
@@ -350,29 +224,10 @@ export function bindDashboard() {
   }
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-em]')?.dataset.em;
-    if (a === 'spaces') setView('spaces');
+    if (a === 'spaces' || a === 'calendar') setView(a);
     if (a === 'record') setView('record'); // (la scène s'ouvre sur le fichier en attente, sinon sur le bouton du micro)
     if (a === 'import') { setView('record'); selectTab('file'); $('#file-input').click(); }
   });
-  $('#dash-recent').addEventListener('click', async (e) => {
-    const row = e.target.closest('.recent-row');
-    if (!row) return;
-    const act = e.target.closest('[data-act]')?.dataset.act || 'open';
-    const d = (await myDocs()).find((x) => x.id === row.dataset.doc);
-    if (!d) return;
-    if (act === 'more') return openRecentMenu(e.target.closest('[data-act]'), d);
-    openDoc(d);
-    if (act === 'play' && d.audioId) {
-      const t0 = Date.now();
-      const tick = () => {
-        if (state.audio?.audioId === d.audioId && player?.loaded) player.audio.play().catch(() => {});
-        else if (Date.now() - t0 < 8000) setTimeout(tick, 150);
-      };
-      tick();
-    }
-  });
-  $('#dash-recent').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('recent-row')) e.target.click(); });
-  $('#quick-range').onchange = () => renderQuick();
   $('#chat-form').addEventListener('submit', (e) => {
     e.preventDefault();
     if (asstBusy) return asstAbort?.();
@@ -444,31 +299,4 @@ export function bindDashboard() {
   bindPerso();
   bindScope();
   initSpaces();
-}
-
-function openRecentMenu(btn, d) {
-  $('#recent-pop')?.remove();
-  const pop = document.createElement('div');
-  pop.id = 'recent-pop';
-  pop.className = 'recent-pop';
-  pop.innerHTML = `<button type="button" data-m="open">Ouvrir</button><button type="button" data-m="claude">${CLAUDE_ICON}Résumer avec une IA</button><button type="button" data-m="ask">Interroger l’assistant</button><button type="button" data-m="photo">${d.photo ? 'Changer la photo' : 'Ajouter une photo'}</button>${d.photo ? '<button type="button" data-m="nophoto">Retirer la photo</button>' : ''}`;
-  document.body.appendChild(pop);
-  const r = btn.getBoundingClientRect();
-  pop.style.top = `${Math.min(innerHeight - 140, r.bottom + 6)}px`;
-  pop.style.left = `${Math.max(12, r.right - 210)}px`;
-  const close = (e) => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('pointerdown', close, true); } };
-  setTimeout(() => document.addEventListener('pointerdown', close, true));
-  pop.onclick = (e) => {
-    const m = e.target.closest('[data-m]')?.dataset.m;
-    if (!m) return;
-    pop.remove();
-    if (m === 'photo' || m === 'nophoto') return editDocPhoto(d, btn, m);
-    if (m === 'ask') {
-      setScope({ type: 'doc', id: d.id, label: d.title });
-      if (matchMedia('(max-width: 760px)').matches) toggleSheet(true);
-      return;
-    }
-    openDoc(d);
-    if (m === 'claude') setTimeout(() => sendToClaude(), 50);
-  };
 }

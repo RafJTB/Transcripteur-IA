@@ -11,13 +11,6 @@ export function weekStart(t) {
   return d.getTime();
 }
 
-/** Début de période : 'week' (7 derniers jours), 'month' (30 jours) ou 'all'. */
-export function periodStart(range, now = Date.now()) {
-  if (range === 'week') return now - 7 * DAY;
-  if (range === 'month') return now - 30 * DAY;
-  return 0;
-}
-
 const durOf = (d) => d.durationS || d.segments?.[d.segments.length - 1]?.end || 0;
 const confOf = (d) => {
   const c = (d.segments || []).filter((s) => s.conf != null);
@@ -73,33 +66,6 @@ export function speakerTotals(docs) {
   const out = [...m.values()].sort((a, b) => b.seconds - a.seconds);
   if (unknown > 0) out.push({ name: 'Non identifiés', seconds: unknown, unknown: true });
   return out;
-}
-
-// Sujets : mots-clés du bâtiment et de la gestion de projet (repérage simple, sans IA)
-export const TOPICS = [
-  { key: 'bim', label: 'BIM', words: ['bim', 'maquette', 'maquettes', 'ifc', 'revit', 'navisworks', 'autocad', 'lod', 'loin', 'acc', 'synthèse', 'clash', 'clashs', 'conflit', 'conflits', 'coordination', 'convention', 'charte', 'modélisation', 'modèle', 'nomenclature', 'famille', 'familles', 'gabarit', 'jumeau', 'scan', 'nuage', 'bcf', 'dwg', 'plugin', 'dynamo'] },
-  { key: 'tech', label: 'Technique', words: ['réseau', 'réseaux', 'gaine', 'gaines', 'structure', 'béton', 'voile', 'voiles', 'dalle', 'dalles', 'poutre', 'poutres', 'poteau', 'poteaux', 'cvc', 'plomberie', 'électricité', 'électrique', 'fluide', 'fluides', 'réservation', 'réservations', 'façade', 'plancher', 'isolation', 'ventilation', 'chauffage', 'climatisation', 'faux', 'plafond', 'cloison', 'cloisons', 'menuiserie', 'charpente', 'toiture', 'fondation', 'fondations', 'acoustique', 'thermique', 'diamètre', 'diamètres', 'sprinkler', 'désenfumage'] },
-  { key: 'orga', label: 'Organisation', words: ['planning', 'délai', 'délais', 'échéance', 'équipe', 'client', 'maître', 'ouvrage', 'moa', 'moe', 'budget', 'coût', 'coûts', 'devis', 'chiffrage', 'livrable', 'livrables', 'validation', 'réunion', 'compte', 'rendu', 'lot', 'lots', 'contrat', 'marché', 'facture', 'phase', 'jalon', 'priorité', 'ressources', 'avenant'] },
-  { key: 'site', label: 'Chantier', words: ['chantier', 'sécurité', 'livraison', 'grue', 'levage', 'terrassement', 'gros', 'œuvre', 'coulage', 'coffrage', 'ferraillage', 'compagnons', 'sous-traitant', 'réception', 'réserves', 'visite', 'opr', 'installation', 'base', 'vie', 'échafaudage', 'intempéries'] },
-];
-const WORD_TOPIC = new Map(TOPICS.flatMap((t) => t.words.map((w) => [w, t.key])));
-
-/** Part de chaque sujet (par nombre de mots-clés entendus). */
-export function topicShares(docs) {
-  const n = new Map(TOPICS.map((t) => [t.key, 0]));
-  for (const d of docs) {
-    for (const s of d.segments || []) {
-      for (const w of String(s.text || '').toLowerCase().match(/[a-zà-ÿœæ-]+/g) || []) {
-        const k = WORD_TOPIC.get(w);
-        if (k) n.set(k, n.get(k) + 1);
-      }
-    }
-  }
-  const total = [...n.values()].reduce((a, b) => a + b, 0);
-  if (!total) return [];
-  return TOPICS.map((t) => ({ key: t.key, label: t.label, hits: n.get(t.key), share: n.get(t.key) / total }))
-    .filter((t) => t.hits > 0)
-    .sort((a, b) => b.share - a.share);
 }
 
 // Recherche dans les réunions (assistant local)

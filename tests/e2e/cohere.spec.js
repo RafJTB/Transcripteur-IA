@@ -102,7 +102,7 @@ test('transcription commencée avec Whisper Small, retiré : reprise de zéro av
   await page.reload();
   await page.waitForFunction(() => window.__app?.state.caps, null, { timeout: 60_000 });
   await nav(page, 'home');
-  await page.locator(`#dash-recent .recent-row[data-doc="${d.id}"]`).click();
+  await page.locator(`#dash-last[data-doc="${d.id}"] [data-td="open"]`).click();
   await page.locator('#btn-resume').click();
   const again = await done(page);
   expect(brief(again)).toEqual([[0.4, 1.44, 'Bonjour à tous.'], [1.6, 2.48, 'On commence.']]);

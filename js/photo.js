@@ -268,7 +268,7 @@ export function photoMenu(anchor) {
   return new Promise((resolve) => {
     const pop = document.createElement('div');
     pop.id = 'photo-pop';
-    pop.className = 'recent-pop spc-pop photo-pop';
+    pop.className = 'spc-pop photo-pop';
     pop.setAttribute('role', 'menu');
     pop.innerHTML = `<button type="button" role="menuitem" data-ph="photo"><svg viewBox="0 0 24 24">${CAM}</svg>Changer la photo</button>`
       + `<button type="button" role="menuitem" data-ph="nophoto" class="danger"><svg viewBox="0 0 24 24">${CAM}<path d="M3 3l18 18"/></svg>Retirer la photo</button>`;

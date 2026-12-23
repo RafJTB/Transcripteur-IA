@@ -12,10 +12,10 @@ import { myDocs, persist } from './transcription.js';
 import { segmentIndexAt, showPassage } from './doc.js';
 
 const PALETTE = ['#818cf8', '#34d399', '#f59e0b', '#f472b6', '#38bdf8', '#a78bfa', '#fb7185', '#2dd4bf'];
-const colorOf = (name) => { let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; };
-const fmtDay = (t) => new Date(t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+export const colorOf = (name) => { let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; };
+export const fmtDay = (t) => new Date(t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 
-const ICON = {
+export const ICON = {
   todo: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/></svg>',
   overdue: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>',
   soon: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -241,8 +241,8 @@ export async function renderActionBoard({ deal = false } = {}) {
     }).join('')).join('');
 }
 
-/** Coche ou décoche une action ; later : la page se met à jour un peu après (le temps de voir la coche). */
-async function toggleDone(docId, key, later = 0) {
+/** Coche ou décoche une action ; later : la page se met à jour un peu après (le temps de voir la coche) ; quiet : sans message. */
+export async function toggleDone(docId, key, later = 0, quiet = false) {
   const d = await History.get(docId).catch(() => null);
   if (!d) return;
   const done = d.actionState?.[key] === 'done';
@@ -252,16 +252,16 @@ async function toggleDone(docId, key, later = 0) {
   await persist(d);
   // Réunion ouverte : l'onglet Actions reflète le changement
   if (state.doc?.id === docId) state.doc.actionState = d.actionState;
-  if (!done) toast('Action faite.', 'ok', 1800);
+  if (!done && !quiet) toast('Action faite.', 'ok', 1800);
   if (later) setTimeout(renderActionBoard, later);
   else renderActionBoard();
 }
 
+const startOf = (docId, key) => all.find((a) => a.docId === docId && a.key === key)?.start;
 /** Ouvre la réunion d'une action, au passage où elle a été dite. */
-function openPassage(d, key) {
-  const x = all.find((a) => a.docId === d.id && a.key === key);
+export function openPassage(d, start) {
   openDoc(d);
-  if (state.page === 'doc') showPassage(segmentIndexAt(x?.start));
+  if (state.page === 'doc') showPassage(segmentIndexAt(start));
 }
 
 export function bindActionBoard() {
@@ -298,7 +298,7 @@ export function bindActionBoard() {
     if (e.target.closest('[data-ab-open]')) {
       const d = await History.get(t.dataset.doc).catch(() => null);
       if (!d) return;
-      openPassage(d, t.dataset.key);
+      openPassage(d, startOf(d.id, t.dataset.key));
     }
   });
   $('#ab-people').addEventListener('click', (e) => {
@@ -325,7 +325,7 @@ export function bindActionBoard() {
     if (e.target.closest('[data-ab-open]')) {
       const d = await History.get(row.dataset.doc).catch(() => null);
       if (!d) return;
-      openPassage(d, row.dataset.key);
+      openPassage(d, startOf(d.id, row.dataset.key));
     }
   });
   $('#ab-copy').onclick = async () => {

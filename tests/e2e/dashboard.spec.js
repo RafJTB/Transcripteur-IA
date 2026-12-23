@@ -77,6 +77,16 @@ test('au clavier : après « Plus tard », le bouton garde la main', async ({ pa
   await expect(page.locator('[data-td="later"]')).toBeFocused();
 });
 
+test('action peu claire : la phrase dite juste avant est sous l’action, dans la pile et dans Suivi des actions', async ({ page }) => {
+  await start(page);
+  const n = Number(await ring(page).locator('b').textContent()), h = act(page).locator('h3');
+  await expect(act(page).locator('.ab-ctx')).toHaveCount(0); // la première est claire
+  for (let i = 1; i < n && !(await h.textContent()).includes('t’en charger'); i++) { const t = await h.textContent(); await page.locator('[data-td="later"]').click(); await expect(h).not.toHaveText(t); }
+  await expect(act(page).locator('.ab-ctx')).toContainText('Il faut intégrer les données du scan dans Revit');
+  await nav(page, 'actions');
+  await expect(page.locator('#ab-glass .ab-tile', { hasText: 't’en charger' }).locator('.ab-ctx')).toContainText('données du scan');
+});
+
 test('le titre de la réunion ouvre le passage où l’action a été dite', async ({ page }) => {
   await start(page);
   const said = await act(page).locator('h3').textContent();

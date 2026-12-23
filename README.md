@@ -236,7 +236,7 @@ Fond photo flouté et panneaux en **verre dépoli** (violet), en mode **clair** 
 - **Changer de compte Google** : clic sur ton profil (en bas à gauche) → les comptes déjà utilisés sur ce navigateur s'y affichent, un clic pour basculer ; « Utiliser un autre compte » ouvre le choix de Google. Chaque compte retrouve ses propres transcriptions et dossiers. (Téléphone : Paramètres → Compte Google → Changer de compte.)
 - **Tableau de bord** :
   - c'est la page d'arrivée ;
-  - **les actions à faire**, en pile, la plus urgente au-dessus : « C'est fait » (avec « Annuler »), « Plus tard » (elle passe à la fin, jusqu'au lendemain), « Écouter le passage » ; l'anneau montre ce qui est déjà fait ;
+  - **les actions à faire**, en pile, la plus urgente au-dessus : « C'est fait » (avec « Annuler »), « Plus tard » (elle passe à la fin, jusqu'au lendemain), « Écouter le passage » ; l'anneau montre ce qui est déjà fait ; une action qui ne se comprend pas seule (« tu peux t'en charger ? ») est suivie de la phrase dite juste avant, ici comme dans Suivi des actions ;
   - **Ensuite** : la prochaine réunion de l'agenda, ce qui s'est dit la dernière fois (même titre), et un bouton pour préparer la transcription ;
   - **Dernière réunion** : lecture sur place, onde aux couleurs des intervenants (un clic y avance), décisions et actions ; pendant une transcription, son avancement ;
   - une ligne de chiffres : réunions, heures d'audio, voix connues, compréhension moyenne ;

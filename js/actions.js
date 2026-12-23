@@ -67,6 +67,14 @@ const REQUEST = W(/^(?:[A-ZÀ-Ý]\w+,\s*)?(?:est-ce que |est-ce qu'|et )?(?:(?:t
 // Acquiescement seul : « pas de souci, je m'en occupe »
 const ACK = W(/^(?:(?:pas de (?:souci|problème)|ça marche|ça roule|entendu|c'est noté|noté|ça me va)[\s,.!]*)*(?:je (?:m'en occupe|m'en charge|le fais|la fais|les fais|regarde ça|vérifie ça|m'y mets|fais ça|gère|m'occupe de ça))?[\s.!]*$/i);
 
+// Phrase qui renvoie à la précédente : « t'en charger », « le faire », « vérifier ça »
+const REFERS = W(/\b(?:ça|cela|celui-là|celle-là|ceux-là|celles-là|(?:m'|t'|s'|nous |vous |l')?en (?:occup|charg|parl)\w*|(?:peux|peut|pouvez|pourrais|pourrait|pourriez|pourras|pourra|pourrez|dois|doit|devons|devez|devrais|devrait|devriez|devra|devras|faut|faudrait|faudra|falloir|vais|vas|va|allons|allez|vont|merci de|peux-tu|pourrais-tu|pouvez-vous|pourriez-vous|penses? à|pensez à|(?:oublie|oubliez) pas de) (?:me |te |nous |vous )?(?:l'|(?:le|la|les|lui|leur|en|y) )\w+(?:er|ir|re)|(?:je|tu|il|elle|on|nous|vous) (?:me |te )?(?:l'|(?:le|la|les|lui|leur) )\w+)\b/i);
+// Mots qui, à eux seuls, ne disent pas de quoi on parle
+const EMPTY = new Set(('que qui quoi dont est ont sont fait faire fera ferai fais faut faudrait faudra falloir doit dois devez devons devrait devra peux peut pouvez pourrais pourriez pourras pourrait pouvoir vais vas allez vont aller '
+  + 'tous tout toute toutes moi toi lui elle elles ils nous vous leur leurs mon ton son mes tes ses nos vos les des une aux ces cet cette dans avec pour par sur sans vers chez plus moins très bien bon bonne aussi alors donc mais puis comme quand '
+  + 'oui non merci okay accord ouais voilà parfait super bref bonjour salut souci problème marche entendu noté pas petit peu encore déjà juste vraiment demain hier aujourd hui soir matin après midi avant rapidement vite possible dès ici semaine prochaine prochain mois jour jours fin '
+  + 'action todo pense penser penses pensez oublie oubliez occupe occuper charge charger ça cela côté chose choses truc trucs point moment').split(' ').concat(DAYS));
+
 // Mots en majuscule qui ne sont pas des prénoms
 const NOT_NAMES = new Set(['bon', 'bah', 'ben', 'alors', 'donc', 'ok', 'okay', 'oui', 'non', 'voilà', 'merci', 'parfait', 'super', 'bref', 'ensuite', 'après', 'puis', 'enfin', 'sinon', 'attends', 'écoute', 'écoutez', 'bonjour', 'salut', 'tiens', 'regarde', 'pardon', 'désolé', 'excuse', 'vous', 'tu', 'on', 'je', 'il', 'elle', 'nous', 'top', 'nickel', 'là', 'ici', 'aussi', 'mais', 'et', 'ou', 'le', 'la', 'les']);
 
@@ -85,6 +93,26 @@ export function cleanSentence(s) {
   let t = s.replace(FILLER, '').trim();
   if (t.length > 220) t = t.slice(0, 219).replace(/\s+\S*$/, '') + '…';
   return cap(t || s.trim());
+}
+
+/** Une chose nommée : « le planning », « une maquette ». */
+const NAMED_THING = W(/\b(?:l'|d'|(?:le|la|les|un|une|du|des|ce|cet|cette|ces|mon|ma|mes|ton|ta|tes|son|sa|ses|notre|nos|votre|vos|leur|leurs) )(\w{3,})/gi);
+const names = (s) => [...s.matchAll(NAMED_THING)].some((m) => !EMPTY.has(m[1].toLowerCase()));
+
+/** Nombre de mots qui disent de quoi on parle (le prénom appelé en tête de phrase ne compte pas). */
+const substance = (s) => s.replace(/^[A-ZÀ-Ý][a-zà-ÿ-]+\s*,/, '').toLowerCase().split(new RegExp(`[^${L}]+`)).filter((w) => w.length > 2 && !EMPTY.has(w)).length;
+
+/** Phrase qui ne se comprend pas seule : « Julie, tu peux t'en charger ? », « Il faut le faire vendredi ». */
+export function isVague(raw) {
+  const s = raw.replace(/’/g, "'").replace(FILLER, '').trim();
+  return REFERS.test(s) || (substance(s) < 2 && !names(s));
+}
+
+/** Ce dont parle une phrase peu claire : la dernière phrase claire dite avant (6 phrases et, au-delà de la toute dernière, deux minutes au plus). */
+function saidBefore(past, t) {
+  const near = past.slice(-6).reverse().filter((p, k) => (!k || !(t - p.t > 120)) && substance(p.raw.replace(/’/g, "'").replace(FILLER, '')) >= 2);
+  const p = near.find((x) => !isVague(x.raw)) || near[0];
+  return p ? cleanSentence(p.raw) : null;
 }
 
 /** Échéance trouvée dans une phrase, telle qu'elle est dite (ou null). */
@@ -139,7 +167,8 @@ function namedIn(s, known) {
  * Repère les décisions et les actions d'une transcription.
  * @param {{text: string, start: number, spk?: number}[]} segments
  * @param {{speakers?: {name: string}[], meetingTime?: number}} o
- * @returns {{type: 'decision'|'action', text: string, who: string|null, by: string|null, due: string|null, date: Date|null, i: number, start: number, key: string}[]}
+ * @returns {{type: 'decision'|'action', text: string, who: string|null, by: string|null, due: string|null, date: Date|null, i: number, start: number, key: string, about: string|null}[]}
+ *   about : phrase dite juste avant, si l'action ne se comprend pas seule (sinon null)
  *   who : responsable (cité ou déduit) ; by : personne qui a prononcé la phrase (si « Qui parle ? » l'a nommée)
  */
 export function extractActions(segments, { speakers = [], meetingTime = null } = {}) {
@@ -191,9 +220,11 @@ function analyse(segments, speakers, meetingTime) {
   const nameOf = (spk) => (spk != null && speakers[spk]?.name) || null;
   const out = [];
   const seen = new Set();
+  const past = []; // phrases déjà dites
   segments.forEach((seg, i) => {
     for (const raw of splitSentences(seg.text)) {
       const s = raw.replace(/’/g, "'");
+      past.push({ raw, t: seg.start });
       const question = /\?\s*$/.test(s);
       const isDecision = !question && DECISION.test(s);
       const strong = ACTION_STRONG.test(s);
@@ -233,6 +264,7 @@ function analyse(segments, speakers, meetingTime) {
         start: seg.start,
         key,
         named,
+        about: isAction && isVague(raw) ? saidBefore(past.slice(0, -1), seg.start) : null,
       });
     }
   });

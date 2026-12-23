@@ -6,7 +6,7 @@ const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); retur
 
 /**
  * Toutes les actions (pas les décisions) de toutes les réunions, avec l'état choisi par l'utilisateur.
- * @returns {{docId, docTitle, folderId, meetingAt, key, text, who, due, date, done, overdue, soon, start}[]}
+ * @returns {{docId, docTitle, folderId, meetingAt, key, text, who, due, date, done, overdue, soon, start, about}[]}
  */
 export function collectActions(docs, now = Date.now()) {
   const today = startOfDay(now);
@@ -21,7 +21,7 @@ export function collectActions(docs, now = Date.now()) {
       const done = st[x.key] === 'done';
       out.push({
         docId: d.id, docTitle: d.title || 'Réunion', folderId: d.folderId || null, meetingAt: d.createdAt || 0,
-        key: x.key, text: x.text, who, due: x.due || null, date, done, start: x.start,
+        key: x.key, text: x.text, who, due: x.due || null, date, done, start: x.start, about: x.about,
         overdue: !done && date != null && date < today,
         soon: !done && date != null && date >= today && date < today + 7 * DAY,
       });
@@ -48,7 +48,7 @@ export function filterActions(items, { status = 'todo', who = null, folder = nul
     (status === 'all' || (status === 'todo' && !x.done) || (status === 'done' && x.done) || (status === 'overdue' && x.overdue) || (status === 'soon' && x.soon))
     && (who == null || (who === '' ? !x.who : x.who === who))
     && (folder == null || (folder === 'none' ? !x.folderId : x.folderId === folder))
-    && (!nq || fold(`${x.text} ${x.who || ''} ${x.docTitle}`).includes(nq)));
+    && (!nq || fold(`${x.text} ${x.about || ''} ${x.who || ''} ${x.docTitle}`).includes(nq)));
 }
 
 /** Responsables, du plus chargé au moins chargé (actions à faire). */
@@ -107,7 +107,7 @@ export function actionsToText(items, fmtDate = (t) => new Date(t).toLocaleDateSt
   const lines = [];
   for (const g of groupActions(items, 'who')) {
     lines.push(`${g.label} :`);
-    for (const x of g.items) lines.push(`- [${x.done ? 'x' : ' '}] ${x.text}${x.date != null ? ` (pour le ${fmtDate(x.date)})` : x.due ? ` (${x.due})` : ''} · ${x.docTitle}`);
+    for (const x of g.items) lines.push(`- [${x.done ? 'x' : ' '}] ${x.text}${x.about ? ` (juste avant : « ${x.about} »)` : ''}${x.date != null ? ` (pour le ${fmtDate(x.date)})` : x.due ? ` (${x.due})` : ''} · ${x.docTitle}`);
     lines.push('');
   }
   return lines.join('\n').trim();

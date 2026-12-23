@@ -4230,6 +4230,9 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .ab-tile { display: flex; flex-direction: column; gap: 10px; min-height: 132px; padding: 14px 16px; border-radius: 20px; background: rgb(255 255 255 / 0.3); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.75), inset 0 0 0 1px rgb(255 255 255 / 0.3), 0 14px 30px -22px rgb(30 30 80 / 0.45); }
 [data-theme='dark'] .ab-tile { background: rgb(255 255 255 / 0.06); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 14px 30px -22px rgb(0 0 0 / 0.7); }
 .ab-tile header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
+/* Action qui ne se comprend pas seule : la phrase dite juste avant */
+.ab-ctx { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 12.5px; font-weight: 400; line-height: 1.45; color: var(--text-2); }
+.ab-ctx b, .ab-txt .ab-ctx b { font-size: inherit; font-weight: 650; color: inherit; text-decoration: none; }
 .ab-tile p { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--text); }
 .ab-tile.done p { text-decoration: line-through; color: var(--text-2); }
 .ab-tile-chk { flex: none; width: 26px; height: 26px; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; border: 1.8px solid rgb(var(--ov) / 0.35); background: rgb(255 255 255 / 0.4); transition: background 0.2s, border-color 0.2s; }
@@ -4648,7 +4651,8 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 .td-act .ab-due { flex: none; }
 .td-from { min-width: 0; padding: 4px 0; border: 0; background: none; color: var(--text-2); font: 500 12.5px var(--font); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .td-from:hover { color: var(--text); text-decoration: underline; }
-.td-act h3 { margin: 0; min-height: 2.5em; font: 700 20px/1.25 var(--font-display); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.td-say { display: grid; align-content: start; gap: 6px; min-height: 68px; } /* (même hauteur d'une action à l'autre) */
+.td-act h3 { margin: 0; font: 700 20px/1.25 var(--font-display); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .td-who { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; min-height: 28px; }
 .td-listen { display: inline-flex; align-items: center; gap: 7px; padding: 5px 0; border: 0; background: none; color: var(--accent-text); font: 600 13px var(--font); cursor: pointer; }
 .td-listen svg { width: 15px; height: 15px; }
@@ -4733,7 +4737,9 @@ div.td-go .btn { flex: 1 1 auto; }
   .td-stack { padding-top: 16px; }
   .td-stack::after { top: 8px; }
   .td-act { gap: 8px; padding: 13px 18px; }
+  .td-say { gap: 3px; min-height: 45px; }
   .td-act h3 { font-size: 18px; -webkit-line-clamp: 2; }
+  .td-say .ab-ctx { -webkit-line-clamp: 1; }
   .td-btns button { min-height: 38px; }
   .td-pos { margin-top: 8px; }
   .td-card { padding: 12px 18px 14px; }
@@ -4748,6 +4754,7 @@ div.td-go .btn { flex: 1 1 auto; }
   .td-stack { padding-top: 13px; }
   .td-stack::after { top: 6px; }
   .td-act { gap: 6px; padding: 10px 16px; }
+  .td-say { min-height: 43px; }
   .td-act h3 { font-size: 17px; }
   .td-pos { margin-top: 5px; }
   .td-card { padding: 9px 16px 11px; }

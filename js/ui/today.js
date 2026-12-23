@@ -8,7 +8,7 @@ import { photoImg, safePhoto } from '../photo.js';
 import { speakerColor } from '../speakers.js';
 import { onlyInSpace } from '../spaces.js';
 import { actionId, actionPile, talkWave } from '../today.js';
-import { ICON as AB_ICON, colorOf, fmtDay, openPassage, toggleDone } from './actions-board.js';
+import { ICON as AB_ICON, aboutHtml, colorOf, fmtDay, openPassage, toggleDone } from './actions-board.js';
 import { aiJob } from './ai-aura.js';
 import { playClip, syncClip } from './clips.js';
 import { $, esc, fmtHours, fmtShortDur, initials, lsGet, lsSet, relDay } from './core.js';
@@ -61,7 +61,7 @@ function card(x, n, pos, audio) {
       <article class="td-act">
         <header>${when ? `<span class="ab-due${x.overdue ? ' late' : x.soon ? ' soon' : ''}">${AB_ICON.soon}${x.overdue ? 'En retard · ' : ''}${esc(when)}</span>` : '<span></span>'}
           <button type="button" class="td-from" data-td="passage" title="Ouvrir la réunion à ce passage">${esc(x.docTitle)}</button></header>
-        <h3>${esc(x.text)}</h3>
+        <div class="td-say"><h3>${esc(x.text)}</h3>${aboutHtml(x)}</div>
         <div class="td-who"><span class="ab-tile-who"><i style="--a:${x.who ? colorOf(x.who) : '#94a3b8'}" aria-hidden="true">${x.who ? esc(initials(x.who).slice(0, 2)) : '?'}</i>${x.who ? esc(x.who) : 'Sans responsable'}</span>
           ${audio ? `<button type="button" class="td-listen" data-clip="${esc(x.docId)}" data-t="${x.start || 0}" aria-pressed="false">${ICON.play}${ICON.pause}Écouter le passage <time>${fmtClock(x.start || 0)}</time></button>` : ''}</div>
         <div class="td-btns"><button type="button" class="td-done" data-td="done">${AB_ICON.check}C’est fait</button><button type="button" class="td-later" data-td="later"${n < 2 ? ' disabled' : ''}>${ICON.later}Plus tard</button></div>

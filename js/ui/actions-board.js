@@ -54,6 +54,9 @@ let restNames = new Set(); // les personnes regroupées dans « +N autres »
 let glassKey = ''; // état et personne affichés dans le panneau (pour n'animer qu'au changement)
 const sets = () => ({ todo: all.filter((x) => !x.done), overdue: all.filter((x) => x.overdue), soon: all.filter((x) => x.soon), done: all.filter((x) => x.done) });
 
+/** Action qui ne se comprend pas seule : la phrase dite juste avant, sous l'action. */
+export const aboutHtml = (x) => (x.about ? `<small class="ab-ctx" title="${esc(x.about)}"><b>Juste avant :</b> «\u00a0${esc(x.about)}\u00a0»</small>` : '');
+
 /** Une carte : l'icône, le nombre et l'état (et, sur « À faire », combien sont en retard). */
 function statusCard({ st, label, tone, c }, n, cnt) {
   return `<section class="glass mcar-card ab-scard t-${tone}${c ? ' tinted' : ''}" data-st="${st}" data-group="s" data-name="${label}" role="group" aria-roledescription="diapositive" aria-label="${label}"${c ? ` style="--c:${c}"` : ''}>
@@ -133,7 +136,7 @@ function renderGlass() {
     const lbl = x.done ? 'Marquer à faire' : 'Marquer comme faite';
     return `<article class="ab-tile${x.done ? ' done' : ''}" style="--k:${Math.min(i++, 12)}" data-doc="${esc(x.docId)}" data-key="${esc(x.key)}">
       <header>${when ? `<span class="ab-due${x.overdue ? ' late' : x.soon ? ' soon' : ''}">${ICON.soon}${esc(when)}</span>` : '<span></span>'}<button type="button" class="ab-tile-chk" data-ab-done aria-pressed="${x.done}" aria-label="${lbl}" title="${lbl}">${ICON.check}</button></header>
-      <p>${esc(x.text)}</p>
+      <p>${esc(x.text)}</p>${aboutHtml(x)}
       ${named ? `<span class="ab-tile-who"><i style="--a:${x.who ? colorOf(x.who) : '#94a3b8'}" aria-hidden="true">${x.who ? esc(initials(x.who).slice(0, 2)) : '?'}</i>${x.who ? esc(x.who) : 'Sans responsable'}</span>` : ''}
       <button type="button" class="ab-tile-doc" data-ab-open title="Ouvrir la réunion" style="--fc:${folderColor(x.folderId, allF)}"><i></i><span>${esc(x.docTitle)} · ${day(x.meetingAt)}</span></button>
     </article>`;
@@ -234,7 +237,7 @@ export async function renderActionBoard({ deal = false } = {}) {
       const when = x.date != null ? fmtDay(x.date) : x.due ? x.due : '';
       return `<article class="ab-row${x.done ? ' done' : ''}${x.overdue ? ' late' : ''}" style="--fc:${fc}" data-doc="${esc(x.docId)}" data-key="${esc(x.key)}">
         <button type="button" class="ab-check" data-ab-done aria-pressed="${x.done}" aria-label="${x.done ? 'Marquer à faire' : 'Marquer comme faite'}" title="${x.done ? 'Marquer à faire' : 'Marquer comme faite'}">${ICON.check}</button>
-        <span class="ab-txt"><b>${esc(x.text)}</b>
+        <span class="ab-txt"><b>${esc(x.text)}</b>${aboutHtml(x)}
           <span class="ab-meta">${x.who ? `<span class="ab-who"><i style="--c:${colorOf(x.who)}">${esc(initials(x.who).slice(0, 2))}</i>${esc(x.who)}</span>` : '<span class="ab-who none">Sans responsable</span>'}${when ? `<span class="ab-due${x.overdue ? ' late' : x.soon ? ' soon' : ''}">${ICON.soon}${esc(when)}</span>` : ''}</span></span>
         <button type="button" class="ab-doc" data-ab-open title="Ouvrir la réunion"><i></i><span>${esc(x.docTitle)}<small>${esc(new Date(x.meetingAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}</small></span>${ICON.open}</button>
       </article>`;

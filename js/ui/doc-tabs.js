@@ -16,8 +16,9 @@ import { setDocTab, setView, toggleSheet } from './views.js';
  */
 function toCheck(segs) {
   const out = [];
+  const seen = new Set();
   segs.forEach((s, i) => {
-    if (s.vcheck) { if (i === 0 || segs[i - 1].vcheck !== s.vcheck) out.push(i); }
+    if (s.vcheck) { if (!seen.has(s.vcheck)) out.push(i); seen.add(s.vcheck); }
     else if (!s.tentative && s.conf != null && s.conf < CONF.fair && !s.vok && !s.vfix) out.push(i);
   });
   return out;

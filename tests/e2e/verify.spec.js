@@ -197,3 +197,115 @@ test('vérification automatique à la fin d’une transcription (modèle déjà 
   await expect(page.locator('#verify-bar')).toContainText('Vérifiée', { timeout: 15_000 });
   await expect(page.locator('#verify-bar')).toContainText('1 corrigé');
 });
+
+test('revérifier autant de fois qu’on veut : un autre modèle à chaque fois, puis un autre découpage', async ({ page }) => {
+  await boot(page);
+  await page.waitForFunction(() => window.__app.state.caps, null, { timeout: 60_000 });
+  await seed(page, { modelId: 'turbo', model: 'Whisper Large v3 Turbo' });
+  await page.evaluate(() => {
+    window.__app.state.cache = { ...(window.__app.state.cache || {}), cohere: true, turbo: true };
+    window.__rounds = [];
+    // Cohere Nano entend « jeudi », Whisper Base aussi ; la phrase du scan reste disputée
+    window.__verifyTranscribe = async ({ model, round, text, start, end }) => {
+      window.__rounds.push([model, round, text.slice(0, 7)]);
+      const t = /grue/.test(text) ? 'La grue arrive jeudi.' : /scan|Revit/.test(text) ? { cohere: 'Il faut intégrer le plan dans Revit.', base: 'Il faut intégrer la poutre dans Revit.' }[model] : text;
+      return { segments: [{ text: t, start, end, conf: 0.45 }] };
+    };
+  });
+  const bar = page.locator('#verify-bar');
+  await page.locator('[data-dtab="audio"]').click();
+  await bar.locator('[data-v="quick"]').click();
+  await expect(bar).toContainText('2 à vérifier');
+  // 2e écoute : ce qui reste en doute seulement, par un autre modèle
+  await page.evaluate(() => { window.__rounds.length = 0; });
+  await bar.getByRole('button', { name: 'Revérifier' }).click();
+  await expect(bar).toContainText('2 réécoutes');
+  await expect(bar).toContainText('1 à vérifier');
+  expect((await page.evaluate(() => window.__rounds)).map((r) => r.slice(0, 2))).toEqual([['base', 0], ['base', 0]]);
+  let d = await page.evaluate(() => window.__app.History.get('dv'));
+  expect(d.segments.find((s) => /grue/.test(s.text))).toMatchObject({ text: 'La grue arrive jeudi.', spk: 0, start: 18, end: 23 });
+  expect(d.segments.find((s) => /Revit/.test(s.text)).text).toBe('Il faut intégrer le plan dans Revit.'); // le plus juste des trois
+  // Les autres versions restent proposées
+  await page.locator('[data-dtab="tr"]').click();
+  await page.locator('.segment.vcheck .vmark').click();
+  await expect(page.locator('#v-pop [data-vp="take"]')).toHaveCount(2);
+  await expect(page.locator('#v-pop')).toContainText('Whisper Base');
+  await expect(page.locator('#v-pop')).toContainText('la poutre dans Revit');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-dtab="audio"]').click();
+  // Encore, et encore : le bouton est toujours là ; tous les modèles ont écouté, l'appli le dit
+  for (const n of [3, 4]) {
+    await bar.getByRole('button', { name: 'Revérifier' }).click();
+    await expect(bar).toContainText(`${n} réécoutes`);
+  }
+  await expect(page.locator('.toast', { hasText: 'Tous tes modèles ont écouté' }).first()).toBeVisible();
+  expect(await page.evaluate(() => window.__rounds.at(-1)[1])).toBe(1);
+  // Une version choisie à la main est définitive : plus rien en doute, « Tout réécouter » reste possible et n'y touche pas
+  await page.locator('[data-dtab="tr"]').click();
+  await page.locator('.segment.vcheck .vmark').click();
+  await page.locator('#v-pop .vp-row', { hasText: 'poutre' }).locator('[data-vp="take"]').click();
+  await expect(page.locator('#transcript')).toContainText('la poutre dans Revit');
+  await page.locator('[data-dtab="audio"]').click();
+  await expect(bar.getByRole('button', { name: 'Revérifier' })).toHaveCount(0);
+  await bar.locator('[data-v="full"]').click();
+  await expect(bar).toContainText('5 réécoutes');
+  d = await page.evaluate(() => window.__app.History.get('dv'));
+  expect(d.segments.map((s) => s.text)).toContain('Il faut intégrer la poutre dans Revit.');
+  expect(d.segments.filter((s) => s.vcheck)).toEqual([]);
+});
+
+test('revérifier une réunion vérifiée avant cette version (seul le nom du modèle était gardé)', async ({ page }) => {
+  await boot(page);
+  await page.waitForFunction(() => window.__app.state.caps, null, { timeout: 60_000 });
+  await seed(page, {
+    modelId: 'turbo',
+    segments: [
+      { text: 'Bonjour à tous.', start: 0, end: 5, conf: 0.95, spk: 0, vok: true },
+      { text: 'La grue arrive mardi.', start: 5, end: 10, conf: 0.4, spk: 1, vcheck: 'd1', vgrp: 'd1' },
+    ],
+    verify: { at: Date.now(), model: 'Cohere Nano', mode: 'full', changes: [], doubts: [{ id: 'd1', start: 5, end: 10, alt: 'La grue arrive jeudi.', altSegs: [{ text: 'La grue arrive jeudi.', start: 5, end: 10 }] }] },
+  });
+  await page.evaluate(() => { window.__verifyTranscribe = async ({ model }) => { window.__m = model; return { segments: [{ text: 'La grue arrive jeudi.', start: 5, end: 10, conf: 0.4 }] }; }; });
+  await page.locator('[data-dtab="audio"]').click();
+  await page.locator('#verify-bar').getByRole('button', { name: 'Revérifier' }).click();
+  await expect(page.locator('#verify-bar')).toContainText('1 corrigé');
+  await expect(page.locator('#verify-bar')).toContainText('0 à vérifier');
+  expect(await page.evaluate(() => window.__m)).toBe('base'); // ni Turbo (l'auteur), ni Cohere Nano (déjà écouté)
+});
+
+test('revérifier ne fait jamais monter le compteur : une phrase réglée au milieu ne coupe pas le passage en deux', async ({ page }) => {
+  await boot(page);
+  await page.waitForFunction(() => window.__app.state.caps, null, { timeout: 60_000 });
+  const mark = { conf: 0.5, vcheck: 'd1', vgrp: 'd1' };
+  await seed(page, {
+    modelId: 'turbo',
+    segments: [
+      { text: 'La grue arrive mardi.', start: 0, end: 5, spk: 0, ...mark },
+      { text: 'Le béton est commandé.', start: 5, end: 10, spk: 1, ...mark },
+      { text: 'On coule samedi.', start: 10, end: 15, spk: 0, ...mark },
+    ],
+    verify: { at: Date.now(), model: 'Cohere Nano', mode: 'full', changes: [], doubts: [{ id: 'd1', start: 0, end: 15, alt: 'La grue arrive jeudi. Le ciment est commandé. On coule lundi.' }] },
+  });
+  await page.evaluate(() => { window.__verifyTranscribe = async () => ({ segments: [{ text: 'La grue arrive vendredi. Le ciment est commandé. On coule dimanche.', start: 0, end: 15, conf: 0.4 }] }); });
+  await page.locator('[data-dtab="audio"]').click();
+  const bar = page.locator('#verify-bar');
+  await expect(bar).toContainText('1 à vérifier');
+  await bar.getByRole('button', { name: 'Revérifier' }).click();
+  await expect(bar).toContainText('1 corrigé');
+  await expect(bar).toContainText('1 à vérifier');
+  await expect(page.locator('#q-list [data-tocheck]')).toHaveText('1 passage à vérifier');
+  await page.locator('[data-dtab="tr"]').click();
+  await expect(page.locator('.segment.vcheck')).toHaveCount(2);
+  await expect(page.locator('.segment.vcheck .vmark:visible')).toHaveCount(1);
+  // Reprendre une version entière : les trois phrases changent, dans l'ordre. La fenêtre tient toujours dans l'écran
+  await page.setViewportSize({ width: 1100, height: 420 });
+  await page.locator('.segment.vcheck .vmark:visible').click();
+  const box = await page.locator('#v-pop').boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(420);
+  await expect(page.locator('#v-pop [data-vp="ok"]')).toBeInViewport();
+  await expect(page.locator('#v-pop mark').first()).toHaveText('mardi.'); // le texte affiché dit « jeudi » : seul ce qui diffère est surligné
+  await page.locator('#v-pop .vp-row', { hasText: 'vendredi' }).locator('[data-vp="take"]').click();
+  await expect(page.locator('#transcript .segment .txt')).toHaveText(['La grue arrive vendredi.', 'Le ciment est commandé.', 'On coule dimanche.']);
+  await expect(bar).toContainText('0 à vérifier');
+});

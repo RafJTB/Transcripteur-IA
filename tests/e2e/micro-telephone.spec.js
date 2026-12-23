@@ -249,6 +249,8 @@ test('qui parle : les prénoms des téléphones sont écrits, un invité sans t�
   expect(got.after[1], JSON.stringify(got)).toBeGreaterThan(0.9);
   await expect(page.locator('.store-box')).toBeVisible();
   await page.keyboard.press('Escape'); // audio gardé sur ce PC
+  // La transcription de cet enregistrement se termine d'abord (sinon sa fiche remplace la réunion d'essai)
+  await expect.poll(() => page.evaluate(() => window.__app.state.finishing || window.__app.state.phase), { timeout: 20_000 }).toBe('idle');
   // Attribution : même code que « Qui parle ? », avec des voix fabriquées (le module des voix n'est pas chargé ici)
   await page.evaluate(async () => {
     const { newDoc, showDoc } = await import('/js/ui/doc.js').then(async (d) => ({ ...d, ...(await import('/js/ui/transcription.js')) }));

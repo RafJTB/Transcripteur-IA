@@ -31,7 +31,8 @@ import { scrollMode } from './motion.js';
 const lexRules = () => compileLexicon(state.lexicon);
 export const applyLexiconTo = (segs) => { const r = lexRules(); return segs.map((s) => (s.lang && s.lang !== 'fr' ? s : { ...s, text: applyLexicon(s.text, r) })); };
 
-export function showDoc(doc, { editable = true } = {}) {
+/** Affiche une réunion. go: false : elle est mise à jour sans changer de page (si on est parti ailleurs, on y reste). */
+export function showDoc(doc, { editable = true, go = true } = {}) {
   state.doc = doc;
   loadDocVideo(doc);
   state.segments = doc.segments || [];
@@ -40,7 +41,8 @@ export function showDoc(doc, { editable = true } = {}) {
   renderSegments(state.segments, { editable });
   renderSpeakers();
   renderDocFolder();
-  setView('doc');
+  if (go || state.page === 'doc') setView('doc');
+  else renderInsights();
   renderBar();
   renderPdf(); // onglet PDF affiché : le PDF de cette réunion
 }

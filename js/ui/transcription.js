@@ -232,18 +232,19 @@ export async function startTranscription() {
 /**
  * Lance ou reprend une transcription. Les blocs déjà faits (doc.job.seqs) ne sont pas refaits.
  * Plantage du moteur → redémarrage et reprise automatique (2 fois max).
+ * go: false : lancée toute seule (fin d'un enregistrement) alors qu'on est déjà parti sur une autre page.
  */
-export async function runJob(doc) {
+export async function runJob(doc, { go = true } = {}) {
   if (state.phase !== 'idle' || micBusy()) return;
   hideResume();
-  showDoc(doc, { editable: false });
+  showDoc(doc, { editable: false, go });
   if (!(await loadDocAudio(doc))) {
     toast('L’audio de cette transcription n’est plus disponible : impossible de reprendre.', 'err');
     doc.status = 'done';
     doc.partial = true;
     doc.job = null;
     await persist(doc);
-    return showDoc(doc);
+    return showDoc(doc, { go: false });
   }
   if (doc.job.cloud) return runCloudJob(doc);
   // Reprise en milieu d'audio : on démarre au début de la parole (Whisper date mal après un silence).
@@ -352,8 +353,9 @@ async function endJob(doc) {
   state.phase = 'idle';
   showWaiting(false);
   progress.hide();
-  showDoc(doc);
+  showDoc(doc, { go: false });
   renderResume(doc);
+  if (doc.status === 'interrupted' && doc.stopReason !== 'user' && !lookingAt(doc.id)) notify({ kind: 'warn', title: 'Transcription interrompue', text: `« ${doc.title} » : ouvre-la pour la reprendre`, docId: doc.id });
 }
 
 /**
@@ -422,7 +424,7 @@ async function runCloudJob(doc) {
         state.run.lastAt = performance.now();
         doc.segments = job.baseSegments.slice();
         persist(doc);
-        if (state.doc === doc) showDoc(doc, { editable: false });
+        if (state.doc === doc) showDoc(doc, { editable: false, go: false });
         showWaiting(job.seqs.length < total());
         show();
       },
@@ -469,8 +471,8 @@ export function finalizeDoc(doc, newSegments) {
   state.phase = 'idle';
   showWaiting(false);
   progress.hide();
-  showDoc(doc);
-  if (matchMedia('(max-width: 980px)').matches) $('#step-result').scrollIntoView({ behavior: scrollMode(), block: 'start' });
+  showDoc(doc, { go: false });
+  if (lookingAt(doc.id) && matchMedia('(max-width: 980px)').matches) $('#step-result').scrollIntoView({ behavior: scrollMode(), block: 'start' });
   if (!doc.segments.length) status('Aucune parole détectée dans cet audio.', 'warn');
   const next = () => {
     autoTranslate(doc);

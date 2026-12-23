@@ -355,6 +355,17 @@ export function renderLive() {
 }
 
 export async function recStop() {
+  const page = state.page;
+  state.finishing = true; // (d'ici au début de la transcription, ouvrir une autre réunion mélangerait les deux)
+  try {
+    const doc = await finishRec();
+    state.finishing = false;
+    if (doc) await runJob(doc, { go: state.page === page }); // parti ailleurs entre-temps : on y reste
+  } finally { state.finishing = false; }
+}
+
+/** Range l'enregistrement arrêté. @returns {Promise<object|undefined>} la réunion dont la transcription reste à faire */
+async function finishRec() {
   const rec = state.rec;
   const r = await recorder.stop();
   state.rec = null;
@@ -405,7 +416,7 @@ export async function recStop() {
     const doc = live || newDoc({ id: rec.id, title: name, ...(rec.event ? { event: rec.event } : {}), ...(phones ? { phones } : {}) });
     Object.assign(doc, { audioId, source: name, durationS: state.audio.durationS, segments: preview, status: 'running', cloud: rec.cloud, model: `${ASR_CLOUD[rec.cloud].label} (en ligne)` });
     doc.job = cloudJob(rec.cloud, state.language, preview.length ? preview : null);
-    return runJob(doc);
+    return doc;
   }
   if (rec.live && state.live) {
     const s = state.live;
@@ -428,14 +439,14 @@ export async function recStop() {
       await setAudioFromBlob(r.blob, name, { audioId, pcm, docId: doc.id });
       Object.assign(doc, { audioId, source: name, durationS: pcm.length / SR });
       doc.job = { modelId: doc.modelId, language: state.language, fromS: 0, baseSegments: finalSegs, seqs: [], total: null };
-      return finalizeDoc(doc, []);
+      return void finalizeDoc(doc, []);
     }
     await setAudioFromBlob(r.blob, name, { audioId, pcm, docId: doc.id });
     Object.assign(doc, { audioId, source: name, durationS: pcm.length / SR, segments: s.committed.slice(), status: 'running' });
     doc.job = { modelId: doc.modelId, language: state.language, fromS: s.committedS, baseSegments: s.committed.slice(), seqs: [], total: null };
-    if (pcm.length - Math.round(skipLeadingSilence(pcm, s.committedS) * SR) < SR * 0.5) return finalizeDoc(doc, []);
+    if (pcm.length - Math.round(skipLeadingSilence(pcm, s.committedS) * SR) < SR * 0.5) return void finalizeDoc(doc, []);
     status('Finalisation : transcription de la fin de l’enregistrement…');
-    await runJob(doc);
+    return doc;
   } else {
     await setAudioFromBlob(r.blob, name, { audioId });
     if (rec.event && state.audio) state.audio.event = rec.event;

@@ -13,7 +13,7 @@ import { clearResult, showDoc, updateButtons } from './doc.js';
 import { renderStorage } from './engine.js';
 import { clearAudio, micBusy, player, setAudioFromBlob, videoIdOf } from './recording.js';
 import { getAudio, isMine, persist, renderResume } from './transcription.js';
-import { closeDrawers } from './views.js';
+import { closeDrawers, setView } from './views.js';
 import { removeMeeting } from './undo.js';
 import { emptyState } from './empty.js';
 import { onlyInSpace } from '../spaces.js';
@@ -252,7 +252,9 @@ export async function editDocPhoto(it, anchor, act = null) {
 }
 
 export function openDoc(it) {
-  if (state.phase !== 'idle' || micBusy()) return toast('Attends la fin de la transcription ou de l’enregistrement en cours.', 'warn');
+  const busy = state.phase !== 'idle' || micBusy() || state.finishing;
+  if (busy && state.doc?.id === it.id) { closeDrawers(); return setView('doc'); } // celle qui est en cours : on y revient
+  if (busy) return toast('Attends la fin de la transcription ou de l’enregistrement en cours.', 'warn');
   showDoc(it);
   closeDrawers();
   renderHistory();

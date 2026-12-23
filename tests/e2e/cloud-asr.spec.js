@@ -1,6 +1,6 @@
 // Transcription par une IA en ligne (Gemini, ChatGPT), avec de faux services : choix du moteur, clé,
 // accord avant l'envoi, requêtes envoyées, texte reçu, reprise après une erreur, page Modèles.
-import { test, expect, boot, nav, noModels } from './helpers.js';
+import { test, expect, boot, nav, noModels, seedMeetings } from './helpers.js';
 import { importAudio, lastDoc, transcribe } from './cloud-fixtures.js';
 
 // Faux micro de Chromium (pour le test d'enregistrement)
@@ -10,7 +10,7 @@ test.use({
 });
 
 /** Faux Gemini : liste des modèles + transcription (mots horodatés, sans ponctuation, comme un moteur de reconnaissance). */
-async function fakeGemini(page, { fail = null } = {}) {
+async function fakeGemini(page, { fail = null, wait = null } = {}) {
   const seen = { models: [], calls: [], fail };
   await page.route('https://generativelanguage.googleapis.com/v1beta/models?**', (r) => {
     seen.models.push(r.request().headers()['x-goog-api-key']);
@@ -20,7 +20,8 @@ async function fakeGemini(page, { fail = null } = {}) {
       { name: 'models/gemini-live-3.6-transcribe', supportedGenerationMethods: ['bidiGenerateContent'] },
     ] }) });
   });
-  await page.route('https://generativelanguage.googleapis.com/v1beta/models/*:generateContent', (r) => {
+  await page.route('https://generativelanguage.googleapis.com/v1beta/models/*:generateContent', async (r) => {
+    if (wait) await wait;
     seen.calls.push({ url: r.request().url(), key: r.request().headers()['x-goog-api-key'], body: JSON.parse(r.request().postData()) });
     if (seen.fail) return r.fulfill({ status: seen.fail, contentType: 'application/json', body: JSON.stringify({ error: { message: 'Quota exceeded' } }) });
     const words = [['bonjour', 0.1, 0.5], ['à', 0.6, 0.7], ['tous', 0.7, 1], ['on', 1.6, 1.8], ['fait', 1.8, 2], ['le', 2, 2.1], ['point', 2.1, 2.5], ['Ledona', 2.5, 2.9]]
@@ -243,4 +244,64 @@ test.describe('enregistrement au micro', () => {
     expect(doc.segments.map((s) => s.text)).toEqual(['Bonjour à tous.', 'On fait le point Ledona.']);
     expect(seen.calls.length).toBe(1);
   });
+});
+
+const geminiOn = (page) => page.addInitScript(() => {
+  for (const [k, v] of [['assistant.key.gemini', 'AIza-test'], ['transcripteur.asr.cloud', 'gemini'], ['transcripteur.lang', 'fr'], ['transcripteur.lang.auto', '1'], ['transcripteur.capture', 'mic']]) localStorage.setItem(k, v);
+});
+const tryOpen = (page, id) => page.evaluate(async (i) => (await import('/js/ui/history.js')).openDoc(i ? await window.__app.History.get(i) : window.__app.state.doc), id);
+const onPage = (page, name) => expect(page.locator('body')).toHaveAttribute('data-page', name);
+
+test('parti sur une autre page pendant la transcription : on y reste, une bulle prévient et ouvre la réunion', async ({ page }) => {
+  await geminiOn(page);
+  await noModels(page);
+  let answer;
+  await fakeGemini(page, { wait: new Promise((r) => { answer = r; }) });
+  await boot(page);
+  await seedMeetings(page);
+  await importAudio(page);
+  await transcribe(page);
+  await expect.poll(() => page.evaluate(() => window.__app.state.phase)).toBe('transcribing');
+  // Celle qui est en cours se rouvre ; une autre attend
+  await nav(page, 'settings');
+  await tryOpen(page, null);
+  await onPage(page, 'doc');
+  await nav(page, 'settings');
+  await tryOpen(page, 'd1');
+  await expect(page.locator('.toast', { hasText: 'Attends la fin' })).toBeVisible();
+  await onPage(page, 'settings');
+  answer();
+  const alert = page.locator('.toast.alert', { hasText: 'Transcription terminée' });
+  await expect(alert).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(500);
+  await onPage(page, 'settings');
+  await alert.getByRole('button', { name: 'Ouvrir' }).click();
+  await onPage(page, 'doc');
+  await expect(page.locator('#transcript')).toContainText('On fait le point Ledona.');
+});
+
+test('enregistrement tout juste arrêté : une autre réunion ne s’ouvre pas entre l’arrêt et la transcription', async ({ page }) => {
+  await geminiOn(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('transcripteur.audio.policy', 'local');
+    localStorage.setItem('transcripteur.asr.consent.gemini', '1');
+    // Long enregistrement : son décodage prend du temps
+    const real = BaseAudioContext.prototype.decodeAudioData;
+    BaseAudioContext.prototype.decodeAudioData = async function (...a) { window.__decoding = true; await new Promise((r) => setTimeout(r, 2500)); return real.apply(this, a); };
+  });
+  await noModels(page);
+  await fakeGemini(page);
+  await boot(page);
+  await seedMeetings(page);
+  await page.locator('#nav-rec').click();
+  // PC pas encore analysé (tout début de visite) : pas de direct, l'audio est décodé à l'arrêt
+  await page.evaluate(() => { window.__app.state.caps = null; });
+  await page.locator('#rec-main').click();
+  await expect.poll(() => page.evaluate(() => window.__app.recorderState())).toBe('recording');
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => document.querySelector('#fx-stop').click());
+  await page.waitForFunction(() => window.__decoding && window.__app.state.phase === 'idle');
+  await tryOpen(page, 'd1');
+  await expect(page.locator('.toast', { hasText: 'Attends la fin' })).toBeVisible();
+  expect(await page.evaluate(() => window.__app.state.doc?.id)).not.toBe('d1');
 });

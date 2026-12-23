@@ -124,7 +124,7 @@ export async function syncNow({ quiet = false } = {}) {
       // Transcription ouverte modifiée sur un autre appareil : on la recharge (sauf saisie en cours)
       const d = state.doc && (await History.get(state.doc.id).catch(() => null));
       if (state.doc && !d) clearResult();
-      else if (d && (d.updatedAt || 0) > (state.doc.updatedAt || 0) && state.phase === 'idle' && !$('#step-result').contains(document.activeElement)) showDoc(d);
+      else if (d && (d.updatedAt || 0) > (state.doc.updatedAt || 0) && state.phase === 'idle' && !$('#step-result').contains(document.activeElement)) showDoc(d, { go: false });
     }
     if (state.page === 'doc' && state.doc) loadDocVideo(state.doc);
     if (!quiet) toast('Synchronisé avec Google Drive.', 'ok', 2500);

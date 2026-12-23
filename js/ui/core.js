@@ -31,6 +31,7 @@ export const state = {
   view: store.get('view', 'tr'), // texte affiché quand une traduction existe : orig | tr | both
   audio: null, // { pcm, blob, name, durationS, url, audioId, docId }
   phase: 'idle', // idle | loading | transcribing | live
+  finishing: false, // enregistrement arrêté, transcription pas encore lancée (décodage de l'audio)
   segments: [],
   doc: null, // transcription affichée (entrée d'historique)
   run: null, // transcription en cours { doc, jobId, lastAt, maxBlockMs, heavy }

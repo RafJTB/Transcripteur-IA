@@ -95,7 +95,7 @@ function render() {
       </div>`;
   } else {
     body.innerHTML = `<h2 id="ob-title">Par où commencer ?</h2>
-      <p class="ob-lead">Choisis, tu pourras tout faire ensuite depuis l’Accueil.</p>
+      <p class="ob-lead">Choisis, tu pourras tout faire ensuite depuis le Tableau de bord.</p>
       <div class="ob-choices">
         <button type="button" data-ob="record" style="--c:var(--rec-rgb)"><span>${I.mic}</span><b>Enregistrer une réunion</b><small>En salle ou en visio (Teams, Meet, Zoom)</small></button>
         <button type="button" data-ob="import" style="--c:59 130 246"><span>${I.file}</span><b>Importer un fichier</b><small>Un audio ou une vidéo déjà enregistré</small></button>

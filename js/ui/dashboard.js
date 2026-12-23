@@ -1,4 +1,4 @@
-// Accueil (tableau de bord) et page Analyses.
+// Page « Tableau de bord » (l'Accueil dans les commentaires du code) et page Analyses.
 
 import { emptyState } from './empty.js';
 import { Folders } from '../cloud.js';

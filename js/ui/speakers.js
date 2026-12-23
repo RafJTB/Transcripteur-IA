@@ -2,6 +2,7 @@
 
 import { VoiceBook, centroids, matchVoices, packEmb } from '../voices.js';
 import { assignSpeakers, buildTimeline, clusterSpeakers, defaultSpeakerName, orderSpeakers, speakerColor, speakingTime } from '../speakers.js';
+import { labelByPhone, readTrack } from '../phone-track.js';
 import { $, ask, esc, modelErrorText, state, store, toast } from './core.js';
 import { renderMeta, renderSegments, saveDoc } from './doc.js';
 import { renderInsights } from './doc-tabs.js';
@@ -50,7 +51,7 @@ function spkEngine() {
 }
 
 /** Empreintes vocales de l'audio (voir speaker-worker.js). */
-async function analyseVoices(pcm, onProgress) {
+async function analyseVoices(pcm, phones, onProgress) {
   const w = await spkEngine();
   const id = ++spkSeq;
   return new Promise((resolve, reject) => {
@@ -62,7 +63,7 @@ async function analyseVoices(pcm, onProgress) {
       else reject(new Error(data.message));
     };
     w.addEventListener('message', h);
-    w.postMessage({ type: 'run', id, pcm });
+    w.postMessage({ type: 'run', id, pcm, phones });
   });
 }
 
@@ -96,7 +97,7 @@ export function identifySpeakers(doc, { k = doc?.speakerCount ?? null, manual = 
         if (manual) toast('L’audio de cette transcription n’est plus disponible : impossible de reconnaître les voix.', 'warn', 6000);
         return;
       }
-      items = await analyseVoices(pcm, (p) => {
+      items = await analyseVoices(pcm, doc.phones, (p) => {
         const pct = `${Math.round((p.value || 0) * 100)} %`;
         spkStatus(p.stage === 'load' ? `Qui parle ? Chargement du module (≈ 33 Mo, une seule fois)… ${pct}` : `Qui parle ? Analyse des voix… ${pct}`);
       });
@@ -113,8 +114,9 @@ export function identifySpeakers(doc, { k = doc?.speakerCount ?? null, manual = 
     const known = applySpeakers(doc, items, k);
     const n = doc.speakers.length;
     const kn = known.length ? ` · ${known.join(', ')} reconnu${known.length > 1 ? 's' : ''}` : '';
+    const how = doc.speakers.some((p) => p.phone) ? 'grâce aux téléphones' : 'à la voix';
     spkStatus((n > 1 ? `${n} personnes` : 'Une seule voix') + (kn || (n > 1 ? ' reconnues' : ' reconnue')), true);
-    if (n > 1) notify({ kind: 'ok', title: `${n} personnes reconnues`, text: known.length ? `« ${doc.title} » : ${known.join(', ')} reconnu${known.length > 1 ? 's' : ''} à la voix.` : `« ${doc.title} » : renomme-les dans l’onglet Transcription.`, docId: doc.id });
+    if (n > 1) notify({ kind: 'ok', title: `${n} personnes reconnues`, text: known.length ? `« ${doc.title} » : ${known.join(', ')} reconnu${known.length > 1 ? 's' : ''} ${how}.` : `« ${doc.title} » : renomme-les dans l’onglet Transcription.`, docId: doc.id });
   })()
     .catch((e) => { spkStatus(''); toast(`Qui parle ? indisponible : ${modelErrorText(e, { inApp: true })} Le texte, lui, est complet.`, 'err', 9000); })
     .finally(() => { spkRun = null; });
@@ -123,15 +125,24 @@ export function identifySpeakers(doc, { k = doc?.speakerCount ?? null, manual = 
 
 /** Regroupe les voix et attribue chaque phrase (rapide : empreintes déjà calculées). */
 export function applySpeakers(doc, items, k) {
-  const labels = clusterSpeakers(items, { k });
+  // Plusieurs téléphones dans la réunion : ils disent qui parle, les voix ne séparent plus que les invités sans téléphone
+  const track = readTrack(doc.phones);
+  const byPhone = track && labelByPhone(items, track, k);
+  const voiced = items.filter((it) => it.emb);
+  if (!byPhone) items = voiced;
+  const labels = byPhone?.labels || clusterSpeakers(items, { k });
   const timeline = buildTimeline(items, labels);
   const base = doc.segments.map(({ spk, ...rest }) => rest);
-  const names = (doc.speakers || []).map((p) => p.name);
+  // Noms déjà choisis : par téléphone s'il y en a, sinon dans l'ordre d'apparition
+  const old = doc.speakers || [];
+  const names = track ? [] : old.map((p) => p.name);
   const { segments, speakers, order } = orderSpeakers(assignSpeakers(base, timeline), names);
   // Empreinte de chaque personne (pour le carnet de voix), puis reconnaissance des voix connues
   const cents = centroids(items, labels);
   speakers.forEach((p, n) => { const c = cents.get(order[n]); if (c) p.emb = packEmb(c); });
-  const known = recognizeVoices(speakers);
+  recognizeVoices(speakers);
+  if (byPhone) namePhones(speakers, order, byPhone.names, old);
+  const known = speakers.filter((p) => p.phone || p.known != null).map((p) => p.name);
   doc.segments = segments;
   doc.speakers = speakers;
   doc.speakerCount = k;
@@ -145,14 +156,38 @@ export function applySpeakers(doc, items, k) {
   return known;
 }
 
+const sameWord = (a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }) === 0;
+
 /**
- * Donne leur nom aux voix déjà connues (carnet de voix). Renvoie les noms reconnus.
+ * Prénoms donnés sur les téléphones. Ils passent avant le carnet de voix, sauf s'il connaît la même personne par un nom
+ * plus complet (« Léa Martin » pour « Léa »). Un nom corrigé à la main est gardé, celui d'un invité aussi.
+ */
+function namePhones(speakers, order, names, old) {
+  speakers.forEach((p, n) => {
+    const phone = names[order[n]];
+    if (!phone) return;
+    p.phone = phone;
+    const kept = old.find((o) => o.phone === phone && o.name !== phone);
+    if (!kept && p.known != null && sameWord(p.name.split(' ')[0], phone)) return;
+    delete p.known;
+    p.name = kept ? kept.name : phone;
+  });
+  // Invités : le nom déjà choisi, dans l'ordre d'apparition
+  const before = old.some((o) => o.phone) ? old.filter((o) => !o.phone) : [];
+  speakers.filter((p) => !p.phone).forEach((p, g) => { if (p.known == null && before[g] && !/^Personne \d+$/.test(before[g].name)) p.name = before[g].name; });
+  // Un invité ne porte jamais le nom de quelqu'un qui a son téléphone
+  const taken = speakers.filter((p) => p.phone).map((p) => p.name);
+  speakers.forEach((p, n) => { if (!p.phone && taken.some((t) => sameWord(t, p.name))) { p.name = defaultSpeakerName(n); delete p.known; } });
+}
+
+/**
+ * Donne leur nom aux voix déjà connues (carnet de voix).
  * Un nom du carnet n'est jamais donné à deux personnes à la fois.
  */
 function recognizeVoices(speakers) {
-  if (!state.voiceId) return [];
+  if (!state.voiceId) return;
   const book = VoiceBook.load();
-  if (!book.length) return [];
+  if (!book.length) return;
   const m = matchVoices(speakers.map((p) => p.emb || null), book);
   const found = [];
   speakers.forEach((p, n) => {
@@ -165,7 +200,6 @@ function recognizeVoices(speakers) {
   // Un autre intervenant ne garde pas un nom désormais porté par une voix reconnue
   const taken = new Set(found.map((x) => x.toLowerCase()));
   speakers.forEach((p, n) => { if (p.known == null && taken.has(p.name.toLowerCase())) p.name = defaultSpeakerName(n); });
-  return found;
 }
 
 /** Après un renommage : la voix est apprise (ou affinée) dans le carnet. */

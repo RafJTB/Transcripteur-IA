@@ -159,6 +159,8 @@ Au-dessus du bouton d'enregistrement :
 - **Téléphone** : un QR code s'affiche à la place du bouton. Chaque personne le scanne, donne son prénom et active
   son micro : jusqu'à 8 téléphones remplacent le micro du PC. Chacun entend aussi ses voisins : `js/phone-mixer.js` garde à
   chaque instant celui qui entend le mieux (les additionner abîme le texte). Un retardataire peut arriver en cours de route.
+  Le téléphone qui entend le mieux chaque phrase donne le prénom de la personne (`js/phone-track.js`) ; ceux qui n'ont pas de
+  téléphone sont reconnus à la voix et restent « Personne N ».
   La voix va directement au PC (WebRTC, chiffrée) ; Supabase sert seulement à les mettre en relation, avec des messages
   chiffrés par un secret qui n'est que dans le QR code. Le micro des téléphones est coupé à la fin de l'enregistrement.
 

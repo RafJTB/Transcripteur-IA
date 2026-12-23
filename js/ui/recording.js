@@ -19,7 +19,8 @@ import { takeRecordingEvent } from './calendar-ui.js';
 import { stopVerify } from './verify-ui.js';
 import { closeFocus, focusLevel, focusOpen, focusTime, openFocus, renderFocus, renderFocusRec } from './focus.js';
 import { applyAudioChoice, askAudioStorage } from './storage-ui.js';
-import { canUsePhone, closePhone, heard, onPhone, openPhone, phoneStream, phoneText, phoneTrouble, phonesLive, phonesOk, renderPhone } from './phone-mic.js';
+import { PhoneTrack } from '../phone-track.js';
+import { canUsePhone, closePhone, heard, onPhone, onPhoneVoices, openPhone, phoneStream, phoneText, phoneTrouble, phonesLive, phonesOk, renderPhone } from './phone-mic.js';
 
 // ======================================================================
 // Source audio
@@ -241,6 +242,11 @@ async function recStart() {
     else toast('Vidéo de l’écran indisponible : seul le son est enregistré.', 'warn', 6000);
   }
   const rec = { id: newId(), live, cloud, mime: recorder.mimeType, video: recorder.recordingVideo, startedAt: Date.now(), pending: Promise.resolve(), event: takeRecordingEvent() };
+  if (phone) {
+    // Qui parle : le téléphone qui entend le mieux, à chaque instant (repris à la fin par « Qui parle ? »)
+    rec.track = new PhoneTrack();
+    onPhoneVoices((voices) => { if (recorder.state === 'recording') rec.track.add(recorder.seconds, voices); });
+  }
   state.rec = rec;
   monitor?.start();
   refreshDevices();
@@ -281,7 +287,12 @@ function startLive(rec) {
       state.segments = doc.segments;
       renderMeta();
       doc.liveP = s.committedS;
-      if (performance.now() - lastSave > 2000) { lastSave = performance.now(); persist(doc); }
+      if (performance.now() - lastSave > 2000) {
+        lastSave = performance.now();
+        const phones = rec.track?.toJSON();
+        if (phones) doc.phones = phones; // (gardé même si l'onglet se ferme)
+        persist(doc);
+      }
       renderLive();
       if (s.finishing) progress.show('Finalisation du direct…', { sub: s.lagS > 1 ? `Reste ≈ ${Math.round(s.lagS)} s d’audio à traiter` : 'Dernière phrase…' });
     },
@@ -353,6 +364,8 @@ export async function recStop() {
   if (!r || !rec) return;
   await rec.pending; // derniers morceaux écrits
   const name = rec.event?.title || recName(new Date(rec.startedAt));
+  const phones = rec.track?.toJSON() || null;
+  if (phones && rec.live && state.doc?.id === rec.id) state.doc.phones = phones;
   let audioId = rec.id;
   try {
     await Audios.put({ id: audioId, blob: r.blob, name, durationS: r.seconds, createdAt: Date.now() });
@@ -389,7 +402,7 @@ export async function recStop() {
     const pcm = s?.pcm?.length >= r.seconds * SR * 0.9 ? s.pcm : null;
     await setAudioFromBlob(r.blob, name, { audioId, pcm, docId: rec.id });
     if (!state.audio?.pcm) return;
-    const doc = live || newDoc({ id: rec.id, title: name, ...(rec.event ? { event: rec.event } : {}) });
+    const doc = live || newDoc({ id: rec.id, title: name, ...(rec.event ? { event: rec.event } : {}), ...(phones ? { phones } : {}) });
     Object.assign(doc, { audioId, source: name, durationS: state.audio.durationS, segments: preview, status: 'running', cloud: rec.cloud, model: `${ASR_CLOUD[rec.cloud].label} (en ligne)` });
     doc.job = cloudJob(rec.cloud, state.language, preview.length ? preview : null);
     return runJob(doc);
@@ -426,6 +439,7 @@ export async function recStop() {
   } else {
     await setAudioFromBlob(r.blob, name, { audioId });
     if (rec.event && state.audio) state.audio.event = rec.event;
+    if (phones && state.audio) state.audio.phones = phones;
     if (state.audio) selectTab('file'); // enregistré sans direct : il attend sur la scène, avec « Transcrire »
   }
 }
@@ -542,6 +556,7 @@ export async function chooseCapture(mode) {
 /** Fin de l'enregistrement : le micro des téléphones est coupé, la source habituelle revient. */
 function leavePhone() {
   if (state.capture !== 'phone') return;
+  onPhoneVoices(null);
   closePhone();
   joinOpen = false;
   state.capture = savedCapture();

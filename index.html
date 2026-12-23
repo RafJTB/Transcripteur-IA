@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-23-2" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-23-2" />
-  <script src="js/boot.js?v=2026-12-23-2"></script>
+  <meta name="app-version" content="2026-12-23-3" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-23-3" />
+  <script src="js/boot.js?v=2026-12-23-3"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -685,7 +685,7 @@
             <div class="help-list">
               <details class="glass help-item" open><summary>Comment enregistrer une réunion ?</summary><p>Accueil → <b>Nouvelle transcription</b>, puis le gros bouton rouge. À l’arrêt, la transcription démarre toute seule. En salle, choisis « Ma voix » ; en visio, « Voix + visio » pour entendre tous les participants.</p></details>
               <details class="glass help-item"><summary>Comment transcrire une visio Teams, Meet ou Zoom ?</summary><p>Choisis « Voix + visio ». Au démarrage, le navigateur te demande quoi partager : prends l’onglet de la visio (ou « Écran entier » pour l’appli Teams / Zoom) et coche <b>Partager l’audio</b>.</p></details>
-              <details class="glass help-item"><summary>Utiliser des téléphones comme micros ?</summary><p>Dans <b>Nouvelle transcription</b>, clique sur « Téléphone » (l’icône QR code) et fais scanner le code. Chaque personne donne son prénom, active son micro et pose son téléphone devant elle, page ouverte et écran allumé. Puis clique sur « Commencer ». Jusqu’à 8 téléphones : l’appli garde à chaque instant celui qui entend le mieux. Un retardataire ? Le bouton « Téléphones » remontre le QR code pendant l’enregistrement. Si une connexion échoue, mets les appareils sur le même Wi-Fi.</p></details>
+              <details class="glass help-item"><summary>Utiliser des téléphones comme micros ?</summary><p>Dans <b>Nouvelle transcription</b>, clique sur « Téléphone » (l’icône QR code) et fais scanner le code. Chaque personne donne son prénom, active son micro et pose son téléphone devant elle, page ouverte et écran allumé. Puis clique sur « Commencer ». Jusqu’à 8 téléphones : l’appli garde à chaque instant celui qui entend le mieux, et écrit le prénom de la personne devant ses phrases. Quelqu’un sans téléphone apparaît comme « Personne 3 » : clique sur son nom pour le changer. Un retardataire ? Le bouton « Téléphones » remontre le QR code pendant l’enregistrement. Si une connexion échoue, mets les appareils sur le même Wi-Fi.</p></details>
               <details class="glass help-item"><summary>Garder la vidéo de l’écran d’une visio ?</summary><p>En « Voix + visio » ou « Visio seule », active <b>Garder la vidéo de l’écran</b>. Dans le projet, l’écran enregistré s’affiche à droite et suit la lecture : clique sur une phrase pour revoir la slide ou la maquette montrée à ce moment. Environ 150 Mo par heure, sauvegardés dans ton Google Drive si tu es connecté (tu peux ensuite libérer la place sur ce PC). Préviens les participants.</p></details>
               <details class="glass help-item"><summary>Quel modèle choisir ?</summary><p>Laisse le <b>réglage automatique</b> : il choisit selon ton PC. <b>Cohere Nano</b> est très juste en français, même sans carte graphique. Avec une bonne carte graphique, <b>Précision max</b> fait encore moins d’erreurs, mais prend plus de temps : garde-le pour une réunion importante. Whisper Base, plus léger, prend le relais sur un téléphone, un petit PC ou un réseau qui bloque les téléchargements. Pour une réunion en russe, en turc ou en roumain, l’appli passe seule sur Whisper. Détails dans la page <b>Modèles</b>.</p></details>
               <details class="glass help-item"><summary>Comment savoir qui parle ?</summary><p>Après la transcription, les voix sont comparées et chaque phrase reçoit une couleur. Clique sur « Personne 1 » pour la renommer : sa voix est alors mémorisée et elle sera reconnue toute seule aux réunions suivantes (Paramètres → Voix connues).</p></details>
@@ -1006,6 +1006,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-23-2"></script>
+  <script type="module" src="js/app.js?v=2026-12-23-3"></script>
 </body>
 </html>

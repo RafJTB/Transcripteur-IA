@@ -1,11 +1,14 @@
 // Worker « Qui parle ? » : repère les voix (pyannote-segmentation-3.0) puis calcule
 // l'empreinte de chaque voix (WeSpeaker ResNet34). ~33 Mo, rangés dans l'appli (models/) : pris sur le site,
 // jamais sur Hugging Face (qui peut être bloqué par le réseau), puis gardés dans le cache du navigateur.
-//   { type: 'run', id, pcm }  → { type: 'progress', id, value, stage } … { type: 'result', id, items }
+//   { type: 'run', id, pcm, phones }  → { type: 'progress', id, value, stage } … { type: 'result', id, items }
 //   items : [{ regions: [[début, fin], …], dur, emb: Float32Array }]
+//   phones : suivi des téléphones de la réunion, s'il y en a eu plusieurs (js/phone-track.js) : les plages sont coupées
+//   quand le téléphone le plus proche change, et un extrait trop court pour une empreinte est gardé (emb: null)
 //   { type: 'cancel', id } : arrêt à la fenêtre suivante
 
 import { TRANSFORMERS_URL } from './config.js';
+import { readTrack, splitByPhone } from './phone-track.js';
 
 const { engineReady, AutoProcessor, AutoModelForAudioFrameClassification, AutoFeatureExtractor, AutoModel, env } = await import(TRANSFORMERS_URL);
 Object.assign(env, { allowLocalModels: true, allowRemoteModels: false, localModelPath: new URL('../models/', import.meta.url).pathname }); // chemin sans domaine : sinon Transformers.js le croit distant
@@ -83,7 +86,8 @@ async function embed(pcm, regions) {
 
 let cancelled = new Set();
 
-async function run(id, pcm) {
+async function run(id, pcm, phones) {
+  const track = readTrack(phones);
   post({ type: 'progress', id, stage: 'load', value: 0 });
   await load((v) => post({ type: 'progress', id, stage: 'load', value: v }));
   const total = pcm.length / SR;
@@ -97,10 +101,10 @@ async function run(id, pcm) {
     const chunk = pcm.slice(from, Math.min(pcm.length, from + step));
     if (chunk.length < SR * 0.5) break;
     const voices = await voicesIn(chunk, from / SR);
-    for (const regions of voices) {
+    for (const regions of track ? voices.filter((v) => v.length).flatMap((v) => splitByPhone(v, track)) : voices) {
       const dur = regions.reduce((x, [s, e]) => x + (e - s), 0);
-      if (dur < MIN_VOICE) continue;
-      const emb = await embed(pcm, regions);
+      if (dur < MIN_VOICE && !track) continue;
+      const emb = dur < MIN_VOICE ? null : await embed(pcm, regions);
       items.push({ regions, dur, emb });
     }
     post({ type: 'progress', id, stage: 'analyse', value: Math.min(1, ((w + 1) * WIN) / total) });
@@ -112,9 +116,9 @@ self.onmessage = async ({ data: m }) => {
   try {
     if (m.type === 'cancel') return cancelled.add(m.id);
     if (m.type === 'run') {
-      const items = await run(m.id, m.pcm);
+      const items = await run(m.id, m.pcm, m.phones);
       cancelled.delete(m.id);
-      return post({ type: 'result', id: m.id, items }, items.map((it) => it.emb.buffer));
+      return post({ type: 'result', id: m.id, items }, items.flatMap((it) => (it.emb ? [it.emb.buffer] : [])));
     }
   } catch (e) {
     cancelled.delete(m.id);

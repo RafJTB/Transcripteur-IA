@@ -17,6 +17,7 @@ import { guessLang } from './langid.js';
 import { bindAccount, bindInstall, clearMine, syncNow } from './ui/account.js';
 import { $, $$, ask, caps, fmtMB, modelById, state, status, store, toast } from './ui/core.js';
 import { bindDashboard } from './ui/dashboard.js';
+import { bindDuel } from './ui/duel.js';
 import { bindPageHero } from './ui/page-hero.js';
 import { bindPdfTab } from './ui/pdf-tab.js';
 import { tool } from './ui/diagnostic.js';
@@ -404,6 +405,7 @@ async function init() {
   bindAiAura();
   bindNotifs();
   bindNews();
+  bindDuel();
   bindSideTools();
   $('#toggle-auto').onchange = (e) => setAutoTune(e.target.checked, e.target.checked ? 'Réglage automatique activé : le son et le modèle seront réglés avant chaque enregistrement.' : '');
   $('#auto-redo').onclick = async () => {

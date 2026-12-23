@@ -19,6 +19,7 @@ import { takeRecordingEvent } from './calendar-ui.js';
 import { stopVerify } from './verify-ui.js';
 import { closeFocus, focusLevel, focusOpen, focusTime, openFocus, renderFocus, renderFocusRec } from './focus.js';
 import { applyAudioChoice, askAudioStorage } from './storage-ui.js';
+import { canUsePhone, closePhone, onPhone, openPhone, phoneInfo, phoneStream, phoneText, renderPhone } from './phone-mic.js';
 
 // ======================================================================
 // Source audio
@@ -188,8 +189,11 @@ async function recStart() {
   // Visio : la fenêtre de partage est demandée tout de suite, au clic. Les navigateurs ne l'ouvrent que juste après
   // un geste de l'utilisateur ; le diagnostic du son ou une question posés avant pouvaient la faire refuser.
   const mode = captureMode();
+  const phone = mode === 'phone';
+  const visio = mode === 'mix' || mode === 'system';
   let sys = null;
-  if (mode !== 'mic' && (state.phase === 'idle' || state.phase === 'verifying')) {
+  if (phone && phoneInfo().phase !== 'live') return; // pas encore de téléphone : la scène montre le QR code
+  if (visio && (state.phase === 'idle' || state.phase === 'verifying')) {
     try {
       sys = await captureSystemAudio({ keepVideo: state.keepVideo });
     } catch (e) {
@@ -205,7 +209,7 @@ async function recStart() {
     for (let k = 0; k < 120 && state.phase === 'verifying'; k++) await new Promise((r) => setTimeout(r, 250));
   }
   if (state.phase !== 'idle') { drop(); return toast('Attends la fin de la transcription en cours.', 'warn'); }
-  if (state.autoTune && !(await autoSetup())) return drop();
+  if (state.autoTune && !(await autoSetup({ mic: !phone }))) return drop();
   // IA en ligne choisie : le direct reste fait sur le PC, l'audio complet est envoyé à la fin
   let cloud = cloudEngine();
   if (cloud && !cloudKey(cloud)) {
@@ -216,8 +220,14 @@ async function recStart() {
   const live = !!state.caps; // la transcription en direct est toujours active
   if (live && !(await confirmBigDownload(modelFor(state.language, { tell: true })))) return drop();
   stopMicTest();
+  if (phone) {
+    // (parti pendant une question posée juste avant)
+    if (phoneInfo().phase !== 'live') return toast('Le téléphone n’est plus connecté : l’enregistrement n’a pas démarré.', 'warn', 6000);
+    sys = phoneStream();
+  }
   try {
-    await recorder.start({ pcm: live, settings: sound, capture: mode, video: state.keepVideo && mode !== 'mic', sys });
+    // Le téléphone remplace le micro du PC : les deux ensemble donneraient chaque voix en double
+    await recorder.start({ pcm: live, settings: sound, capture: phone ? 'system' : mode, video: state.keepVideo && visio, sys });
   } catch (e) {
     drop();
     status(e.message, 'err');
@@ -225,8 +235,8 @@ async function recStart() {
     return;
   }
   warnFallback();
-  startAutoGain();
-  if (state.keepVideo && captureMode() !== 'mic') {
+  if (!phone) startAutoGain(); // (le gain réglé est celui du micro du PC)
+  if (state.keepVideo && visio) {
     if (recorder.recordingVideo) toast('Vidéo de l’écran enregistrée en même temps (qualité réunion, ≈ 150 Mo par heure). Pense à prévenir les participants.', 'info', 6000);
     else toast('Vidéo de l’écran indisponible : seul le son est enregistré.', 'warn', 6000);
   }
@@ -338,6 +348,7 @@ export async function recStop() {
   const r = await recorder.stop();
   state.rec = null;
   monitor?.stop();
+  leavePhone();
   renderRec();
   if (!r || !rec) return;
   await rec.pending; // derniers morceaux écrits
@@ -428,6 +439,7 @@ export async function recDiscard() {
   state.rec = null;
   recorder.cancel();
   monitor?.reset();
+  leavePhone();
   // Effacement visible tout de suite ; le moteur termine son calcul en cours en arrière-plan.
   const live = state.live;
   state.live = null;
@@ -492,7 +504,8 @@ function renderLag(force = false) {
 export function renderRecState() {
   const s = micBusy() ? recorder.state : 'idle';
   let text = { idle: 'Prêt à enregistrer', recording: 'Enregistrement en cours…', paused: 'En pause' }[s];
-  if (s !== 'idle' && recorder.capturingSystem) text = text.replace('Enregistrement', recorder.stream ? 'Enregistrement voix + visio' : 'Enregistrement de la visio');
+  if (captureMode() === 'phone') { if (s !== 'paused') text = phoneText(s !== 'idle'); }
+  else if (s !== 'idle' && recorder.capturingSystem) text = text.replace('Enregistrement', recorder.stream ? 'Enregistrement voix + visio' : 'Enregistrement de la visio');
   else if (s === 'idle' && captureMode() !== 'mic') text = captureMode() === 'mix' ? 'Prêt : ta voix + la visio' : 'Prêt : son de la visio';
   const l = state.live;
   if (l && s !== 'idle') {
@@ -501,13 +514,49 @@ export function renderRecState() {
     else text += ' · direct';
   }
   $('#rec-state').textContent = text;
+  // Téléphone : une pastille, verte quand on l'entend, orange sinon
+  const p = phoneInfo();
+  $('#rec-state').dataset.phone = captureMode() !== 'phone' ? '' : p.phase === 'live' && !p.muted && !p.hidden ? 'ok' : 'bad';
   if (focusOpen() && !l?.committed.length && !l?.tentative.length) focusText([]); // (message d'attente : modèle prêt, direct interrompu…)
 }
 
 // ======================================================================
-// Ce qu'on enregistre : ma voix, ma voix + la visio, ou la visio seule
+// Ce qu'on enregistre : ma voix, ma voix + la visio, la visio seule, ou la voix d'un téléphone
 // ======================================================================
-const captureMode = () => (canCaptureSystem() ? state.capture : 'mic');
+const captureMode = () => (canCaptureSystem() || state.capture === 'phone' ? state.capture : 'mic');
+const savedCapture = () => { const c = store.get('capture', 'mic'); return ['mix', 'system'].includes(c) ? c : 'mic'; };
+
+/** Choix de la source dans le dock. Le téléphone n'est pas retenu pour la prochaine visite : il faut un nouveau QR code. */
+export async function chooseCapture(mode) {
+  state.capture = mode;
+  if (mode !== 'phone') { closePhone(); store.set('capture', mode); }
+  const opened = mode !== 'phone' || openPhone();
+  selectTab('mic');
+  renderRecState();
+  if (await opened) return;
+  leavePhone();
+  renderCapture();
+  renderRecState();
+  toast('Impossible de préparer le QR code. Vérifie ta connexion Internet, puis réessaie.', 'err', 8000);
+}
+
+/** Fin de l'enregistrement : le micro du téléphone est coupé, la source habituelle revient. */
+function leavePhone() {
+  if (state.capture !== 'phone') return;
+  closePhone();
+  state.capture = savedCapture();
+}
+
+onPhone((now, before) => {
+  renderCapture();
+  renderRecState();
+  if (!micBusy()) return;
+  // En plein enregistrement (souvent en mode focus) : ce qui empêche d'entendre se dit tout de suite
+  const bad = (i) => i.phase !== 'live' || i.muted || i.hidden;
+  const text = phoneText(true);
+  if (bad(now) && (now.phase !== before.phase || now.muted !== before.muted || now.hidden !== before.hidden)) toast(`${text}. L’enregistrement continue.`, 'warn', 7000);
+  else if (bad(before) && !bad(now)) toast(`On entend de nouveau ${now.name}.`, 'ok', 3000);
+});
 
 // ---------- Vidéo de l'écran (visio) ----------
 export const videoIdOf = (audioId) => `${audioId}.video`;
@@ -620,14 +669,15 @@ const tx_deleteVideo = (audioId) => Audios.removeOnly(videoIdOf(audioId)).catch(
 export function renderCapture() {
   const m = captureMode();
   const file = $('#step-source [data-panel="file"]')?.hidden === false;
-  $('#video-opt').hidden = m === 'mic' || file;
+  $('#video-opt').hidden = !['mix', 'system'].includes(m) || file;
   $('#toggle-video').disabled = micBusy();
   $$('#capture-seg button').forEach((b) => {
     // (navigateur sans capture du son d'une visio : seul « Ma voix » reste)
-    b.hidden = b.dataset.capture !== 'mic' && !canCaptureSystem();
+    b.hidden = b.dataset.capture === 'phone' ? !canUsePhone() : b.dataset.capture !== 'mic' && !canCaptureSystem();
     b.setAttribute('aria-pressed', String(!file && b.dataset.capture === m));
     b.disabled = micBusy();
   });
+  renderPhone(m === 'phone' && !micBusy() && phoneInfo().phase !== 'live');
 }
 
 // Niveau du micro : l'aura de la scène et le point du mode focus grossissent avec la voix.

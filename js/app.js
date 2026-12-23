@@ -30,7 +30,7 @@ import { applyThemeColors, showModel } from './ui/pages.js';
 import { ASR_CLOUD } from './cloud-asr.js';
 import { cloudKey, saveCloudKey, setCloudEngine, submitKeyForm } from './ui/cloud-engine.js';
 import { bindCompare, closeCompare } from './ui/compare.js';
-import { bindDocVideo, clearAudio, handleFiles, micBusy, monitor, player, recDiscard, recStop, recToggle, recorder, renderCapture, renderRec, renderRecState, selectTab, setAudioFromBlob, setMonitor, setPlayer, showFocus, videoIdOf } from './ui/recording.js';
+import { bindDocVideo, chooseCapture, clearAudio, handleFiles, micBusy, monitor, player, recDiscard, recStop, recToggle, recorder, renderCapture, renderRec, renderRecState, selectTab, setAudioFromBlob, setMonitor, setPlayer, showFocus, videoIdOf } from './ui/recording.js';
 import { closeFocus, focusOpen } from './ui/focus.js';
 import { autoSetup, bindSound, renderAutoInfo, setAutoTune, tooSmall } from './ui/sound.js';
 import { applySpeakers, bindVoices, identifySpeakers, openSpeakerMenu, spkCache } from './ui/speakers.js';
@@ -138,14 +138,9 @@ function bind() {
     }
   };
   syncSide();
-  // Dock : Importer passe sur le fichier ; une source (Ma voix, Voix + visio, Visio seule) revient à l'enregistrement
+  // Dock : Importer passe sur le fichier ; une source (Ma voix, Voix + visio, Visio seule, Téléphone) revient à l'enregistrement
   $$('#step-source [data-tab]').forEach((b) => (b.onclick = () => selectTab(b.dataset.tab)));
-  $$('#capture-seg button').forEach((b) => (b.onclick = () => {
-    state.capture = b.dataset.capture;
-    store.set('capture', state.capture);
-    selectTab('mic');
-    renderRecState();
-  }));
+  $$('#capture-seg button').forEach((b) => (b.onclick = () => chooseCapture(b.dataset.capture)));
   renderCapture();
   $('#rec-main').onclick = recToggle;
   $('#rec-stop').onclick = recStop;

@@ -1,4 +1,4 @@
-// Prototype « micro d'un téléphone », page ouverte en scannant le QR code (micro.html).
+// La page ouverte en scannant le QR code « Téléphone » (micro.html) : elle prête son micro au PC.
 import { PhoneMic, cleanName, isSecret } from './micro-link.js';
 
 const $ = (id) => document.getElementById(id);

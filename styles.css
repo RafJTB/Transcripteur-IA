@@ -1206,14 +1206,14 @@ body { background: var(--bg); }
 .bg-photo::after { content: ''; position: absolute; inset: 0; background: var(--photo-veil); }
 
 /* Verre */
-.card, .glass, .top-search, .menu-list, .modal-box, .drawer-panel {
+.card, .glass, .top-search, .menu-list, .modal-box, .drawer-panel, .spc-pop {
   background: var(--card); border: 1px solid var(--glass-line); box-shadow: var(--shadow);
 }
 /* Le fond est une photo déjà floutée et fixe : flouter en direct ce qui est derrière les panneaux n'apporte rien
    et provoque, avec certaines cartes graphiques, des bandes mal redessinées au survol. Le flou en direct est
    réservé aux fenêtres flottantes, qui passent au-dessus du contenu. */
 .card, .glass, .top-search, .sidebar, .glass-btn, .theme-btn.icon-btn { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-.menu-list, .modal-box, .drawer-panel { -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); background: rgb(var(--card-solid-rgb) / 0.88); }
+.menu-list, .modal-box, .drawer-panel, .spc-pop { -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); background: rgb(var(--card-solid-rgb) / 0.88); }
 .card, .glass { border-radius: var(--radius); }
 
 /* Barre latérale */
@@ -1944,8 +1944,10 @@ body { background: var(--bg); }
 /* Vides */
 .spc-none { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 12px; }
 /* Menu « ⋯ » */
-.spc-pop { width: 250px; }
-.spc-pop button { display: flex; align-items: center; gap: 10px; }
+/* Petits menus flottants : « … » d'Espaces partagés, photo d'un projet */
+.spc-pop { position: fixed; z-index: 60; width: 250px; padding: 6px; border-radius: 14px; display: flex; flex-direction: column; }
+.spc-pop button { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 0; border-radius: 9px; background: none; text-align: left; font-size: 13.5px; color: var(--text); cursor: pointer; }
+.spc-pop button:hover { background: rgb(var(--ov) / 0.08); }
 .spc-pop button svg { width: 16px; height: 16px; flex: none; color: var(--text-3); }
 .spc-pop button.danger { color: var(--err-text); }
 .spc-pop button.danger svg { color: currentColor; }

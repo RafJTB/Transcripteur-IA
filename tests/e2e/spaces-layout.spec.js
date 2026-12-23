@@ -428,6 +428,8 @@ test('menu « ⋯ » : actions selon le rôle, Échap referme, déconnexion des 
   await open(page, context);
   const menu = page.locator('#spc-pop');
   await page.locator('[data-spc="menu"]').click();
+  await expect(page.locator('#spc-pop')).toHaveCSS('position', 'fixed'); // vrai menu flottant, avec son fond
+  await expect(page.locator('#spc-pop')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(menu).toBeVisible();
   await expect(menu.locator('[role="menuitem"]')).toHaveText(['Renommer l’espace', 'Ajouter une photo', 'Supprimer l’espace', 'Se déconnecter des espaces']);
   await expect(menu).toContainText(RAF.email);

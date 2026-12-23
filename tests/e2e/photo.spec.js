@@ -34,6 +34,8 @@ test('réunion : ajouter une photo à la place de l’icône, la voir à l’Acc
   // Retirer : petit menu sur l'icône
   await nav(page, 'projects');
   await row.locator('[data-photo]').click();
+  await expect(page.locator('#photo-pop')).toHaveCSS('position', 'fixed'); // vrai menu flottant, avec son fond
+  await expect(page.locator('#photo-pop')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await page.locator('#photo-pop [data-ph="nophoto"]').click();
   await expect(row.locator('.pr-ico img')).toHaveCount(0);
   await expect(row.locator('.pr-ico svg').first()).toBeVisible();

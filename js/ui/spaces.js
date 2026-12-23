@@ -498,7 +498,7 @@ function openSpaceMenu(btn, s) {
   const used = spState.docs.reduce((a, d) => a + (d.audio_bytes || 0), 0);
   const pop = document.createElement('div');
   pop.id = 'spc-pop';
-  pop.className = 'recent-pop spc-pop';
+  pop.className = 'spc-pop';
   pop.dataset.for = s.id;
   pop.setAttribute('role', 'menu');
   pop.setAttribute('aria-label', `Options de « ${s.name} »`);

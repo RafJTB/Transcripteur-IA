@@ -1,6 +1,6 @@
 // Page « Tableau de bord » (l'Accueil dans les commentaires du code).
 
-import { extractActions } from '../actions.js';
+import { extractActions, withState } from '../actions.js';
 import { auraRest, refreshAiAura } from './ai-aura.js';
 import { bindAssistantSize } from './assistant-size.js';
 import { askAssistant, askClaudeAbout, askOnDoc, asstAbort, asstBusy, bindAssistantSettings, bindConvs, bindScope, copyAnswer, lastQuestion, newConversation, renderChat } from './assistant.js';
@@ -39,10 +39,9 @@ export function docIcon(title) {
 
 export function actionSources(docs) {
   return docs.map((d) => {
-    const st = d.actionState || {};
     const items = extractActions(d.segments || [], { speakers: d.speakers || [], meetingTime: d.createdAt })
-      .filter((x) => st[x.key] !== 'hidden')
-      .map((x) => ({ ...x, done: st[x.key] === 'done', ...(d.actionWho && x.key in d.actionWho ? { who: d.actionWho[x.key] || null } : {}) }));
+      .map((x) => withState(x, d))
+      .filter((x) => !x.hidden);
     return { doc: d, items };
   });
 }

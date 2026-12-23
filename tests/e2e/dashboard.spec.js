@@ -77,14 +77,22 @@ test('au clavier : après « Plus tard », le bouton garde la main', async ({ pa
   await expect(page.locator('[data-td="later"]')).toBeFocused();
 });
 
+/** Une action qui ne se comprend pas seule, et rien d'autre à faire dans cette réunion. */
+const vague = (page) => page.evaluate(() => window.__app.History.put({ id: 'd8', title: 'Point menuiseries', createdAt: Date.now() - 3600000, durationS: 60, status: 'done',
+  segments: ['Le devis des menuiseries est faux.', 'Julie, tu peux t’en charger ?'].map((text, i) => ({ text, start: i * 8, end: i * 8 + 7, spk: 0, conf: 0.9 })), speakers: [{ name: 'Raf' }, { name: 'Julie' }] }));
+
 test('action peu claire : la phrase dite juste avant est sous l’action, dans la pile et dans Suivi des actions', async ({ page }) => {
   await start(page);
+  await vague(page);
+  await page.reload();
+  await page.waitForFunction(() => window.__appBoot && window.__app);
+  await expect(ring(page).locator('b')).toHaveText('4');
   const n = Number(await ring(page).locator('b').textContent()), h = act(page).locator('h3');
   await expect(act(page).locator('.ab-ctx')).toHaveCount(0); // la première est claire
   for (let i = 1; i < n && !(await h.textContent()).includes('t’en charger'); i++) { const t = await h.textContent(); await page.locator('[data-td="later"]').click(); await expect(h).not.toHaveText(t); }
-  await expect(act(page).locator('.ab-ctx')).toContainText('Il faut intégrer les données du scan dans Revit');
+  await expect(act(page).locator('.ab-ctx')).toContainText('Le devis des menuiseries est faux.');
   await nav(page, 'actions');
-  await expect(page.locator('#ab-glass .ab-tile', { hasText: 't’en charger' }).locator('.ab-ctx')).toContainText('données du scan');
+  await expect(page.locator('#ab-glass .ab-tile', { hasText: 't’en charger' }).locator('.ab-ctx')).toContainText('Le devis des menuiseries est faux.');
 });
 
 test('le titre de la réunion ouvre le passage où l’action a été dite', async ({ page }) => {

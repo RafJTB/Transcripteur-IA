@@ -28,7 +28,7 @@ test('suivi des actions (ordinateur) : 4 cartes sobres en carrousel ; les person
   for (const el of ['#ab-stats', '.ab-card', '#ab-copy']) await expect(page.locator(el)).toBeHidden();
   // Cartes sobres : l'icône, le nombre et l'état ; le retard en badge sur À faire
   await expect(car.locator('.mcar-card h3')).toHaveText(['À faire', 'En retard', 'Cette semaine', 'Faites']);
-  await expect(car.locator('.mcar-card .ab-num b')).toHaveText(['5', '1', '1', '0']);
+  await expect(car.locator('.mcar-card .ab-num b')).toHaveText(['4', '1', '1', '0']);
   await expect(car.locator('.mcar-card .ab-ic')).toHaveCount(4);
   await expect(car.locator('.mcar-card :is(.mcar-sub, .pc-stats, button)')).toHaveCount(0);
   await expect(center).toHaveAttribute('data-st', 'todo');
@@ -36,7 +36,7 @@ test('suivi des actions (ordinateur) : 4 cartes sobres en carrousel ; les person
   // Les personnes d'À faire, sorties de la carte en arrivant : la plus chargée d'abord, « Sans responsable » à la fin
   await expect(who).toHaveClass(/deal/);
   await expect(who.locator('[role=group]')).toHaveAttribute('aria-label', 'Personnes concernées : À faire');
-  await expect(who.locator('.ab-pc')).toHaveText([/Julie\s*1 action$/, /Marc\s*1 action$/, /Sans responsable\s*3 actions$/]);
+  await expect(who.locator('.ab-pc')).toHaveText([/Julie\s*1 action$/, /Marc\s*1 action$/, /Sans responsable\s*2 actions$/]);
   // Flèche : En retard au centre, ses personnes à la place (choix retenu d'une visite à l'autre)
   await car.locator('.mcar-arrow.next').click();
   await expect(center).toHaveAttribute('data-st', 'overdue');
@@ -108,9 +108,9 @@ test('suivi des actions (ordinateur) : panneau en verre, les actions de tout le 
   // Personne de choisi : le panneau est là, sous les personnes, avec les actions de tout le monde (le nom sur chaque carte)
   await expect(glass).toBeVisible();
   await expect(glass.locator('.ab-glass-head h3')).toHaveText('Tout le monde');
-  await expect(glass.locator('.ab-glass-head small')).toHaveText('5 actions à faire · 1 en retard');
-  await expect(tiles).toHaveCount(5);
-  await expect(tiles.locator('.ab-tile-who')).toHaveCount(5);
+  await expect(glass.locator('.ab-glass-head small')).toHaveText('4 actions à faire · 1 en retard');
+  await expect(tiles).toHaveCount(4);
+  await expect(tiles.locator('.ab-tile-who')).toHaveCount(4);
   await expect(tiles.locator('.ab-tile-who', { hasText: 'Julie' })).toHaveCount(1);
   expect((await glass.boundingBox()).y).toBeGreaterThan((await car.locator('.ab-deck').boundingBox()).y);
   expect((await glass.boundingBox()).height).toBeGreaterThanOrEqual(290);
@@ -134,19 +134,19 @@ test('suivi des actions (ordinateur) : panneau en verre, les actions de tout le 
   await expect(glass.locator('.ab-glass-head h3')).toHaveText('Julie');
   await expect(glass.locator('.ab-glass-head small')).toHaveText('1 action à faire');
   await expect(tiles).toHaveCount(1);
-  await expect(tiles.first().locator('p')).toContainText('tu peux t’en charger');
+  await expect(tiles.first().locator('p')).toContainText('intégrer les données du scan');
   await expect(tiles.first().locator('.ab-tile-doc')).toContainText('Point équipe projet Ledona');
   expect(await tiles.first().locator('.ab-tile-doc i').evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)'); // pastille du dossier
   // La même, recliquée : retour à tout le monde
   await pc('Julie').click();
   await expect(pc('Julie')).toHaveAttribute('aria-pressed', 'false');
   await expect(glass.locator('.ab-glass-head h3')).toHaveText('Tout le monde');
-  await expect(tiles).toHaveCount(5);
-  // Sans responsable : 3 actions, la plus en retard d'abord
+  await expect(tiles).toHaveCount(4);
+  // Sans responsable : 2 actions, la plus en retard d'abord
   await pc('Sans responsable').click();
   await expect(glass.locator('.ab-glass-head h3')).toHaveText('Sans responsable');
-  await expect(glass.locator('.ab-glass-head small')).toHaveText('3 actions à faire · 1 en retard');
-  await expect(tiles).toHaveCount(3);
+  await expect(glass.locator('.ab-glass-head small')).toHaveText('2 actions à faire · 1 en retard');
+  await expect(tiles).toHaveCount(2);
   await expect(tiles.first().locator('.ab-due')).toHaveClass(/late/);
   await expect(tiles.first().locator('p')).toContainText('trappes de visite');
   // En retard au centre : la personne reste choisie, avec son action en retard
@@ -157,7 +157,7 @@ test('suivi des actions (ordinateur) : panneau en verre, les actions de tout le 
   await expect(tiles).toHaveCount(1);
   await car.locator('.mcar-arrow.prev').click();
   await expect(center).toHaveAttribute('data-st', 'todo');
-  await expect(tiles).toHaveCount(3);
+  await expect(tiles).toHaveCount(2);
   // Accessibilité du panneau rempli, thèmes clair et sombre (une fois les cartes du carrousel rangées : pas en plein fondu)
   await expect(car.locator('.mcar-stage')).not.toHaveClass(/moving/);
   await expect.poll(() => car.locator('.mcar-card.is-gone').evaluateAll((els) => els.every((e) => getComputedStyle(e).visibility === 'hidden'))).toBe(true);
@@ -171,9 +171,9 @@ test('suivi des actions (ordinateur) : panneau en verre, les actions de tout le 
   // Cocher une action : faite tout de suite à l'écran, puis elle quitte « À faire » (compteurs à jour)
   await tiles.first().locator('[data-ab-done]').click();
   await expect(tiles.first()).toHaveClass(/\bdone\b/);
-  await expect(tiles).toHaveCount(2);
-  await expect(glass.locator('.ab-glass-head small')).toHaveText('2 actions à faire');
-  await expect(car.locator('.mcar-card .ab-num b')).toHaveText(['4', '0', '1', '1']);
+  await expect(tiles).toHaveCount(1);
+  await expect(glass.locator('.ab-glass-head small')).toHaveText('1 action à faire');
+  await expect(car.locator('.mcar-card .ab-num b')).toHaveText(['3', '0', '1', '1']);
   expect(await page.evaluate(async () => Object.values((await window.__app.History.get('d9')).actionState || {}))).toEqual(['done']);
   // Ouvrir la réunion d'une action : sur le passage où elle est dite (éclairé)
   await tiles.first().locator('[data-ab-open]').click();

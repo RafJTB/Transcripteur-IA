@@ -12,7 +12,7 @@ import { docActions } from './doc-tabs.js';
 const KEY = 'transcripteur.report';
 const OPTIONS = [
   ['summary', 'Résumé', 'le résumé gardé avec cette réunion'],
-  ['actions', 'Décisions et actions', 'relevé de l’onglet Actions (qui, quoi, pour quand)'],
+  ['actions', 'Décisions et actions', 'relevés dans la réunion (qui, quoi, pour quand)'],
   ['transcript', 'Transcription en annexe', 'tout le texte, avec les intervenants'],
   ['timestamps', 'Heures dans la transcription', 'repères 00:12:30 devant chaque intervention'],
 ];

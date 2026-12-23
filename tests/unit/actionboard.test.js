@@ -67,7 +67,7 @@ test('action qui ne se comprend pas seule : la phrase claire dite juste avant es
   // « Oui », « D'accord » : sautés ; la dernière phrase claire est gardée
   assert.deepEqual(near('Le devis des menuiseries est faux.', 'Ah oui, d’accord.', 'Tu peux le corriger ?'), ['Le devis des menuiseries est faux.']);
   // Deux demandes floues de suite : on remonte au même sujet
-  assert.deepEqual(near('Le devis des menuiseries est faux.', 'Il faut le corriger demain.', 'Tu peux t’en charger ?'), ['Le devis des menuiseries est faux.', 'Le devis des menuiseries est faux.']);
+  assert.deepEqual(near('Le devis des menuiseries est faux.', 'Il faut le corriger demain.', 'Tu peux lui envoyer ?'), ['Le devis des menuiseries est faux.', 'Le devis des menuiseries est faux.']);
   // Dans la même prise de parole
   assert.deepEqual(near('La grue arrive lundi. Il faut vérifier ça.'), ['La grue arrive lundi.']);
   // Actions claires : rien d'ajouté
@@ -78,9 +78,46 @@ test('action qui ne se comprend pas seule : la phrase claire dite juste avant es
 });
 
 test('action jointe à sa phrase d’avant : retrouvée par la recherche et copiée avec la liste', () => {
-  const items = collectActions(docs, monday);
+  const items = collectActions([...docs, mk('c', 'Menuiseries', monday, ['Raf', 'Julie'], [[0, 'Le devis des menuiseries est faux.'], [0, 'Julie, tu peux t’en charger ?']])], monday);
   const x = items.find((y) => /t’en charger/.test(y.text));
-  assert.match(x.about, /données du scan/);
-  assert.ok(filterActions(items, { status: 'all', q: 'scan' }).includes(x));
-  assert.match(actionsToText([x]), /charger \? \(juste avant : « Il faut intégrer les données du scan dans Revit avant vendredi\. »\)/);
+  assert.equal(x.who, 'Julie');
+  assert.ok(filterActions(items, { status: 'all', q: 'menuiseries est faux' }).includes(x));
+  assert.match(actionsToText([x]), /charger \? \(juste avant : « Le devis des menuiseries est faux\. »\)/);
+});
+
+// Une tâche dite en deux fois : une seule action, avec son responsable et son échéance
+const talk = (...t) => [{ ...mk('z', 'Point', monday, ['Raf', 'Julie', 'Marc'], t), segments: t.map(([spk, text], i) => ({ text, spk, start: i * 8, end: i * 8 + 7 })) }];
+const brief = (d) => collectActions(d, monday).map((x) => [x.text, x.who, x.due]);
+const GRUE = 'Il faut commander la grue.';
+
+test('« Julie, tu peux t’en charger ? » rejoint l’action qui précède : une seule carte', () => {
+  const scan = 'Il faut intégrer les données du scan dans Revit avant vendredi.';
+  assert.deepEqual(brief(talk([0, scan], [0, 'Julie, tu peux t’en charger ?'], [1, 'Oui, je m’en occupe.'])), [[scan, 'Julie', 'avant vendredi']]);
+  assert.deepEqual(brief(talk([0, scan], [0, 'Tu peux t’en occuper ?'], [1, 'Oui, pas de souci.'])), [[scan, 'Julie', 'avant vendredi']]); // la personne qui répond
+  assert.deepEqual(brief(talk([0, GRUE], [0, 'Marc s’en occupe.'])), [[GRUE, 'Marc', null]]);
+  assert.deepEqual(brief(talk([0, `${GRUE} Marc, tu peux t’en charger ?`])), [[GRUE, 'Marc', null]]);
+  assert.deepEqual(brief(talk([0, GRUE], [0, 'Julie, tu peux t’en charger ?'], [1, 'Oui.'], [0, 'Il faut le faire avant jeudi.'])), [[GRUE, 'Julie', 'avant jeudi']]);
+});
+
+test('au moindre doute, les deux actions restent séparées', () => {
+  const two = (...t) => assert.equal(collectActions(talk(...t), monday).length, 2, t.map((x) => x[1]).join(' / '));
+  two([0, 'Il faut envoyer le devis.'], [0, 'Julie, tu peux le corriger ?']); // autre tâche
+  two([0, GRUE], [0, 'Julie, tu peux t’en charger avec le bureau d’études ?']); // un détail serait perdu
+  two([0, 'Marc va commander la grue.'], [0, 'Julie, tu peux t’en charger ?']); // deux personnes nommées
+  two([0, 'Il faut commander la grue avant vendredi.'], [0, 'Il faut le faire demain.']); // deux échéances
+  two([0, GRUE], [1, 'Le devis des menuiseries est faux.'], [0, 'Julie, tu peux t’en charger ?']); // on a changé de sujet
+  two([0, GRUE], [1, 'Oui.'], [0, 'Bon.'], [1, 'Voilà.'], [0, 'Ok.'], [0, 'Julie, tu peux t’en charger ?']); // trop loin
+  // Négation, question ou déjà fait : ni responsable ni échéance à en tirer
+  for (const t of ['Il ne faut pas le faire demain.', 'Personne ne s’en occupe.', 'Est-ce que Marc s’en occupe ?', 'Marc s’en occupe déjà depuis hier.']) assert.deepEqual(brief(talk([0, GRUE], [0, t])), [[GRUE, null, null]], t);
+});
+
+test('actions réunies : ce qui avait été coché ou attribué avant est gardé', () => {
+  const d = talk([0, GRUE], [0, 'Julie, tu peux t’en charger ?']);
+  const [x] = collectActions(d, monday);
+  const old = '80:julie, tu peux t’en charger ?'; // l'ancienne 2e carte
+  assert.equal(x.done, false);
+  assert.equal(collectActions([{ ...d[0], actionState: { [x.key]: 'done' } }], monday)[0].done, true);
+  assert.equal(collectActions([{ ...d[0], actionState: { [old]: 'done' } }], monday)[0].done, true);
+  assert.equal(collectActions([{ ...d[0], actionState: { [old]: 'hidden' } }], monday)[0].done, false); // retirée : l'autre reste à faire
+  assert.equal(collectActions([{ ...d[0], actionWho: { [old]: 'Sophie' } }], monday)[0].who, 'Sophie');
 });

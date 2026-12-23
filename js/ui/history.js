@@ -211,7 +211,7 @@ function seekWhenReady(docId, t) {
   setTimeout(tick, 150);
 }
 
-/** Actions encore à faire dans une réunion (relevées par l'onglet Actions). */
+/** Actions encore à faire dans une réunion (relevées dans son texte). */
 export function openActionCount(d) {
   try { return actionSources([d])[0].items.filter((x) => x.type === 'action' && !x.done).length; } catch { return 0; }
 }

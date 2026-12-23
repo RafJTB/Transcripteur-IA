@@ -1,5 +1,5 @@
 // Tableau de bord, calculs purs : la pile d'actions, l'onde d'une réunion et « la dernière fois ».
-import { extractActions } from './actions.js';
+import { extractActions, withState } from './actions.js';
 import { collectActions, sortActions } from './actionboard.js';
 
 export const actionId = (x) => `${x.docId}|${x.key}`;
@@ -68,11 +68,10 @@ export function lastTime(title, docs) {
   const doc = docs.filter((d) => d?.segments?.length && (titleKey(d.title) === k || titleKey(d.event?.title) === k))
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
   if (!doc) return null;
-  const st = doc.actionState || {};
   const found = extractActions(doc.segments, { speakers: doc.speakers || [], meetingTime: doc.createdAt });
   return {
     doc,
-    decision: found.find((x) => x.type === 'decision' && st[x.key] !== 'hidden')?.text || null,
+    decision: found.find((x) => x.type === 'decision' && !withState(x, doc).hidden)?.text || null,
     todo: collectActions([doc]).filter((x) => !x.done).length,
   };
 }

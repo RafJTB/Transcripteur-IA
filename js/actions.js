@@ -69,6 +69,9 @@ const ACK = W(/^(?:(?:pas de (?:souci|problème)|ça marche|ça roule|entendu|c'
 
 // Phrase qui renvoie à la précédente : « t'en charger », « le faire », « vérifier ça »
 const REFERS = W(/\b(?:ça|cela|celui-là|celle-là|ceux-là|celles-là|(?:m'|t'|s'|nous |vous |l')?en (?:occup|charg|parl)\w*|(?:peux|peut|pouvez|pourrais|pourrait|pourriez|pourras|pourra|pourrez|dois|doit|devons|devez|devrais|devrait|devriez|devra|devras|faut|faudrait|faudra|falloir|vais|vas|va|allons|allez|vont|merci de|peux-tu|pourrais-tu|pouvez-vous|pourriez-vous|penses? à|pensez à|(?:oublie|oubliez) pas de) (?:me |te |nous |vous )?(?:l'|(?:le|la|les|lui|leur|en|y) )\w+(?:er|ir|re)|(?:je|tu|il|elle|on|nous|vous) (?:me |te )?(?:l'|(?:le|la|les|lui|leur) )\w+)\b/i);
+// Phrase qui confie ou précise la tâche dont on vient de parler, sans en ajouter une : « tu peux t'en charger ? », « il faut le faire vendredi »
+const HANDOVER = W(/\b(?:(?:m'|t'|s'|nous |vous )en (?:occup|charg)\w*|(?:l'|(?:le|la|les) )fai(?:re|s|t|tes)|(?:faire|gérer|prendre) (?:ça|cela)|(?:prends|prend|prenez|gères?|gérez) (?:ça|cela))\b/i);
+const NEGATIVE = W(/\b(?:pas|plus|jamais|personne|aucun|aucune|rien|sauf|sinon|si)\b|\b(?:n'|ne )/i);
 // Mots qui, à eux seuls, ne disent pas de quoi on parle
 const EMPTY = new Set(('que qui quoi dont est ont sont fait faire fera ferai fais faut faudrait faudra falloir doit dois devez devons devrait devra peux peut pouvez pourrais pourriez pourras pourrait pouvoir vais vas allez vont aller '
   + 'tous tout toute toutes moi toi lui elle elles ils nous vous leur leurs mon ton son mes tes ses nos vos les des une aux ces cet cette dans avec pour par sur sans vers chez plus moins très bien bon bonne aussi alors donc mais puis comme quand '
@@ -113,6 +116,33 @@ function saidBefore(past, t) {
   const near = past.slice(-6).reverse().filter((p, k) => (!k || !(t - p.t > 120)) && substance(p.raw.replace(/’/g, "'").replace(FILLER, '')) >= 2);
   const p = near.find((x) => !isVague(x.raw)) || near[0];
   return p ? cleanSentence(p.raw) : null;
+}
+
+/**
+ * La phrase s confie-t-elle (ou précise-t-elle) l'action prev, dite juste avant ? Prudent : au moindre doute, les deux restent séparées.
+ * @param {string[]} between  phrases dites entre les deux
+ */
+function completes(s, prev, { who, due, between }) {
+  if (!prev || prev.type !== 'action' || !HANDOVER.test(s) || NEGATIVE.test(s)) return false;
+  // Rien d'autre dans la phrase : ni autre tâche, ni détail qu'on perdrait
+  const rest = [who, due].filter(Boolean).reduce((t, w) => t.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ' '), s.replace(FILLER, '').trim());
+  if (substance(rest) > 0) return false;
+  if (prev.named && who && who !== prev.who) return false; // deux personnes nommées
+  if (prev.due && due && due !== prev.due) return false; // deux échéances
+  return !between.some((x) => substance(x) >= 2 || /\?\s*$/.test(x)); // on n'est pas passé à autre chose entre-temps
+}
+
+/** Une action avec ce que l'utilisateur en a fait : cochée, retirée, responsable choisi (aussi sur une phrase réunie avec elle depuis). */
+export function withState(x, doc) {
+  const st = doc?.actionState || {}, set = doc?.actionWho || {};
+  const keys = [x.key, ...(x.also || [])];
+  const k = keys.find((key) => key in set);
+  return {
+    ...x,
+    done: keys.some((key) => st[key] === 'done'),
+    hidden: st[x.key] === 'hidden',
+    ...(k ? { who: set[k] || null, whoSet: true } : {}),
+  };
 }
 
 /** Échéance trouvée dans une phrase, telle qu'elle est dite (ou null). */
@@ -167,8 +197,9 @@ function namedIn(s, known) {
  * Repère les décisions et les actions d'une transcription.
  * @param {{text: string, start: number, spk?: number}[]} segments
  * @param {{speakers?: {name: string}[], meetingTime?: number}} o
- * @returns {{type: 'decision'|'action', text: string, who: string|null, by: string|null, due: string|null, date: Date|null, i: number, start: number, key: string, about: string|null}[]}
+ * @returns {{type: 'decision'|'action', text: string, who: string|null, by: string|null, due: string|null, date: Date|null, i: number, start: number, key: string, about: string|null, also: string[]}[]}
  *   about : phrase dite juste avant, si l'action ne se comprend pas seule (sinon null)
+ *   also : clés des phrases réunies avec celle-ci (« Julie, tu peux t'en charger ? »), si une avait été cochée avant
  *   who : responsable (cité ou déduit) ; by : personne qui a prononcé la phrase (si « Qui parle ? » l'a nommée)
  */
 export function extractActions(segments, { speakers = [], meetingTime = null } = {}) {
@@ -221,6 +252,7 @@ function analyse(segments, speakers, meetingTime) {
   const out = [];
   const seen = new Set();
   const past = []; // phrases déjà dites
+  let after = 0; // nombre de phrases dites au dernier relevé
   segments.forEach((seg, i) => {
     for (const raw of splitSentences(seg.text)) {
       const s = raw.replace(/’/g, "'");
@@ -232,18 +264,21 @@ function analyse(segments, speakers, meetingTime) {
       const future = !question && FUTURE.test(s) && !NOT_FUTURE.test(s) && (ACTION_VERB.test(s) || due);
       const request = question && REQUEST.test(s.replace(FILLER, '').trim());
       const isAction = (strong && (!question || request)) || future;
-      if (!isDecision && !isAction) continue;
+      const cited = namedIn(s, names);
+      const last = out[out.length - 1];
+      // « Marc s'en occupe » n'est pas une action à elle seule, mais donne le responsable de la précédente
+      const given = !isAction && !question && !!cited && HANDOVER.test(s);
+      if (!isDecision && !isAction && !given) continue;
       // « Oui, je m'en occupe » juste après une demande : c'est le responsable de cette demande
       if (ACK.test(s.replace(FILLER, '').trim())) {
         const prev = out[out.length - 1];
-        if (prev?.type === 'action' && i - prev.i <= 3 && seg.spk != null) { if (!prev.named) prev.who = nameOf(seg.spk) || prev.who; continue; }
+        if (prev?.type === 'action' && i - prev.last <= 3 && seg.spk != null) { if (!prev.named) prev.who = nameOf(seg.spk) || prev.who; continue; }
       }
       const text = cleanSentence(raw);
       const key = `${Math.round(seg.start * 10)}:${text.slice(0, 40).toLowerCase()}`;
       if (seen.has(key)) continue;
-      seen.add(key);
       // Qui ?
-      let who = namedIn(s, names);
+      let who = cited;
       const named = !!who;
       if (!who && isAction) {
         if (/\b(?:je|j'|moi je)\b/i.test(s) && !/\b(?:tu|vous)\b/i.test(s)) who = nameOf(seg.spk);
@@ -253,6 +288,18 @@ function analyse(segments, speakers, meetingTime) {
           who = next ? nameOf(next.spk) : null;
         }
       }
+      if ((isAction || given) && i - (last?.last ?? -9) <= 3 && completes(s, last, { who: cited, due, between: past.slice(after, -1).map((p) => p.raw) })) {
+        // Même tâche : le responsable et l'échéance rejoignent l'action précédente
+        if (who && (named || !last.named)) { last.who = who; last.named ||= named; }
+        if (due && !last.due) { last.due = due; last.date = dueDate(due, meetingTime); }
+        last.last = i;
+        last.also.push(key);
+        after = past.length;
+        continue;
+      }
+      if (!isDecision && !isAction) continue;
+      seen.add(key);
+      after = past.length;
       out.push({
         type: isDecision && !isAction ? 'decision' : isAction ? 'action' : 'decision',
         text,
@@ -264,6 +311,8 @@ function analyse(segments, speakers, meetingTime) {
         start: seg.start,
         key,
         named,
+        last: i, // (dernière phrase réunie avec elle)
+        also: [],
         about: isAction && isVague(raw) ? saidBefore(past.slice(0, -1), seg.start) : null,
       });
     }

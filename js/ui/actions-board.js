@@ -4,6 +4,7 @@ import { emptyState } from './empty.js';
 import { History } from '../history.js';
 import { Folders } from '../cloud.js';
 import { actionPeople, actionsToText, collectActions, countActions, filterActions, groupActions, sortActions } from '../actionboard.js';
+import { extractActions } from '../actions.js';
 import { createCarousel } from './carousel.js';
 import { folderColor } from '../projects.js';
 import { $, $$, esc, initials, lsGet, lsSet, state, toast, writeClipboard } from './core.js';
@@ -248,12 +249,15 @@ export async function renderActionBoard({ deal = false } = {}) {
 export async function toggleDone(docId, key, later = 0, quiet = false) {
   const d = await History.get(docId).catch(() => null);
   if (!d) return;
-  const done = d.actionState?.[key] === 'done';
+  // (une action réunie de plusieurs phrases : cochée si l'une l'était, décochée partout)
+  const x = extractActions(d.segments || [], { speakers: d.speakers || [], meetingTime: d.createdAt }).find((a) => a.key === key);
+  const keys = [key, ...(x?.also || [])];
+  const done = keys.some((k) => d.actionState?.[k] === 'done');
   d.actionState = { ...(d.actionState || {}) };
-  if (done) delete d.actionState[key];
+  if (done) keys.forEach((k) => { if (d.actionState[k] === 'done') delete d.actionState[k]; });
   else d.actionState[key] = 'done';
   await persist(d);
-  // Réunion ouverte : l'onglet Actions reflète le changement
+  // Réunion ouverte : elle reflète le changement
   if (state.doc?.id === docId) state.doc.actionState = d.actionState;
   if (!done && !quiet) toast('Action faite.', 'ok', 1800);
   if (later) setTimeout(renderActionBoard, later);

@@ -2,7 +2,7 @@
 
 Tableau de bord, calculs purs : la pile d'actions, l'onde d'une réunion et « la dernière fois ».
 
-Fichier : `js/today.js` (79 lignes)
+Fichier : `js/today.js` (78 lignes)
 
 ## Utilise
 - [[actionboard]]

@@ -81,7 +81,7 @@ export function inlineRuns(text) {
  * Contenu du compte rendu.
  * @param {object} doc la réunion (titre, date, durée, intervenants, résumé…)
  * @param {{segments?: object[], actions?: object[], folder?: string, include?: object, now?: number}} o
- *   actions : relevé de l'onglet Actions (extractActions + état fait / retiré)
+ *   actions : relevé de la réunion (extractActions + état fait / retiré)
  *   include : { summary, actions, transcript, timestamps }
  */
 export function buildReport(doc, { segments = doc.segments || [], actions = [], folder = '', include = {}, now = Date.now() } = {}) {
@@ -103,7 +103,7 @@ export function buildReport(doc, { segments = doc.segments || [], actions = [], 
     source: doc.source || '',
     summary: inc.summary && doc.summary?.trim() ? mdBlocks(doc.summary) : [],
     decisions: inc.actions ? shown.filter((x) => x.type === 'decision').map((x) => ({ text: x.text, who: x.who || '', start: x.start })) : [],
-    actions: inc.actions ? shown.filter((x) => x.type === 'action').map((x) => ({ text: x.text, who: x.who || '', due: due(x), done: !!x.done, start: x.start })) : [],
+    actions: inc.actions ? shown.filter((x) => x.type === 'action').map((x) => ({ text: x.text, about: x.about || '', who: x.who || '', due: due(x), done: !!x.done, start: x.start })) : [],
     transcript: inc.transcript ? transcriptBlocks(segments, names.length > 1 ? names : null) : [],
     include: inc,
     generated: now,
@@ -163,7 +163,7 @@ export async function reportDocx(r, D, { accent = DEFAULT_ACCENT } = {}) {
     if (r.actions.length) {
       const head = ['Action', 'Responsable', 'Échéance', 'État'].map((t) => cell(P([new D.TextRun({ text: t.toUpperCase(), size: 16, color: GREY, bold: true })], { spacing: { after: 0 } })));
       const lines = r.actions.map((a) => new D.TableRow({ cantSplit: true, children: [
-        cell(P([new D.TextRun({ text: a.text, strike: a.done, color: a.done ? GREY : undefined })], { spacing: { after: 0 } }), { width: { size: 58, type: D.WidthType.PERCENTAGE } }),
+        cell(P([new D.TextRun({ text: a.text, strike: a.done, color: a.done ? GREY : undefined }), ...(a.about ? [new D.TextRun({ text: `Juste avant : «\u00a0${a.about}\u00a0»`, break: 1, size: 17, color: GREY })] : [])], { spacing: { after: 0 } }), { width: { size: 58, type: D.WidthType.PERCENTAGE } }),
         cell(P([new D.TextRun(a.who || '—')], { spacing: { after: 0 } })),
         cell(P([new D.TextRun(a.due || '—')], { spacing: { after: 0 } })),
         cell(P([new D.TextRun({ text: a.done ? 'Fait' : 'À faire', color: a.done ? GREY : color, bold: !a.done })], { spacing: { after: 0 } })),

@@ -2409,7 +2409,7 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
 .rec-hero .rec-actions .btn.stop { background: var(--rec); border-color: transparent; color: #fff; box-shadow: 0 12px 26px -12px rgb(var(--rec-rgb) / 0.9); }
 .rec-hero .rec-actions .btn.icon-only { width: 40px; padding: 0; }
 
-/* Un téléphone comme micro : le QR code à la place du bouton, jusqu'à la connexion */
+/* Des téléphones comme micros : le QR code à la place du bouton, jusqu'au départ */
 .rec-hero .recorder[hidden], .phone-join[hidden] { display: none; }
 .phone-join { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max-content; max-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .rec-hero:has(.phone-join:not([hidden])) .rec-aura { top: 42%; }
@@ -2422,6 +2422,32 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
 :is(.phone-state, .rec-state:is([data-phone='ok'], [data-phone='bad']))::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
 .rec-state[data-phone='ok']::before { background: #22c55e; }
 .rec-studio > .rec-scene:has(.phone-join:not([hidden])) { min-height: 340px; }
+/* Téléphones connectés : une pastille chacun (initiale, prénom, voix en direct), puis le bouton de départ */
+.phone-join:has(.phone-list:not([hidden])) .phone-qr { width: clamp(132px, calc(100cqh - 272px), 264px); }
+.phone-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: min(620px, 100%); margin: 4px 0 0; padding: 0; list-style: none; }
+.phone-list[hidden], .phone-go[hidden] { display: none; }
+.phone-pill { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; padding: 4px 14px 4px 5px; border-radius: 99px; font-size: 14px; font-weight: 600; color: var(--text); background: rgb(var(--card-solid-rgb) / 0.62); border: 1px solid rgb(var(--ov) / 0.14); }
+.phone-pill b { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 13px; color: #fff; background: linear-gradient(140deg, #9333ea, #6d28d9); box-shadow: inset 0 2px 5px rgb(255 255 255 / 0.3); }
+.phone-pill[data-slot='1'] b, .phone-pill[data-slot='5'] b { background: linear-gradient(140deg, #0284c7, #075985); }
+.phone-pill[data-slot='2'] b, .phone-pill[data-slot='6'] b { background: linear-gradient(140deg, #ea580c, #b03a0b); }
+.phone-pill[data-slot='3'] b, .phone-pill[data-slot='7'] b { background: linear-gradient(140deg, #db2777, #9d174d); }
+.phone-pill span { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phone-pill em { font-style: normal; font-weight: 500; color: var(--text-2); }
+.phone-vu { display: inline-flex; gap: 2px; align-items: center; height: 14px; }
+.phone-vu i { width: 3px; height: 14px; border-radius: 2px; background: #22c55e; transform: scaleY(calc(0.22 + var(--v, 0) * 0.55)); transition: transform 0.1s linear; }
+.phone-vu i:nth-child(2) { transform: scaleY(calc(0.22 + var(--v, 0) * 0.78)); }
+.btn.phone-go { min-height: 46px; margin-top: 6px; padding: 0 24px; border-radius: 16px; font-size: 15px; }
+/* Petit écran : le QR code à gauche, le reste à droite (rien ne dépasse, même à 8 téléphones) */
+@container (max-height: 440px) {
+  .phone-join:has(.phone-list:not([hidden])) { width: 100%; display: grid; grid-template-columns: auto minmax(0, max-content); grid-template-rows: 1fr auto auto auto auto 1fr; justify-content: center; justify-items: start; align-items: center; gap: 7px 22px; text-align: left; }
+  .phone-join:has(.phone-list:not([hidden])) .phone-qr { grid-row: 1 / -1; width: clamp(150px, calc(100cqh - 90px), 220px); margin: 0; }
+  .phone-join:has(.phone-list:not([hidden])) h3 { grid-row: 2; }
+  .phone-join:has(.phone-list:not([hidden])) p { grid-row: 3; }
+  .phone-list { grid-row: 4; justify-content: flex-start; gap: 6px; }
+  .phone-go { grid-row: 5; }
+  .phone-pill { min-height: 34px; padding: 2px 11px 2px 3px; font-size: 13px; }
+  .phone-pill span { max-width: 9ch; }
+}
 
 /* Le bouton : un disque blanc, micro au repos, carré d'arrêt pendant l'enregistrement */
 .rec-btn.orb { position: relative; flex: none; width: var(--orb, 116px); height: var(--orb, 116px); border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #18181b;
@@ -2579,6 +2605,11 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
   background: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); transition: background 0.2s, transform 0.15s, filter 0.2s; }
 .fx-btn:hover { background: rgb(255 255 255 / 0.17); }
 .fx-btn:active { transform: scale(0.97); }
+.fx-btn[hidden], .fx-join[hidden] { display: none; }
+/* Retardataire : le QR code et les téléphones connectés, au-dessus de la barre */
+.fx-join { container-type: size; position: absolute; z-index: 1; left: 50%; bottom: calc(clamp(22px, 4.5vh, 48px) + 72px); translate: -50% 0; width: min(560px, calc(100% - 32px)); height: min(500px, calc(100% - 200px)); border-radius: 28px; background: rgb(var(--card-solid-rgb)); border: 1px solid rgb(var(--ov) / 0.14); box-shadow: 0 40px 90px -30px rgb(0 0 0 / 0.8); }
+.focus:has(.fx-join:not([hidden])) .fx-text { visibility: hidden; } /* (le texte continue d'arriver dessous) */
+.fx-join .phone-join { width: 100%; padding: 0 20px; box-sizing: border-box; }
 .fx-btn.fx-stop { background: #d22a44; box-shadow: 0 14px 34px -12px rgb(210 42 68 / 0.8); }
 .fx-btn.fx-stop:hover { filter: brightness(1.08); }
 .focus :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }

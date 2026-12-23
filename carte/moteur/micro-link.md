@@ -1,8 +1,8 @@
 <!-- Note générée par node tools/carte.mjs : ne pas modifier à la main. -->
 
-Un téléphone comme micro : la liaison entre lui et ce PC, sans interface (côté PC : js/ui/phone-mic.js).
+Des téléphones comme micros : la liaison entre eux et ce PC, sans interface (côté PC : js/ui/phone-mic.js).
 
-Fichier : `js/micro-link.js` (246 lignes)
+Fichier : `js/micro-link.js` (258 lignes)
 
 ## Utilise
 - [[config]]

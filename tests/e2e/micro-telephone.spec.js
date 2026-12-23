@@ -1,4 +1,4 @@
-// Un téléphone comme micro : l'appli et la page du téléphone, reliées par une vraie liaison WebRTC.
+// Des téléphones comme micros : l'appli et les pages des téléphones, reliées par une vraie liaison WebRTC.
 // Imités : la mise en relation par Supabase, le micro (un son enregistré) et le moteur de transcription.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -43,9 +43,12 @@ async function openPhone(page, url, name = 'Léa') {
   return phone;
 }
 
+/** Attend que les téléphones soient connectés (le bouton de départ le dit). */
+const ready = (page, n = 1) => expect(page.locator('#phone-go')).toHaveText(`Commencer avec ${n} téléphone${n > 1 ? 's' : ''}`, { timeout: 15_000 });
+
 async function record(page) {
   await page.bringToFront();
-  await page.locator('#rec-main').click();
+  await page.locator('#phone-go').click();
   await expect(page.locator('#focus')).toBeVisible();
   await expect.poll(() => level(page), 'la voix du téléphone est entendue par le PC').toBeGreaterThan(0.1);
 }
@@ -65,12 +68,13 @@ test('le QR code prend la place du micro, puis la voix du téléphone est enregi
   await expect(page.locator('#rec-main')).toBeHidden();
   const phone = await openPhone(page, url);
   await expect(phone.locator('#phone-title')).toHaveText('Ton micro est actif');
-  // Connecté : le micro revient
-  await expect(page.locator('#phone-join')).toBeHidden();
-  await expect(page.locator('#rec-main')).toBeVisible();
-  await expect(page.locator('#rec-state')).toHaveText('Téléphone de Léa connecté');
-  await expect(page.locator('#rec-state')).toHaveAttribute('data-phone', 'ok');
+  // Connecté : le QR code reste, pour les suivants ; Léa a sa pastille
+  await ready(page);
+  await expect(page.locator('#phone-qr svg')).toBeVisible();
+  await expect(page.locator('#phone-list li')).toHaveText(['LLéa']);
   await record(page);
+  await expect(page.locator('#phone-join')).toBeHidden();
+  await expect(page.locator('#rec-state')).toHaveAttribute('data-phone', 'ok');
   expect(await page.evaluate(() => window.__mics)).toBe(0);
   await expect(page.locator('#rec-state')).toContainText('Enregistrement du téléphone de Léa');
   // Micro coupé depuis le téléphone : le PC le dit, et n'entend plus rien
@@ -97,7 +101,7 @@ test('le QR code prend la place du micro, puis la voix du téléphone est enregi
 test('choisir une autre source ferme le QR code ; il n’est pas retenu pour la prochaine visite', async ({ page }) => {
   const url = await openPc(page);
   const phone = await openPhone(page, url);
-  await expect(page.locator('#rec-state')).toHaveText('Téléphone de Léa connecté');
+  await ready(page);
   await source(page, 'Visio seule').click();
   await expect(phone.locator('#end-title')).toHaveText('C’est terminé');
   await expect(page.locator('#rec-state')).toHaveText('Prêt : son de la visio');
@@ -117,7 +121,7 @@ test('choisir une autre source ferme le QR code ; il n’est pas retenu pour la 
   await expect(page.locator('#phone-join')).toBeHidden();
 });
 
-test('sécurité : messages illisibles sans le QR code, un seul téléphone, mauvais QR code refusé', async ({ page }) => {
+test('sécurité : messages illisibles sans le QR code, nombre de téléphones limité, mauvais QR code refusé', async ({ page }) => {
   const url = await openPc(page);
   const phone = await openPhone(page, url, 'Léa');
   await expect(phone.locator('#phone-title')).toHaveText('Ton micro est actif');
@@ -125,9 +129,10 @@ test('sécurité : messages illisibles sans le QR code, un seul téléphone, mau
   const seen = (await page.evaluate(() => window.__relayed)).join('');
   expect(seen.length).toBeGreaterThan(500);
   for (const secret of ['Léa', 'offer', 'candidate', url.split('#')[1]]) expect(seen).not.toContain(secret);
+  await phoneMod(page, (m) => { m.phoneLink().host.max = 1; });
   const other = await openPhone(page, url, 'Marc');
-  await expect(other.locator('#end-title')).toHaveText('Un téléphone est déjà connecté');
-  await expect(page.locator('#rec-state')).toHaveText('Téléphone de Léa connecté');
+  await expect(other.locator('#end-title')).toHaveText('La réunion est complète');
+  await ready(page);
   // Un message fabriqué sans le secret est ignoré ; un message modifié aussi
   const read = await page.evaluate(async () => {
     const { derive, newSecret, seal, unseal } = await import('/js/micro-link.js');
@@ -143,30 +148,71 @@ test('sécurité : messages illisibles sans le QR code, un seul téléphone, mau
 test('coupure : le téléphone se reconnecte tout seul, dans le même enregistrement', async ({ page }) => {
   const url = await openPc(page);
   const phone = await openPhone(page, url);
-  await expect(page.locator('#rec-state')).toHaveText('Téléphone de Léa connecté');
+  await ready(page);
   await record(page);
-  await phoneMod(page, (m) => { const { host } = m.phoneLink(); window.__old = host.pc; host.pc.close(); host.onState({ ...host.info, phase: 'lost' }); });
+  await phoneMod(page, (m) => { const { host } = m.phoneLink(); const [p] = host.phones.values(); window.__old = p.pc; p.pc.close(); p.phase = 'lost'; host._tell(); });
   await expect(page.locator('.toast', { hasText: 'connexion perdue, il réessaie tout seul. L’enregistrement continue.' })).toBeVisible();
   await expect(phone.locator('#phone-title')).toHaveText('Connexion perdue', { timeout: 30_000 });
   await expect(page.locator('.toast', { hasText: 'On entend de nouveau Léa.' })).toBeVisible({ timeout: 40_000 });
   await expect.poll(() => level(page)).toBeGreaterThan(0.1);
-  expect(await phoneMod(page, (m) => window.__old !== m.phoneLink().host.pc)).toBe(true);
+  expect(await phoneMod(page, (m) => window.__old !== [...m.phoneLink().host.phones.values()][0].pc)).toBe(true);
   await expect(page.locator('#focus')).toBeVisible(); // jamais arrêté
 });
 
-test('réunion quittée avant de démarrer : le QR code revient, et la personne aussi', async ({ page }) => {
+test('réunion quittée avant de démarrer : la pastille disparaît, et la personne peut revenir', async ({ page }) => {
   const url = await openPc(page);
   const phone = await openPhone(page, url);
-  await expect(page.locator('#rec-state')).toHaveText('Téléphone de Léa connecté');
+  await ready(page);
   await phone.locator('#leave').click();
-  await expect(page.locator('#phone-state')).toHaveText('Léa a quitté. En attente d’un téléphone…');
-  await expect(page.locator('#phone-qr svg')).toBeVisible();
+  await expect(page.locator('#phone-state')).toHaveText('En attente d’un téléphone…');
+  await expect(page.locator('#phone-list')).toBeHidden();
+  await expect(page.locator('#phone-go')).toBeHidden();
   await phone.reload();
   await phone.fill('#name', 'Anna');
   await phone.locator('#join button').click();
   await expect(phone.locator('#phone-title')).toHaveText('Ton micro est actif');
-  await expect(page.locator('#rec-state')).toHaveText('Téléphone d’Anna connecté');
+  await ready(page);
   await record(page);
+  await expect(page.locator('#rec-state')).toContainText('Enregistrement du téléphone d’Anna');
+});
+
+test('plusieurs téléphones : départs, retardataire par le mode focus, un seul enregistrement', async ({ page }) => {
+  const url = await openPc(page);
+  const lea = await openPhone(page, url, 'Léa');
+  const marc = await openPhone(page, url, 'Marc');
+  await ready(page, 2);
+  await expect(page.locator('#phone-list li > span')).toHaveText(['Léa', 'Marc']);
+  // Micro coupé avant le départ : c'est écrit sur la pastille
+  await marc.locator('#mute').click();
+  await expect(page.locator('#phone-list li').nth(1)).toContainText('micro coupé');
+  await marc.locator('#mute').click();
+  await expect(page.locator('#phone-list li em')).toHaveCount(0);
+  await record(page);
+  await expect(page.locator('#rec-state')).toContainText('Enregistrement de 2 téléphones');
+  // Retardataire : le QR code se remontre par-dessus le texte, sans arrêter l'enregistrement
+  await page.locator('#fx-phone').click();
+  await expect(page.locator('#fx-phone')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#focus #phone-qr svg')).toBeVisible();
+  await expect(page.locator('#phone-go')).toBeHidden();
+  const anna = await openPhone(page, url, 'Anna');
+  await expect(anna.locator('#phone-title')).toHaveText('Ton micro est actif');
+  await page.bringToFront();
+  await expect(page.locator('.toast', { hasText: 'Anna a rejoint la réunion.' })).toBeVisible();
+  await expect(page.locator('#phone-list li > span')).toHaveText(['Léa', 'Marc', 'Anna']);
+  await page.keyboard.press('Escape'); // ferme d'abord le QR code, pas le mode focus
+  await expect(page.locator('#phone-join')).toBeHidden();
+  await expect(page.locator('#focus')).toBeVisible();
+  // Départ de l'un : les autres sont toujours entendus
+  await lea.locator('#leave').click();
+  await expect(page.locator('.toast', { hasText: 'Léa a quitté la réunion. L’enregistrement continue.' })).toBeVisible();
+  await expect(page.locator('#rec-state')).toContainText('Enregistrement de 2 téléphones');
+  await expect.poll(() => level(page)).toBeGreaterThan(0.1);
+  await page.locator('#fx-stop').click();
+  for (const p of [marc, anna]) await expect(p.locator('#end-title')).toHaveText('C’est terminé');
+  for (const p of [lea, marc, anna]) expect(p.errors).toEqual([]);
+  // Tout est remis en place pour la prochaine fois
+  await expect(page.locator('#rec-hero #phone-join')).toBeHidden();
+  await expect(page.locator('#fx-phone')).toBeHidden();
 });
 
 test('mise en relation impossible : message clair, le micro revient, et on peut réessayer', async ({ page }) => {
@@ -185,7 +231,7 @@ test('mise en relation impossible : message clair, le micro revient, et on peut 
 });
 
 for (const [w, h] of [[1876, 1000], [1280, 720], [820, 1180]]) {
-  test(`QR code ${w}×${h} : assez grand, rien ne se chevauche ni ne dépasse`, async ({ page }) => {
+  test(`QR code ${w}×${h} : assez grand, rien ne se chevauche ni ne dépasse, même à 8 téléphones`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await openPc(page);
     const box = (sel) => page.locator(sel).boundingBox();
@@ -194,6 +240,18 @@ for (const [w, h] of [[1876, 1000], [1280, 720], [820, 1180]]) {
     expect(Math.abs(qr.width - qr.height)).toBeLessThan(1);
     expect(join.y).toBeGreaterThanOrEqual(scene.y - 1);
     expect(join.y + join.height).toBeLessThanOrEqual(scene.y + scene.height + 1);
+    // 8 téléphones (liste fabriquée : la liaison est testée plus haut)
+    await phoneMod(page, (m) => m.phoneLink().host.onState(['Léa', 'Marc', 'Anna', 'Jean-Christophe', 'Zoé', 'Paul', 'Inès', 'Hugo'].map((name, i) => ({ id: `t${i}`, name, phase: 'live', muted: false, hidden: false }))));
+    await ready(page, 8);
+    const all = await page.evaluate(() => {
+      const r = (e) => e.getBoundingClientRect(), hero = r(document.querySelector('#rec-hero'));
+      const parts = ['#phone-qr', '#phone-list', '#phone-go', '#phone-join h3'].map((s) => r(document.querySelector(s)));
+      const inside = parts.every((b) => b.top >= hero.top - 1 && b.bottom <= hero.bottom + 1 && b.left >= hero.left - 1 && b.right <= hero.right + 1);
+      const apart = parts.every((a, i) => parts.every((b, k) => k <= i || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1));
+      return { inside, apart, qr: parts[0].width };
+    });
+    expect(all).toMatchObject({ inside: true, apart: true });
+    expect(all.qr).toBeGreaterThanOrEqual(130);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
@@ -204,16 +262,19 @@ test.describe('accessibilité', () => {
     const url = await openPc(page);
     const waiting = await page.context().newPage();
     await waiting.goto(url);
-    const check = async (p, theme) => {
+    const check = async (p, theme, part = '#step-source') => {
       await p.emulateMedia({ colorScheme: theme });
       await p.evaluate(([s, t]) => { if (!window.axe) (0, eval)(s); if (document.documentElement.dataset.theme) document.documentElement.dataset.theme = t; }, [AXE, theme]);
       await p.waitForTimeout(400);
-      const v = await p.evaluate(async () => (await window.axe.run(document.querySelector('#step-source') || document, { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'], resultTypes: ['violations'] })).violations.map((x) => `${x.id} : ${x.nodes.map((n) => n.target).join(', ')}`));
+      const v = await p.evaluate(async (sel) => (await window.axe.run(document.querySelector(sel) || document, { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'], resultTypes: ['violations'] })).violations.map((x) => `${x.id} : ${x.nodes.map((n) => n.target).join(', ')}`), part);
       expect(v, `${p.url()} ${theme}`).toEqual([]);
     };
     for (const t of ['light', 'dark']) { await check(page, t); await check(waiting, t); }
     const phone = await openPhone(page, url);
-    await expect(page.locator('#rec-state')).toHaveText('Téléphone de Léa connecté');
+    await ready(page);
     for (const t of ['light', 'dark']) { await check(page, t); await check(phone, t); }
+    await record(page);
+    await page.locator('#fx-phone').click();
+    for (const t of ['light', 'dark']) await check(page, t, '#focus');
   });
 });

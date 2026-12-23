@@ -18,6 +18,8 @@ Navigateur conseillé : Chrome ou Edge récent (WebGPU activé par défaut sous 
 
 **Hors connexion** : après une première visite en ligne, l’appli s’ouvre sans réseau. Le service worker garde une copie de tous ses fichiers (liste `APP_FILES` dans `sw.js`, un test vérifie qu’aucun module n’y manque) et du moteur de calcul de l’IA locale (fichier `.wasm` venu de jsDelivr, adresse avec un numéro de version, vérifié par son empreinte). Les modèles d’IA sont gardés par Transformers.js. En ligne, les fichiers de l’appli sont toujours redemandés au serveur d’abord : on ne reste jamais coincé sur une vieille version.
 
+**Première visite** : la page se recharge une fois, quelques secondes après l’ouverture, pour activer le calcul sur plusieurs cœurs. Si on a déjà touché à quelque chose (clic, clavier, fichier déposé), elle ne se recharge pas : rien n’est perdu, et le calcul rapide s’active à l’ouverture suivante.
+
 ## Héberger gratuitement sur GitHub Pages
 
 1. Crée un dépôt GitHub (public, ou privé avec un compte qui autorise Pages).

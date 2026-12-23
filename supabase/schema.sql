@@ -187,6 +187,68 @@ create policy "messages : envoi membres" on public.space_messages for insert wit
 drop policy if exists "messages : auteur ou propriétaire supprime" on public.space_messages;
 create policy "messages : auteur ou propriétaire supprime" on public.space_messages for delete using (author = auth.uid() or public.is_owner(space_id));
 
+-- =====================================================================
+-- Annonces (onglet « Annonces ») : lues par tout le monde, publiées seulement par les personnes ci-dessous
+-- =====================================================================
+
+-- Qui peut publier : personne n'y a accès depuis l'appli (aucun droit, aucune règle), on l'ajoute ici, dans le SQL Editor :
+--   insert into public.publishers (email, name) values ('ton.adresse@gmail.com', 'Ton prénom') on conflict (email) do update set name = excluded.name;
+create table if not exists public.publishers (
+  email text primary key check (email = lower(email)),
+  name text not null check (char_length(name) between 1 and 60)
+);
+alter table public.publishers enable row level security;
+revoke all on public.publishers from public, anon, authenticated;
+
+create table if not exists public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null default 'new' check (kind in ('new', 'soon')),
+  title text not null check (char_length(title) between 1 and 120),
+  body text not null default '' check (char_length(body) <= 4000),
+  icon text not null default 'spark' check (icon ~ '^[a-z]{1,20}$'),
+  image text check (image is null or (image ~ '^data:image/(webp|jpeg|png);base64,' and char_length(image) <= 400000)),
+  has_image boolean generated always as (image is not null) stored,
+  author_name text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists announcements_recent on public.announcements (created_at desc);
+
+-- Est-ce que j'ai le droit de publier ? (adresse vérifiée par Google : voir my_email)
+create or replace function public.is_publisher() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.publishers p where p.email = public.my_email())
+$$;
+revoke all on function public.is_publisher() from public, anon;
+grant execute on function public.is_publisher() to authenticated;
+
+-- Le nom affiché vient de la liste ci-dessus (jamais l'adresse e-mail) ; pas de date dans le futur
+create or replace function public.stamp_announcement() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  new.author_name := (select p.name from public.publishers p where p.email = public.my_email());
+  new.created_at := least(coalesce(new.created_at, now()), now());
+  new.updated_at := now();
+  return new;
+end $$;
+revoke all on function public.stamp_announcement() from public, anon, authenticated;
+drop trigger if exists announcements_stamp on public.announcements;
+create trigger announcements_stamp before insert or update on public.announcements for each row execute function public.stamp_announcement();
+
+grant usage on schema public to anon;
+revoke all on public.announcements from public, anon, authenticated;
+grant select on public.announcements to anon, authenticated;
+grant insert, update, delete on public.announcements to authenticated;
+alter table public.announcements enable row level security;
+drop policy if exists "annonces : lecture par tous" on public.announcements;
+create policy "annonces : lecture par tous" on public.announcements for select to anon, authenticated using (true);
+drop policy if exists "annonces : publication" on public.announcements;
+create policy "annonces : publication" on public.announcements for insert to authenticated with check (public.is_publisher());
+drop policy if exists "annonces : modification" on public.announcements;
+create policy "annonces : modification" on public.announcements for update to authenticated using (public.is_publisher()) with check (public.is_publisher());
+drop policy if exists "annonces : suppression" on public.announcements;
+create policy "annonces : suppression" on public.announcements for delete to authenticated using (public.is_publisher());
+
 -- Messages en direct (Realtime) : la table est ajoutée à la publication de Supabase si besoin
 do $$
 begin

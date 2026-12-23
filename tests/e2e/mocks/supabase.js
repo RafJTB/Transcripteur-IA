@@ -106,7 +106,7 @@
   const toB64 = (buf) => { let s = ''; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
   window.__spacesClient = {
     auth: {
-      async getSession() { const u = me(); return { data: { session: u ? { user: { id: u.id, email: u.email, user_metadata: { full_name: u.name, avatar_url: u.picture } } } : null } }; },
+      async getSession() { const u = me(); return { data: { session: u ? { access_token: `jeton-${u.id}`, user: { id: u.id, email: u.email, user_metadata: { full_name: u.name, avatar_url: u.picture } } } : null } }; },
       async signInWithOAuth() { return { error: null }; },
       async signOut() { sessionStorage.removeItem('mock.sb.user'); return { error: null }; },
     },

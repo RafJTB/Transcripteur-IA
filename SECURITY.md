@@ -21,6 +21,7 @@ Audit du 24/11/2026 : code de l'appli (`js/`, `index.html`, `sw.js`), règles d'
   - Google : jeton anti-falsification `state` vérifié, jeton retiré de l'adresse aussitôt, gardé dans `sessionStorage` (pas après la fermeture du navigateur).
   - Microsoft : code + PKCE, `state` vérifié, droits en lecture seule (`Calendars.Read`).
   - Supabase : PKCE.
+- **Annonces** : lues par tout le monde, écrites par les seules adresses de la table `publishers` (vérifiées par Google, contrôle fait par Supabase, table illisible depuis l'appli). Le texte est échappé à l'affichage et seules les images WebP, JPEG et PNG sont acceptées.
 - **Pas de secret dans le dépôt** (code et historique). La clé Supabase `sb_publishable_` est publique par nature : ce sont les règles d'accès qui protègent.
 - **Pas de `eval`, pas de `new Function`** dans le code de l'appli.
 - **Suppressions dans le Drive** : définitives (`DELETE`, sans corbeille).

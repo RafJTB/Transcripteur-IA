@@ -419,6 +419,20 @@ Chaque espace a sa **Conversation** (sous la table ; un bouton l'agrandit et met
 
 **Photos de profil** : la table ronde et la conversation montrent la photo du compte Google de chaque membre, dès qu'il s'est connecté une fois à l'appli. Il faut le script à jour (fonction `member_photos`, à relancer de la même façon) ; sans lui, tu vois ta photo et les initiales des autres. Seuls les membres d'un espace peuvent demander ces photos, et rien n'est copié : le lien est lu dans le compte de la personne.
 
+## Annonces
+
+Onglet **Annonces**, juste sous l'Accueil (sur téléphone : depuis Paramètres) : les nouveautés de l'appli et ce qui arrive bientôt.
+- La dernière annonce est en grand, les autres en cartes : un clic en fait passer une en grand. Filtres Tout, Nouveautés, Bientôt.
+- **Tout le monde peut lire**, même sans compte. Une pastille dans le menu signale les annonces pas encore lues.
+- **Seules les personnes autorisées publient** : connectées dans Espaces partagés, elles ont « Publier une annonce », « Modifier » et « Supprimer ». On écrit directement dans la grande carte : type, titre, texte, illustration ou image (réduite avant l'envoi).
+- Une annonce « Bientôt » passée en « Nouveauté » prend la date du jour et revient en tête.
+- Hors connexion, les dernières annonces reçues restent lisibles.
+
+**Mise en place (une fois)** dans Supabase → SQL Editor :
+1. coller `supabase/schema.sql` → **Run** (ré-exécutable sans danger) : il ajoute les tables `announcements` et `publishers` et leurs règles d'accès ;
+2. autoriser une personne, avec l'adresse Google qu'elle utilise dans l'appli :
+   `insert into public.publishers (email, name) values ('adresse@exemple.fr', 'Prénom');`
+
 ## Calendrier (Outlook ou fichier .ics)
 
 L'onglet **Calendrier** affiche tes réunions de la semaine (navigation semaine par semaine). Sur chaque réunion :

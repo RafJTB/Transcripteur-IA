@@ -4,8 +4,8 @@ export const PHOTO_SIZE = 128;
 const MAX_CHARS = 150_000; // ≈ 110 Ko : bien au-dessus d'une photo 128 px compressée (10 à 30 Ko)
 
 /** Une photo n'est affichée que si c'est vraiment une petite image (elle peut venir d'un autre membre). */
-export function safePhoto(url) {
-  return typeof url === 'string' && url.length <= MAX_CHARS && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(url) ? url : null;
+export function safePhoto(url, max = MAX_CHARS) {
+  return typeof url === 'string' && url.length <= max && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(url) ? url : null;
 }
 
 const HEIC = /hei[cf]/i;
@@ -69,6 +69,31 @@ export async function squarePhoto(file, size = PHOTO_SIZE) {
   // Firefox (anti-pistage renforcé) ou Brave peuvent rendre une image blanche à la place de la vraie
   if (!safePhoto(url) || await blank(g, size) || await blank(url, size)) return withoutCanvas(file, size);
   return url;
+}
+
+/** Image entière (annonces) : réduite à `max` points de large et compressée jusqu'à tenir dans `chars` caractères. */
+export async function widePhoto(file, { max = 1280, chars = 400_000 } = {}) {
+  if (!file?.type?.startsWith('image/') && !HEIC.test(file?.name || '')) throw new Error('Choisis une image (JPG, PNG, WebP…).');
+  if (!canvasHonest()) return original(file);
+  const bmp = await decode(file);
+  const w = bmp.naturalWidth || bmp.width, h = bmp.naturalHeight || bmp.height;
+  const cv = document.createElement('canvas');
+  for (let side = max; side >= 480; side = Math.round(side * 0.75)) {
+    const k = Math.min(1, side / Math.max(w, h));
+    cv.width = Math.max(1, Math.round(w * k));
+    cv.height = Math.max(1, Math.round(h * k));
+    const g = cv.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.fillStyle = '#fff'; // (JPEG : pas de transparence)
+    g.fillRect(0, 0, cv.width, cv.height);
+    g.drawImage(bmp, 0, 0, cv.width, cv.height);
+    for (const q of [0.85, 0.7]) {
+      let url = cv.toDataURL('image/webp', q);
+      if (!url.startsWith('data:image/webp')) url = cv.toDataURL('image/jpeg', q);
+      if (safePhoto(url, chars)) { bmp.close?.(); return url; }
+    }
+  }
+  throw new Error('Image trop lourde.');
 }
 
 // ---------- Recadrage sans canevas (navigateur qui brouille les images) ----------
@@ -207,8 +232,8 @@ async function original(file) {
   throw new Error('Ton navigateur brouille les images (protection anti-pistage). Choisis une photo JPG ou PNG, ou désactive la protection pour ce site (bouclier à gauche de l’adresse).');
 }
 
-/** Ouvre le choix d'une image et renvoie la photo prête (ou null si annulé). */
-export function pickPhoto() {
+/** Ouvre le choix d'une image et renvoie la photo prête (ou null si annulé). prepare : carré (logos) ou widePhoto. */
+export function pickPhoto(prepare = squarePhoto) {
   return new Promise((resolve, reject) => {
     // Le champ est mis dans la page : détaché, certains navigateurs (Safari iOS, Chrome après un
     // ramasse-miettes pendant que la fenêtre de choix est ouverte) ne préviennent jamais du choix.
@@ -224,7 +249,7 @@ export function pickPhoto() {
       const f = input.files[0];
       end();
       if (!f) return resolve(null);
-      squarePhoto(f).then(resolve, reject);
+      prepare(f).then(resolve, reject);
     };
     input.oncancel = () => { end(); resolve(null); };
     document.body.appendChild(input);

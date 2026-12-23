@@ -25,7 +25,7 @@ for (const [name, w, h, panelRight] of [['paysage', 1180, 820, true], ['portrait
     expect(tops).toBe(w >= 1024 ? 1 : 2);
     await expect(page.locator('#nav [data-nav="actions"]')).toBeVisible();
     expect(await page.locator('#nav [data-nav="actions"]').evaluate((b) => getComputedStyle(b, '::after').content)).toBe('"Actions"');
-    for (const n of ['home', 'projects', 'actions', 'spaces', 'calendar', 'analytics', 'models', 'custom', 'settings', 'help']) await expect(page.locator(`#nav [data-nav="${n}"]`)).toBeVisible();
+    for (const n of ['home', 'news', 'projects', 'actions', 'spaces', 'calendar', 'analytics', 'models', 'custom', 'settings', 'help']) await expect(page.locator(`#nav [data-nav="${n}"]`)).toBeVisible();
     // Décor de l'en-tête conservé sur tablette (pas d'ondes ni d'anneaux ici)
     await expect(page.locator('.hero-waves')).toBeVisible();
     // Le compte reste accessible en bas

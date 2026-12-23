@@ -3,18 +3,20 @@
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { test as base, expect, boot, nav, seedMeetings } from './helpers.js';
+import { fakeNews, post } from './mocks/news.js';
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const test = base.extend({});
 test.use({ bypassCSP: true }); // le navigateur de test seulement : pour injecter axe
 test.setTimeout(120_000);
 
-const PAGES = ['home', 'record', 'engine', 'projects', 'doc', 'doc-pdf', 'actions', 'spaces', 'calendar', 'analytics', 'models', 'models-cloud', 'compare', 'custom', 'custom-glow', 'custom-sync', 'settings', 'settings-ia', 'settings-voix', 'settings-moteur', 'settings-lexique', 'settings-stockage', 'settings-apropos', 'help'];
+const PAGES = ['home', 'record', 'engine', 'projects', 'doc', 'doc-pdf', 'actions', 'news', 'news-edit', 'spaces', 'calendar', 'analytics', 'models', 'models-cloud', 'compare', 'custom', 'custom-glow', 'custom-sync', 'settings', 'settings-ia', 'settings-voix', 'settings-moteur', 'settings-lexique', 'settings-stockage', 'settings-apropos', 'help'];
 
 for (const theme of ['dark', 'light']) {
   test(`accessibilité : aucune violation WCAG (thème ${theme === 'dark' ? 'sombre' : 'clair'})`, async ({ page }) => {
     await page.addInitScript((t) => localStorage.setItem('transcripteur.theme', t), theme);
     await page.setViewportSize({ width: 1600, height: 1000 });
+    await fakeNews(page, [post('a', 'Revérifier sans limite', 0), post('b', 'Mode réunion', 1, { kind: 'soon', icon: 'clock' })], { publisher: 'jeton' });
     await boot(page);
     await seedMeetings(page);
     // Un dossier (cartes du carrousel de Mes projets à sa couleur), avec une réunion
@@ -51,6 +53,13 @@ for (const theme of ['dark', 'light']) {
       }
       // Paramètres : chaque scène du rail
       else if (p.startsWith('settings-')) await page.locator(`#set-nav [data-set="${p.slice(9)}"]`).click();
+      else if (p === 'news') {
+        // Annonces, vues par une personne qui peut publier ; puis l'écriture d'une annonce
+        await page.evaluate(() => { window.__spacesClient = { auth: { getSession: async () => ({ data: { session: { access_token: 'jeton' } } }) } }; });
+        await nav(page, 'news');
+        await page.locator('#nws-new').waitFor();
+      }
+      else if (p === 'news-edit') { await page.locator('#nws-new').click(); await page.evaluate(() => { delete window.__spacesClient; }); }
       else if (p === 'doc') { await nav(page, 'projects'); await page.locator('.proj-row').first().click(); }
       else if (p === 'doc-pdf') {
         // Onglet PDF : aperçu des pages et menu « Autres formats » ouvert

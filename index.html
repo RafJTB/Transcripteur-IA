@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-23-4" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-23-4" />
-  <script src="js/boot.js?v=2026-12-23-4"></script>
+  <meta name="app-version" content="2026-12-23-5" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-23-5" />
+  <script src="js/boot.js?v=2026-12-23-5"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -41,6 +41,7 @@
       <button type="button" class="side-rec" id="nav-rec" data-em="record" aria-label="Transcrire" title="Nouvelle transcription"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Transcrire</span></button>
       <nav class="nav" id="nav">
         <button type="button" data-nav="home" class="active"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
+        <button type="button" data-nav="news" class="d-only" data-short="Annonces"><svg viewBox="0 0 24 24"><path d="M4 10v4a1 1 0 0 0 1 1h3l8 4V5L8 9H5a1 1 0 0 0-1 1z"/><path d="M19.5 9.5a4 4 0 0 1 0 5M8 15l1.5 5"/></svg><span>Annonces</span></button>
         <span class="nav-head d-only" aria-hidden="true">Gestion</span>
         <button type="button" data-nav="projects" data-mini="Projets"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Mes projets</span></button>
         <button type="button" data-nav="actions" data-short="Actions"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg><span>Suivi des actions</span></button>
@@ -554,6 +555,20 @@
             <section class="glass ab-glass" id="ab-glass" tabindex="-1" aria-label="Actions de la personne choisie"></section>
           </section>
 
+          <!-- ===== ANNONCES ===== -->
+          <section class="view view-page nws-page" data-page="news" data-hero data-hero-title="Bienvenue dans Annonces" data-hero-sub="Les nouveautés de l’appli, et ce qui arrive bientôt.">
+            <div class="home-head"><h2>Annonces</h2></div>
+            <div class="nws-bar">
+              <div class="seg" id="nws-filter" role="tablist" aria-label="Trier les annonces" hidden>
+                <button type="button" role="tab" data-filter="all" aria-selected="true">Tout</button>
+                <button type="button" role="tab" data-filter="new" aria-selected="false">Nouveautés</button>
+                <button type="button" role="tab" data-filter="soon" aria-selected="false">Bientôt</button>
+              </div>
+              <button type="button" class="btn primary" id="nws-new" data-nw="new" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Publier une annonce</button>
+            </div>
+            <div id="nws-body"></div>
+          </section>
+
           <!-- ===== ESPACES COLLABORATIFS ===== -->
           <section class="view view-page" data-page="spaces" data-hero data-hero-title="Bienvenue dans Espaces partagés" data-hero-sub="Travaille sur tes réunions avec ton équipe.">
             <div class="home-head"><h2>Espaces partagés</h2></div>
@@ -704,6 +719,7 @@
           <section class="view view-settings" data-page="settings" data-hero data-hero-title="Bienvenue dans Paramètres" data-hero-sub="Compte, IA, transcription et stockage. Le micro se règle au moment de transcrire.">
             <div class="home-head"><h2>Paramètres</h2><p>Le micro se règle sur la page « Nouvelle transcription ».</p></div>
             <div class="m-links">
+              <button class="btn glass-btn" type="button" data-nav="news"><svg viewBox="0 0 24 24"><path d="M4 10v4a1 1 0 0 0 1 1h3l8 4V5L8 9H5a1 1 0 0 0-1 1z"/><path d="M19.5 9.5a4 4 0 0 1 0 5M8 15l1.5 5"/></svg>Annonces</button>
               <button class="btn glass-btn" type="button" data-nav="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendrier</button>
               <button class="btn glass-btn" type="button" data-nav="spaces"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 5.5 5.8"/></svg>Espaces</button>
               <button class="btn glass-btn" type="button" data-nav="analytics"><svg viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-6M20 20V9"/></svg>Analyses</button>
@@ -1006,6 +1022,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-23-4"></script>
+  <script type="module" src="js/app.js?v=2026-12-23-5"></script>
 </body>
 </html>

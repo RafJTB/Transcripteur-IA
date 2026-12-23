@@ -7,7 +7,7 @@ const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.mi
 const running = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running')
   .map((a) => `${a.animationName || a.transitionProperty || a.id || 'code'} ${a.effect.target?.className?.baseVal ?? a.effect.target?.className ?? ''}${a.effect.pseudoElement || ''}`));
 const openEngine = async (page) => { await nav(page, 'settings'); await page.locator('#set-nav [data-set="moteur"]').click(); };
-const PAGES = ['home', 'projects', 'actions', 'calendar', 'spaces', 'analytics', 'models', 'custom', 'settings', 'help'];
+const PAGES = ['home', 'news', 'projects', 'actions', 'calendar', 'spaces', 'analytics', 'models', 'custom', 'settings', 'help'];
 
 test('animations coupées : plus rien ne bouge sur aucune page, le choix est gardé, puis tout repart', async ({ page }) => {
   await noModels(page);

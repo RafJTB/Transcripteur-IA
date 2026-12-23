@@ -19,6 +19,8 @@ export const test = base.extend({
     // Politique de sécurité du contenu : toute ressource bloquée fait échouer le test
     const csp = [];
     page.on('console', (m) => { if (/Content Security Policy|Refused to (load|connect|execute|apply|frame)/i.test(m.text())) csp.push(m.text().slice(0, 300)); });
+    // Annonces : aucune par défaut, et jamais celles de la vraie base (elles changeraient l'affichage d'un jour à l'autre)
+    await page.context().route(/supabase\.co\/rest\/v1\/(announcements|rpc\/is_publisher)/, (r) => r.fulfill({ json: /rpc/.test(r.request().url()) ? false : [] }));
     page.errors = errors;
     await use(page);
     expect(errors, 'erreurs JavaScript dans la page').toEqual([]);

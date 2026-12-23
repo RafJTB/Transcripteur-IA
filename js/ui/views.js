@@ -2,7 +2,8 @@
 
 import { refreshAiAura } from './ai-aura.js';
 import { $, $$, state } from './core.js';
-import { renderAnalytics, renderDashboard, renderQuick } from './dashboard.js';
+import { renderDashboard, renderQuick } from './dashboard.js';
+import { renderDuel } from './duel.js';
 import { renderInsights } from './doc-tabs.js';
 import { refreshHello } from './assistant.js';
 import { renderHistory } from './history.js';
@@ -69,7 +70,7 @@ export function setView(name) {
   if (page === 'history') renderHistory();
   if (page === 'home') renderDashboard();
   else if (page !== 'record' && page !== 'doc') renderQuick();
-  if (page === 'analytics') renderAnalytics();
+  if (page === 'analytics') renderDuel();
   if (page === 'models') renderModelsPage();
   if (page === 'custom') renderPerso();
   if (page === 'spaces') renderSpaces(); else stopSpaceAudio();

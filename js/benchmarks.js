@@ -1,4 +1,4 @@
-// Nos mesures des IA de transcription (page Analyses, « Les IA ») : chiffres seulement, sans affichage.
+// Nos mesures des IA de transcription (page Analyses) : chiffres seulement, sans affichage.
 //
 // Sur ton PC : mesuré par nous le 23/12/2026, en français, sur les mêmes extraits pour toutes les IA.
 //   Score = 100 − mots faux, oubliés ou ajoutés pour 100 mots dits. Lecture : 60 extraits de FLEURS. Réunion :

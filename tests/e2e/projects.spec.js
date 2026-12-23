@@ -72,7 +72,7 @@ test('téléphone : « Actions » dans la barre du bas, à la place d’Historiq
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page);
   const bar = await page.locator('#nav [data-nav]').evaluateAll((bs) => bs.filter((b) => b.getClientRects().length).map((b) => getComputedStyle(b, '::after').content.replace(/^"|"$/g, '').replace(/^none$/, '') || b.textContent.trim()));
-  expect(bar).toEqual(['Accueil', 'Mes projets', 'Actions', 'Analyse', 'Paramètres']);
+  expect(bar).toEqual(['Tableau', 'Mes projets', 'Actions', 'Analyse', 'Paramètres']);
   // Pas de doublon dans les raccourcis de Paramètres
   await page.locator('#nav [data-nav="settings"]').click();
   await expect(page.locator('.m-links [data-nav]')).toHaveCount(7);

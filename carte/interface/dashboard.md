@@ -1,6 +1,6 @@
 <!-- Note générée par node tools/carte.mjs : ne pas modifier à la main. -->
 
-Accueil (tableau de bord) et page Analyses.
+Page « Tableau de bord » (l'Accueil dans les commentaires du code) et page Analyses.
 
 Fichier : `js/ui/dashboard.js` (523 lignes)
 

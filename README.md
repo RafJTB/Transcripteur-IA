@@ -227,14 +227,14 @@ nets entre réglages sont significatifs.
 Fond photo flouté et panneaux en **verre dépoli** (violet), en mode **clair** et **sombre** (interrupteur soleil / lune en haut ; par défaut, celui de Windows).
 
 - **Barre latérale** :
-  - **Accueil** : tableau de bord (voir ci-dessous) ;
+  - **Tableau de bord** : la page de départ (voir ci-dessous) ;
   - **Mes projets** : les transcriptions enregistrées, rangées par dossier, avec le filtre par intervenant (l'ancien « Historique » y est réuni) ;
   - **Analyses** : volume par semaine, temps de parole par personne, sujets, **actions en cours** de toutes les réunions ;
   - **Modèles** : les modèles de transcription, leur taille, s'ils sont téléchargés, et le choix du modèle ;
   - **Paramètres** (compte, voix connues, moteur, lexique, stockage) et **Aide** (questions courantes).
   - En bas, le **compte Google** (connexion, état de la synchronisation).
 - **Changer de compte Google** : clic sur ton profil (en bas à gauche) → les comptes déjà utilisés sur ce navigateur s'y affichent, un clic pour basculer ; « Utiliser un autre compte » ouvre le choix de Google. Chaque compte retrouve ses propres transcriptions et dossiers. (Téléphone : Paramètres → Compte Google → Changer de compte.)
-- **Accueil (tableau de bord)** :
+- **Tableau de bord** :
   - c'est la page d'arrivée ; « Bonjour » avec ton prénom (compte Google), boutons **Nouvelle transcription** et **Importer un fichier** ;
   - 4 chiffres : transcriptions, audio traité, projets (dossiers) ou voix connues, compréhension moyenne, avec l'évolution sur 7 jours ;
   - **derniers projets** : écouter, ouvrir, ou menu (décisions et actions, résumer avec Claude) ;
@@ -284,7 +284,7 @@ Fond photo flouté et panneaux en **verre dépoli** (violet), en mode **clair** 
 
 **Sur téléphone** (écran de moins de 760 px) :
 
-- navigation en bas (Accueil, Mes projets, **Actions**, **Analyse**, Paramètres) et une seule barre en haut ; les autres pages s'ouvrent depuis Paramètres ;
+- navigation en bas (Tableau, Mes projets, **Actions**, **Analyse**, Paramètres) et une seule barre en haut ; les autres pages s'ouvrent depuis Paramètres ;
 - l'onglet **Analyse** ouvre en plein écran le moniteur, les intervenants, la qualité et les réglages du son ;
 - dans une transcription : intervenants en bandeau horizontal, texte en pleine largeur, onglets qui
   défilent, lecteur collé en bas de l'écran ;
@@ -382,7 +382,7 @@ Onglet **Espaces** : un espace = un groupe de personnes qui partagent des réuni
   (Opus mono ≈ 24 kbit/s, ≈ 11 Mo par heure, fait dans le navigateur) ; les empreintes de voix ne sont pas partagées ;
 - **écouter** une réunion sur place (l'audio est téléchargé au premier clic, sans rien écrire sur l'ordinateur), ou l'**ouvrir** :
   onglet Actions, assistant… Elle est gardée le temps de la session, pas copiée dans « Mes projets » ;
-- une réunion partagée **ne s'affiche que dans son espace** : la tienne quitte « Mes projets » et les réunions récentes de l'Accueil
+- une réunion partagée **ne s'affiche que dans son espace** : la tienne quitte « Mes projets » et les réunions récentes du Tableau de bord
   (l'original reste sur le PC, et ses actions dans le Suivi des actions). Elle y revient si tu la retires de l'espace, si l'espace est
   supprimé, ou si tu te déconnectes des espaces ;
 - l'auteur ou le propriétaire peut retirer une réunion ; le propriétaire peut retirer un membre, renommer ou supprimer
@@ -421,7 +421,7 @@ Chaque espace a sa **Conversation** (sous la table ; un bouton l'agrandit et met
 
 ## Annonces
 
-Onglet **Annonces**, juste sous l'Accueil (sur téléphone : depuis Paramètres) : les nouveautés de l'appli et ce qui arrive bientôt.
+Onglet **Annonces**, juste sous le Tableau de bord (sur téléphone : depuis Paramètres) : les nouveautés de l'appli et ce qui arrive bientôt.
 - La dernière annonce est en grand, les autres en cartes : un clic en fait passer une en grand. Filtres Tout, Nouveautés, Bientôt.
 - **Tout le monde peut lire**, même sans compte. Une pastille dans le menu signale les annonces pas encore lues.
 - **Seules les personnes autorisées publient** : connectées dans Espaces partagés, elles ont « Publier une annonce », « Modifier » et « Supprimer ». On écrit directement dans la grande carte : type, titre, texte, illustration ou image (réduite avant l'envoi).
@@ -442,7 +442,7 @@ L'onglet **Calendrier** affiche tes réunions de la semaine (navigation semaine 
 
 Aussi :
 - un enregistrement lancé **pendant** une réunion du calendrier (ou 10 min avant) s'y relie tout seul ;
-- l'**Accueil** affiche la **prochaine réunion** (Rejoindre, Enregistrer) ;
+- le **Tableau de bord** affiche la **prochaine réunion** (Rejoindre, Enregistrer) ;
 - **rappel** 2 minutes avant chaque réunion (notification, appli ouverte), désactivable ;
 - dans **Qui parle ?**, les participants de la réunion sont proposés comme noms.
 

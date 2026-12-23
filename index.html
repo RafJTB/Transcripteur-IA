@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-23-5" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-23-5" />
-  <script src="js/boot.js?v=2026-12-23-5"></script>
+  <meta name="app-version" content="2026-12-23-6" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-23-6" />
+  <script src="js/boot.js?v=2026-12-23-6"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -40,7 +40,7 @@
       </div>
       <button type="button" class="side-rec" id="nav-rec" data-em="record" aria-label="Transcrire" title="Nouvelle transcription"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Transcrire</span></button>
       <nav class="nav" id="nav">
-        <button type="button" data-nav="home" class="active"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
+        <button type="button" data-nav="home" class="active" data-short="Tableau"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Tableau de bord</span></button>
         <button type="button" data-nav="news" class="d-only" data-short="Annonces"><svg viewBox="0 0 24 24"><path d="M4 10v4a1 1 0 0 0 1 1h3l8 4V5L8 9H5a1 1 0 0 0-1 1z"/><path d="M19.5 9.5a4 4 0 0 1 0 5M8 15l1.5 5"/></svg><span>Annonces</span></button>
         <span class="nav-head d-only" aria-hidden="true">Gestion</span>
         <button type="button" data-nav="projects" data-mini="Projets"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Mes projets</span></button>
@@ -77,12 +77,12 @@
       <div class="logo-link" aria-hidden="true"><svg><defs><linearGradient id="ll-g" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" style="stop-color:rgb(var(--sel-a))" stop-opacity=".95"/><stop offset="1" style="stop-color:rgb(var(--sel-a))" stop-opacity=".85"/></linearGradient></defs><path class="ll-line"/></svg><span class="ll-run"></span><b class="ll-src"></b><b class="ll-dst"><i></i></b></div>
       <!-- Téléphone seulement : js/ui/side-tools.js y place la recherche et le bouton jour/nuit -->
       <header class="topbar">
-        <button type="button" class="m-brand" data-nav="home" aria-label="Accueil"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#fff" d="M5.5 6h30.5l-1.6 7.6H23.3l-4.6 21.3c-.5 2.3-2.7 3.8-5 3.3-2.3-.5-3.8-2.7-3.3-5l4.2-19.6H3.9z"/></svg></button>
+        <button type="button" class="m-brand" data-nav="home" aria-label="Tableau de bord"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#fff" d="M5.5 6h30.5l-1.6 7.6H23.3l-4.6 21.3c-.5 2.3-2.7 3.8-5 3.3-2.3-.5-3.8-2.7-3.3-5l4.2-19.6H3.9z"/></svg></button>
       </header>
 
       <div class="content">
         <main class="views">
-          <!-- ===== ACCUEIL : tableau de bord ===== -->
+          <!-- ===== TABLEAU DE BORD (page « home », l’accueil de l’appli) ===== -->
           <section class="view view-dash active" data-page="home">
             <section class="glass hero">
               <div class="hero-txt">
@@ -123,7 +123,7 @@
           <!-- ===== NOUVELLE TRANSCRIPTION : enregistrer, importer, choisir le modèle ===== -->
           <section class="view view-page" data-page="record" data-hero data-hero-title="Nouvelle transcription" data-hero-sub="Parle, l’appli s’occupe de tout le reste.">
             <div class="home-head">
-              <button class="back" type="button" data-nav="home"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Accueil</button>
+              <button class="back" type="button" data-nav="home"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Tableau de bord</button>
               <h2>Nouvelle transcription</h2>
             </div>
             <div class="rec-event glass" id="rec-event" hidden></div>
@@ -698,7 +698,7 @@
           <section class="view view-page" data-page="help" data-hero data-hero-title="Bienvenue dans Aide" data-hero-sub="Les réponses aux questions les plus courantes.">
             <div class="home-head help-head"><div><h2>Aide</h2></div><button class="btn" type="button" id="help-tour"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Revoir la présentation</button></div>
             <div class="help-list">
-              <details class="glass help-item" open><summary>Comment enregistrer une réunion ?</summary><p>Accueil → <b>Nouvelle transcription</b>, puis le gros bouton rouge. À l’arrêt, la transcription démarre toute seule. En salle, choisis « Ma voix » ; en visio, « Voix + visio » pour entendre tous les participants.</p></details>
+              <details class="glass help-item" open><summary>Comment enregistrer une réunion ?</summary><p>Tableau de bord → <b>Nouvelle transcription</b>, puis le gros bouton rouge. À l’arrêt, la transcription démarre toute seule. En salle, choisis « Ma voix » ; en visio, « Voix + visio » pour entendre tous les participants.</p></details>
               <details class="glass help-item"><summary>Comment transcrire une visio Teams, Meet ou Zoom ?</summary><p>Choisis « Voix + visio ». Au démarrage, le navigateur te demande quoi partager : prends l’onglet de la visio (ou « Écran entier » pour l’appli Teams / Zoom) et coche <b>Partager l’audio</b>.</p></details>
               <details class="glass help-item"><summary>Utiliser des téléphones comme micros ?</summary><p>Dans <b>Nouvelle transcription</b>, clique sur « Téléphone » (l’icône QR code) et fais scanner le code. Chaque personne donne son prénom, active son micro et pose son téléphone devant elle, page ouverte et écran allumé. Puis clique sur « Commencer ». Jusqu’à 8 téléphones : l’appli garde à chaque instant celui qui entend le mieux, et écrit le prénom de la personne devant ses phrases. Quelqu’un sans téléphone apparaît comme « Personne 3 » : clique sur son nom pour le changer. Un retardataire ? Le bouton « Téléphones » remontre le QR code pendant l’enregistrement. Si une connexion échoue, mets les appareils sur le même Wi-Fi.</p></details>
               <details class="glass help-item"><summary>Garder la vidéo de l’écran d’une visio ?</summary><p>En « Voix + visio » ou « Visio seule », active <b>Garder la vidéo de l’écran</b>. Dans le projet, l’écran enregistré s’affiche à droite et suit la lecture : clique sur une phrase pour revoir la slide ou la maquette montrée à ce moment. Environ 150 Mo par heure, sauvegardés dans ton Google Drive si tu es connecté (tu peux ensuite libérer la place sur ce PC). Préviens les participants.</p></details>
@@ -1022,6 +1022,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-23-5"></script>
+  <script type="module" src="js/app.js?v=2026-12-23-6"></script>
 </body>
 </html>

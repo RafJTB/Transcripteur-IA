@@ -60,3 +60,27 @@ test('suivi des actions : état « fait », « retiré » et responsable choisi 
   assert.match(txt, /Sophie :\n- \[x\]/);
   assert.match(txt, /· Point Ledona/);
 });
+
+test('action qui ne se comprend pas seule : la phrase claire dite juste avant est jointe', () => {
+  const about = (...t) => collectActions([mk('x', 'Point', monday, ['Raf', 'Julie'], t.map((text, i) => [i % 2, text]), {})]).map((x) => [x.text, x.about]);
+  const near = (...t) => collectActions([{ ...mk('y', 'Point', monday, ['Raf', 'Julie'], t.map((text, i) => [i % 2, text])), segments: t.map((text, i) => ({ text, start: i * 8, end: i * 8 + 7, spk: i % 2 })) }]).map((x) => x.about);
+  // « Oui », « D'accord » : sautés ; la dernière phrase claire est gardée
+  assert.deepEqual(near('Le devis des menuiseries est faux.', 'Ah oui, d’accord.', 'Tu peux le corriger ?'), ['Le devis des menuiseries est faux.']);
+  // Deux demandes floues de suite : on remonte au même sujet
+  assert.deepEqual(near('Le devis des menuiseries est faux.', 'Il faut le corriger demain.', 'Tu peux t’en charger ?'), ['Le devis des menuiseries est faux.', 'Le devis des menuiseries est faux.']);
+  // Dans la même prise de parole
+  assert.deepEqual(near('La grue arrive lundi. Il faut vérifier ça.'), ['La grue arrive lundi.']);
+  // Actions claires : rien d'ajouté
+  assert.deepEqual(near('Bonjour à tous, voici le planning.', 'Il faut commander la grue.', 'On doit faire le planning.', 'Il faut la maquette pour vendredi.'), [null, null, null]);
+  // Rien de clair avant, ou dit bien plus tôt (plus de deux minutes) : rien
+  assert.deepEqual(near('Bonjour.', 'Il faut le faire demain.'), [null]);
+  assert.deepEqual(about('Le devis des menuiseries est faux.', 'Oui.', 'Bon.', 'Il faut le corriger.'), [['Il faut le corriger.', null]]);
+});
+
+test('action jointe à sa phrase d’avant : retrouvée par la recherche et copiée avec la liste', () => {
+  const items = collectActions(docs, monday);
+  const x = items.find((y) => /t’en charger/.test(y.text));
+  assert.match(x.about, /données du scan/);
+  assert.ok(filterActions(items, { status: 'all', q: 'scan' }).includes(x));
+  assert.match(actionsToText([x]), /charger \? \(juste avant : « Il faut intégrer les données du scan dans Revit avant vendredi\. »\)/);
+});

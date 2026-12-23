@@ -18,6 +18,9 @@ test('suivi des actions : compteurs, responsables, cocher (repris dans la réuni
   // Responsables : Julie (« tu peux t’en charger ? ») et Marc (« va relancer le BET »)
   await expect(page.locator('#ab-people')).toContainText('Julie');
   await expect(page.locator('#ab-people')).toContainText('Marc');
+  // « Julie, tu peux t’en charger ? » : la phrase d'avant dit de quoi il s'agit ; une action claire n'en a pas
+  await expect(rows.filter({ hasText: 't’en charger' }).locator('.ab-ctx')).toContainText('Juste avant : «\u00a0Il faut intégrer les données du scan');
+  await expect(rows.filter({ hasText: 'relancer le BET' }).locator('.ab-ctx')).toHaveCount(0);
   await page.locator('#ab-people [data-ab-who="Marc"]').click();
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('relancer le BET');

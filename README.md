@@ -230,6 +230,7 @@ Fond photo flouté et panneaux en **verre dépoli** (violet), en mode **clair** 
   - **Tableau de bord** : la page de départ (voir ci-dessous) ;
   - **Mes projets** : les transcriptions enregistrées, rangées par dossier, avec le filtre par intervenant (l'ancien « Historique » y est réuni) ;
   - **Analyses** : volume par semaine, temps de parole par personne, sujets, **actions en cours** de toutes les réunions ;
+  - **Analyses, « Les IA »** : duel entre deux IA, test par test (lecture, réunion, micro loin, noms propres, silences), avec nos mesures en français ; les IA en ligne à part, d’après un classement public (chiffres : `js/benchmarks.js`) ;
   - **Modèles** : les modèles de transcription, leur taille, s'ils sont téléchargés, et le choix du modèle ;
   - **Paramètres** (compte, voix connues, moteur, lexique, stockage) et **Aide** (questions courantes).
   - En bas, le **compte Google** (connexion, état de la synchronisation).

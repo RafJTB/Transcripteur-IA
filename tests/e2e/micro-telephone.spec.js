@@ -8,7 +8,10 @@ import { test, expect, boot, noModels, toRecord } from './helpers.js';
 import { makeWav } from './cloud-fixtures.js';
 
 const VOICE = join(tmpdir(), 'telephone-test.wav');
-writeFileSync(VOICE, makeWav(20));
+// (une seconde de son, une de silence : un son continu serait pris pour le bruit de la pièce)
+const wav = makeWav(20);
+for (let i = 0; i < 20 * 16000; i++) if (i % 32000 >= 16000) wav.writeInt16LE(Math.round(wav.readInt16LE(44 + i * 2) / 100), 44 + i * 2);
+writeFileSync(VOICE, wav);
 test.use({
   launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${VOICE}`] },
   permissions: ['microphone'],
@@ -213,6 +216,64 @@ test('plusieurs téléphones : départs, retardataire par le mode focus, un seul
   // Tout est remis en place pour la prochaine fois
   await expect(page.locator('#rec-hero #phone-join')).toBeHidden();
   await expect(page.locator('#fx-phone')).toBeHidden();
+});
+
+test('qui parle : les prénoms des téléphones sont écrits, un invité sans téléphone reste « Personne N »', async ({ page }) => {
+  const url = await openPc(page);
+  const lea = await openPhone(page, url, 'Léa');
+  const marc = await openPhone(page, url, 'Marc');
+  await ready(page, 2);
+  // Chacun son tour : le micro de l'autre est coupé
+  await marc.locator('#mute').click();
+  await expect(page.locator('#phone-list li').nth(1)).toContainText('micro coupé');
+  await record(page);
+  const seconds = () => page.evaluate(async () => (await import('/js/ui/recording.js')).recorder.seconds);
+  await expect.poll(seconds).toBeGreaterThan(4);
+  await marc.locator('#mute').click();
+  await lea.locator('#mute').click();
+  await expect(page.locator('.toast', { hasText: 'Téléphone de Léa : micro coupé' })).toBeVisible();
+  const cut = await seconds();
+  await expect.poll(seconds).toBeGreaterThan(cut + 4);
+  await page.locator('#fx-stop').click();
+  // Le suivi est gardé avec l'audio, puis avec la réunion
+  const got = await page.evaluate(async (at) => {
+    const { state } = await import('/js/ui/core.js');
+    for (let i = 0; i < 100 && !(state.audio?.phones || state.doc?.phones); i++) await new Promise((r) => setTimeout(r, 100));
+    const raw = state.audio?.phones || state.doc?.phones;
+    const { readTrack } = await import('/js/phone-track.js');
+    const t = readTrack(raw);
+    return { raw, names: t.names, before: t.profile([[1, at - 1.5]]), after: t.profile([[at + 1, at + 3.5]]) };
+  }, cut);
+  expect(got.names).toEqual(['Léa', 'Marc']);
+  expect(got.before[0], JSON.stringify(got)).toBeGreaterThan(0.9);
+  expect(got.after[1], JSON.stringify(got)).toBeGreaterThan(0.9);
+  await expect(page.locator('.store-box')).toBeVisible();
+  await page.keyboard.press('Escape'); // audio gardé sur ce PC
+  // Attribution : même code que « Qui parle ? », avec des voix fabriquées (le module des voix n'est pas chargé ici)
+  await page.evaluate(async () => {
+    const { newDoc, showDoc } = await import('/js/ui/doc.js').then(async (d) => ({ ...d, ...(await import('/js/ui/transcription.js')) }));
+    const { applySpeakers, spkCache } = await import('/js/ui/speakers.js');
+    const { PhoneTrack } = await import('/js/phone-track.js');
+    const tr = new PhoneTrack();
+    for (let t = 0; t < 30; t += 0.1) tr.add(t, [['a', 'Léa', t < 10 ? 0.9 : t < 20 ? 0.1 : 0.58], ['b', 'Marc', t < 10 ? 0.1 : t < 20 ? 0.9 : 0.42]].map(([id, name, share]) => ({ id, name, share, level: 1 })));
+    const emb = (v) => Float32Array.from({ length: 8 }, (_, i) => Number(i === v));
+    const items = [0, 1, 2].map((v) => ({ regions: [[v * 10 + 0.5, v * 10 + 9.5]], dur: 9, emb: emb(v) }));
+    const segments = ['Bonjour à tous.', 'On commence par le planning.', 'Je n’ai pas de téléphone.'].map((text, v) => ({ start: v * 10 + 1, end: v * 10 + 9, text }));
+    const doc = newDoc({ title: 'Point Ledona', status: 'done', durationS: 30, segments, phones: tr.toJSON() });
+    spkCache.set(doc.id, items);
+    showDoc(doc);
+    applySpeakers(doc, items, null);
+  });
+  const names = () => page.locator('#spk-list input').evaluateAll((l) => l.map((i) => i.value));
+  expect(await names()).toEqual(['Léa', 'Marc', 'Personne 3']);
+  await page.locator('#step-result .dtabs [data-dtab="audio"]').click();
+  // Un nom corrigé à la main survit à un nouveau calcul ; « 2 personnes » : l'invité rejoint le téléphone le plus proche
+  await page.locator('#spk-list input').first().fill('Léa Martin');
+  await page.locator('#spk-list input').nth(2).fill('Hugo');
+  await page.locator('#spk-count').selectOption('3');
+  await expect.poll(names).toEqual(['Léa Martin', 'Marc', 'Hugo']);
+  await page.locator('#spk-count').selectOption('2');
+  await expect.poll(names).toEqual(['Léa Martin', 'Marc']);
 });
 
 test('mise en relation impossible : message clair, le micro revient, et on peut réessayer', async ({ page }) => {

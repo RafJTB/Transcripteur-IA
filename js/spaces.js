@@ -180,9 +180,9 @@ export const Spaces = {
       const { error } = await c.storage.from(BUCKET).upload(audio_path, audioBlob, { contentType: 'audio/ogg', upsert: false });
       if (error) throw error;
     }
-    // On ne partage que ce qui sert : pas l'état interne ni les empreintes de voix
-    const { job, owner, remoteSeen, audioId, folderId, actionState, ...rest } = doc;
-    const clean = { ...rest, speakers: (doc.speakers || []).map(({ emb, learned, known, ...p }) => p) };
+    // On ne partage que ce qui sert : pas l'état interne, ni les empreintes de voix, ni le suivi des téléphones
+    const { job, owner, remoteSeen, audioId, folderId, actionState, phones, ...rest } = doc;
+    const clean = { ...rest, speakers: (doc.speakers || []).map(({ emb, learned, known, phone, ...p }) => p) };
     // Réunion du calendrier : seulement le titre et l'horaire (ni adresses e-mail des participants, ni lien de visio)
     if (doc.event) clean.event = { title: doc.event.title, start: doc.event.start, end: doc.event.end };
     else delete clean.event;

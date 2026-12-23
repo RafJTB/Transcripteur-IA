@@ -322,6 +322,11 @@ export class Recorder {
     return !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
   }
 
+  /** Secondes enregistrées, justes même quand l'onglet est caché (l'affichage, lui, est alors en pause). */
+  get seconds() {
+    return this._elapsed + (this.state === 'recording' ? (performance.now() - this._last) / 1000 : 0);
+  }
+
   get mimeType() {
     return this.mr?.mimeType || 'audio/webm';
   }

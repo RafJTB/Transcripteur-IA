@@ -8,9 +8,12 @@ import { $, esc } from './core.js';
 let link = null; // { host, bus, url, ready }
 let phones = []; // [{ id, name, phase, muted, hidden, slot }] ; slot : entrée du mélange, et couleur de sa pastille
 let listener = () => {};
+let onVoices = null;
 
 /** `fn(maintenant, avant)` : appelée avec les deux listes à chaque changement. */
 export const onPhone = (fn) => { listener = fn; };
+/** `fn([{ id, name, level, share }])` : ce qu'entend chaque téléphone connecté, 10 fois par seconde (null : plus personne n'écoute). */
+export const onPhoneVoices = (fn) => { onVoices = fn; };
 export const phoneLink = () => link;
 export const canUsePhone = () => typeof RTCPeerConnection !== 'undefined' && typeof AudioWorkletNode !== 'undefined' && !!globalThis.crypto?.subtle;
 export const phonesLive = () => phones.filter((p) => p.phase === 'live').length;
@@ -100,6 +103,7 @@ export function renderPhone(on, recording) {
 
 /** Niveau de chacun, 10 fois par seconde : les barres du téléphone le plus près de la voix montent le plus. */
 function showLevels(levels) {
+  onVoices?.(phones.filter((p) => p.phase === 'live').map((p) => ({ id: p.id, name: p.name, level: 0, share: 0, ...levels[p.slot] })));
   if ($('#phone-join').hidden) return;
   for (const li of $('#phone-list').children) {
     const l = levels[li.dataset.slot];

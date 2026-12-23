@@ -184,6 +184,7 @@ async function startCloudTranscription(p) {
     status: 'running',
     job: cloudJob(p, state.language),
     ...(a.event ? { event: a.event, title: a.event.title } : {}),
+    ...(a.phones ? { phones: a.phones } : {}),
     ...(a.where ? { audioWhere: a.where } : {}),
   });
   a.docId = doc.id;
@@ -220,6 +221,7 @@ export async function startTranscription() {
     status: 'running',
     job: { modelId: model.id, language: state.language, fromS: 0, baseSegments: [], seqs: [], total: null },
     ...(a.event ? { event: a.event, title: a.event.title } : {}),
+    ...(a.phones ? { phones: a.phones } : {}),
     ...(a.where ? { audioWhere: a.where } : {}),
   });
   a.docId = doc.id;

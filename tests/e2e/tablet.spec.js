@@ -20,9 +20,8 @@ for (const [name, w, h, panelRight] of [['paysage', 1180, 820, true], ['portrait
     expect(await page.locator('#nav [data-nav="projects"]').evaluate((b) => getComputedStyle(b, '::after').content)).toBe('"Projets"');
     // Logo 3D avec sa scène (anneaux, sphères)
     await expect(page.locator('.hero-scene')).toBeVisible();
-    // Tuiles : 4 sur une ligne en paysage, 2 × 2 en portrait
-    const tops = await page.locator('#dash-stats > .stat-tile').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
-    expect(tops).toBe(w >= 1024 ? 1 : 2);
+    // Prochaine et dernière réunion côte à côte, chiffres sur une ligne
+    for (const sel of ['.td-two > section', '#dash-stats > span']) expect(await page.locator(sel).evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size), sel).toBe(1);
     await expect(page.locator('#nav [data-nav="actions"]')).toBeVisible();
     expect(await page.locator('#nav [data-nav="actions"]').evaluate((b) => getComputedStyle(b, '::after').content)).toBe('"Actions"');
     for (const n of ['home', 'news', 'projects', 'actions', 'spaces', 'calendar', 'analytics', 'models', 'custom', 'settings', 'help']) await expect(page.locator(`#nav [data-nav="${n}"]`)).toBeVisible();
@@ -38,11 +37,6 @@ for (const [name, w, h, panelRight] of [['paysage', 1180, 820, true], ['portrait
     const views = await box(page, '.views'), panel = await box(page, '.panel');
     if (panelRight) expect(panel.x).toBeGreaterThanOrEqual(views.r);
     else expect(panel.y).toBeGreaterThanOrEqual(views.b - 1);
-    // « Mes derniers projets » : les deux réunions sont entières
-    for (const r of await page.locator('#dash-recent .recent-row').all()) {
-      const rb = await r.boundingBox(), cb = await box(page, '.dash-recent-card');
-      expect(rb.y + rb.height).toBeLessThanOrEqual(cb.b + 1);
-    }
     // Aucune page ne déborde sur le côté
     for (const v of ['home', 'projects', 'actions', 'settings', 'custom', 'calendar']) {
       await nav(page, v);
@@ -274,14 +268,14 @@ test('Accueil : « Bienvenue dans Transcripteur IA » et la phrase du tableau de
   await boot(page);
   const title = page.locator('#hero-hello'), sub = page.locator('#hero-sub');
   await expect(title).toHaveText('Bienvenue dans Transcripteur IA');
-  await expect(sub).toHaveText('Votre tableau de bord pour garder une vue d’ensemble de votre activité.');
+  await expect(sub).toHaveText('Ce qui s’est dit, ce qui reste à faire.');
   // Avec des réunions (et des actions en retard) : même titre, même phrase, rien de cliquable dedans
   await seedMeetings(page);
   await page.reload();
   await page.waitForFunction(() => window.__appBoot && window.__app);
-  await expect(page.locator('#dash-recent .recent-row').first()).toBeVisible();
+  await expect(page.locator('#dash-last')).toBeVisible();
   await expect(title).toHaveText('Bienvenue dans Transcripteur IA');
-  await expect(sub).toHaveText('Votre tableau de bord pour garder une vue d’ensemble de votre activité.');
+  await expect(sub).toHaveText('Ce qui s’est dit, ce qui reste à faire.');
   await expect(sub.locator('button, b')).toHaveCount(0);
 });
 
@@ -342,24 +336,24 @@ test('ordinateur : réduire / ouvrir le menu sans recalculer la page à chaque i
 });
 
 for (const [w, h] of [[1650, 900], [1440, 900], [1180, 820], [1133, 720]]) {
-  test(`${w}×${h} : temps de parole dans « Vos insights » (période sur la même ligne, légendes entières), Assistant sur toute la hauteur`, async ({ page }) => {
+  test(`${w}×${h} : tableau de bord entier sans défiler, Assistant sur toute la hauteur`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await boot(page);
     await seedMeetings(page);
     await page.reload();
     await page.waitForFunction(() => window.__appBoot && window.__app);
-    await expect(page.locator('.dash-ins #quick .ins-talk-head h4')).toHaveText('Temps de parole');
-    await expect(page.locator('#quick-legend li')).not.toHaveCount(0);
-    const t = await page.locator('#quick .ins-talk-head h4').boundingBox(), s = await page.locator('#quick-range').boundingBox();
-    expect(Math.abs(t.y + t.height / 2 - (s.y + s.height / 2))).toBeLessThan(6);
-    expect(s.x).toBeGreaterThan(t.x + t.width - 2);
-    // Aucune légende coupée (noms de personnes et de sujets)
-    expect(await page.locator('.dash-ins .legend li span').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent))).toEqual([]);
-    // Le panneau ne contient plus que l'Assistant : du haut de l'en-tête au bas des insights
+    await expect(page.locator('#dash-do .td-act')).toBeVisible();
+    await expect(page.locator('#dash-next h3')).toBeVisible();
+    await page.waitForTimeout(400); // arrivée des blocs
+    expect(await page.locator('.view-dash').evaluate((v) => v.scrollHeight - v.clientHeight)).toBeLessThanOrEqual(1);
+    // Aucune carte ne coupe son contenu
+    expect(await page.locator('.td-pile, .td-card').evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).map((e) => e.id))).toEqual([]);
+    // Le panneau ne contient que l'Assistant : du haut de l'en-tête jusque sous les chiffres
     await expect(page.locator('.panel-dash > section')).toHaveCount(1);
-    const a = await page.locator('.pcard.assistant').boundingBox(), hero = await page.locator('.hero').boundingBox(), ins = await page.locator('.dash-ins').boundingBox();
+    const a = await page.locator('.pcard.assistant').boundingBox(), hero = await page.locator('.hero').boundingBox(), st = await page.locator('#dash-stats').boundingBox();
     expect(Math.abs(a.y - hero.y)).toBeLessThan(2);
-    expect(Math.abs(a.y + a.height - (ins.y + ins.height))).toBeLessThan(2);
+    expect(a.y + a.height - (st.y + st.height)).toBeGreaterThanOrEqual(-1);
+    expect(a.y + a.height - (st.y + st.height)).toBeLessThan(16);
   });
 }
 
@@ -374,10 +368,8 @@ for (const [w, h] of [[1180, 788], [1133, 720]]) {
     // Menu : le dernier onglet (Aide) et le compte tiennent dans l'écran
     expect(await bottom('#nav [data-nav="help"]')).toBeLessThanOrEqual(h);
     expect(await bottom('#user-card')).toBeLessThanOrEqual(h);
-    // Accueil : en-tête, tuiles, derniers projets, insights (temps de parole compris) et assistant sont tous à l'écran
-    for (const s of ['.hero', '#dash-stats', '.dash-recent-card', '.view-dash > :last-child', '#quick', '.assistant']) expect(await bottom(s), s).toBeLessThanOrEqual(h);
-    // Les lignes de « Mes derniers projets » gardent leur hauteur (la liste défile si besoin)
-    for (const r of await page.locator('#dash-recent .recent-row').all()) expect((await r.boundingBox()).height).toBeGreaterThan(44);
+    // Accueil : en-tête, actions, prochaine et dernière réunion, chiffres et assistant sont tous à l'écran
+    for (const s of ['.hero', '#dash-do', '#dash-next', '#dash-last', '#dash-stats', '.assistant']) expect(await bottom(s), s).toBeLessThanOrEqual(h);
   });
 }
 
@@ -417,7 +409,6 @@ const heroText = (page) => page.evaluate(() => {
   return { titre: line('#hero-hello'), phrase: line('#hero-sub'), logo: t.left };
 });
 
-// (Pas 1080 px : la phrase y tient sur une ligne en 12 px tout juste ; selon le rendu des polices, elle passe sur deux.)
 for (const [w, h] of [[1180, 788], [1133, 720], [820, 1150], [1440, 900]]) {
   test(`en-tête ${w}×${h} : le titre et la phrase tiennent chacun sur une ligne, avant le logo`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
@@ -433,9 +424,14 @@ for (const [w, h] of [[1180, 788], [1133, 720], [820, 1150], [1440, 900]]) {
 }
 
 for (const [w, h] of [[1024, 768], [1280, 800]]) {
-  test(`en-tête ${w}×${h} : trop étroit pour une ligne, la phrase passe sur deux lignes au lieu de glisser sous le logo ; le titre reste sur une`, async ({ page }) => {
+  test(`en-tête ${w}×${h} : trop étroit pour une phrase longue, elle passe sur deux lignes au lieu de glisser sous le logo ; le titre reste sur une`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await boot(page);
+    // (la phrase actuelle tient partout : une plus longue vérifie que la protection marche toujours)
+    await page.evaluate(async () => {
+      document.querySelector('#hero-sub').textContent = 'Un tableau de bord pour garder une vue d’ensemble de toute ton activité.';
+      (await import('/js/ui/dashboard.js')).fitHeroLine(true);
+    });
     await expect.poll(async () => {
       const r = await heroText(page);
       return [r.titre.lignes, r.phrase.lignes, r.titre.fin < r.logo - 8, r.phrase.fin < r.logo - 24];

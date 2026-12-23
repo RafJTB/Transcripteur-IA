@@ -15,15 +15,13 @@ test('chaque page s’ouvre sans erreur', async ({ page }) => {
   for (const p of PAGES) await nav(page, p);
 });
 
-test('Accueil : réunions récentes et ouverture d’un projet', async ({ page }) => {
+test('Accueil : dernière réunion et ouverture d’un projet', async ({ page }) => {
   await boot(page);
   await seedMeetings(page);
   await nav(page, 'projects');
   await nav(page, 'home');
-  const rows = page.locator('#dash-recent .recent-row');
-  await expect(rows).toHaveCount(2);
-  await expect(rows.first()).toContainText('Ledona');
-  await rows.first().click();
+  await expect(page.locator('#dash-last')).toContainText('Ledona');
+  await page.locator('#dash-last [data-td="open"]').click();
   await expect.poll(() => page.evaluate(() => window.__app.state.doc?.id)).toBe('d1');
 });
 

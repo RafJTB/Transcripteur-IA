@@ -1,11 +1,14 @@
-// Onglet Calendrier (Outlook ou fichier .ics), « Prochaine réunion » de l'Accueil, enregistrement relié à la réunion, rappels.
+// Onglet Calendrier (Outlook ou fichier .ics), « Ensuite » du tableau de bord, enregistrement relié à la réunion, rappels.
 
 import { History } from '../history.js';
 import { Outlook } from '../outlook.js';
 import { currentEvent, nextEvent, parseIcs, personName, slimEvent, weekStartOf } from '../calendar.js';
+import { lastTime } from '../today.js';
 import { $, ask, esc, lsGet, lsSet, state, toast, writeClipboard } from './core.js';
 import { notify } from './notifs.js';
 import { openDoc } from './history.js';
+import { setHtml } from './today.js';
+import { myDocs } from './transcription.js';
 import { setView } from './views.js';
 
 const KEY = 'transcripteur.calendar';
@@ -183,20 +186,37 @@ function setupHtml(c, inline = false) {
   </div>`;
 }
 
-// ---------- « Prochaine réunion » (Accueil) ----------
-export function renderNext() {
+// ---------- « Ensuite » (tableau de bord) : la prochaine réunion ----------
+/** « dans 1 h 40 », « dans 5 min ». */
+const inTime = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `dans ${m} min` : `dans ${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`; };
+const SOON = 8 * 3600000; // la barre se remplit pendant les 8 heures qui précèdent
+
+let nextToken = 0;
+export async function renderNext() {
   const box = $('#dash-next');
   if (!box) return;
-  const evs = calendarEvents();
-  const e = nextEvent(evs, Date.now());
-  const soon = e && e.start - Date.now() < 3 * DAY;
-  box.hidden = !e || !soon;
-  if (box.hidden) return;
-  const live = e.start - 10 * 60000 <= Date.now();
-  const when = live ? (Date.now() >= e.start ? 'En cours' : `Dans ${Math.max(1, Math.round((e.start - Date.now()) / 60000))} min`) : sameDay(e.start, Date.now()) ? `Aujourd’hui à ${fmtH(e.start)}` : `${new Date(e.start).toLocaleDateString('fr-FR', { weekday: 'long' })} à ${fmtH(e.start)}`;
-  box.innerHTML = `<span class="ce-ico${live ? ' live' : ''}">${ICON.cal}</span>
-    <div class="dn-txt"><small>${live ? '<i class="ce-live">' + esc(when) + '</i>' : esc(when)} · prochaine réunion</small><b>${esc(e.title)}</b><small>${esc(range(e))}${e.online ? ` · ${esc(e.online)}` : ''}${e.attendees?.length ? ` · ${e.attendees.length} participant${e.attendees.length > 1 ? 's' : ''}` : ''}</small></div>
-    <div class="dn-acts">${e.joinUrl ? `<a class="btn sm" href="${esc(e.joinUrl)}" target="_blank" rel="noopener noreferrer">${ICON.join}Rejoindre</a>` : ''}<button class="btn sm primary" type="button" data-rec-ev="${esc(e.id)}">${ICON.mic}Enregistrer</button><button class="icon-btn" type="button" data-nav="calendar" title="Ouvrir le calendrier" aria-label="Ouvrir le calendrier"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
+  const t = ++nextToken;
+  const evs = calendarEvents(), now = Date.now();
+  const e = nextEvent(evs, now);
+  const docs = e ? await myDocs() : [];
+  if (t !== nextToken) return;
+  const label = `<p class="td-lbl">${ICON.cal}Ensuite</p>`;
+  if (!e) {
+    const linked = evs.length || Outlook.user();
+    setHtml(box, `${label}<h3>${linked ? 'Rien de prévu' : 'Relie ton agenda'}</h3><p class="td-sub">${linked ? 'Aucune réunion à venir dans ton agenda.' : 'Ta prochaine réunion s’affichera ici, prête à être transcrite.'}</p>
+      <button type="button" class="btn td-go" data-em="calendar">Ouvrir le Calendrier</button>`);
+    return;
+  }
+  const on = now >= e.start, live = e.start - 10 * 60000 <= now;
+  const when = on ? `En cours, jusqu’à ${fmtH(e.end)}` : sameDay(e.start, now) ? `${fmtH(e.start)} · ${inTime(e.start - now)}`
+    : `${new Date(e.start).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${fmtH(e.start)}`;
+  const p = on ? (now - e.start) / Math.max(1, e.end - e.start) : 1 - (e.start - now) / SOON;
+  const past = lastTime(e.title, docs);
+  const told = past && [past.todo && `${past.todo} action${past.todo > 1 ? 's' : ''} encore à faire`, past.decision && `« ${past.decision.replace(/[.\s]+$/, '')} »`].filter(Boolean).join(' · ');
+  setHtml(box, `${label}<h3>${esc(e.title)}</h3><p class="td-sub${live ? ' live' : ''}">${esc(when.charAt(0).toUpperCase() + when.slice(1))}${e.attendees?.length ? ` · ${e.attendees.length} participant${e.attendees.length > 1 ? 's' : ''}` : ''}</p>
+    ${p > 0 ? `<span class="td-bar" aria-hidden="true"><i style="width:${Math.round(p * 100)}%"></i></span>` : ''}
+    ${told ? `<p class="td-told"><b>La dernière fois :</b> ${esc(told)}</p>` : ''}
+    <div class="td-go">${e.joinUrl ? `<a class="btn" href="${esc(e.joinUrl)}" target="_blank" rel="noopener noreferrer">${ICON.join}Rejoindre</a>` : ''}<button class="btn primary" type="button" data-rec-ev="${esc(e.id)}">${ICON.mic}${live ? 'Enregistrer' : e.joinUrl ? 'Préparer' : 'Préparer la transcription'}</button></div>`);
 }
 
 // ---------- Rappels ----------

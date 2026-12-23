@@ -5,15 +5,15 @@
 import { motionOff } from './motion.js';
 
 const BLOCKS = [
-  '.proj-row', '.proj-side .fchip', '#set-nav [data-set]', '.proj-side', '.card', '.glass', '.settings-card', '.set-card', '.hero-tile', '.audio-card', '.stat-tile', '.proj-card',
-  '.spc-item', '.spc-doc', '.cal-ev', '.recent-row',
+  '.proj-row', '.proj-side .fchip', '#set-nav [data-set]', '.proj-side', '.card', '.glass', '.settings-card', '.set-card', '.hero-tile', '.audio-card', '.proj-card',
+  '.spc-item', '.spc-doc', '.cal-ev',
 ].join(', ');
 // Cartes du carrousel de la page Modèles : seule celle du centre, au repos (une voisine est en partie cachée
 // derrière elle, et le cadre de la lueur, plat, traverserait la carte du centre). Personnes de Suivi des actions :
 // cartes penchées et serrées (le cadre droit de la lueur tomberait de travers) ; elles ont leur propre survol. Leurs
 // actions, en cartes qui défilent dans le panneau : une carte à moitié sortie par le haut aurait un cadre qui déborde
 // (la lueur entoure alors le panneau).
-const SKIP = '.glass-btn, .glass-select, .btn, .view, .modal, .toasts, input, textarea, select, .mcar-stage > .mcar-card:not(.is-center), .mcar-stage.moving > .mcar-card, .ab-pc, .ab-tile';
+const SKIP = '.glass-btn, .glass-select, .btn, .view, .modal, .toasts, input, textarea, select, .mcar-stage > .mcar-card:not(.is-center), .mcar-stage.moving > .mcar-card, .ab-pc, .ab-tile, .td-act';
 const OUTSIDE = '.sidebar, .hover-glow';
 
 /**

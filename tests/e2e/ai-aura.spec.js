@@ -165,25 +165,24 @@ test('transcription lancée : sa ligne de l’Accueil montre l’avancement et r
   // Page du document : c'est la barre d'avancement qui est illuminée
   await expect(page.locator('#progress-block')).toHaveClass(/ai-on/);
   await page.locator('#nav [data-nav="home"]').click();
-  const row = page.locator('#dash-recent .recent-row.is-live');
+  const row = page.locator('#dash-last.is-live');
   await expect(row).toHaveCount(1);
   expect(await row.getAttribute('data-doc')).toBe(await job());
-  await expect(row.locator('.r-live')).toHaveText('Transcription en cours');
-  await expect(row.locator('.r-status')).toBeHidden(); // pas de doublon « En cours »
+  await expect(row.locator('.td-live')).toHaveText('Transcription en cours');
   await expect(row).toHaveClass(/ai-on/);
   await expect(page.locator('.hero')).toHaveClass(/ai-away/);
   await expect.poll(async () => {
-    const f = await filament(page), r = await rect(page, '#dash-recent .recent-row.is-live');
+    const f = await filament(page), r = await rect(page, '#dash-last.is-live');
     return Math.abs(f.right - r.left) <= 4 && Math.abs(f.y - (r.top + r.bottom) / 2) <= 2 && Math.abs(f.ymY - f.y) <= 3;
   }).toBe(true);
   // Avancement transmis par le moteur
   await page.evaluate(async () => (await import('/js/ui/ai-aura.js')).aiProgress('transcribe', 42.7));
-  await expect(row.locator('.r-live')).toHaveText('Transcription en cours · 42 %');
+  await expect(row.locator('.td-live')).toHaveText('Transcription en cours · 42 %');
   expect(await row.locator('[data-ai-bar]').evaluate((b) => b.style.width)).toBe('42.7%');
   // Fin (ici : modèle introuvable) : plus de travail en cours, l'aura revient au vocal
   await expect.poll(job, { timeout: 30_000 }).toBeNull();
   await nav(page, 'home');
-  await expect(page.locator('#dash-recent .recent-row.is-live')).toHaveCount(0);
+  await expect(page.locator('#dash-last.is-live')).toHaveCount(0);
   await expect(page.locator('.ai-on')).toHaveCount(1); // seulement l'Assistant, toujours alimenté par le logo
   await expect(page.locator('.pcard.assistant')).toHaveClass(/ai-calm/);
   await atVocal(page);
@@ -194,8 +193,11 @@ test('point d’arrivée : invisible au repos, posé sur le bord du bloc pendant
   const dst = page.locator('.aura-link .al-dst');
   const op = () => dst.evaluate((e) => +getComputedStyle(e).opacity);
   expect(await op()).toBe(0); // au repos, le filament va au vocal : pas de point d'arrivée
-  const ROW = '#dash-recent .recent-row[data-doc="d1"]';
+  const ROW = '#dash-last[data-doc="d1"]';
   await page.evaluate(async (sel) => (await import('/js/ui/ai-aura.js')).aiStart('transcribe', () => document.querySelector(sel), { doc: 'd1' }), ROW);
+  // (la carte de la réunion en cours passe à gauche, à portée du filament)
+  await nav(page, 'projects');
+  await nav(page, 'home');
   await expect.poll(op, { timeout: 5000 }).toBe(1);
   // Une fois arrivé, son centre est sur le bord gauche du bloc, à la hauteur du filament
   await page.waitForTimeout(1200);
@@ -259,12 +261,12 @@ test('téléphone : pas d’aura (il n’y a pas de barre), mais l’avancement 
   await page.evaluate(async () => {
     // (comme runJob : le travail en cours désigne la réunion)
     const m = await import('/js/ui/ai-aura.js');
-    m.aiStart('transcribe', () => document.querySelector('#dash-recent .recent-row[data-doc="d1"]'), { doc: 'd1' });
+    m.aiStart('transcribe', () => document.querySelector('#dash-last[data-doc="d1"]'), { doc: 'd1' });
     m.aiProgress('transcribe', 10);
   });
   await nav(page, 'projects');
   await nav(page, 'home');
-  await expect(page.locator('#dash-recent .recent-row.is-live .r-live')).toHaveText('Transcription en cours · 10 %');
+  await expect(page.locator('#dash-last.is-live .td-live')).toHaveText('Transcription en cours · 10 %');
   await expect(page.locator('.ai-ring')).toHaveCount(0);
   await expect(page.locator('.ai-on')).toHaveCount(0);
   await expect(page.locator('.logo-link')).toBeHidden();
@@ -274,20 +276,20 @@ const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.mi
 test.describe('accessibilité', () => {
   test.use({ bypassCSP: true }); // le navigateur de test seulement : pour injecter axe
   for (const theme of ['dark', 'light']) {
-    test(`ligne en transcription et Assistant alimentés : aucune violation WCAG (thème ${theme === 'dark' ? 'sombre' : 'clair'})`, async ({ page }) => {
+    test(`carte en transcription et Assistant alimentés : aucune violation WCAG (thème ${theme === 'dark' ? 'sombre' : 'clair'})`, async ({ page }) => {
       await page.addInitScript((t) => localStorage.setItem('transcripteur.theme', t), theme);
       await home(page, 1600, 1000);
       await page.addStyleTag({ content: '.view.active, .view.active > * { animation: none !important; } .hover-glow { display: none !important; }' });
       await page.evaluate(async () => {
         // (comme runJob : le travail en cours désigne la réunion)
         const m = await import('/js/ui/ai-aura.js');
-        m.aiStart('transcribe', () => document.querySelector('#dash-recent .recent-row[data-doc="d1"]'), { doc: 'd1' });
+        m.aiStart('transcribe', () => document.querySelector('#dash-last[data-doc="d1"]'), { doc: 'd1' });
         m.aiProgress('transcribe', 58);
         m.aiStart('assistant', () => document.querySelector('.pcard.assistant'));
       });
       await nav(page, 'projects');
       await nav(page, 'home');
-      await expect(page.locator('#dash-recent .recent-row.is-live.ai-on')).toHaveCount(1);
+      await expect(page.locator('#dash-last.is-live.ai-on')).toHaveCount(1);
       await page.mouse.move(1599, 999);
       await page.waitForTimeout(800);
       await page.evaluate((s) => { if (!window.axe) (0, eval)(s); }, AXE);

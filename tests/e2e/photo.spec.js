@@ -27,9 +27,9 @@ test('réunion : ajouter une photo à la place de l’icône, la voir à l’Acc
   const size = await row.locator('.pr-ico img').evaluate((i) => new Promise((ok) => { const x = new Image(); x.onload = () => ok([x.naturalWidth, x.naturalHeight]); x.src = i.src; }));
   expect(size).toEqual([128, 128]);
 
-  // Accueil : même photo dans « Mes derniers projets »
+  // Accueil : même photo sur « Dernière réunion »
   await nav(page, 'home');
-  await expect(page.locator('.recent-row[data-doc="d1"] .r-ico img.logo-photo')).toBeVisible();
+  await expect(page.locator('#dash-last[data-doc="d1"] .td-photo img.logo-photo')).toBeVisible();
 
   // Retirer : petit menu sur l'icône
   await nav(page, 'projects');

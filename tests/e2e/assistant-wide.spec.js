@@ -152,8 +152,8 @@ for (const [name, w, h, shown] of [['tablette en paysage', 1180, 820, true], ['t
     // la page garde 600 px ; l'Assistant prend le reste
     await expect.poll(() => sizes(page)).toMatchObject({ page: 606, wide: true });
     expect(await panelW(page)).toBeGreaterThan(400);
-    // l'Accueil se range : les quatre chiffres sur deux lignes
-    expect(await page.locator('#dash-stats').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(2);
+    // le tableau de bord se range dans cette largeur : rien ne dépasse
+    expect(await page.locator('.view-dash').evaluate((v) => [v, ...v.querySelectorAll('.td-pile, .td-act, .td-card')].filter((e) => e.scrollWidth > e.clientWidth + 1).length)).toBe(0);
   });
 }
 

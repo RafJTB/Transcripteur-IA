@@ -9,7 +9,7 @@ test('survol : le bord du bloc s’allume sous la souris, réglages respectés e
   await seedMeetings(page);
   await nav(page, 'home');
   const glow = page.locator('.hover-glow');
-  const row = page.locator('.recent-row').first();
+  const row = page.locator('#dash-last');
   await expect(row).toBeVisible();
 
   // Tous les blocs (par défaut) : la lueur se pose sur le bloc survolé, à la position de la souris
@@ -101,12 +101,6 @@ test('survol : couleur automatique = la couleur du bloc survolé (dossiers, cat�
   await seedMeetings(page);
   const glow = page.locator('.hover-glow');
   const glowColor = () => glow.evaluate((e) => e.style.getPropertyValue('--hover-rgb'));
-  // Accueil : les cartes de chiffres prennent la couleur vive de leur icône (dégradé)
-  await nav(page, 'home');
-  const [ax, ay] = await center(page.locator('.stat-tile.t-amber'));
-  await page.mouse.move(ax, ay);
-  await expect(glow).toHaveClass(/on/);
-  await expect.poll(glowColor).toBe('245 158 11');
   // Paramètres : chaque catégorie a sa couleur, même grise (À propos)
   await nav(page, 'settings');
   const [gx, gy] = await center(page.locator('#set-nav [data-set="apropos"]'));

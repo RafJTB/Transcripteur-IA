@@ -258,7 +258,7 @@ export async function runJob(doc) {
   let crashes = 0;
   showWaiting(true);
   // L'aura alimente le bloc de cette transcription : sa ligne sur l'Accueil, la barre d'avancement ailleurs
-  aiStart('transcribe', () => (state.page === 'home' ? $(`#dash-recent .recent-row[data-doc="${CSS.escape(doc.id)}"]`) : $('#progress-block')), { doc: doc.id });
+  aiStart('transcribe', () => (state.page === 'home' ? $(`#dash-last[data-doc="${CSS.escape(doc.id)}"]`) : $('#progress-block')), { doc: doc.id });
 
   for (let attempt = 0; attempt < 8; attempt++) {
     try {
@@ -389,7 +389,7 @@ async function runCloudJob(doc) {
   state.run = { doc, cloud: p, abort: ctrl, jobId: ++state.jobId, lastAt: performance.now(), maxBlockMs: 0 };
   updateButtons();
   showWaiting(true);
-  aiStart('transcribe', () => (state.page === 'home' ? $(`#dash-recent .recent-row[data-doc="${CSS.escape(doc.id)}"]`) : $('#progress-block')), { doc: doc.id });
+  aiStart('transcribe', () => (state.page === 'home' ? $(`#dash-last[data-doc="${CSS.escape(doc.id)}"]`) : $('#progress-block')), { doc: doc.id });
   show();
   try {
     await cloudTranscribe(p, {

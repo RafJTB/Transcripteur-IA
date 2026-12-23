@@ -235,11 +235,12 @@ Fond photo flouté et panneaux en **verre dépoli** (violet), en mode **clair** 
   - En bas, le **compte Google** (connexion, état de la synchronisation).
 - **Changer de compte Google** : clic sur ton profil (en bas à gauche) → les comptes déjà utilisés sur ce navigateur s'y affichent, un clic pour basculer ; « Utiliser un autre compte » ouvre le choix de Google. Chaque compte retrouve ses propres transcriptions et dossiers. (Téléphone : Paramètres → Compte Google → Changer de compte.)
 - **Tableau de bord** :
-  - c'est la page d'arrivée ; « Bonjour » avec ton prénom (compte Google), boutons **Nouvelle transcription** et **Importer un fichier** ;
-  - 4 chiffres : transcriptions, audio traité, projets (dossiers) ou voix connues, compréhension moyenne, avec l'évolution sur 7 jours ;
-  - **derniers projets** : écouter, ouvrir, ou menu (décisions et actions, résumer avec Claude) ;
-  - **insights** : audio traité sur 7 jours (courbe), sujets principaux (mots-clés BIM, technique, organisation, chantier), actions extraites ;
-  - à droite, **Analyse rapide** (qui parle le plus, sur la semaine, le mois ou depuis le début) et l'**Assistant**.
+  - c'est la page d'arrivée ;
+  - **les actions à faire**, en pile, la plus urgente au-dessus : « C'est fait » (avec « Annuler »), « Plus tard » (elle passe à la fin, jusqu'au lendemain), « Écouter le passage » ; l'anneau montre ce qui est déjà fait ;
+  - **Ensuite** : la prochaine réunion de l'agenda, ce qui s'est dit la dernière fois (même titre), et un bouton pour préparer la transcription ;
+  - **Dernière réunion** : lecture sur place, onde aux couleurs des intervenants (un clic y avance), décisions et actions ; pendant une transcription, son avancement ;
+  - une ligne de chiffres : réunions, heures d'audio, voix connues, compréhension moyenne ;
+  - à droite, l'**Assistant**.
 - **Assistant IA** : pose une question (« Quelles décisions sur le projet Ledona ? », « Qui doit envoyer les plans, et pour quand ? »).
   - **Accueil** : le logo de l'IA choisie dans une sphère, et six bulles autour (Décisions, Actions, Rédiger un mail, Me questionner, Résumer, Retrouver). On touche une bulle pour poser sa question, on glisse pour faire tourner l'anneau.
   - **Dicter sa question** : le micro du champ écoute, s'arrête quand on se tait et écrit la question, à relire avant de l'envoyer (« Envoyer » pendant qu'on parle : elle part toute seule). La voix est transcrite sur l'appareil par Whisper et n'est ni envoyée ni gardée.
@@ -442,7 +443,7 @@ L'onglet **Calendrier** affiche tes réunions de la semaine (navigation semaine 
 
 Aussi :
 - un enregistrement lancé **pendant** une réunion du calendrier (ou 10 min avant) s'y relie tout seul ;
-- le **Tableau de bord** affiche la **prochaine réunion** (Rejoindre, Enregistrer) ;
+- le **Tableau de bord** affiche la **prochaine réunion** dans « Ensuite » (Rejoindre, Préparer, Enregistrer) ;
 - **rappel** 2 minutes avant chaque réunion (notification, appli ouverte), désactivable ;
 - dans **Qui parle ?**, les participants de la réunion sont proposés comme noms.
 

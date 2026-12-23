@@ -2,7 +2,7 @@
 
 Page « Tableau de bord » (l'Accueil dans les commentaires du code).
 
-Fichier : `js/ui/dashboard.js` (475 lignes)
+Fichier : `js/ui/dashboard.js` (303 lignes)
 
 ## Utilise
 - [[actions]]
@@ -10,25 +10,19 @@ Fichier : `js/ui/dashboard.js` (475 lignes)
 - [[assistant (interface)]]
 - [[assistant-size]]
 - [[clips]]
-- [[cloud]]
 - [[cloud-asr]]
 - [[cloud-engine]]
 - [[core]]
 - [[dictation]]
-- [[doc]]
-- [[empty]]
 - [[engine]]
 - [[history (interface)]]
 - [[hover-glow]]
-- [[insights]]
 - [[motion]]
 - [[orb]]
 - [[pages]]
-- [[photo]]
 - [[recording]]
 - [[sound]]
-- [[spaces]]
 - [[spaces (interface)]]
-- [[speakers]]
+- [[today (interface)]]
 - [[transcription]]
 - [[views]]

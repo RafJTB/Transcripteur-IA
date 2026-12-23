@@ -50,8 +50,8 @@ test('premier lancement : pas montré à qui a déjà des réunions', async ({ p
 
 test('pages vides illustrées, avec le bon bouton', async ({ page }) => {
   await boot(page);
-  await expect(page.locator('#dash-recent .em')).toContainText('Ta première réunion t’attend');
-  await page.locator('#dash-recent [data-em="record"]').click();
+  await expect(page.locator('#dash-do .em')).toContainText('Ta première réunion t’attend');
+  await page.locator('#dash-do [data-em="record"]').click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'record');
   await nav(page, 'projects');
   await expect(page.locator('#hist-list .em svg')).toBeVisible();

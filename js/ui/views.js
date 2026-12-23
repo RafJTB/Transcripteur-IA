@@ -2,7 +2,8 @@
 
 import { refreshAiAura } from './ai-aura.js';
 import { $, $$, state } from './core.js';
-import { renderDashboard, renderQuick } from './dashboard.js';
+import { stopClipIn } from './clips.js';
+import { renderDashboard } from './dashboard.js';
 import { renderDuel } from './duel.js';
 import { renderInsights } from './doc-tabs.js';
 import { refreshHello } from './assistant.js';
@@ -14,7 +15,7 @@ import { freshSource, monitor, player, recorder } from './recording.js';
 import { onlyInSpace } from '../spaces.js';
 import { renderSpaces } from './spaces.js';
 import { stopSpaceAudio } from './space-audio.js';
-import { renderCalendar } from './calendar-ui.js';
+import { renderCalendar, renderNext } from './calendar-ui.js';
 import { renderSettings } from './settings-ui.js';
 import { renderActionBoard } from './actions-board.js';
 import { renderNews } from './news.js';
@@ -68,8 +69,8 @@ export function setView(name) {
   $$('.view').forEach((v) => v.classList.toggle('active', v.dataset.page === page));
   markNav(page);
   if (page === 'history') renderHistory();
-  if (page === 'home') renderDashboard();
-  else if (page !== 'record' && page !== 'doc') renderQuick();
+  if (page === 'home') { renderDashboard(); renderNext(); }
+  else stopClipIn($('.view-dash')); // réunion écoutée depuis le tableau de bord
   if (page === 'analytics') renderDuel();
   if (page === 'models') renderModelsPage();
   if (page === 'custom') renderPerso();

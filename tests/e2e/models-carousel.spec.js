@@ -192,15 +192,20 @@ test('glisser à la souris : les cartes suivent le pointeur en continu, puis la 
   // Au repos, la carte du centre n'a aucune transformation (texte net) et n'est plus « en mouvement »
   await expect(center(page)).toHaveCSS('transform', 'none');
   await expect(page.locator('#models-page .mcar-stage')).not.toHaveClass(/moving/);
-  // Lancer rapide (150 px en 40 ms, rythme réglé dans la page pour ne pas dépendre de la machine) :
+  // Lancer rapide (150 px en 40 ms : l'heure de chaque événement est fixée, une machine lente n'y change rien) :
   // porte plus loin que la carte la plus proche
   const h3 = await center(page).locator('h3').boundingBox();
   await page.evaluate(async ([x, y]) => {
     const t = document.elementFromPoint(x, y);
-    const ev = (type, dx) => t.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x + dx, clientY: y, bubbles: true, cancelable: true }));
-    ev('pointerdown', 0);
-    for (let i = 1; i <= 5; i++) { await new Promise((r) => setTimeout(r, 8)); ev('pointermove', -30 * i); }
-    ev('pointerup', -150);
+    const t0 = performance.now();
+    const ev = (type, dx, ms) => {
+      const e = new PointerEvent(type, { pointerId: 7, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x + dx, clientY: y, bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'timeStamp', { value: t0 + ms });
+      t.dispatchEvent(e);
+    };
+    ev('pointerdown', 0, 0);
+    for (let i = 1; i <= 5; i++) { await new Promise((r) => setTimeout(r, 8)); ev('pointermove', -30 * i, 8 * i); }
+    ev('pointerup', -150, 40);
   }, [h3.x + h3.width / 2, h3.y + h3.height / 2]);
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#models-page .mcar-card')].findIndex((c) => c.classList.contains('is-center')))).toBeGreaterThanOrEqual(4);
 });
@@ -246,6 +251,37 @@ test('pavé tactile : les cartes suivent les deux doigts, puis la plus proche se
   await page.waitForTimeout(400);
   await expect(centerName(page)).toHaveAttribute('data-name', 'Cohere Transcribe 2');
   await expect(center(page)).toHaveCSS('transform', 'none');
+});
+
+test('lueur au survol : sur un ordinateur lent, elle attend que la carte soit vraiment posée', async ({ page }) => {
+  await page.setViewportSize({ width: 1872, height: 1084 });
+  await boot(page);
+  await nav(page, 'models');
+  await page.locator('#models-page .mcar-dot[aria-label="ElevenLabs"]').click();
+  await settled(page);
+  const stage = page.locator('#models-page .mcar-stage');
+  await expect(stage).not.toHaveClass(/moving/);
+  const c = await center(page).boundingBox();
+  await page.mouse.move(c.x + c.width / 2, c.y + 60);
+  await expect(page.locator('.hover-glow')).toHaveClass(/\bon\b/);
+  // Déplacement rallongé (comme quand la machine traîne) : à la fin du mouvement, plus aucune carte ne bouge
+  await page.addStyleTag({ content: '#models-page .mcar-stage > .mcar-card { transition-duration: 1.5s !important; }' });
+  await page.locator('#models-page .mcar').focus();
+  const left = await page.evaluate(() => new Promise((done) => {
+    const st = document.querySelector('#models-page .mcar-stage');
+    const o = new MutationObserver(() => {
+      if (st.classList.contains('moving')) return;
+      o.disconnect();
+      const card = st.querySelector('.is-center'), tr = getComputedStyle(card).transform;
+      done(tr === 'none' ? 0 : Math.abs(new DOMMatrix(tr).m41));
+    });
+    document.querySelector('#models-page .mcar').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    o.observe(st, { attributes: true, attributeFilter: ['class'] });
+  }));
+  expect(left).toBeLessThan(0.5);
+  await expect(centerName(page)).toHaveAttribute('data-name', 'Gladia');
+  await expect(page.locator('.hover-glow')).toHaveClass(/\bon\b/);
+  expect(Math.abs((await page.locator('.hover-glow').boundingBox()).x - (await center(page).boundingBox()).x)).toBeLessThan(2);
 });
 
 test('lueur au survol : jamais sur une carte de côté (en partie cachée) ni pendant le mouvement', async ({ page }) => {

@@ -140,7 +140,13 @@ export function createCarousel(box, { navKey = '', onSettle = null } = {}) {
       if (!st.classList.contains('moving')) { st.classList.add('moving'); refreshHoverGlow(); }
       return;
     }
-    restT = setTimeout(() => { st.classList.remove('moving'); refreshHoverGlow(); }, calm() ? 250 : 600);
+    // Ordinateur lent : une carte peut bouger encore à ce moment-là ; la lueur, posée trop tôt, resterait à côté d'elle
+    const rest = () => {
+      if (cards().some((c) => c.getAnimations().some((x) => x.transitionProperty === 'transform' && x.playState === 'running'))) { restT = setTimeout(rest, 40); return; }
+      st.classList.remove('moving');
+      refreshHoverGlow();
+    };
+    restT = setTimeout(rest, calm() ? 250 : 600);
   }
 
   /** Pose la carte i au centre, en douceur depuis la position affichée. */

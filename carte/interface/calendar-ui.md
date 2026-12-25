@@ -2,7 +2,7 @@
 
 Onglet Calendrier (Outlook ou fichier .ics), « Ensuite » du tableau de bord, enregistrement relié à la réunion, rappels.
 
-Fichier : `js/ui/calendar-ui.js` (291 lignes)
+Fichier : `js/ui/calendar-ui.js` (302 lignes)
 
 ## Utilise
 - [[calendar]]

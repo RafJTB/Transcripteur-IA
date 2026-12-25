@@ -216,7 +216,7 @@ export function openActionCount(d) {
   try { return actionSources([d])[0].items.filter((x) => x.type === 'action' && !x.done).length; } catch { return 0; }
 }
 
-/** Place occupée sur ce PC (bas de la colonne des dossiers, carte « Tous les projets » du carrousel). */
+/** Place occupée sur cet appareil (bas de la colonne des dossiers, carte « Tous les projets » du carrousel). */
 async function renderProjStorage(sizes) {
   const els = document.querySelectorAll('#proj-storage, #proj-car .pc-store');
   if (!els.length) return;
@@ -224,7 +224,7 @@ async function renderProjStorage(sizes) {
   let quota = 0;
   try { quota = (await navigator.storage?.estimate?.())?.quota || 0; } catch { /* inconnu */ }
   const pct = quota ? Math.min(100, Math.max(1, (used / quota) * 100)) : 0;
-  const html = `<span>Audio gardé sur ce PC</span><span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span><small>${fmtBytes(used)}${quota ? ` sur ${fmtBytes(quota)} disponibles` : ''}</small>`;
+  const html = `<span>Audio gardé sur cet appareil</span><span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span><small>${fmtBytes(used)}${quota ? ` sur ${fmtBytes(quota)} disponibles` : ''}</small>`;
   els.forEach((el) => { if (el.innerHTML !== html) el.innerHTML = html; });
 }
 

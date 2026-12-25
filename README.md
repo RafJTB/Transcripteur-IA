@@ -184,7 +184,7 @@ En « Voix + visio » ou « Visio seule », l'option **Garder la vidéo de l'éc
   saute au même moment ; plein écran, incrustation (par-dessus les autres fenêtres), **supprimer la vidéo** (le son est gardé) ;
 - **sauvegardée dans Google Drive** (compte connecté ; option dans Paramètres → Compte Google, activée par défaut) :
   fichier « <titre> · écran.webm » dans le dossier « Transcripteur IA », lisible directement dans Drive ;
-  « Libérer la place sur ce PC » efface la copie locale (retéléchargée à la demande, aussi sur un autre appareil) ;
+  « Libérer la place sur cet appareil » efface la copie locale (retéléchargée à la demande, aussi sur un autre appareil) ;
   supprimer la vidéo l'efface aussi de Drive ; pas envoyée dans les espaces partagés ;
 - partage d'un onglet (Teams dans le navigateur) : seule la réunion est filmée ; « Écran entier » : tout l'écran.
 - Filmer une visio, comme l'enregistrer : préviens les participants.
@@ -456,11 +456,11 @@ Deux sources :
 ## Où garder l'audio (confidentialité)
 
 À chaque audio traité (arrêt d'un enregistrement, ou « Transcrire » un fichier importé), l'appli demande **où le garder** :
-- **Sur ce PC** : dans ce navigateur, jamais envoyé sur Internet (ni dans Google Drive) ;
-- **Sur mon Google Drive** (si connecté) : envoyé dans le dossier « Transcripteur IA » de ton Drive, puis **retiré de ce PC** ; récupéré au besoin pour la réécoute ;
+- **Sur cet appareil** : dans ce navigateur, jamais envoyé sur Internet (ni dans Google Drive) ;
+- **Sur mon Google Drive** (si connecté) : envoyé dans le dossier « Transcripteur IA » de ton Drive, puis **retiré de cet appareil** ; récupéré au besoin pour la réécoute ;
 - **Ne pas garder l'audio** : effacé (ici et dans le Drive) dès la transcription terminée, vérification et « Qui parle ? » compris ; seul le texte reste.
 
-Échap ou fermeture = « Sur ce PC » (rien ne sort de l'appareil). La question ne bloque pas la fin de la transcription. « Toujours ce choix » (ou **Paramètres → Stockage**) règle un choix par défaut ; « Demander à chaque audio » est le réglage d'origine. Pour une réunion déjà faite, la pastille **« Audio sur… »** en haut de la transcription permet de changer d'avis (rapatrier sur ce PC et retirer du Drive, envoyer dans le Drive, ou effacer). La vidéo de l'écran suit le même choix. Les transcriptions faites avant cette option gardent l'ancien fonctionnement (audio envoyé dans le Drive si connecté). Pendant un enregistrement, une copie de secours est gardée sur ce PC (en cas de coupure) puis effacée à l'arrêt. Le **texte** des transcriptions, lui, est sauvegardé dans ton Drive si tu es connecté à Google.
+Échap ou fermeture = « Sur cet appareil » (rien ne sort de l'appareil). La question ne bloque pas la fin de la transcription. « Toujours ce choix » (ou **Paramètres → Stockage**) règle un choix par défaut ; « Demander à chaque audio » est le réglage d'origine. Pour une réunion déjà faite, la pastille **« Audio sur… »** en haut de la transcription permet de changer d'avis (rapatrier sur cet appareil et retirer du Drive, envoyer dans le Drive, ou effacer). La vidéo de l'écran suit le même choix. Les transcriptions faites avant cette option gardent l'ancien fonctionnement (audio envoyé dans le Drive si connecté). Pendant un enregistrement, une copie de secours est gardée sur cet appareil (en cas de coupure) puis effacée à l'arrêt. Le **texte** des transcriptions, lui, est sauvegardé dans ton Drive si tu es connecté à Google.
 
 ## Compte Google, dossiers et synchronisation (facultatif)
 

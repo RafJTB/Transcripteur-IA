@@ -32,7 +32,7 @@ test('Paramètres : rail, scènes, lexique en aperçu, choix retenu, réglages q
   // Stockage : les 4 cartes « où garder les audios » (une seule cochée), et l'anneau de la place utilisée
   await page.locator('#set-nav [data-set="stockage"]').click();
   await expect(page.locator('#audio-policy input:checked')).toHaveValue('ask');
-  await page.locator('#audio-policy label', { hasText: 'Sur ce PC' }).click();
+  await page.locator('#audio-policy label', { hasText: 'Sur cet appareil' }).click();
   await expect(page.locator('#audio-policy input:checked')).toHaveValue('local');
   expect(await page.evaluate(() => Object.entries(localStorage).some(([k, v]) => /audio/i.test(k) && v === 'local'))).toBe(true);
   await expect(page.locator('#st-total')).not.toHaveText('…');

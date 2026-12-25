@@ -621,7 +621,7 @@ export async function loadDocVideo(doc) {
   if (!rec?.blob?.size) {
     v.removeAttribute('src');
     v.hidden = true;
-    // Vidéo seulement dans Google Drive (autre appareil, ou place libérée sur ce PC)
+    // Vidéo seulement dans Google Drive (autre appareil, ou place libérée sur cet appareil)
     block.hidden = !onDrive;
     if (onDrive) { $('#doc-video-remote').hidden = false; $('#doc-video-size').textContent = 'Google Drive'; renderVideoDrive(want, false); }
     return;
@@ -639,10 +639,10 @@ function renderVideoDrive(aid, local) {
   const el = $('#doc-video-drive');
   const f = Sync.enabled() ? Sync.videoOnDrive(aid) : null;
   const link = f ? `<a href="https://drive.google.com/file/d/${encodeURIComponent(f.id)}/view" target="_blank" rel="noopener">Ouvrir dans Drive</a>` : '';
-  el.innerHTML = !Sync.enabled() ? 'Sur ce PC seulement (connecte-toi à Google pour la sauvegarder).'
-    : f ? `<span class="ok">✓ Sauvegardée dans Google Drive</span> · ${link}${local ? ' · <button class="link-btn" type="button" id="doc-video-free">Libérer la place sur ce PC</button>' : ''}`
+  el.innerHTML = !Sync.enabled() ? 'Sur cet appareil seulement (connecte-toi à Google pour la sauvegarder).'
+    : f ? `<span class="ok">✓ Sauvegardée dans Google Drive</span> · ${link}${local ? ' · <button class="link-btn" type="button" id="doc-video-free">Libérer la place sur cet appareil</button>' : ''}`
     : Sync.videosEnabled() ? 'Envoi vers Google Drive à la prochaine synchronisation…'
-    : 'Sur ce PC seulement (sauvegarde des vidéos désactivée dans Paramètres).';
+    : 'Sur cet appareil seulement (sauvegarde des vidéos désactivée dans Paramètres).';
 }
 
 export function bindDocVideo() {
@@ -684,7 +684,7 @@ export function bindDocVideo() {
     if (e.target.id !== 'doc-video-free') return;
     const d = state.doc;
     if (!d?.audioId || !Sync.videoOnDrive(d.audioId)) return;
-    if (!(await ask('Libérer la place sur ce PC ?', 'La vidéo reste dans ton Google Drive : elle sera retéléchargée si tu veux la revoir ici.', 'Libérer la place'))) return;
+    if (!(await ask('Libérer la place sur cet appareil ?', 'La vidéo reste dans ton Google Drive : elle sera retéléchargée si tu veux la revoir ici.', 'Libérer la place'))) return;
     await tx_deleteVideo(d.audioId);
     loadDocVideo(d);
     renderStorage();

@@ -37,7 +37,10 @@ for (const [name, [width, height]] of Object.entries(SIZES)) {
 test('en-tête bas : la place va au contenu, le Tableau de bord tient sans défiler', async ({ page }) => {
   await start(page);
   expect((await page.locator('.view.active > .hero').boundingBox()).height).toBeLessThan(135);
-  expect(await page.locator('.view.active').evaluate((v) => v.scrollHeight - v.clientHeight)).toBeLessThanOrEqual(1);
+  for (const [width, height] of Object.values(SIZES)) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.locator('.view.active').evaluate((v) => v.scrollHeight - v.clientHeight), `${width} × ${height}`).toBeLessThanOrEqual(1);
+  }
 });
 
 test('Mes projets : une réunion se voit en entier sans défiler, ses boutons sont là sans survol', async ({ page }) => {
@@ -86,6 +89,20 @@ test('Assistant : la sphère est au milieu de sa colonne, pas collée en haut', 
       return Math.abs((b.top - box.top) - (box.bottom - b.bottom));
     }), `${width} × ${height}`).toBeLessThan(24);
   }
+});
+
+test('Assistant : ce qu’on questionne se lit en entier (toutes les réunions, puis une réunion)', async ({ page }) => {
+  await start(page);
+  const cut = () => page.locator('#asst-scope span').evaluate((e) => (e.scrollWidth - e.clientWidth) / e.scrollWidth);
+  for (const [width, height] of [...Object.values(SIZES), [1366, 950]]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.locator('#asst-scope')).toContainText('Toutes les réunions');
+    expect(await cut(), `${width} × ${height}`).toBeLessThanOrEqual(0);
+  }
+  await page.locator('#dash-do [data-td="passage"]').first().tap();
+  await expect(page.locator('#asst-scope')).toContainText('Point équipe projet Ledona');
+  expect(await cut()).toBeLessThan(0.05); // (à la police de secours près, plus large)
+  await expect(page.locator('#ai-connect')).toBeInViewport({ ratio: 1 });
 });
 
 test('accessibilité sur iPad en paysage, thèmes clair et sombre', async ({ page }) => {

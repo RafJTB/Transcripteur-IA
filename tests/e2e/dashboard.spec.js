@@ -140,6 +140,17 @@ test('« Ensuite » : agenda à relier, réunion du jour avec « la dernière fo
   await start(page);
   const next = page.locator('#dash-next');
   await expect(next).toContainText('Relie ton agenda');
+  // La semaine en cours : 7 jours, aujourd'hui repéré, les jours de réunion marqués
+  await expect(next.locator('.td-week span')).toHaveCount(7);
+  await expect(next.locator('.td-week .on b')).toHaveText(String(await page.evaluate(() => new Date().getDate())));
+  const week = await page.evaluate(async () => {
+    const t = new Date(), monday = new Date(t.getFullYear(), t.getMonth(), t.getDate() - ((t.getDay() + 6) % 7)).getTime();
+    const list = (await window.__app.History.list()).map((d) => new Date(d.createdAt)).filter((d) => d.getTime() >= monday);
+    return { n: list.length, days: new Set(list.map((d) => d.toDateString())).size };
+  });
+  expect(week.n).toBeGreaterThan(0);
+  await expect(next.locator('.td-week .has')).toHaveCount(week.days);
+  await expect(next.locator('.td-week-n')).toHaveText(new RegExp(`^${week.n} réunions? transcrites? cette semaine$`));
   await next.locator('[data-em="calendar"]').click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'calendar');
 

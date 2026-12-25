@@ -191,6 +191,16 @@ function setupHtml(c, inline = false) {
 const inTime = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `dans ${m} min` : `dans ${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`; };
 const SOON = 8 * 3600000; // la barre se remplit pendant les 8 heures qui précèdent
 
+/** Rien à venir : la semaine en cours, les jours où une réunion a été transcrite sont marqués. */
+function weekStrip(docs, now) {
+  const today = new Date(now), monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
+  const days = Array.from({ length: 7 }, (_, i) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i));
+  const count = days.map((d) => docs.filter((x) => sameDay(x.createdAt, d.getTime())).length);
+  const n = count.reduce((a, b) => a + b, 0);
+  return `<div class="td-week" aria-hidden="true">${days.map((d, i) => `<span class="${sameDay(d.getTime(), now) ? 'on' : ''}${count[i] ? ' has' : ''}"><small>${'LMMJVSD'[i]}</small><b>${d.getDate()}</b></span>`).join('')}</div>
+    <p class="td-sub td-week-n">${n ? `${n} réunion${n > 1 ? 's' : ''} transcrite${n > 1 ? 's' : ''} cette semaine` : 'Aucune réunion transcrite cette semaine'}</p>`;
+}
+
 let nextToken = 0;
 export async function renderNext() {
   const box = $('#dash-next');
@@ -198,12 +208,13 @@ export async function renderNext() {
   const t = ++nextToken;
   const evs = calendarEvents(), now = Date.now();
   const e = nextEvent(evs, now);
-  const docs = e ? await myDocs() : [];
+  const docs = await myDocs();
   if (t !== nextToken) return;
   const label = `<p class="td-lbl">${ICON.cal}Ensuite</p>`;
   if (!e) {
     const linked = evs.length || Outlook.user();
     setHtml(box, `${label}<h3>${linked ? 'Rien de prévu' : 'Relie ton agenda'}</h3><p class="td-sub">${linked ? 'Aucune réunion à venir dans ton agenda.' : 'Ta prochaine réunion s’affichera ici, prête à être transcrite.'}</p>
+      ${weekStrip(docs, now)}
       <button type="button" class="btn td-go" data-em="calendar">Ouvrir le Calendrier</button>`);
     return;
   }

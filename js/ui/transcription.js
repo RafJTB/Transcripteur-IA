@@ -499,7 +499,7 @@ function fallbackFor(err, model, language) {
   if (model.gpuOnly && lighter && (err.kind === 'webgpu' || err.kind === 'unknown'))
     return { model: lighter, reason: `${model.name} n’a pas pu tourner sur ta carte graphique. Bascule automatique sur ${lighter.name}.` };
   if (caps().webgpu && (err.kind === 'webgpu' || err.kind === 'unknown' || err.kind === 'memory'))
-    return { wasm: true, reason: 'Le calcul WebGPU a échoué sur ce PC. Bascule automatique sur le processeur (WASM).' };
+    return { wasm: true, reason: 'Le calcul WebGPU a échoué sur cet appareil. Bascule automatique sur le processeur (WASM).' };
   if (lighter) return { model: lighter, reason: `${model.name} n’a pas pu être utilisé (${err.message.slice(0, 80)}). Essai avec ${lighter.name}.` };
   return null;
 }

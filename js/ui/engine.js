@@ -243,7 +243,7 @@ export function renderModelPick() {
     $('#pk-name').textContent = m.name;
     const size = v ? fmtMB(v.sizeMB) : '';
     $('#pk-sub').textContent = !state.caps ? 'Détection du matériel…'
-      : !v ? 'Indisponible sur ce PC'
+      : !v ? 'Indisponible sur cet appareil'
       : state.cache[m.id] ? `Prêt · ${size} en cache` : `À télécharger · ${size}`;
   }
   // Bouton du dock : le vrai logo de l'IA qui transcrit, le détail au survol, un point vert si l'appli l'a choisie seule

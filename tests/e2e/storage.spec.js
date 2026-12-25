@@ -31,7 +31,7 @@ async function seedDoc(page, id, extra = {}) {
   }, { id, extra });
 }
 
-test('à l’arrêt d’un enregistrement : la question est posée, « Sur ce PC » est gardé', async ({ page }) => {
+test('à l’arrêt d’un enregistrement : la question est posée, « Sur cet appareil » est gardé', async ({ page }) => {
   await record(page);
   const box = page.locator('.store-box');
   await expect(box).toBeVisible();
@@ -41,7 +41,7 @@ test('à l’arrêt d’un enregistrement : la question est posée, « Sur ce PC
   await box.locator('[data-where="local"]').click();
   await expect(box).toBeHidden();
   await expect.poll(() => page.evaluate(async () => (await window.__app.History.list())[0]?.audioWhere)).toBe('local');
-  await expect(page.locator('#result-meta .store-chip')).toHaveText('Audio sur ce PC');
+  await expect(page.locator('#result-meta .store-chip')).toHaveText('Audio sur cet appareil');
 });
 
 test('choix par défaut « ne jamais garder » : pas de question, audio effacé à la fin de la transcription', async ({ page }) => {
@@ -61,7 +61,7 @@ test('choix par défaut « ne jamais garder » : pas de question, audio effacé 
   await expect(page.locator('#result-meta .store-chip')).toHaveText('Audio non gardé');
 });
 
-test('fichier importé : question avant la transcription, Échap = sur ce PC', async ({ page }) => {
+test('fichier importé : question avant la transcription, Échap = sur cet appareil', async ({ page }) => {
   await noModels(page);
   await boot(page);
   await page.locator('#nav-rec').click();
@@ -87,9 +87,9 @@ test('Google Drive : seuls les audios choisis partent, copie du PC retirée ; ch
   const audiosOnDrive = () => [...files.values()].filter((f) => f.appProperties.kind === 'audio').map((f) => f.appProperties.aid).sort();
   await expect.poll(audiosOnDrive).toEqual(['aud-drv', 'aud-old']);
   const local = () => page.evaluate(async () => Promise.all(['aud-loc', 'aud-drv', 'aud-old'].map((id) => window.__app.Audios.get(id).then((a) => !!a))));
-  expect(await local()).toEqual([true, false, true]); // « Drive » : plus sur ce PC
+  expect(await local()).toEqual([true, false, true]); // « Drive » : plus sur cet appareil
 
-  // « Sur ce PC » → « Google Drive » depuis la pastille
+  // « Sur cet appareil » → « Google Drive » depuis la pastille
   await page.evaluate(() => window.__app.History.get('loc').then((d) => window.__app.showDoc(d)));
   await page.locator('[data-dtab="audio"]').click(); // la pastille est dans l'onglet Analyse audio
   await page.locator('#result-meta .store-chip').click();
@@ -98,13 +98,13 @@ test('Google Drive : seuls les audios choisis partent, copie du PC retirée ; ch
   await expect.poll(audiosOnDrive).toEqual(['aud-drv', 'aud-loc', 'aud-old']);
   expect((await local())[0]).toBe(false);
 
-  // « Google Drive » → « Sur ce PC » : rapatrié, puis retiré du Drive
+  // « Google Drive » → « Sur cet appareil » : rapatrié, puis retiré du Drive
   await page.evaluate(() => window.__app.History.get('drv').then((d) => window.__app.showDoc(d)));
   await expect(page.locator('#result-meta .store-chip')).toHaveText('Audio sur Google Drive');
   await page.locator('[data-dtab="audio"]').click(); // la pastille est dans l'onglet Analyse audio
   await page.locator('#result-meta .store-chip').click();
   await page.locator('#store-pop [data-pick="local"]').click();
-  await expect(page.locator('#result-meta .store-chip')).toHaveText('Audio sur ce PC');
+  await expect(page.locator('#result-meta .store-chip')).toHaveText('Audio sur cet appareil');
   await page.evaluate(() => window.__app.syncNow());
   await expect.poll(audiosOnDrive).toEqual(['aud-loc', 'aud-old']);
   expect((await local())[1]).toBe(true);
@@ -134,7 +134,7 @@ test('connecté à Google : « Sur mon Google Drive » proposé, et « Toujours 
   await expect(page.locator('#audio-policy input:checked')).toHaveValue('drive');
 });
 
-test('ancien projet → « Sur ce PC » : supprimé du Drive, et pas renvoyé par un autre appareil', async ({ page, context, browser }) => {
+test('ancien projet → « Sur cet appareil » : supprimé du Drive, et pas renvoyé par un autre appareil', async ({ page, context, browser }) => {
   const files = await fakeDrive(context);
   await context.addInitScript(signedIn);
   await boot(page);
@@ -156,7 +156,7 @@ test('ancien projet → « Sur ce PC » : supprimé du Drive, et pas renvoyé pa
   await p2.evaluate(() => window.__app.Sync.pullAudio('aud-vieux'));
   expect(await p2.evaluate(() => window.__app.Audios.get('aud-vieux').then((a) => !!a?.blob))).toBe(true);
 
-  // Sur ce PC : « Sur ce PC »
+  // Sur cet appareil : « Sur cet appareil »
   await page.evaluate(() => window.__app.History.get('vieux').then((d) => window.__app.showDoc(d)));
   await expect(page.locator('#result-meta .store-chip')).toHaveText('Audio sur Google Drive');
   await page.locator('[data-dtab="audio"]').click(); // la pastille est dans l'onglet Analyse audio
@@ -174,7 +174,7 @@ test('ancien projet → « Sur ce PC » : supprimé du Drive, et pas renvoyé pa
   await p2.waitForTimeout(500);
   expect(onDrive()).toEqual([]);
   expect(await p2.evaluate(() => window.__app.History.get('vieux').then((d) => d.audioWhere))).toBe('local');
-  // Toujours sur ce PC
+  // Toujours sur cet appareil
   expect(await page.evaluate(() => window.__app.Audios.get('aud-vieux').then((a) => !!a?.blob))).toBe(true);
   await other.close();
 });
@@ -192,7 +192,7 @@ async function hold(context, wanted) {
   return { release, reached };
 }
 
-test('changer d’avis pendant une synchro : l’audio ramené sur ce PC n’est jamais perdu', async ({ page, context }) => {
+test('changer d’avis pendant une synchro : l’audio ramené sur cet appareil n’est jamais perdu', async ({ page, context }) => {
   const files = await fakeDrive(context);
   await context.addInitScript(signedIn);
   await boot(page);
@@ -206,18 +206,18 @@ test('changer d’avis pendant une synchro : l’audio ramené sur ce PC n’est
   await seedDoc(page, 'gros', { audioWhere: 'drive' });
   await page.evaluate(() => { window.__sync = window.__app.syncNow(); });
   await slow.reached;
-  // … pendant ce temps : « Google Drive » → « Sur ce PC »
+  // … pendant ce temps : « Google Drive » → « Sur cet appareil »
   await page.evaluate(() => window.__app.History.get('drv').then((d) => window.__app.showDoc(d)));
   await page.locator('[data-dtab="audio"]').click();
   await page.locator('#result-meta .store-chip').click();
   await page.locator('#store-pop [data-pick="local"]').click();
-  await expect(page.locator('#result-meta .store-chip')).toHaveText('Audio sur ce PC');
+  await expect(page.locator('#result-meta .store-chip')).toHaveText('Audio sur cet appareil');
   slow.release();
   await page.evaluate(() => window.__sync);
-  expect(await here(), 'toujours sur ce PC après la synchro en cours').toBe(4000);
+  expect(await here(), 'toujours sur cet appareil après la synchro en cours').toBe(4000);
   await page.evaluate(() => window.__app.syncNow());
   await expect.poll(() => onDrive('aud-drv')).toBe(false);
-  expect(await here(), 'toujours sur ce PC une fois retiré du Drive').toBe(4000);
+  expect(await here(), 'toujours sur cet appareil une fois retiré du Drive').toBe(4000);
 });
 
 test('audio effacé pendant une synchro : il est bien retiré du Drive ensuite', async ({ page, context }) => {

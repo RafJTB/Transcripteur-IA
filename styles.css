@@ -3646,7 +3646,7 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
   .side-brand { padding-bottom: 8px; }
   .side-rec { height: 40px; margin-bottom: 6px; }
   .nav { gap: 1px; }
-  .nav button { height: min(50px, calc((100dvh - 340px) / 10)); font-size: 10px; }
+  .nav button { height: clamp(31px, (100dvh - 332px) / 11, 50px); font-size: 10px; }
   .user-wrap { margin-top: 4px; padding-top: 6px; }
   .user .avatar, .user img { width: 36px; height: 36px; }
 }
@@ -4765,4 +4765,66 @@ div.td-go .btn { flex: 1 1 auto; }
 @media (prefers-reduced-motion: reduce) {
   .td-ring .on, .td-bar i, .td-act.go-done, .td-act.go-later { transition: none; }
   .td-act.in-done, .td-act.in-later { animation: none; }
+}
+
+/* =====================================================================
+   iPad en paysage : chaque page tient dans la hauteur laissée par les barres de Safari (environ 740 px, 660 sur iPad mini)
+   ===================================================================== */
+@media (min-width: 1024px) and (max-width: 1279px) and (max-height: 900px) {
+  /* En-tête plus bas : la place va au contenu */
+  .view > .hero { --hs: 0.6; padding: 13px 22px; }
+  .view > .hero h2 { font-size: 25px; }
+  .view > .hero p { margin: 4px 0 8px; }
+  .view > .hero .hero-eq { height: 36px; margin-top: 7px; }
+  /* Mes projets : carte de dossier plus courte, les réunions se voient sans défiler */
+  .proj-car .mcar-card { position: relative; padding: 16px 20px; }
+  .proj-car .mcar-logo.mc-ico { width: 40px; height: 40px; border-radius: 13px; margin-bottom: 0; }
+  .proj-car .mcar-card h3 { font-size: 22px; }
+  .proj-car .pc-last { display: none; }
+  .proj-car .pc-stats { margin-top: 4px; }
+  .proj-car .pc-stats div { padding-block: 6px; }
+  .proj-car .mcar-stage { padding-bottom: 2px; }
+  .proj-car .pc-store { display: none; } /* (la place utilisée reste dans Paramètres) */
+  /* Titre d'une réunion ouverte : à la taille des autres en-têtes */
+  .view-doc > .hero.on-doc .title-input { font-size: 25px; }
+  .duel-pick small { display: block; line-height: 1.25; }
+}
+/* (iPad 13" compris) Suivi des actions : le nombre et l'état de la carte voisine sortent de derrière celle du centre */
+@media (min-width: 1024px) and (max-width: 1400px) {
+  .ab-car .ab-face { transition: translate 0.55s var(--mcar-ease); }
+  .ab-car .is-center ~ .is-side .ab-face { translate: 34px 0; }
+}
+/* (iPad 13" compris) Assistant : la sphère au milieu de sa colonne, au lieu d'un grand vide dessous */
+@media (min-width: 1024px) and (max-width: 1279px), (hover: none) and (min-width: 1024px) and (max-width: 1400px) {
+  .panel .chat-hello.ao { margin-block: auto; }
+}
+/* Avec les barres de Safari : les chiffres d'un dossier (repris au-dessus de sa liste) laissent leur place aux réunions */
+@media (min-width: 1024px) and (max-width: 1279px) and (max-height: 790px) {
+  .proj-car .mcar-card > .pc-stats { display: none; }
+  .proj-car .mcar-act { padding-top: 6px; }
+}
+/* Menu en icônes, écran bas : l'icône et son nom ne se touchent plus */
+@media (min-width: 761px) and (max-width: 1279px) and (max-height: 790px) {
+  #nav button { gap: 1px; line-height: 1.15; }
+  #nav button svg { width: 17px; height: 17px; }
+}
+/* iPad mini avec les barres de Safari : le petit logo du menu (déjà dans l'en-tête) laisse sa place aux onglets */
+@media (min-width: 761px) and (max-width: 1279px) and (max-height: 700px) {
+  .side-brand { display: none; }
+  #nav button { height: clamp(31px, (100dvh - 288px) / 11, 50px); }
+}
+/* Au doigt, même dans ce format : la zone qui répond dépasse le dessin, qui ne change pas de taille */
+@media (hover: none) and (min-width: 761px) {
+  :is(.ab-tile-chk, .scope-chip, .scope-x, .ai-connect, .asst-grow, .ab-tile-doc, .mcar-glabel) { position: relative; }
+  :is(.ab-tile-chk, .scope-chip, .scope-x, .ai-connect, .asst-grow, .ab-tile-doc, .mcar-glabel)::after { content: ''; position: absolute; inset: -8px; }
+  .td-from { padding-block: 12px; margin-block: -8px; } /* (coupe ce qui dépasse : agrandi par ses marges) */
+  .mcar-glabel::after { inset: -8px 0; } /* (sans mordre sur le point voisin) */
+  :is(.mcar-dot, .pr-play) { position: relative; }
+  .mcar-dot::before { content: ''; position: absolute; inset: -10px 0; }
+  :is(.pr-play, .proj-row .pc-del)::after { content: ''; position: absolute; inset: -6px -2px; }
+  .proj-row .pr-folder select { inset: -6px -2px; width: calc(100% + 4px); height: calc(100% + 12px); }
+  /* Pas de survol : « Dossier », « Supprimer » (Mes projets) et « Oublier ce compte » restent visibles */
+  .proj-row .pr-btn { opacity: 1; }
+  .proj-row .pr-when { padding-right: 70px; }
+  .um-acc .um-forget { opacity: 1; }
 }

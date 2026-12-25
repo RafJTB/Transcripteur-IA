@@ -1,7 +1,7 @@
-// Où garder l'audio d'une transcription : sur ce PC, dans le Google Drive de l'utilisateur, ou nulle part.
+// Où garder l'audio d'une transcription : sur cet appareil, dans le Google Drive de l'utilisateur, ou nulle part.
 // La question est posée à chaque audio traité (sauf si un choix par défaut est réglé dans Paramètres).
 //   local : gardé dans ce navigateur, jamais envoyé ;
-//   drive : envoyé dans le Google Drive de l'utilisateur, puis retiré de ce PC (récupéré au besoin) ;
+//   drive : envoyé dans le Google Drive de l'utilisateur, puis retiré de cet appareil (récupéré au besoin) ;
 //   none  : effacé dès la transcription terminée (vérification et « Qui parle ? » compris) : seul le texte reste.
 
 import { Audios, History } from '../history.js';
@@ -12,8 +12,8 @@ import { ASR_CLOUD } from '../cloud-asr.js';
 import { cloudEngine } from './cloud-engine.js';
 
 export const WHERE = {
-  local: { label: 'Sur ce PC', chip: 'Audio sur ce PC', sub: 'Gardé dans ce navigateur, sur cet ordinateur. Jamais envoyé sur Internet.' },
-  drive: { label: 'Sur mon Google Drive', chip: 'Audio sur Google Drive', sub: 'Envoyé dans ton Drive (dossier « Transcripteur IA »), puis retiré de ce PC. Réécoutable depuis tes autres appareils.' },
+  local: { label: 'Sur cet appareil', chip: 'Audio sur cet appareil', sub: 'Gardé dans ce navigateur. Jamais envoyé sur Internet.' },
+  drive: { label: 'Sur mon Google Drive', chip: 'Audio sur Google Drive', sub: 'Envoyé dans ton Drive (dossier « Transcripteur IA »), puis retiré de cet appareil. Réécoutable depuis tes autres appareils.' },
   none: { label: 'Ne pas garder l’audio', chip: 'Audio non gardé', sub: 'Effacé dès la transcription terminée : seul le texte reste. Plus de réécoute ni de « Qui parle ? » ensuite.' },
 };
 const ICON = {
@@ -28,7 +28,7 @@ export function setAudioPolicy(v) { store.set('audio.where', v); document.queryS
 
 /**
  * Demande où garder l'audio.
- * @returns {Promise<'local'|'drive'|'none'>} (Échap ou fermeture : « Sur ce PC », rien ne sort de l'appareil)
+ * @returns {Promise<'local'|'drive'|'none'>} (Échap ou fermeture : « Sur cet appareil », rien ne sort de l'appareil)
  */
 export function askAudioStorage({ name = '', durationS = 0, recording = false } = {}) {
   const policy = audioPolicy();
@@ -47,7 +47,7 @@ export function askAudioStorage({ name = '', durationS = 0, recording = false } 
         return `<button type="button" class="store-opt${off ? ' off' : ''}" data-where="${k}"${off ? ' disabled' : ''}><span class="so-ico">${ICON[k]}</span><span><b>${WHERE[k].label}</b><small>${off ? 'Connecte-toi d’abord avec Google (Paramètres → Compte).' : WHERE[k].sub}</small></span></button>`;
       }).join('')}</div>
       <label class="modal-check"><input type="checkbox" id="st-remember" /><span>Toujours ce choix, sans redemander (modifiable dans Paramètres → Stockage)</span></label>
-      ${recording ? '<p class="an-note">Pendant l’enregistrement, l’audio a été gardé temporairement sur ce PC, en cas de coupure : cette copie de secours est déjà effacée.</p>' : ''}
+      ${recording ? '<p class="an-note">Pendant l’enregistrement, l’audio a été gardé temporairement sur cet appareil, en cas de coupure : cette copie de secours est déjà effacée.</p>' : ''}
     </div>`;
     const done = (v) => {
       if ($('#st-remember', m)?.checked) { setAudioPolicy(v); toast('Choix retenu : modifiable dans Paramètres → Stockage.', 'ok', 4000); }
@@ -111,26 +111,26 @@ async function changeWhere(d, to) {
   if (to === from) return;
   if (to === 'drive' && !Sync.enabled()) return toast('Connecte-toi d’abord avec Google (Paramètres → Compte).', 'warn', 5000);
   if (to === 'local') {
-    // Rapatrié sur ce PC, puis retiré du Drive
+    // Rapatrié sur cet appareil, puis retiré du Drive
     Sync.staying.add(d.audioId);
     try {
       let a = await Audios.get(d.audioId).catch(() => null);
       if (!a?.blob && Sync.enabled()) a = await Sync.pullAudio(d.audioId).catch(() => null);
-      if (!a?.blob) return toast('Audio introuvable sur ce PC et dans le Drive.', 'err', 5000);
+      if (!a?.blob) return toast('Audio introuvable sur cet appareil et dans le Drive.', 'err', 5000);
       d.audioWhere = 'local';
       d.updatedAt = Date.now();
       await History.put(d);
       Sync.forget(null, d.audioId); // après le choix : la synchro vérifie alors que la copie est bien ici
     } finally { Sync.staying.delete(d.audioId); }
-    toast(Auth.token() ? 'Audio gardé sur ce PC : il est supprimé de ton Google Drive dans quelques secondes (définitivement, sans passer par la corbeille).' : 'Audio gardé sur ce PC. Ta connexion Google a expiré : reconnecte-toi pour qu’il soit supprimé de ton Drive.', Auth.token() ? 'ok' : 'warn', 7000);
+    toast(Auth.token() ? 'Audio gardé sur cet appareil : il est supprimé de ton Google Drive dans quelques secondes (définitivement, sans passer par la corbeille).' : 'Audio gardé sur cet appareil. Ta connexion Google a expiré : reconnecte-toi pour qu’il soit supprimé de ton Drive.', Auth.token() ? 'ok' : 'warn', 7000);
   } else if (to === 'drive') {
     d.audioWhere = 'drive';
     d.updatedAt = Date.now();
     await History.put(d);
     Sync.schedule(800);
-    toast('L’audio part sur ton Google Drive, puis sera retiré de ce PC.', 'ok', 5000);
+    toast('L’audio part sur ton Google Drive, puis sera retiré de cet appareil.', 'ok', 5000);
   } else {
-    if (!(await ask('Effacer l’audio ?', 'L’audio (et la vidéo de l’écran) sera effacé de ce PC et de ton Google Drive. Seul le texte reste : plus de réécoute ni de « Qui parle ? ».', 'Effacer', { danger: true }))) return;
+    if (!(await ask('Effacer l’audio ?', 'L’audio (et la vidéo de l’écran) sera effacé de cet appareil et de ton Google Drive. Seul le texte reste : plus de réécoute ni de « Qui parle ? ».', 'Effacer', { danger: true }))) return;
     d.audioWhere = 'none';
     await dropAudioIfNone(d);
   }

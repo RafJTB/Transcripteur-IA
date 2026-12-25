@@ -4821,13 +4821,16 @@ div.td-go .btn { flex: 1 1 auto; }
   .side-brand { display: none; }
   #nav button { height: clamp(31px, (100dvh - 288px) / 11, 50px); }
 }
-/* (iPad 13" compris) Assistant étroit : ce qu'on questionne se lit en entier ; « Brancher une IA » passe dessous si la place manque */
+/* (iPad 13" compris) Assistant étroit : ce qu'on questionne se lit en entier. Sur tablette, « Brancher une IA » passe dessous si la place manque
+   (pas à la souris : sur un petit écran d'ordinateur, cette ligne pousserait la sphère) */
 @media (min-width: 1024px) and (max-width: 1400px) {
-  .panel .scope-row { flex-wrap: wrap; }
-  .panel .scope-chip { max-width: calc(100% - 32px); gap: 5px; padding: 0 8px; }
-  .panel .scope-chip:not(.on) { max-width: 100%; }
+  .panel .scope-chip { gap: 5px; padding: 0 8px; }
   .panel .scope-chip:not(.on) > svg:first-child, .panel .scope-chip small { display: none; }
   .panel .ai-connect { padding: 0; }
+}
+@media (hover: none) and (min-width: 1024px) and (max-width: 1400px) {
+  .panel .scope-row { flex-wrap: wrap; }
+  .panel .scope-chip.on { max-width: calc(100% - 32px); }
 }
 /* Au doigt, même dans ce format : la zone qui répond dépasse le dessin, qui ne change pas de taille */
 @media (hover: none) and (min-width: 761px) {

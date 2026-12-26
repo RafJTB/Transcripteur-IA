@@ -42,12 +42,13 @@ export function closeFocus({ keep = false } = {}) {
 }
 
 /** Texte en direct (phrases validées puis en cours), et message tant qu'il n'y a rien. */
-export function renderFocus(segs, { live = true, ready = true, failed = false } = {}) {
+export function renderFocus(segs, { live = true, later = false, ready = true, failed = false } = {}) {
   const t = $('#fx-text');
   if (!t) return;
   const nearBottom = t.scrollHeight - t.scrollTop - t.clientHeight < 140;
   const shown = segs.filter((s) => s.text?.trim()).slice(-MAX);
-  const hint = !live ? 'Enregistrement en cours : le texte arrivera à l’arrêt.'
+  const hint = later ? 'Le son est enregistré. Tu le transcriras plus tard.'
+    : !live ? 'Enregistrement en cours : le texte arrivera à l’arrêt.'
     : failed ? 'Direct interrompu : le texte sera complété à l’arrêt.'
       : !ready ? 'Préparation du modèle… ta voix est gardée en attendant.'
         : 'Parle : le texte s’affiche ici.';
@@ -59,11 +60,12 @@ export function renderFocus(segs, { live = true, ready = true, failed = false } 
 }
 
 /** État de l'enregistrement : chrono, pause, niveau du micro. */
-export function renderFocusRec(s) {
+export function renderFocusRec(s, { later = false } = {}) {
   const f = $('#focus');
   if (!f) return;
   f.classList.toggle('paused', s === 'paused');
-  $('#fx-state').textContent = s === 'paused' ? 'En pause' : 'En direct';
+  document.body.classList.toggle('rec-eco', later);
+  $('#fx-state').textContent = s === 'paused' ? 'En pause' : later ? 'Enregistrement' : 'En direct';
   $('#fx-pause span').textContent = s === 'paused' ? 'Reprendre' : 'Pause';
   $('#fx-pause svg').innerHTML = s === 'paused' ? '<path d="M8 5.5v13l10.5-6.5z"/>' : '<path d="M9 5v14M15 5v14"/>';
   $('#fx-pause').setAttribute('aria-pressed', String(s === 'paused'));

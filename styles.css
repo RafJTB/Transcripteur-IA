@@ -233,6 +233,7 @@ button { font: inherit; color: inherit; }
 .resume-text strong { font-size: 13.5px; }
 .resume-text span { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .resume .btn svg { fill: currentColor; stroke: none; }
+@media (max-width: 760px) { .resume { flex-wrap: wrap; } .resume-text { flex: 1 1 100%; } }
 .modal-check { display: flex; gap: 10px; align-items: center; margin: -6px 0 18px; font-size: 14px; color: var(--text); cursor: pointer; }
 .modal-check input { accent-color: var(--err); width: 16px; height: 16px; }
 .btn.primary.danger-fill { background: var(--err); color: #1a0b0e; box-shadow: none; }
@@ -776,6 +777,7 @@ kbd { font: 600 10.5px var(--mono); color: var(--text-2); border: 1px solid var(
 .mchip.conf-err { color: var(--err); background: rgb(var(--err-rgb) / 0.1); border-color: rgb(var(--err-rgb) / 0.3); }
 .mchip.tocheck { color: var(--warn); border-style: dashed; border-color: rgb(var(--warn-rgb) / 0.45); background: transparent; cursor: pointer; }
 .mchip.badge-live { color: var(--rec); background: rgb(var(--rec-rgb) / 0.1); border-color: rgb(var(--rec-rgb) / 0.3); font-weight: 600; }
+.mchip.badge-todo { color: var(--accent-text); background: rgb(var(--accent-rgb) / 0.12); border-color: rgb(var(--accent-rgb) / 0.35); font-weight: 600; }
 .mchip.badge-warn { color: var(--warn); background: rgb(var(--warn-rgb) / 0.1); border-color: rgb(var(--warn-rgb) / 0.3); font-weight: 600; }
 .mchip.tocheck:hover { background: rgb(var(--warn-rgb) / 0.08); }
 .segment.flash { animation: flash 1.2s var(--ease); }
@@ -2418,7 +2420,12 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
 /* Sous le dock : une seule ligne (« Tout se règle tout seul », ou l'avertissement d'envoi en ligne) */
 .rec-notes { max-width: 100%; margin-top: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .rec-tip { margin: 0; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-3); }
-.rec-tip[hidden] { display: none; }
+.rec-tip[hidden], .rec-later:not([hidden]) ~ .rec-tip { display: none; }
+/* « Transcrire plus tard » (téléphone et tablette) */
+.rec-later { margin: 0; min-height: 44px; gap: 12px; text-align: left; font-size: 14px; font-weight: 600; color: var(--text); }
+.rec-later[hidden] { display: none; }
+.rec-later .track { flex: none; }
+.rec-later small { display: block; margin-top: 1px; font-size: 12.5px; font-weight: 400; color: var(--text-2); }
 .rec-tip i { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
 .rec-notes .eng-send { margin: 0; text-align: left; }
 .rec-notes .live-hint, .rec-notes .field-hint, .rec-notes .status-line { margin: 0; }
@@ -2443,6 +2450,7 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
 }
 @media (max-width: 760px) {
   .rec-studio { padding: 14px; }
+  .rec-studio > .rec-scene[data-panel='mic'] { min-height: 290px; } /* (chrono entier au-dessus du dock) */
   .dk-btn[data-capture='phone'] { display: none; } /* (l'appli est déjà sur le téléphone) */
   .dk-sep { display: none; }
 }
@@ -2454,6 +2462,9 @@ section.view[data-page='record'] { container-type: inline-size; container-name: 
   background: radial-gradient(120% 90% at 50% 55%, rgb(8 6 26 / 0.5), rgb(4 3 16 / 0.74)); -webkit-backdrop-filter: blur(22px) saturate(1.1); backdrop-filter: blur(22px) saturate(1.1);
   color: #f5f4ff; opacity: 0; transition: opacity 0.32s ease; outline: none; }
 .focus.on { opacity: 1; }
+/* « Transcrire plus tard » : fond noir uni et appli non dessinée derrière. Le flou, refait à chaque image, chauffait le téléphone */
+.rec-eco .focus { background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.rec-eco.focus-on .app, .rec-eco.focus-on > .bg-photo { visibility: hidden; }
 .focus[hidden] { display: none; }
 .fx-top, .fx-text, .fx-bar { width: min(1080px, 100%); }
 .fx-top { display: flex; align-items: center; gap: 12px; font-size: 15px; color: rgb(255 255 255 / 0.82); }
@@ -2589,6 +2600,7 @@ body.focus-on .toasts { top: 20px; bottom: auto; }
 .pr-chip svg { width: 13px; height: 13px; }
 .pr-chip.act { color: #fbbf24; background: rgb(245 158 11 / 0.15); }
 .pr-chip.warn { color: #fda4af; background: rgb(var(--rec-rgb) / 0.16); }
+.pr-chip.todo { color: var(--accent-text); background: rgb(var(--accent-rgb) / 0.16); }
 .pr-chip.vid { padding: 0 7px; }
 .pr-end { display: flex; align-items: center; gap: 2px; color: var(--text-3); }
 .pr-btn { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 9px; background: none; color: var(--text-3); cursor: pointer; opacity: 0; transition: opacity 0.15s, background 0.15s, color 0.15s; }

@@ -11,7 +11,7 @@ import { tool } from './diagnostic.js';
 import { applyLexiconTo, clearResult, renderMeta, renderSegments, showDoc, showWaiting, updateButtons } from './doc.js';
 import { renderModels, renderStorage, request, worker } from './engine.js';
 import { autoSetup, mobile, refreshDevices, renderSound, startAutoGain, stopMicTest } from './sound.js';
-import { cloudJob, confirmBigDownload, ensureLoaded, finalizeDoc, getAudio, hideResume, modelFor, newDoc, persist, runJob, skipLeadingSilence } from './transcription.js';
+import { cloudJob, confirmBigDownload, ensureLoaded, finalizeDoc, getAudio, hideResume, modelFor, newDoc, persist, renderResume, runJob, skipLeadingSilence } from './transcription.js';
 import { ASR_CLOUD } from '../cloud-asr.js';
 import { cloudConsent, cloudEngine, cloudKey } from './cloud-engine.js';
 import { carryTranslations, liveTranslate } from './translation.js';
@@ -182,6 +182,31 @@ export function warnFallback() {
   toast(`${name} est introuvable (débranché ou éteint ?) : le micro par défaut est utilisé${recorder.deviceLabel ? ` (${recorder.deviceLabel})` : ''}.`, 'warn', 8000);
 }
 
+/** « Transcrire plus tard » : proposé sur téléphone et tablette, et activé d'office. L'appareil n'enregistre que le son. */
+export const recLater = () => mobile() && store.get('rec.later', '1') === '1';
+export function renderLater() {
+  const el = $('#rec-later'), on = recLater();
+  if (!el) return;
+  el.hidden = !mobile();
+  $('#toggle-later').checked = on;
+  $('#toggle-later').disabled = micBusy();
+  $('#later-sub').textContent = on ? 'Ici, on enregistre seulement le son : ton appareil chauffe moins.' : 'Le texte se fait ici, en direct : ton appareil va chauffer.';
+}
+export function bindLater() {
+  $('#toggle-later').onchange = (e) => { store.set('rec.later', e.target.checked ? '1' : '0'); renderLater(); };
+  renderLater();
+}
+
+/** Range un enregistrement à transcrire plus tard. Il ne quitte pas l'appareil tant que tu n'as pas choisi Google Drive. */
+export async function keepForLater({ id, name, durationS = 0, createdAt = Date.now(), language = state.language, event = null, phones = null }) {
+  const doc = newDoc({ id, createdAt, title: event?.title || name, source: name, audioId: id, durationS, language, modelId: null, model: '', status: 'waiting', audioWhere: 'local', ...(event ? { event } : {}), ...(phones ? { phones } : {}) });
+  await persist(doc);
+  showDoc(doc);
+  renderResume(doc);
+  await applyAudioChoice(doc, await askAudioStorage({ name: doc.title, durationS, later: true }));
+  if (state.doc?.id === doc.id) renderResume(doc);
+}
+
 export async function recToggle() {
   if (!micBusy()) await recStart();
   else await recStop();
@@ -211,15 +236,16 @@ async function recStart() {
     for (let k = 0; k < 120 && state.phase === 'verifying'; k++) await new Promise((r) => setTimeout(r, 250));
   }
   if (state.phase !== 'idle') { drop(); return toast('Attends la fin de la transcription en cours.', 'warn'); }
-  if (state.autoTune && !(await autoSetup({ mic: !phone }))) return drop();
+  const later = recLater();
+  if (state.autoTune && !(await autoSetup({ mic: !phone, model: !later }))) return drop();
   // IA en ligne choisie : le direct reste fait sur le PC, l'audio complet est envoyé à la fin
-  let cloud = cloudEngine();
+  let cloud = later ? null : cloudEngine();
   if (cloud && !cloudKey(cloud)) {
     toast(`Pas encore de clé API ${ASR_CLOUD[cloud].label} : cet enregistrement sera transcrit sur ton PC.`, 'warn', 7000);
     cloud = null;
   }
   if (cloud && !(await cloudConsent(cloud))) return drop();
-  const live = !!state.caps; // la transcription en direct est toujours active
+  const live = !!state.caps && !later; // en direct, sauf « Transcrire plus tard »
   if (live && !(await confirmBigDownload(modelFor(state.language, { tell: true })))) return drop();
   stopMicTest();
   if (phone) {
@@ -229,7 +255,7 @@ async function recStart() {
   }
   try {
     // Les téléphones remplacent le micro du PC, qui n'entre pas dans leur mélange : chaque voix serait en double
-    await recorder.start({ pcm: live, settings: sound, capture: phone ? 'system' : mode, video: state.keepVideo && visio, sys });
+    await recorder.start({ pcm: live, settings: sound, capture: phone ? 'system' : mode, video: state.keepVideo && visio, sys, eco: later });
   } catch (e) {
     drop();
     status(e.message, 'err');
@@ -242,7 +268,7 @@ async function recStart() {
     if (recorder.recordingVideo) toast('Vidéo de l’écran enregistrée en même temps (qualité réunion, ≈ 150 Mo par heure). Pense à prévenir les participants.', 'info', 6000);
     else toast('Vidéo de l’écran indisponible : seul le son est enregistré.', 'warn', 6000);
   }
-  const rec = { id: newId(), live, cloud, mime: recorder.mimeType, video: recorder.recordingVideo, startedAt: Date.now(), pending: Promise.resolve(), event: takeRecordingEvent() };
+  const rec = { id: newId(), live, later, cloud, mime: recorder.mimeType, video: recorder.recordingVideo, startedAt: Date.now(), pending: Promise.resolve(), event: takeRecordingEvent() };
   if (phone) {
     // Qui parle : le téléphone qui entend le mieux, à chaque instant (repris à la fin par « Qui parle ? »)
     rec.track = new PhoneTrack();
@@ -251,7 +277,7 @@ async function recStart() {
   state.rec = rec;
   monitor?.start();
   refreshDevices();
-  store.set('rec.active', JSON.stringify({ id: rec.id, live, mime: rec.mime, video: rec.video, startedAt: rec.startedAt }));
+  store.set('rec.active', JSON.stringify({ id: rec.id, live, later, language: state.language, event: rec.event, mime: rec.mime, video: rec.video, startedAt: rec.startedAt }));
   clearAudio();
   hideResume();
   // Amplification réservée à Voxtral (sensible au volume absolu). Whisper et Cohere normalisent eux-mêmes chaque bloc.
@@ -272,7 +298,7 @@ export function showFocus() {
 function focusText(shown) {
   const l = state.live;
   if (!shown) shown = l ? applyLexiconTo([...l.committed, ...l.tentative.map((x) => ({ ...x, tentative: true }))]) : [];
-  renderFocus(shown, { live: !!l, ready: !!l?.ready, failed: !!l?.failed });
+  renderFocus(shown, { live: !!l, later: !!state.rec?.later, ready: !!l?.ready, failed: !!l?.failed });
 }
 
 function startLive(rec) {
@@ -393,6 +419,11 @@ async function finishRec() {
   }
   RecChunks.remove(`${rec.id}.video`).catch(() => {});
   store.del('rec.active');
+  // « Transcrire plus tard » : rien à calculer ici, pas même le décodage (une longue réunion remplirait la mémoire du téléphone)
+  if (rec.later && audioId) {
+    renderLag(true);
+    return void await keepForLater({ id: audioId, name, durationS: r.seconds, createdAt: rec.startedAt, event: rec.event, phones });
+  }
   // Où garder cet audio ? (la question n'empêche pas la fin de la transcription de se faire)
   const liveDoc = rec.live ? state.doc : null;
   askAudioStorage({ name, durationS: r.seconds, recording: true }).then((where) => {
@@ -770,10 +801,11 @@ export function renderRec() {
   $('#rb-state').textContent = s === 'paused' ? 'En pause' : 'Enregistrement en cours';
   $('#rb-pause span').textContent = s === 'paused' ? 'Reprendre' : 'Pause';
   if (s === 'idle') $('#rb-time').textContent = '00:00';
-  renderFocusRec(s);
+  renderFocusRec(s, { later: !!state.rec?.later });
   if (s === 'idle') closeFocus();
   $('#rb-focus').hidden = s === 'idle' || focusOpen();
   renderCapture();
+  renderLater();
   renderSound();
   updateButtons();
 }

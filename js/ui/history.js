@@ -125,11 +125,11 @@ export async function renderHistory() {
       <span class="pr-stripe" aria-hidden="true"></span>
       <span class="pr-title"><button class="pr-ico${safePhoto(it.photo) ? ' has-photo' : ''}" type="button" data-photo title="${it.photo ? 'Photo de la réunion' : 'Ajouter une photo'}" aria-label="${it.photo ? 'Changer ou retirer la photo' : 'Ajouter une photo'}">${safePhoto(it.photo) ? photoImg(it.photo) : icon}<i class="logo-cam" aria-hidden="true">${CAM_ICON}</i></button><span class="pr-txt"><b></b><small></small></span></span>
       <span class="pr-who">${shares.length ? `<span class="pr-av">${shares.slice(0, 4).map((x) => `<i style="--c:${speakerColor(x.spk)}" title="${esc(x.name)} · ${x.pct} %">${esc(/^Personne (\d+)$/.test(x.name) ? x.name.replace(/\D/g, '') : initials(x.name).slice(0, 1))}</i>`).join('')}${shares.length > 4 ? `<i class="more">+${shares.length - 4}</i>` : ''}</span><span class="pr-share" title="Temps de parole">${shares.map((x) => `<i style="--c:${speakerColor(x.spk)};flex:${Math.max(1, x.pct)}" title="${esc(x.name)} · ${x.pct} %"></i>`).join('')}</span>` : ''}</span>
-      <span class="pr-chips">${interrupted ? '<span class="pr-chip warn">Interrompue</span>' : ''}${hasVideo ? `<span class="pr-chip vid" title="Vidéo de l’écran gardée (${fmtBytes(sizes[videoIdOf(it.audioId)])})"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg></span>` : ''}${open ? `<span class="pr-chip act" title="${open} action${open > 1 ? 's' : ''} à faire"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>${open}</span>` : ''}</span>
+      <span class="pr-chips">${it.status === 'waiting' ? '<span class="pr-chip todo">À transcrire</span>' : ''}${interrupted ? '<span class="pr-chip warn">Interrompue</span>' : ''}${hasVideo ? `<span class="pr-chip vid" title="Vidéo de l’écran gardée (${fmtBytes(sizes[videoIdOf(it.audioId)])})"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg></span>` : ''}${open ? `<span class="pr-chip act" title="${open} action${open > 1 ? 's' : ''} à faire"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>${open}</span>` : ''}</span>
       <span class="pr-end">
         <label class="pr-btn pr-folder" title="Ranger dans un dossier"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><select class="hist-move" aria-label="Dossier"></select></label>
         <button class="pr-btn danger pc-del" type="button" aria-label="Supprimer" title="Supprimer la transcription et son audio"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
-        <button class="pr-play" type="button" data-play aria-label="Écouter" title="${it.audioId ? `Écouter${audioSize != null ? ` (${fmtBytes(audioSize)})` : ''}` : 'Pas d’audio gardé'}"${it.audioId ? '' : ' disabled'}><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        <button class="pr-play" type="button" data-play aria-label="Écouter" title="${it.status === 'waiting' ? 'À écouter une fois transcrite' : it.audioId ? `Écouter${audioSize != null ? ` (${fmtBytes(audioSize)})` : ''}` : 'Pas d’audio gardé'}"${it.audioId && it.status !== 'waiting' ? '' : ' disabled'}><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
         <svg class="pr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </span>`;
     $('.pr-txt b', el).textContent = it.title;
@@ -149,7 +149,7 @@ export async function renderHistory() {
       const at = [...all].map(fold).join('').indexOf(q);
       if (at > 40) preview = '…' + all.slice(at - 40, at + 120);
     }
-    $('.pr-txt small', el).textContent = `${folder ? `${folder.name} · ` : ''}${preview || '(vide)'}`;
+    $('.pr-txt small', el).textContent = `${folder ? `${folder.name} · ` : ''}${preview || (it.status === 'waiting' ? 'Audio enregistré, pas encore transcrit' : '(vide)')}`;
     const openIt = () => { openDoc(it); if (el.dataset.seek) seekWhenReady(it.id, Number(el.dataset.seek)); };
     el.addEventListener('click', (e) => {
       if (e.target.closest('.pr-btn, .hist-move, [data-photo]')) return;
@@ -260,7 +260,7 @@ export function openDoc(it) {
   renderHistory();
   renderResume(it);
   // Recharge l'audio associé (réécoute, horodatages cliquables, reprise)
-  if (it.audioId && state.audio?.audioId !== it.audioId) {
+  if (it.audioId && it.status !== 'waiting' && state.audio?.audioId !== it.audioId) { // (à transcrire : l'audio est ramené au clic sur « Transcrire »)
     const before = state.audio;
     getAudio(it.audioId).then((rec) => {
       // Ne jamais écraser un audio choisi entre-temps par l'utilisateur

@@ -292,7 +292,13 @@ Fond photo flouté et panneaux en **verre dépoli** (violet), en mode **clair** 
 - dans une transcription : intervenants en bandeau horizontal, texte en pleine largeur, onglets qui
   défilent, lecteur collé en bas de l'écran ;
 - les zones réservées de l'iPhone (encoche, barre du bas) sont respectées ;
-- sur téléphone, la transcription est nettement plus lente : le réglage automatique y choisit Whisper Base.
+- sans carte graphique accessible, la transcription y est nettement plus lente : le réglage automatique choisit alors Whisper Base ;
+- pendant un enregistrement fait sur téléphone ou tablette, l'écran reste allumé (verrouillé, l'appareil couperait le micro).
+
+**Transcrire plus tard** (téléphone et tablette, activé d'office) : l'appareil n'enregistre que le son, sans charger
+d'IA, sur un écran noir léger. Il chauffe donc bien moins. À l'arrêt, tu choisis où garder l'audio : sur ton Google Drive, il t'attend
+sur ton PC (Tableau de bord → « À transcrire » → **Transcrire**), avec le même compte Google. Rien ne part avant ton choix.
+Connexion Google expirée ou pas de réseau : l'audio reste sur l'appareil et part dès que c'est possible, appli ouverte.
 
 Raccourcis : `Espace` pause de l'enregistrement ou lecture/pause ; `Ctrl + Espace` lecture/pause même pendant
 la correction du texte ; `Ctrl + Entrée` transcrire ; `Ctrl + F` rechercher ; `Échap` fermer ou effacer la recherche.

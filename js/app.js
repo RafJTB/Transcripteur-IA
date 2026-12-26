@@ -32,7 +32,7 @@ import { applyThemeColors, showModel } from './ui/pages.js';
 import { ASR_CLOUD } from './cloud-asr.js';
 import { cloudKey, saveCloudKey, setCloudEngine, submitKeyForm } from './ui/cloud-engine.js';
 import { bindCompare, closeCompare } from './ui/compare.js';
-import { bindDocVideo, chooseCapture, clearAudio, handleFiles, micBusy, monitor, player, recDiscard, recStop, recToggle, recorder, renderCapture, renderRec, renderRecState, selectTab, setAudioFromBlob, setMonitor, setPlayer, showFocus, showJoin, videoIdOf } from './ui/recording.js';
+import { bindDocVideo, bindLater, chooseCapture, clearAudio, handleFiles, keepForLater, micBusy, monitor, player, recDiscard, recLater, recStop, recToggle, recorder, renderCapture, renderRec, renderRecState, selectTab, setAudioFromBlob, setMonitor, setPlayer, showFocus, showJoin, videoIdOf } from './ui/recording.js';
 import { closeFocus, focusOpen } from './ui/focus.js';
 import { autoSetup, bindSound, renderAutoInfo, setAutoTune, tooSmall } from './ui/sound.js';
 import { applySpeakers, bindVoices, identifySpeakers, openSpeakerMenu, spkCache } from './ui/speakers.js';
@@ -71,7 +71,10 @@ async function recover() {
         await RecChunks.remove(`${act.id}.video`).catch(() => {});
       }
       const doc = await History.get(act.id).catch(() => null);
-      if (doc) {
+      if (act.later && !doc) {
+        toast('Un enregistrement interrompu a été récupéré : tu peux le transcrire.', 'ok', 9000);
+        await keepForLater({ id: act.id, name, createdAt: act.startedAt, language: act.language, event: act.event });
+      } else if (doc) {
         Object.assign(doc, { audioId: act.id, source: name, status: 'interrupted', stopReason: 'crash' });
         doc.job = { modelId: doc.modelId, language: doc.language, fromS: doc.liveP || 0, baseSegments: doc.segments || [], seqs: [], total: null };
         await persist(doc);
@@ -239,6 +242,8 @@ function bind() {
   $('#btn-transcribe').onclick = startTranscription;
   $('#btn-cancel').onclick = cancel;
   $('#btn-resume-dismiss').onclick = hideResume;
+  $('#btn-resume-google').onclick = () => Auth.signIn();
+  bindLater();
 
   $('#toggle-ts').checked = store.get('ts', '1') === '1';
   $('#transcript').dataset.ts = $('#toggle-ts').checked ? 'on' : 'off';
@@ -442,7 +447,7 @@ async function init() {
   renderModels();
   updateButtons();
   await refreshCache();
-  if (!state.caps.webgpu) status((state.caps.softwareGpu ? 'Pas de carte graphique exploitable (GPU logiciel détecté)' : 'WebGPU non disponible') + ' : transcription sur le processeur, plus lente. Évite « Multilingue », très lent ici.', 'warn');
+  if (!state.caps.webgpu && !recLater()) status((state.caps.softwareGpu ? 'Pas de carte graphique exploitable (GPU logiciel détecté)' : 'WebGPU non disponible') + ' : transcription sur le processeur, plus lente. Évite « Multilingue », très lent ici.', 'warn');
   try {
     // L'accueil reste la page d'arrivée : la dernière transcription n'est plus rouverte d'office
     // (seul un enregistrement interrompu à récupérer ouvre directement sa transcription)

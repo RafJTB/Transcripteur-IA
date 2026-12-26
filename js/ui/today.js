@@ -15,6 +15,8 @@ import { $, esc, fmtHours, fmtShortDur, initials, lsGet, lsSet, relDay } from '.
 import { actionSources, renderDashboard } from './dashboard.js';
 import { allSharedState, openDoc } from './history.js';
 import { calm } from './motion.js';
+import { mobile } from './sound.js';
+import { transcribeWaiting } from './transcription.js';
 import { actionToast } from './undo.js';
 
 export const ICON = {
@@ -101,7 +103,7 @@ async function deal(kind) {
 }
 
 // ---------- La dernière réunion ----------
-const STATUS = { interrupted: 'Interrompue', running: 'En cours', live: 'En cours' };
+const STATUS = { waiting: 'À transcrire', interrupted: 'Interrompue', running: 'En cours', live: 'En cours' };
 
 function wave(doc) {
   const bars = talkWave(doc);
@@ -113,10 +115,13 @@ function wave(doc) {
 
 function renderLast(docs, recent) {
   const box = $('#dash-last');
-  // La transcription en train de tourner passe devant ; sinon la réunion la plus récente
+  // La transcription en train de tourner passe devant, puis (sur ordinateur) un enregistrement du téléphone
+  // qui attend d'être transcrit ; sinon la réunion la plus récente
   const job = aiJob('transcribe')?.doc;
-  const d = recent.find((x) => x.id === job) || recent[0];
+  const waiting = mobile() ? [] : recent.filter((x) => x.status === 'waiting');
+  const d = recent.find((x) => x.id === job) || waiting[0] || recent[0];
   const live = !!d && d.id === job;
+  const todo = !!d && !live && d === waiting[0];
   box.hidden = !docs.length;
   box.classList.toggle('is-live', live);
   if (d) box.dataset.doc = d.id; else delete box.dataset.doc;
@@ -125,16 +130,17 @@ function renderLast(docs, recent) {
   const n = d.speakers?.length || 0;
   const items = actionSources([d])[0].items;
   const nd = items.filter((x) => x.type === 'decision').length, na = items.length - nd;
-  const meta = [relDay(d.createdAt), d.durationS ? fmtShortDur(d.durationS) : null, n > 1 ? `${n} intervenants` : null, live ? null : STATUS[d.status]].filter(Boolean).join(' · ');
+  const meta = [relDay(d.createdAt), d.durationS ? fmtShortDur(d.durationS) : null, n > 1 ? `${n} intervenants` : null, live || todo ? null : STATUS[d.status]].filter(Boolean).join(' · ');
   const total = Math.max(1, d.durationS || d.segments?.at(-1)?.end || 0);
   const body = live
     ? '<p class="td-live">Transcription en cours<span data-ai-pct="transcribe"></span></p><span class="td-bar" aria-hidden="true"><i data-ai-bar="transcribe"></i></span>'
+    : d.status === 'waiting' ? `<p class="td-told">${todo ? 'L’audio est prêt : lance la transcription.' : 'Le son est enregistré, le texte reste à faire.'}${todo && waiting.length > 1 ? ` ${waiting.length - 1} autre${s(waiting.length - 1)} en attente.` : ''}</p>`
     : `${d.segments?.length ? `<div class="td-play" data-clip-box="${total}">
         <button type="button" class="td-pl" data-clip="${esc(d.id)}" data-t="0" aria-pressed="false" aria-label="Écouter la réunion"${d.audioId ? '' : ' disabled title="Audio non gardé pour cette réunion"'}>${ICON.play}${ICON.pause}</button>
         ${wave(d)}<time>${fmtClock(total)}</time></div>` : ''}
       <p class="td-chips"><span>${ICON.flag}${nd} décision${s(nd)}</span><span>${ICON.list}${na} action${s(na)}</span></p>`;
-  setHtml($('#dash-last-in'), `<p class="td-lbl">${ICON.clock}${live ? 'En ce moment' : 'Dernière réunion'}</p>${safePhoto(d.photo) ? `<span class="r-ico has-photo td-photo">${photoImg(d.photo)}</span>` : ''}<h3>${esc(d.title)}</h3><p class="td-sub">${esc(meta)}</p>${body}
-    <button type="button" class="btn td-go" data-td="open">Ouvrir${ICON.go}</button>`);
+  setHtml($('#dash-last-in'), `<p class="td-lbl">${ICON.clock}${live ? 'En ce moment' : todo ? 'À transcrire' : 'Dernière réunion'}</p>${safePhoto(d.photo) ? `<span class="r-ico has-photo td-photo">${photoImg(d.photo)}</span>` : ''}<h3>${esc(d.title)}</h3><p class="td-sub">${esc(meta)}</p>${body}
+    <button type="button" class="btn${todo ? ' primary' : ''} td-go" data-td="${todo ? 'transcribe' : 'open'}">${todo ? 'Transcrire' : 'Ouvrir'}${ICON.go}</button>`);
 }
 
 // ---------- Les chiffres ----------
@@ -177,8 +183,8 @@ export function bindToday() {
       if (!b.disabled) playClip(b, ((e.clientX - r.left) / r.width) * Number(act.parentElement.dataset.clipBox));
       return;
     }
-    if (act?.dataset.td !== 'open') return;
+    if (!['open', 'transcribe'].includes(act?.dataset.td)) return;
     const d = await History.get(box.dataset.doc).catch(() => null);
-    if (d) openDoc(d);
+    if (d) (act.dataset.td === 'open' ? openDoc : transcribeWaiting)(d);
   });
 }

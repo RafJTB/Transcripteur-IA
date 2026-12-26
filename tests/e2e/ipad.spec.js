@@ -63,7 +63,7 @@ test('Mes projets : une réunion se voit en entier sans défiler, ses boutons so
   await nav(page, 'projects');
   const row = page.locator('.proj-row').first();
   await expect(row).toBeVisible();
-  await expect.poll(async () => { const b = await row.boundingBox(); return b.y + b.height; }).toBeLessThanOrEqual(740);
+  await expect.poll(async () => { const b = await row.boundingBox(); return b ? b.y + b.height : Infinity; }).toBeLessThanOrEqual(740); // (null : la liste se redessine, on remesure)
   for (const b of ['.pr-folder', '.pc-del']) await expect(row.locator(b)).toHaveCSS('opacity', '1');
   // Ils ne passent pas sur la date
   const when = await row.locator('.pr-when b').boundingBox(), folder = await row.locator('.pr-folder').boundingBox();

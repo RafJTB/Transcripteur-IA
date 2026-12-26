@@ -1287,13 +1287,11 @@ body { background: var(--bg); }
 .hero p { margin: 8px 0 20px; font-size: 16px; color: var(--text-2); }
 .hero-btns { display: flex; flex-wrap: wrap; gap: 12px; }
 .hero-art { position: absolute; inset: 0 0 0 38%; pointer-events: none; }
-.hero-waves { position: absolute; inset: 0; width: 100%; height: 100%; stroke: none; }
 .hero-tile {
   position: absolute; right: 9%; top: 50%; width: 104px; height: 104px; display: grid; place-items: center; background: linear-gradient(140deg, rgb(var(--sel-a)), rgb(var(--sel-b)) 60%, rgb(var(--sel-b) / 0.85));
   box-shadow: 0 24px 60px -12px rgb(var(--sel-b) / 0.85), 0 0 0 1px rgb(255 255 255 / 0.25) inset, 0 2px 0 rgb(255 255 255 / 0.35) inset;
 }
 .hero-tile svg { stroke: none; filter: none; }
-:root[data-theme='light'] .hero-waves { opacity: 0.8; }
 
 .dash-card { padding: 14px 20px; flex: none; }
 .dash-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
@@ -3570,10 +3568,6 @@ svg.em-art { width: 168px; height: auto; stroke: none; fill: none; }
 /* une barre pleinement blanche à la fois (une barre = 0,68 % du cycle), puis une courte traînée */
 @keyframes eq-lit { 0%, 0.7% { opacity: 1; } 1.4% { opacity: 0.45; } 3%, 100% { opacity: 0; } }
 :root[data-theme='light'] .hero-eq i::after { background: #1e1b4b; box-shadow: none; }
-
-/* Ordinateur : les traits décoratifs de fond sont retirés (ils se confondaient avec les ondes qui portent l'impulsion) ;
-   on les garde sur tablette et téléphone, où il n'y a ni ondes ni anneaux */
-@media (min-width: 1280px) { .hero-waves { display: none; } }
 
 /* =====================================================================
    Logo 3D aux dimensions de l'autre site (face 112 px, tranche 9 × 11 px, T 68 px en relief de 4 px)

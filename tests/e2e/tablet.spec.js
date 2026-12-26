@@ -20,13 +20,13 @@ for (const [name, w, h, panelRight] of [['paysage', 1180, 820, true], ['portrait
     expect(await page.locator('#nav [data-nav="projects"]').evaluate((b) => getComputedStyle(b, '::after').content)).toBe('"Projets"');
     // Logo 3D avec sa scène (anneaux, sphères)
     await expect(page.locator('.hero-scene')).toBeVisible();
+    // Comme sur ordinateur : plus de traits décoratifs derrière le logo
+    await expect(page.locator('.hero-art > svg')).toHaveCount(0);
     // Prochaine et dernière réunion côte à côte, chiffres sur une ligne
     for (const sel of ['.td-two > section', '#dash-stats > span']) expect(await page.locator(sel).evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size), sel).toBe(1);
     await expect(page.locator('#nav [data-nav="actions"]')).toBeVisible();
     expect(await page.locator('#nav [data-nav="actions"]').evaluate((b) => getComputedStyle(b, '::after').content)).toBe('"Actions"');
     for (const n of ['home', 'news', 'projects', 'actions', 'spaces', 'calendar', 'analytics', 'models', 'custom', 'settings', 'help']) await expect(page.locator(`#nav [data-nav="${n}"]`)).toBeVisible();
-    // Décor de l'en-tête conservé sur tablette (pas d'ondes ni d'anneaux ici)
-    await expect(page.locator('.hero-waves')).toBeVisible();
     // Le compte reste accessible en bas
     const user = await box(page, '#user-card');
     expect(user.b).toBeLessThanOrEqual(h);
@@ -227,7 +227,6 @@ test('Accueil : logo 3D en orbite ; les ondes partent de la forme d’onde et fr
     // Tête de lecture : ce sont les barres du vocal qui s'éclairent tour à tour (de gauche à droite), donc à leur propre hauteur
     const delays = await page.locator('.hero-eq i').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e, '::after').animationDelay)));
     if (reducedMotion !== 'reduce') { expect(delays[0]).toBe(0); expect(delays.every((d, i) => !i || d > delays[i - 1])).toBe(true); }
-    expect(await page.locator('.hero-waves').isVisible()).toBe(false); // traits de fond retirés sur ordinateur
     // Logo 3D aux dimensions demandées : face 130 px sur ordinateur (112 px agrandis de 16 %), coins 35 px, T 79 px, flottement de 6 s
     if (w === 1650) {
       expect(await page.locator('.hs-tile').evaluate((e) => [e.offsetWidth, e.offsetHeight, getComputedStyle(e).borderRadius])).toEqual([130, 130, '34.8px']);

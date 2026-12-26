@@ -248,7 +248,7 @@ const LAPTOP_MIC = /array|réseau de micro|intégr|internal|built-?in|realtek|co
 const HEADPHONES = /casque|headphone|headset|écouteur|earbud|airpods|buds|bluetooth|hands-?free|mains libres/i;
 
 /** Téléphone ou tablette (un iPad se présente comme un Mac, mais tactile). */
-const mobile = () => /Android|iPhone|iPad/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+export const mobile = () => /Android|iPhone|iPad/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 /** Sans carte graphique, un téléphone ou un PC à moins de 4 Go n'a pas la mémoire de Cohere : l'onglet se fermerait. */
 export const tooSmall = (c = caps()) => !c.webgpu && ((c.memoryGB ?? 8) < 4 || mobile());

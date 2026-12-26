@@ -99,3 +99,49 @@ test('une seule action à la fois : bouton du micro pour enregistrer, « Transcr
   await expect(page.locator('#btn-transcribe')).toBeVisible();
   await expect(page.locator('#dropzone')).toBeHidden();
 });
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+for (const { titre, ua, refuse } of [
+  { titre: 'iPhone : l’écran reste allumé du début à la fin de l’enregistrement', ua: IPHONE },
+  { titre: 'iPhone : écran impossible à garder allumé, l’appli le dit', ua: IPHONE, refuse: true },
+  { titre: 'ordinateur : l’écran s’éteint comme d’habitude' },
+]) {
+  test.describe(titre, () => {
+    if (ua) test.use({ userAgent: ua });
+    test('écran pendant l’enregistrement', async ({ page }) => {
+      await page.addInitScript((no) => {
+        localStorage.setItem('transcripteur.auto', '0');
+        window.__lock = { on: 0, asked: 0 };
+        Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => {
+          window.__lock.asked++;
+          if (no) throw new DOMException('non', 'NotAllowedError');
+          window.__lock.on++;
+          const l = new EventTarget();
+          l.release = async () => { if (l.done) return; l.done = true; window.__lock.on--; l.dispatchEvent(new Event('release')); };
+          window.__lock.last = l;
+          return l;
+        } } });
+      }, !!refuse);
+      await noModels(page);
+      await boot(page);
+      const on = () => page.evaluate(() => window.__lock.on);
+      expect(await on()).toBe(0);
+      await page.locator('#nav-rec').click();
+      await page.locator('#rec-main').click();
+      await expect.poll(() => page.evaluate(() => window.__app.recorderState())).toBe('recording');
+      if (!ua) expect(await page.evaluate(() => window.__lock.asked)).toBe(0);
+      if (refuse) await expect(page.getByText('Garde l’écran allumé pendant l’enregistrement')).toBeVisible();
+      if (ua && !refuse) {
+        await expect.poll(on).toBe(1);
+        // L'appareil rend le verrou quand on change d'appli : il est repris au retour
+        await page.evaluate(() => window.__lock.last.release());
+        expect(await on()).toBe(0);
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+        await expect.poll(on).toBe(1);
+      }
+      await page.locator('#fx-stop').click();
+      await expect.poll(() => page.evaluate(() => window.__app.recorderState()), { timeout: 15_000 }).toBe('idle');
+      await expect.poll(on).toBe(0);
+    });
+  });
+}

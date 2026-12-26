@@ -10,7 +10,7 @@ import { $, $$, ask, fmtBytes, modelById, progress, recName, state, status, stor
 import { tool } from './diagnostic.js';
 import { applyLexiconTo, clearResult, renderMeta, renderSegments, showDoc, showWaiting, updateButtons } from './doc.js';
 import { renderModels, renderStorage, request, worker } from './engine.js';
-import { autoSetup, refreshDevices, renderSound, startAutoGain, stopMicTest } from './sound.js';
+import { autoSetup, mobile, refreshDevices, renderSound, startAutoGain, stopMicTest } from './sound.js';
 import { cloudJob, confirmBigDownload, ensureLoaded, finalizeDoc, getAudio, hideResume, modelFor, newDoc, persist, runJob, skipLeadingSilence } from './transcription.js';
 import { ASR_CLOUD } from '../cloud-asr.js';
 import { cloudConsent, cloudEngine, cloudKey } from './cloud-engine.js';
@@ -20,6 +20,7 @@ import { stopVerify } from './verify-ui.js';
 import { closeFocus, focusLevel, focusOpen, focusTime, openFocus, renderFocus, renderFocusRec } from './focus.js';
 import { applyAudioChoice, askAudioStorage } from './storage-ui.js';
 import { PhoneTrack } from '../phone-track.js';
+import { keepScreenOn } from '../wake-lock.js';
 import { canUsePhone, closePhone, heard, onPhone, onPhoneVoices, openPhone, phoneStream, phoneText, phoneTrouble, phonesLive, phonesOk, renderPhone } from './phone-mic.js';
 
 // ======================================================================
@@ -742,6 +743,7 @@ function heroLevel(l) {
 
 export function renderRec() {
   const s = micBusy() ? recorder.state : 'idle';
+  if (mobile()) keepScreenOn(s !== 'idle', () => toast('Garde l’écran allumé pendant l’enregistrement : s’il se verrouille, le micro se coupe.', 'warn', 10_000));
   const hero = $('#rec-hero');
   if (hero) {
     hero.classList.toggle('live', s !== 'idle');

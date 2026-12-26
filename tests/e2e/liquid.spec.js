@@ -147,3 +147,48 @@ test('verre liquide WebGL : menu réduit puis rouvert, le verre de la rubrique c
     await expect.poll(fits, { timeout: 5_000 }).toBe(true);
   }
 });
+
+test('verre liquide WebGL : la pastille montre le fond de la rubrique choisie, pas celui de la précédente', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await boot(page);
+  const pill = page.locator('#nav > .lg-pill');
+  await expect(pill).toHaveClass(/lg-gl/, { timeout: 15_000 });
+  // Le fond copié est remplacé par deux couleurs franches : rouge en haut du menu, bleu en bas
+  await page.evaluate(() => {
+    const c = document.querySelector('#nav > .lg-scene'), x = c.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.fillStyle = '#c00'; x.fillRect(0, 0, c.width, c.height / 2);
+    x.fillStyle = '#00c'; x.fillRect(0, c.height / 2, c.width, c.height / 2);
+  });
+  // Couleur dominante affichée au bord droit de la pastille (loin du texte)
+  const seen = async () => {
+    const b = await pill.boundingBox();
+    const png = await page.screenshot({ clip: { x: b.x + b.width - 30, y: b.y + b.height / 2 - 4, width: 12, height: 8 } });
+    return page.evaluate(async (s) => {
+      const img = new Image(); img.src = `data:image/png;base64,${s}`; await img.decode();
+      const c = document.createElement('canvas'); c.width = c.height = 1;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, 1, 1);
+      const [r, , b2] = x.getImageData(0, 0, 1, 1).data;
+      return r > b2 ? 'rouge' : 'bleu';
+    }, png.toString('base64'));
+  };
+  await page.locator('.sidebar [data-nav="settings"]').click();
+  await expect.poll(seen, { timeout: 10_000 }).toBe('bleu');
+  await page.locator('.sidebar [data-nav="home"]').click();
+  await expect.poll(seen, { timeout: 10_000 }).toBe('rouge');
+});
+
+test.describe('iPad (tactile)', () => {
+  test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true });
+  test('verre liquide : la pastille du menu a le même aspect que sur PC (ni reflet blanc ni contour marqué)', async ({ page }) => {
+    await boot(page);
+    const pill = page.locator('#nav > .lg-pill');
+    await expect(pill).toHaveClass(/\bon\b/);
+    await expect(pill).not.toHaveClass(/lg-gl/);
+    const look = await pill.evaluate((p) => {
+      const s = getComputedStyle(p);
+      return { avant: getComputedStyle(p, '::before').display, apres: getComputedStyle(p, '::after').display, flou: s.backdropFilter, bord: Math.max(...[...s.boxShadow.matchAll(/rgba\(255, 255, 255, ([\d.]+)\)/g)].map((m) => +m[1])) };
+    });
+    expect(look).toEqual({ avant: 'none', apres: 'none', flou: 'none', bord: 0.05 });
+  });
+});

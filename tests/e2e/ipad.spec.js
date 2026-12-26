@@ -43,6 +43,21 @@ test('en-tête bas : la place va au contenu, le Tableau de bord tient sans défi
   }
 });
 
+test('en-tête : grand logo entier dans le bloc, titre plus petit, sur l’Accueil comme sur les onglets', async ({ page }) => {
+  await start(page);
+  for (const tab of ['home', 'models', 'settings']) {
+    await nav(page, tab);
+    // (offset : sans l'inclinaison du logo ; le bloc arrive en fondu)
+    const read = () => page.evaluate(() => {
+      const hero = document.querySelector('.view.active > .hero'), t = hero.querySelector('.hs-tile'), h = hero.getBoundingClientRect(), r = t.getBoundingClientRect();
+      const title = [...hero.querySelectorAll('h2')].find((e) => e.offsetWidth > 1), sub = [...hero.querySelectorAll('.hero-sub, .hero-ps')].find((e) => e.offsetWidth > 1);
+      const line = document.createRange(); line.selectNodeContents(sub);
+      return { logo: t.offsetWidth, titre: parseFloat(getComputedStyle(title).fontSize), entier: r.top >= h.top + 4 && r.bottom <= h.bottom - 4, libre: line.getBoundingClientRect().right < r.left };
+    });
+    await expect.poll(async () => { const r = await read(); return r.logo >= 84 && r.titre <= 22 && r.entier && r.libre ? 'ok' : JSON.stringify(r); }, tab).toBe('ok');
+  }
+});
+
 test('Mes projets : une réunion se voit en entier sans défiler, ses boutons sont là sans survol', async ({ page }) => {
   await start(page);
   await nav(page, 'projects');

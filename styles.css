@@ -4803,10 +4803,12 @@ div.td-go .btn { flex: 1 1 auto; }
    ===================================================================== */
 @media (min-width: 1024px) and (max-width: 1279px) and (max-height: 900px) {
   /* En-tête plus bas : la place va au contenu */
-  .view > .hero { --hs: 0.6; padding: 13px 22px; }
-  .view > .hero h2 { font-size: 25px; }
-  .view > .hero p { margin: 4px 0 8px; }
-  .view > .hero .hero-eq { height: 36px; margin-top: 7px; }
+  /* Mêmes proportions que sur ordinateur : titre plus petit, logo plus grand */
+  .view > .hero { --hs: 0.67; min-height: 130px; padding: 12px 24px; }
+  .view > .hero .hs-tile { --k: calc(var(--hs) * 1.16); }
+  .view > .hero h2 { font-size: 21px; }
+  .view > .hero p { margin: 3px 0 8px; font-size: 13.5px; }
+  .view > .hero .hero-eq { height: 34px; margin-top: 8px; }
   /* Mes projets : carte de dossier plus courte, les réunions se voient sans défiler */
   .proj-car .mcar-card { position: relative; padding: 16px 20px; }
   .proj-car .mcar-logo.mc-ico { width: 40px; height: 40px; border-radius: 13px; margin-bottom: 0; }
@@ -4817,7 +4819,7 @@ div.td-go .btn { flex: 1 1 auto; }
   .proj-car .mcar-stage { padding-bottom: 2px; }
   .proj-car .pc-store { display: none; } /* (la place utilisée reste dans Paramètres) */
   /* Titre d'une réunion ouverte : à la taille des autres en-têtes */
-  .view-doc > .hero.on-doc .title-input { font-size: 25px; }
+  .view-doc > .hero.on-doc .title-input { font-size: 21px; }
   .duel-pick small { display: block; line-height: 1.25; }
 }
 /* (iPad 13" compris) Suivi des actions : le nombre et l'état de la carte voisine sortent de derrière celle du centre */

@@ -21,6 +21,7 @@ import { closeFocus, focusLevel, focusOpen, focusTime, openFocus, renderFocus, r
 import { applyAudioChoice, askAudioStorage } from './storage-ui.js';
 import { PhoneTrack } from '../phone-track.js';
 import { keepScreenOn } from '../wake-lock.js';
+import { sphereLevel, sphereLive } from './sphere.js';
 import { canUsePhone, closePhone, heard, onPhone, onPhoneVoices, openPhone, phoneStream, phoneText, phoneTrouble, phonesLive, phonesOk, renderPhone } from './phone-mic.js';
 
 // ======================================================================
@@ -190,10 +191,15 @@ export function renderLater() {
   el.hidden = !mobile();
   $('#toggle-later').checked = on;
   $('#toggle-later').disabled = micBusy();
-  $('#later-sub').textContent = on ? 'Ici, on enregistre seulement le son : ton appareil chauffe moins.' : 'Le texte se fait ici, en direct : ton appareil va chauffer.';
 }
 export function bindLater() {
-  $('#toggle-later').onchange = (e) => { store.set('rec.later', e.target.checked ? '1' : '0'); renderLater(); };
+  $('#toggle-later').onchange = (e) => {
+    const on = e.target.checked;
+    store.set('rec.later', on ? '1' : '0');
+    renderLater();
+    renderRecState();
+    toast(on ? 'Transcrire plus tard : ici, on enregistre seulement le son. Ton appareil chauffe moins.' : 'Le texte se fera ici, en direct. Ton appareil va chauffer.');
+  };
   renderLater();
 }
 
@@ -560,7 +566,7 @@ function renderLag(force = false) {
 
 export function renderRecState() {
   const s = micBusy() ? recorder.state : 'idle';
-  let text = { idle: 'Prêt à enregistrer', recording: 'Enregistrement en cours…', paused: 'En pause' }[s];
+  let text = { idle: recLater() ? 'Touche la sphère · texte plus tard' : 'Touche la sphère pour enregistrer', recording: 'Enregistrement en cours…', paused: 'En pause' }[s];
   if (captureMode() === 'phone') { if (s !== 'paused') text = phoneText(); }
   else if (s !== 'idle' && recorder.capturingSystem) text = text.replace('Enregistrement', recorder.stream ? 'Enregistrement voix + visio' : 'Enregistrement de la visio');
   else if (s === 'idle' && captureMode() !== 'mic') text = captureMode() === 'mix' ? 'Prêt : ta voix + la visio' : 'Prêt : son de la visio';
@@ -759,7 +765,7 @@ export function renderCapture() {
   $('#fx-phone').setAttribute('aria-expanded', String(joinOpen));
 }
 
-// Niveau du micro : l'aura de la scène et le point du mode focus grossissent avec la voix.
+// Niveau du micro : la sphère de la scène et le point du mode focus grossissent avec la voix.
 let heroLvl = 0, heroAt = 0;
 function heroLevel(l) {
   const hero = $('#rec-hero');
@@ -770,6 +776,7 @@ function heroLevel(l) {
   heroAt = now;
   hero.style.setProperty('--lvl', heroLvl.toFixed(3));
   focusLevel(heroLvl.toFixed(3));
+  sphereLevel(heroLvl);
 }
 
 export function renderRec() {
@@ -781,6 +788,7 @@ export function renderRec() {
     hero.classList.toggle('paused', s === 'paused');
     if (s === 'idle') { heroLvl = 0; hero.style.setProperty('--lvl', '0'); }
   }
+  sphereLive(s === 'recording');
   if ($('#rec-actions')) $('#rec-actions').hidden = s === 'idle';
   // En direct, l'arrêt termine aussi la transcription
   if ($('#rec-stop span')) $('#rec-stop span').textContent = state.rec?.live ? 'Arrêter et transcrire' : 'Arrêter';

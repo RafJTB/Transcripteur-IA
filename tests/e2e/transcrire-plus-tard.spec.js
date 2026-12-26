@@ -150,19 +150,42 @@ test('page fermée en plein enregistrement : le son est récupéré, à transcri
   expect(await hasAudio(page, 'r1')).toBe(true);
 });
 
-test('l’interrupteur : activé d’office sur téléphone, retenu, absent sur ordinateur ; chrono entier', async ({ page, context, browser }) => {
+test('écran d’enregistrement : la sphère suit la voix, s’endort après 20 s, se réveille au toucher', async ({ page, context }) => {
+  await context.addInitScript(quiet);
+  await boot(page);
+  await page.locator('#nav-rec').evaluate((b) => b.click());
+  await page.locator('#rec-main').click();
+  await expect(page.locator('#fx-sphere')).toBeVisible();
+  const shot = () => page.locator('#fx-sphere').evaluate((c) => c.toDataURL());
+  const still = async () => { const x = await shot(); await page.waitForTimeout(400); return x === await shot(); };
+  expect(await still()).toBe(false);
+  await page.evaluate(() => { window.__now = performance.now; performance.now = () => window.__now.call(performance) + 25_000; });
+  await expect.poll(still, { timeout: 15_000 }).toBe(true);
+  await page.evaluate(() => { performance.now = window.__now; });
+  await page.locator('#fx-sphere').click({ force: true });
+  await expect.poll(still).toBe(false);
+});
+
+test('le bouton de la barre : activé d’office sur téléphone, retenu, absent sur ordinateur ; chrono entier', async ({ page, context, browser }) => {
   await context.addInitScript(quiet);
   await boot(page);
   await page.locator('#nav-rec').evaluate((b) => b.click());
   const t = page.locator('#toggle-later');
   await expect(page.locator('#rec-later')).toBeVisible();
   await expect(t).toBeChecked();
-  await expect(page.locator('#later-sub')).toContainText('chauffe moins');
+  // Dans la barre d'icônes, avec son point vert ; plus de texte dessous
+  await expect(page.getByRole('toolbar', { name: 'Source et réglages' }).getByRole('checkbox', { name: 'Transcrire plus tard' })).toBeAttached();
+  const dot = () => page.locator('#rec-later').evaluate((e) => getComputedStyle(e, '::after').content !== 'none');
+  expect(await dot()).toBe(true);
+  await expect(page.locator('#rec-tip')).toBeHidden();
+  await expect(page.locator('#rec-state')).toHaveText('Touche la sphère · texte plus tard');
   const [clock, dock] = await Promise.all(['#rec-time', '.rec-dock'].map((s) => page.locator(s).boundingBox()));
   expect(clock.y + clock.height).toBeLessThanOrEqual(dock.y);
   await page.locator('#rec-later').click();
   await expect(t).not.toBeChecked();
-  await expect(page.locator('#later-sub')).toContainText('va chauffer');
+  expect(await dot()).toBe(false);
+  await expect(page.locator('#toasts')).toContainText('va chauffer');
+  await expect(page.locator('#rec-state')).toHaveText('Touche la sphère pour enregistrer');
   await boot(page);
   await page.locator('#nav-rec').evaluate((b) => b.click());
   await expect(t).not.toBeChecked();

@@ -32,6 +32,7 @@ import { applyThemeColors, showModel } from './ui/pages.js';
 import { ASR_CLOUD } from './cloud-asr.js';
 import { cloudKey, saveCloudKey, setCloudEngine, submitKeyForm } from './ui/cloud-engine.js';
 import { bindCompare, closeCompare } from './ui/compare.js';
+import { bindSphere } from './ui/sphere.js';
 import { bindDocVideo, bindLater, chooseCapture, clearAudio, handleFiles, keepForLater, micBusy, monitor, player, recDiscard, recLater, recStop, recToggle, recorder, renderCapture, renderRec, renderRecState, selectTab, setAudioFromBlob, setMonitor, setPlayer, showFocus, showJoin, videoIdOf } from './ui/recording.js';
 import { closeFocus, focusOpen } from './ui/focus.js';
 import { autoSetup, bindSound, renderAutoInfo, setAutoTune, tooSmall } from './ui/sound.js';
@@ -244,6 +245,7 @@ function bind() {
   $('#btn-resume-dismiss').onclick = hideResume;
   $('#btn-resume-google').onclick = () => Auth.signIn();
   bindLater();
+  bindSphere();
 
   $('#toggle-ts').checked = store.get('ts', '1') === '1';
   $('#transcript').dataset.ts = $('#toggle-ts').checked ? 'on' : 'off';

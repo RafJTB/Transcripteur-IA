@@ -111,10 +111,19 @@ async function start() {
   const canSleep = typeof lg._renderLoop === 'function';
   const moving = () => pill.classList.contains('drag') || pill.getAnimations().some((a) => a.playState === 'running');
   const sleep = () => { if (moving()) { idle = setTimeout(sleep, 300); return; } lg._running = false; cancelAnimationFrame(lg._rafId); };
+  // La bibliothèque ne sait pas que la pastille se déplace : sans ce signal, elle garderait l'image de la rubrique précédente
+  let seen = '', watch = 0;
+  const follow = () => {
+    if (!lg._running) { watch = 0; return; }
+    const r = pill.getBoundingClientRect(), now = `${r.left} ${r.top} ${r.width} ${r.height}`;
+    if (now !== seen) { seen = now; lg.markChanged(); }
+    watch = requestAnimationFrame(follow);
+  };
   const wake = (ms = 800) => {
     if (!canSleep) return;
     clearTimeout(idle);
     if (!lg._running) { lg._running = true; lg._globalDirty = true; lg._rafId = requestAnimationFrame(() => lg._renderLoop()); }
+    if (!watch) follow();
     idle = setTimeout(sleep, ms);
   };
   const pmo = new MutationObserver(() => wake());
@@ -145,7 +154,7 @@ async function start() {
   const ro = new ResizeObserver(repaint);
   ro.observe(n);
   addEventListener('resize', repaint);
-  inst = { lg, pill, scene, stop() { dead = true; clearTimeout(idle); pmo.disconnect(); mo.disconnect(); look.disconnect(); ro.disconnect(); removeEventListener('resize', repaint); cancelAnimationFrame(raf); lg.destroy(); scene.remove(); pill.classList.remove('lg-gl'); delete pill.dataset.config; } };
+  inst = { lg, pill, scene, stop() { dead = true; clearTimeout(idle); cancelAnimationFrame(watch); pmo.disconnect(); mo.disconnect(); look.disconnect(); ro.disconnect(); removeEventListener('resize', repaint); cancelAnimationFrame(raf); lg.destroy(); scene.remove(); pill.classList.remove('lg-gl'); delete pill.dataset.config; } };
 }
 
 async function sync() {

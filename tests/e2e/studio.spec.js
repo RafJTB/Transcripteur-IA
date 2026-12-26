@@ -1,7 +1,7 @@
-// Page « Nouvelle transcription » sur ordinateur : la scène (bouton blanc, aura, chrono en verre) et le dock des réglages, tous automatiques.
+// Page « Nouvelle transcription » sur ordinateur : la scène (sphère de points, chrono en verre) et le dock des réglages, tous automatiques.
 import { test, expect, boot, nav, toRecord, seedMeetings, noModels } from './helpers.js';
 
-// Faux micro de Chromium (un bip), pour voir le bouton et l'aura pendant l'enregistrement
+// Faux micro de Chromium (un bip), pour voir la sphère pendant l'enregistrement
 test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } });
 
 const noScroll = (page) => page.locator('section[data-page="record"]').evaluate((v) => v.scrollHeight - v.clientHeight);
@@ -16,11 +16,13 @@ test('studio : l’Assistant à droite, un dock d’icônes nommées, les régla
   // En-tête de l'Accueil, avec le titre de la page
   await expect(page.locator('[data-page="record"] > .hero')).toHaveCount(1);
   await expect(page.locator('.hero-pt')).toHaveText('Nouvelle transcription');
-  // La scène : le bouton, l'aura derrière lui, le chrono ; plus d'onde multicolore
+  // La scène : la sphère (le bouton) et le chrono ; plus de micro ni d'onde multicolore
   await expect(page.locator('#rec-main')).toBeVisible();
   await expect(page.locator('#rec-time')).toHaveText('00:00');
   await expect(page.locator('.rec-wave')).toHaveCount(0);
-  expect((await page.locator('.rec-aura').boundingBox()).height).toBeGreaterThan(250);
+  await expect(page.locator('.orb-mic')).toHaveCount(0);
+  expect((await page.locator('#rec-sphere').boundingBox()).height).toBeGreaterThan(250);
+  await expect(page.locator('#rec-state')).toHaveText('Touche la sphère pour enregistrer');
   // Le dock : chaque icône a un nom
   const dock = page.getByRole('toolbar', { name: 'Source et réglages' });
   for (const name of ['Ma voix', 'Voix + visio', 'Visio seule', 'Téléphone', 'Importer']) await expect(dock.getByRole('button', { name, exact: true })).toBeVisible();
@@ -80,7 +82,7 @@ test('studio : l’Assistant à droite, un dock d’icônes nommées, les régla
 });
 
 for (const [w, h] of [[1366, 768], [1280, 720]]) {
-  test(`studio ${w}×${h} : dock sur une ligne, aura visible, sans défilement`, async ({ page }) => {
+  test(`studio ${w}×${h} : dock sur une ligne, sphère visible, sans défilement`, async ({ page }) => {
     await noModels(page);
     await page.setViewportSize({ width: w, height: h });
     await boot(page);
@@ -89,13 +91,17 @@ for (const [w, h] of [[1366, 768], [1280, 720]]) {
     await page.locator('[data-capture="mix"]').click(); // (le plus d'icônes : la vidéo s'ajoute)
     const tops = await page.locator('.rec-dock > *:not([hidden])').evaluateAll((l) => l.filter((e) => getComputedStyle(e).display !== 'none').map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)));
     expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2);
-    expect((await page.locator('.rec-aura').boundingBox()).height).toBeGreaterThan(200);
+    expect((await page.locator('#rec-sphere').boundingBox()).height).toBeGreaterThan(190);
     expect(await noScroll(page)).toBeLessThanOrEqual(0);
     expect(await page.locator('section[data-page="record"]').evaluate((v) => v.scrollWidth - v.clientWidth)).toBeLessThanOrEqual(0);
   });
 }
 
-test('studio : bouton blanc (micro, puis carré d’arrêt), aura qui suit la voix, chrono Sora dans un bloc de verre', async ({ browser }) => {
+/** Empreinte du dessin de la sphère : elle change dès que quelque chose bouge. */
+const shot = (page, sel = '#rec-sphere') => page.locator(sel).evaluate((c) => c.toDataURL());
+const still = async (page, sel) => { const a = await shot(page, sel); await page.waitForTimeout(400); return a === await shot(page, sel); };
+
+test('studio : la sphère (immobile au repos, vivante avec la voix), carré d’arrêt, chrono Sora dans un bloc de verre', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1869, height: 1083 }, permissions: ['microphone'] });
   const page = await ctx.newPage();
   await noModels(page);
@@ -104,12 +110,10 @@ test('studio : bouton blanc (micro, puis carré d’arrêt), aura qui suit la vo
   await toRecord(page);
   const orb = page.locator('#rec-main');
   const op = (sel) => page.locator(sel).evaluate((e) => Number(getComputedStyle(e).opacity));
-  // Au repos : un disque blanc avec un micro, sans rouge
-  expect(await orb.evaluate((b) => getComputedStyle(b).backgroundColor)).toMatch(/rgba?\(255, 255, 255/);
-  await expect.poll(() => op('#rec-main .orb-mic')).toBe(1);
   expect(await op('#rec-main .orb-stop')).toBe(0);
-  // L'aura tourne doucement (sauf mouvements réduits)
-  expect(await page.locator('.rec-aura').evaluate((a) => getComputedStyle(a).animationName)).toBe('rec-aura');
+  // Elle s'anime un instant à l'arrivée, puis s'arrête : aucun calcul au repos
+  expect(await still(page)).toBe(false);
+  await expect.poll(() => still(page), { timeout: 15_000 }).toBe(true);
   // Le chrono : police Sora (fichier du site), chiffres de même largeur, dans un bloc de verre
   const time = page.locator('#rec-time');
   expect(await page.evaluate(async () => (await document.fonts.load("300 60px 'Sora'")).length)).toBe(1);
@@ -124,25 +128,42 @@ test('studio : bouton blanc (micro, puis carré d’arrêt), aura qui suit la vo
   const side = await bottom('.sidebar');
   expect(Math.abs(await bottom('.rec-studio') - side)).toBeLessThanOrEqual(1);
   expect(Math.abs(await bottom('aside.panel') - side)).toBeLessThanOrEqual(1);
-  // Pendant l'enregistrement (sans direct : la page reste affichée) : le micro devient un carré d'arrêt, l'aura grossit avec la voix
+  // Pendant l'enregistrement (sans direct : la page reste affichée) : un carré d'arrêt au centre, la sphère bouge
   await page.evaluate(() => { window.__app.state.caps = null; });
   await orb.click();
   await expect.poll(() => page.evaluate(() => window.__app.recorderState())).toBe('recording');
   await expect(orb).toHaveAttribute('aria-label', 'Arrêter l’enregistrement');
   await expect.poll(() => op('#rec-main .orb-stop')).toBe(1);
-  await expect.poll(() => op('#rec-main .orb-mic')).toBe(0);
   await expect.poll(() => page.locator('#rec-hero').evaluate((h) => Number(h.style.getPropertyValue('--lvl')))).toBeGreaterThan(0); // (faux micro : un bip)
-  await expect.poll(() => page.locator('.rec-aura').evaluate((a) => Number(getComputedStyle(a).scale))).toBeGreaterThan(1);
+  await page.evaluate(() => document.querySelector('#fx-min').offsetParent && document.querySelector('#fx-min').click()); // (écran d'enregistrement : réduit)
+  await expect(page.locator('#focus')).toBeHidden();
+  expect(await still(page)).toBe(false);
+  // Pause et Arrêter restent dans la scène, même sur un petit écran
+  for (const size of [{ width: 1869, height: 1083 }, { width: 1280, height: 720 }]) {
+    await page.setViewportSize(size);
+    await expect.poll(async () => {
+      const [a, h] = await Promise.all(['#rec-actions', '#rec-hero'].map((s) => page.locator(s).boundingBox()));
+      return a.y + a.height - (h.y + h.height);
+    }).toBeLessThanOrEqual(0);
+  }
+  // En pause : elle s'arrête
+  await page.locator('#rec-pause').click();
+  await expect.poll(() => still(page), { timeout: 15_000 }).toBe(true);
   await ctx.close();
 });
 
-test('studio : aura immobile si les mouvements sont réduits', async ({ page }) => {
+test('studio : sphère dessinée mais immobile si les mouvements sont réduits, et à la couleur du thème', async ({ page }) => {
   await noModels(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1600, height: 1000 });
   await boot(page);
   await toRecord(page);
-  expect(await page.locator('.rec-aura').evaluate((a) => getComputedStyle(a).animationName)).toBe('none');
+  await expect.poll(() => page.locator('#rec-sphere').evaluate((c) => c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3])).toBeGreaterThan(100);
+  expect(await still(page)).toBe(true);
+  // Changer de couleur la redessine
+  const before = await shot(page);
+  await page.evaluate(() => document.documentElement.style.setProperty('--sel-a', '220 38 38'));
+  await expect.poll(async () => await shot(page) === before).toBe(false);
 });
 
 test('ordinateur : les grands blocs descendent au niveau du menu et de l’Assistant (Modèles, Suivi des actions, Mes projets)', async ({ page }) => {

@@ -3,6 +3,7 @@
 // d'enregistrement le rouvre. Il se ferme tout seul à l'arrêt.
 import { $, esc } from './core.js';
 import { calm } from './motion.js';
+import { wakeSphere } from './sphere.js';
 
 const MAX = 60; // phrases affichées (les plus récentes : le reste est dans la réunion)
 let opened = false, back = null, hideTimer = 0;
@@ -24,6 +25,7 @@ export function openFocus() {
   const t = $('#fx-text');
   t.scrollTop = t.scrollHeight;
   $('#rb-focus').hidden = true;
+  wakeSphere();
 }
 
 /** Ferme le mode focus ; `keep` : on revient à l'appli pendant l'enregistrement (bouton pour le rouvrir). */
@@ -39,6 +41,7 @@ export function closeFocus({ keep = false } = {}) {
   const to = keep ? $('#rb-focus') : back;
   if (to?.isConnected && !to.closest('[hidden]')) to.focus({ preventScroll: true });
   back = null;
+  wakeSphere();
 }
 
 /** Texte en direct (phrases validées puis en cours), et message tant qu'il n'y a rien. */

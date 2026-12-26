@@ -338,7 +338,8 @@ export class Recorder {
    * Chaîne audio : micro → filtre des basses (option) → gain → [enregistrement, transcription, mesure]
    * Le gain est donc appliqué à tout : ce que tu vois sur le graphique est ce que le modèle entend.
    */
-  async start({ pcm = false, preview = false, settings = DEFAULT_AUDIO_SETTINGS, capture = 'mic', video = false, sys = null, _fellBack = false } = {}) {
+  async start({ pcm = false, preview = false, settings = DEFAULT_AUDIO_SETTINGS, capture = 'mic', video = false, sys = null, eco = false, _fellBack = false } = {}) {
+    this._eco = eco; // téléphone qui n'enregistre que le son : niveau du micro lu 8 fois par seconde au lieu de 60
     if (!(await Recorder.isAvailable())) throw new AudioError('mic-unsupported', 'Ce navigateur ne permet pas l’enregistrement audio.');
     if (preview) capture = 'mic'; // le test ne concerne que le micro
     // Son de la visio : demandé en premier (la fenêtre de partage de Chrome)
@@ -369,7 +370,7 @@ export class Recorder {
         // Micro choisi débranché : on reprend le micro par défaut (le partage déjà accordé est gardé)
         const sys = this.sysStream;
         this.sysStream = null;
-        return this._withSys(sys, () => this.start({ pcm, preview, settings: { ...settings, deviceId: '' }, capture: 'mic', _fellBack: true }));
+        return this._withSys(sys, () => this.start({ pcm, preview, settings: { ...settings, deviceId: '' }, capture: 'mic', eco, _fellBack: true }));
       }
       this.sysStream?.getTracks().forEach((t) => t.stop());
       this.sysStream = null;
@@ -515,7 +516,8 @@ export class Recorder {
     // level : 0..1 pour le vumètre ; rms / peak bruts (0..1) pour le graphique en décibels
     this.onLevel?.(level, active ? { rms, peak, t: this._elapsed } : null);
     this.onTick?.(this._elapsed);
-    this._raf = requestAnimationFrame(() => this._loop());
+    if (this._eco) this._slow = setTimeout(() => this._loop(), 125);
+    else this._raf = requestAnimationFrame(() => this._loop());
   }
 
   /** Vidéo de l'écran (si gardée) : enregistreur à part, démarré en même temps que le son. */
@@ -596,6 +598,7 @@ export class Recorder {
   _cleanup() {
     this.state = 'idle';
     cancelAnimationFrame(this._raf);
+    clearTimeout(this._slow);
     if (this._worklet) { this._worklet.port.onmessage = null; this._worklet = null; }
     this.stream?.getTracks().forEach((t) => t.stop());
     this.sysStream?.getTracks().forEach((t) => t.stop());

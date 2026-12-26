@@ -328,9 +328,9 @@ export function setAutoTune(on, msg = '') {
  * Avant l'enregistrement : choisit le modèle, puis mesure le bruit de fond (3 s) pour régler le son.
  * Renvoie false si l'utilisateur annule.
  */
-export async function autoSetup({ force = false, mic = true } = {}) {
+export async function autoSetup({ force = false, mic = true, model = true } = {}) {
   // 1. Modèle (instantané)
-  if (state.caps && store.get('model.manual') !== '1') {
+  if (model && state.caps && store.get('model.manual') !== '1') {
     const pick = autoModelFor();
     if (pick.id !== state.modelId && pickVariant(modelById(pick.id), caps())) {
       state.modelId = pick.id;
@@ -375,7 +375,7 @@ export async function autoSetup({ force = false, mic = true } = {}) {
       store.set('auto.last', JSON.stringify({ key, at: Date.now(), noise, res }));
       applyAutoSound(res.settings);
       const on = [res.settings.noiseSuppression && 'anti-bruit', res.settings.echoCancellation && 'anti-écho', res.settings.highpass && 'filtre des basses'].filter(Boolean);
-      toast(`Réglé : ${res.micKind}, ${res.room}${on.length ? ` · ${on.join(', ')}` : ''} · modèle ${modelById(state.modelId).label}.`, 'ok', 5000);
+      toast(`Réglé : ${res.micKind}, ${res.room}${on.length ? ` · ${on.join(', ')}` : ''}${model ? ` · modèle ${modelById(state.modelId).label}` : ''}.`, 'ok', 5000);
     } else if (last?.res) {
       applyAutoSound(last.res.settings); // mesure trop courte : on garde le dernier réglage
     }

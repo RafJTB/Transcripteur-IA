@@ -195,7 +195,7 @@ const SOON = 8 * 3600000; // la barre se remplit pendant les 8 heures qui préc�
 function weekStrip(docs, now) {
   const today = new Date(now), monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
   const days = Array.from({ length: 7 }, (_, i) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i));
-  const count = days.map((d) => docs.filter((x) => sameDay(x.createdAt, d.getTime())).length);
+  const count = days.map((d) => docs.filter((x) => x.status !== 'waiting' && sameDay(x.createdAt, d.getTime())).length);
   const n = count.reduce((a, b) => a + b, 0);
   return `<div class="td-week" aria-hidden="true">${days.map((d, i) => `<span class="${sameDay(d.getTime(), now) ? 'on' : ''}${count[i] ? ' has' : ''}"><small>${'LMMJVSD'[i]}</small><b>${d.getDate()}</b></span>`).join('')}</div>
     <p class="td-sub td-week-n">${n ? `${n} réunion${n > 1 ? 's' : ''} transcrite${n > 1 ? 's' : ''} cette semaine` : 'Aucune réunion transcrite cette semaine'}</p>`;

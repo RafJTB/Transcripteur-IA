@@ -2,7 +2,7 @@
 
 Tableau de bord : les actions à faire, en pile, la dernière réunion et les chiffres.
 
-Fichier : `js/ui/today.js` (185 lignes)
+Fichier : `js/ui/today.js` (191 lignes)
 
 ## Utilise
 - [[actions-board]]
@@ -17,7 +17,9 @@ Fichier : `js/ui/today.js` (185 lignes)
 - [[insights]]
 - [[motion]]
 - [[photo]]
+- [[sound]]
 - [[spaces]]
 - [[speakers]]
 - [[today]]
+- [[transcription]]
 - [[undo]]

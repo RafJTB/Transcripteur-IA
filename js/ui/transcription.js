@@ -12,6 +12,7 @@ import { listeners, refreshCache, renderEngine, renderModels, renderStorage, req
 import { renderHistory } from './history.js';
 import { lookingAt, notify } from './notifs.js';
 import { ensureAudioStored, loadDocAudio, micBusy } from './recording.js';
+import { mobile } from './sound.js';
 import { identifySpeakers } from './speakers.js';
 import { autoTranslate } from './translation.js';
 import { shouldAutoVerify, stopVerify, verifyDoc } from './verify-ui.js';
@@ -76,7 +77,7 @@ export function newDoc(fields) {
     language: state.language,
     durationS: 0,
     processingS: null,
-    status: 'done', // done | running | interrupted | live
+    status: 'done', // done | running | interrupted | live | waiting (enregistré, à transcrire plus tard)
     job: null,
     segments: [],
     ...fields,
@@ -536,6 +537,10 @@ export function hideResume() {
 /** Affiche « Reprendre » ; avec `auto`, la reprise se lance seule après un compte à rebours. */
 export function renderResume(doc = state.doc, { auto = false } = {}) {
   hideResume();
+  $('#btn-resume-google').hidden = true;
+  $('#btn-resume-dismiss').hidden = doc?.status === 'waiting';
+  $('#btn-resume span').textContent = doc?.status !== 'waiting' ? 'Reprendre' : mobile() ? 'Transcrire ici' : 'Transcrire';
+  if (doc?.status === 'waiting') return renderWaiting(doc);
   if (!isResumable(doc) || state.phase !== 'idle' || micBusy()) return;
   const j = doc.job;
   const done = j.seqs?.length || 0;
@@ -558,6 +563,58 @@ export function renderResume(doc = state.doc, { auto = false } = {}) {
     autoTimer = setInterval(tick, 1000);
   }
 }
+
+// ---------- Enregistrement à transcrire plus tard ----------
+/** Bloc « À transcrire » : le bouton, et sur le téléphone où en est l'envoi vers le PC. */
+async function renderWaiting(doc) {
+  if (state.phase !== 'idle' || micBusy() || fetching) return;
+  $('#resume-title').textContent = 'À transcrire';
+  $('#resume-block').hidden = false;
+  $('#btn-resume').onclick = () => transcribeWaiting(doc);
+  const say = (t) => { $('#resume-sub').textContent = t; };
+  if (!mobile()) return say(doc.durationS ? `${fmtClock(doc.durationS)} d’audio` : 'Audio enregistré');
+  if (doc.audioWhere !== 'drive') return say('Audio gardé seulement sur cet appareil. Pour l’ouvrir sur ton PC, touche « Audio sur cet appareil » et choisis Google Drive.');
+  // (l'audio quitte l'appareil une fois arrivé dans le Drive)
+  const here = !!(await Audios.get(doc.audioId).catch(() => null))?.blob;
+  if (state.doc?.id !== doc.id || $('#resume-title').textContent !== 'À transcrire') return;
+  $('#btn-resume-google').hidden = !(here && Auth.expired());
+  say(!here ? 'Envoyé sur ton Google Drive. Ouvre l’appli sur ton PC pour le transcrire.'
+    : Auth.expired() ? 'Pas encore envoyé : ta connexion Google a expiré. L’audio est gardé ici en attendant.'
+      : 'Envoi vers ton Google Drive… garde l’appli ouverte.');
+}
+
+let fetching = false;
+/** Transcrit un enregistrement mis de côté : l'audio vient de cet appareil, sinon du Google Drive. */
+export async function transcribeWaiting(doc) {
+  if (state.phase !== 'idle' || micBusy() || fetching) return toast('Attends la fin de l’opération en cours.', 'warn');
+  let p = cloudEngine();
+  if (p && !cloudKey(p)) p = null;
+  if (p && !(await cloudConsent(p, doc.durationS))) return;
+  const model = modelFor(state.language, { tell: !p });
+  if (!p && !(await confirmBigDownload(model))) return;
+  fetching = true;
+  try {
+    showDoc(doc, { editable: false });
+    hideResume();
+    progress.show('Récupération de l’audio…', { sub: doc.audioWhere === 'drive' ? 'Depuis ton Google Drive' : '' });
+    await loadDocAudio(doc).catch(() => {});
+  } finally { fetching = false; progress.hide(); }
+  if (state.audio?.docId !== doc.id) {
+    // Rien n'est perdu : la réunion reste à transcrire
+    renderResume(doc);
+    return toast(Sync.enabled() && Auth.expired() ? 'Ta connexion Google a expiré : reconnecte-toi, puis réessaie.'
+      : 'L’audio n’est pas encore arrivé. Ouvre l’appli sur l’appareil qui a enregistré, le temps de l’envoi.', 'warn', 9000);
+  }
+  Object.assign(doc, {
+    status: 'running', language: state.language, durationS: state.audio.durationS, modelId: model.id, model: p ? `${ASR_CLOUD[p].label} (en ligne)` : model.name, ...(p ? { cloud: p } : {}),
+    job: p ? cloudJob(p, state.language) : { modelId: model.id, language: state.language, fromS: 0, baseSegments: [], seqs: [], total: null },
+  });
+  await persist(doc);
+  await runJob(doc);
+}
+
+// L'envoi vers le Drive avance ou s'arrête : le bloc « À transcrire » le dit
+Sync.on(() => { if (state.doc?.status === 'waiting' && !$('#resume-block').hidden) renderResume(); });
 
 async function resumeDoc(doc, { auto = false } = {}) {
   hideResume();

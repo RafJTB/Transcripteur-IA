@@ -2,7 +2,7 @@
 
 Transcription d’un fichier : chargement du modèle, tâche, reprise.
 
-Fichier : `js/ui/transcription.js` (573 lignes)
+Fichier : `js/ui/transcription.js` (630 lignes)
 
 ## Utilise
 - [[ai-aura]]
@@ -20,6 +20,7 @@ Fichier : `js/ui/transcription.js` (573 lignes)
 - [[motion]]
 - [[notifs]]
 - [[recording]]
+- [[sound]]
 - [[speakers (interface)]]
 - [[storage-ui]]
 - [[translation]]

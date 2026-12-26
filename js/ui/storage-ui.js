@@ -28,12 +28,13 @@ export function setAudioPolicy(v) { store.set('audio.where', v); document.queryS
 
 /**
  * Demande où garder l'audio.
+ * later : enregistrement à transcrire plus tard, l'audio doit donc être gardé.
  * @returns {Promise<'local'|'drive'|'none'>} (Échap ou fermeture : « Sur cet appareil », rien ne sort de l'appareil)
  */
-export function askAudioStorage({ name = '', durationS = 0, recording = false } = {}) {
+export function askAudioStorage({ name = '', durationS = 0, recording = false, later = false } = {}) {
   const policy = audioPolicy();
   const driveOk = Sync.enabled();
-  if (policy !== 'ask' && (policy !== 'drive' || driveOk)) return Promise.resolve(policy);
+  if (policy !== 'ask' && !(later && policy === 'none') && (policy !== 'drive' || driveOk)) return Promise.resolve(policy);
   return new Promise((resolve) => {
     const m = document.createElement('div');
     m.className = 'modal';
@@ -41,8 +42,8 @@ export function askAudioStorage({ name = '', durationS = 0, recording = false } 
     const dur = durationS ? ` · ${durationS < 60 ? `${Math.max(1, Math.round(durationS))} s` : `${Math.round(durationS / 60)} min`}` : '';
     m.innerHTML = `<div class="modal-box store-box" role="dialog" aria-modal="true" aria-labelledby="st-h">
       <h3 id="st-h">Où garder cet audio ?</h3>
-      <p>${name ? `« ${esc(name)} »${dur}. ` : ''}${cloudEngine() ? `La transcription, elle, est faite en ligne par ${ASR_CLOUD[cloudEngine()].label}.` : 'La transcription, elle, se fait toujours sur ton PC.'}</p>
-      <div class="store-opts">${['local', 'drive', 'none'].map((k) => {
+      <p>${name ? `« ${esc(name)} »${dur}. ` : ''}${later ? 'Pour le transcrire sur ton PC, choisis ton Google Drive.' : cloudEngine() ? `La transcription, elle, est faite en ligne par ${ASR_CLOUD[cloudEngine()].label}.` : 'La transcription, elle, se fait toujours sur ton PC.'}</p>
+      <div class="store-opts">${(later ? ['drive', 'local'] : ['local', 'drive', 'none']).map((k) => {
         const off = k === 'drive' && !driveOk;
         return `<button type="button" class="store-opt${off ? ' off' : ''}" data-where="${k}"${off ? ' disabled' : ''}><span class="so-ico">${ICON[k]}</span><span><b>${WHERE[k].label}</b><small>${off ? 'Connecte-toi d’abord avec Google (Paramètres → Compte).' : WHERE[k].sub}</small></span></button>`;
       }).join('')}</div>
@@ -57,12 +58,12 @@ export function askAudioStorage({ name = '', durationS = 0, recording = false } 
     m.addEventListener('click', (e) => { const b = e.target.closest('[data-where]'); if (b && !b.disabled) done(b.dataset.where); });
     m.addEventListener('keydown', (e) => { if (e.key === 'Escape') done('local'); });
     document.body.append(m);
-    m.querySelector('[data-where="local"]').focus();
+    m.querySelector('.store-opt:not(:disabled)').focus();
   });
 }
 
 /** Encore utilisé (transcription, vérification, « Qui parle ? ») ? */
-const busyWith = (doc) => doc.status === 'running' || doc.status === 'live' || state.verifying?.docId === doc.id || speakersBusy();
+const busyWith = (doc) => doc.status === 'waiting' || doc.status === 'running' || doc.status === 'live' || state.verifying?.docId === doc.id || speakersBusy();
 
 /** « Ne pas garder » : efface l'audio (et la vidéo de l'écran) ici et dans le Drive, une fois tout terminé. */
 export async function dropAudioIfNone(doc, tries = 0) {

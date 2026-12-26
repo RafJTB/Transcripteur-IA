@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-26-1" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-26-1" />
-  <script src="js/boot.js?v=2026-12-26-1"></script>
+  <meta name="app-version" content="2026-12-26-2" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-26-2" />
+  <script src="js/boot.js?v=2026-12-26-2"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -281,6 +281,7 @@
                 <button type="button" class="dk-btn dk-imp" data-tab="file" aria-pressed="false" title="Importer un fichier audio ou vidéo"><svg viewBox="0 0 24 24"><path d="M12 15V4m0 0-4 4m4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>Importer</span></button>
               </div>
               <div class="rec-notes">
+                <label class="switch rec-later" id="rec-later" hidden><input type="checkbox" id="toggle-later" /><span class="track"></span><span>Transcrire plus tard <small id="later-sub"></small></span></label>
                 <p class="rec-tip" id="rec-tip"><i></i><span>Tout se règle tout seul</span></p>
                 <p class="eng-send" data-engine-note hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span><b>Ton audio sera envoyé à <span id="eng-send-co">Google</span></b> pour être transcrit. Pour un audio confidentiel, choisis un modèle «&nbsp;Sur ton PC&nbsp;».</span></p>
                 <p class="field-hint" id="lang-hint" hidden>Voxtral détecte la langue tout seul.</p>
@@ -356,7 +357,8 @@
                   <strong id="resume-title">Transcription interrompue</strong>
                   <span id="resume-sub"></span>
                 </div>
-                <button class="btn primary sm" id="btn-resume" type="button"><svg viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg>Reprendre</button>
+                <button class="btn primary sm" id="btn-resume" type="button"><svg viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg><span>Reprendre</span></button>
+                <button class="btn sm" id="btn-resume-google" type="button" hidden>Se reconnecter à Google</button>
                 <button class="icon-btn" id="btn-resume-dismiss" type="button" title="Ne pas reprendre" aria-label="Ne pas reprendre"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
               </div>
 
@@ -1005,6 +1007,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-26-1"></script>
+  <script type="module" src="js/app.js?v=2026-12-26-2"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 
 Décodage des fichiers audio/vidéo et enregistrement micro.
 
-Fichier : `js/audio.js` (613 lignes)
+Fichier : `js/audio.js` (616 lignes)
 
 ## Utilise
 - [[config]]

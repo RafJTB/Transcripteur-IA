@@ -102,14 +102,14 @@ export function renderMeta() {
   const words = state.segments.reduce((n, s) => n + (s.text.match(/\S+/g)?.length || 0), 0);
   const created = new Date(d.createdAt);
   const chips = [];
-  const st = d.status === 'live' ? ['live', 'En direct'] : d.status === 'interrupted' ? ['warn', 'Interrompue'] : d.partial ? ['warn', 'Partielle'] : null;
+  const st = d.status === 'live' ? ['live', 'En direct'] : d.status === 'waiting' ? ['todo', 'À transcrire'] : d.status === 'interrupted' ? ['warn', 'Interrompue'] : d.partial ? ['warn', 'Partielle'] : null;
   if (st) chips.push(`<span class="mchip badge-${st[0]}">${st[1]}</span>`);
   const day = created.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
   const hour = created.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   chips.push(metaChip('date', `${day} · ${hour}`,
     { cls: 'm-when', title: created.toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' }) }));
   if (d.durationS) chips.push(metaChip('audio', fmtClock(d.durationS), { cls: 'm-when', title: 'Durée de l’audio' }));
-  chips.push(metaChip('words', `${words} mot${words > 1 ? 's' : ''}`));
+  if (d.status !== 'waiting') chips.push(metaChip('words', `${words} mot${words > 1 ? 's' : ''}`));
   const langs = langSummary(state.segments);
   const mainLang = d.language && d.language !== 'auto' ? d.language : 'fr';
   chips.push(metaChip('lang', langs ? langs.replace(/^./, (c) => c.toUpperCase()) : `Langue : ${langName(mainLang)}`, { title: langs ? 'Langues détectées' : 'Langue' }));

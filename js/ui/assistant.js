@@ -14,6 +14,7 @@ import { syncClip } from './clips.js';
 import { cancelDictation } from './dictation.js';
 import { orbHead, orbHtml } from './orb.js';
 import { refreshHoverGlow } from './hover-glow.js';
+import { keepKey, keyGone, keyPlace, keySavedText } from './keys-ui.js';
 import { $, $$, CLAUDE_ICON, aiMark, ask, caps, esc, fmtMB, fmtShortDur, fold, lsGet, lsSet, relDay, state, toast, writeClipboard } from './core.js';
 import { STAT_ICONS, actionSources, docIcon } from './dashboard.js';
 import { openInClaude } from './doc.js';
@@ -821,7 +822,7 @@ function renderAssistantRail(p) {
   $('#asst-size').value = LOCAL_SIZES.includes(p) ? p : 'auto';
 }
 
-function renderAssistantSettings() {
+export function renderAssistantSettings() {
   if (!$('#asst-rail')) return;
   const p = asstEngine();
   renderAssistantRail(p);
@@ -833,7 +834,7 @@ function renderAssistantSettings() {
     $('#asst-model-label').textContent = `Modèle ${P.label}`;
     $('#asst-model').setAttribute('aria-label', `Modèle ${P.label}`);
     $('#asst-key-label').textContent = `Clé API ${P.company}`;
-    $('#asst-key-small').textContent = `Gardée dans ce navigateur, jamais synchronisée, envoyée seulement à ${P.company}`;
+    $('#asst-key-small').textContent = `${keyPlace(P.key, !!keyOf(p))}, envoyée seulement à ${P.company} quand tu t’en sers`;
     $('#asst-key').placeholder = P.hint;
     $('#asst-key').setAttribute('aria-label', `Clé API ${P.company}`);
     $('#asst-key-note').textContent = `Clé à créer sur ${P.console} (compte API, distinct de l’abonnement ${P.label}). Payant à l’usage.`;
@@ -865,7 +866,7 @@ function renderAssistantSettings() {
 
 /** Enregistre une clé API (et, pour ChatGPT / Gemini / Mistral, lit les modèles disponibles). */
 function saveKey(p, v) {
-  lsSet(PROVIDERS[p].key, v);
+  keepKey(PROVIDERS[p].key, v);
   renderAssistantSettings();
   if (v && p !== 'claude') {
     refreshModels(p).then(() => renderAssistantSettings()).catch((e) => toast(`${e.message}`, 'warn', 6000));
@@ -890,8 +891,10 @@ export function bindAssistantSettings() {
   $('#asst-key').onchange = (e) => {
     const v = e.target.value.trim();
     if (v.startsWith('•')) return;
-    saveKey(asstEngine(), v);
-    toast(v ? 'Clé API enregistrée dans ce navigateur.' : 'Clé API effacée.', 'ok', 3000);
+    const p = asstEngine();
+    const gone = keyGone(PROVIDERS[p].key);
+    saveKey(p, v);
+    toast(v ? keySavedText() : `Clé effacée ${gone}.`, 'ok', v ? 5000 : 3000);
   };
   $('#asst-retry').onclick = () => {
     Object.keys(localStorage).filter((k) => k.startsWith('assistant.failed.') || k === 'assistant.largeFailed').forEach((k) => localStorage.removeItem(k));
@@ -900,7 +903,7 @@ export function bindAssistantSettings() {
   };
   $('#asst-test').onclick = runAssistantTest;
   $('#asst-report-copy').onclick = async () => { await writeClipboard($('#asst-report pre').textContent); toast('Rapport copié : colle-le dans la conversation.', 'ok', 3000); };
-  $('#asst-key-clear').onclick = () => { const p = asstEngine(); if (CLOUD.includes(p)) lsSet(PROVIDERS[p].key, ''); renderAssistantSettings(); toast('Clé API effacée.', 'ok', 2500); };
+  $('#asst-key-clear').onclick = () => { const p = asstEngine(); if (!CLOUD.includes(p)) return; const gone = keyGone(PROVIDERS[p].key); saveKey(p, ''); toast(`Clé effacée ${gone}.`, 'ok', 3000); };
   bindAiPicker();
   renderAssistantSettings();
 }
@@ -934,7 +937,7 @@ function renderAiPop(expand = null) {
     const opt = `<button type="button" class="ai-opt${cur === id ? ' on' : ''}" data-ai="${id}" style="--c:${color}" aria-pressed="${cur === id}"><span class="ai-logo">${aiMark(id)}</span><span class="ai-txt"><b>${label}</b><small>${esc(sub)}</small></span>${cur === id ? check : ''}</button>`;
     if (expand !== id) return opt;
     const P = PROVIDERS[id];
-    return `${opt}<form class="ai-key" data-p="${id}"><span class="ai-key-row"><input type="password" autocomplete="off" spellcheck="false" placeholder="${esc(P.hint)}" aria-label="Clé API ${esc(P.company)}" required /><button class="btn sm primary" type="submit">Brancher</button></span><small>Clé à créer sur <b>${esc(P.console)}</b>. Gardée dans ce navigateur, envoyée seulement à ${esc(P.company)}. Payant à l’usage.</small></form>`;
+    return `${opt}<form class="ai-key" data-p="${id}"><span class="ai-key-row"><input type="password" autocomplete="off" spellcheck="false" placeholder="${esc(P.hint)}" aria-label="Clé API ${esc(P.company)}" required /><button class="btn sm primary" type="submit">Brancher</button></span><small>Clé à créer sur <b>${esc(P.console)}</b>. ${keyPlace(P.key, false)}, envoyée seulement à ${esc(P.company)}. Payant à l’usage.</small></form>`;
   }).join('') + '<button type="button" class="ai-more" data-ai-settings>Plus de réglages</button>';
   pop.querySelector('.ai-key input')?.focus();
 }

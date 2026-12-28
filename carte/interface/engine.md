@@ -2,7 +2,7 @@
 
 Moteur de transcription : worker, messages, modèles, cache.
 
-Fichier : `js/ui/engine.js` (332 lignes)
+Fichier : `js/ui/engine.js` (333 lignes)
 
 ## Utilise
 - [[ai-aura]]
@@ -13,6 +13,7 @@ Fichier : `js/ui/engine.js` (332 lignes)
 - [[core]]
 - [[doc]]
 - [[exporters]]
+- [[key-vault]]
 - [[pages]]
 - [[recording]]
 - [[settings-ui]]

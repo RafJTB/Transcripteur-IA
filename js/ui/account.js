@@ -11,6 +11,8 @@ import { renderHistory } from './history.js';
 import { renderPdf } from './pdf-tab.js';
 import { notify } from './notifs.js';
 import { clearAudio, loadDocVideo, micBusy } from './recording.js';
+import { Vault } from '../key-vault.js';
+import { afterSignIn, bindKeys, renderKeysRow } from './keys-ui.js';
 import { isMine, persist } from './transcription.js';
 import { setView } from './views.js';
 import { removeFolder } from './undo.js';
@@ -65,11 +67,12 @@ function renderAccount() {
   $('#acc-logout').hidden = !u;
   $('#acc-switch').hidden = !u;
   $('#acc-client').value = Auth.clientId();
+  renderKeysRow();
   $('#acc-redirect').textContent = redirectUri();
   renderSettings();
 }
 
-function signIn(silent = false, { email = null, choose = false } = {}) {
+export function signIn(silent = false, { email = null, choose = false } = {}) {
   if (state.phase !== 'idle' || micBusy()) return toast('Attends la fin de l’enregistrement ou de la transcription en cours.', 'warn');
   if (!Auth.clientId()) { setSettingsTab('compte'); setView('settings'); return toast('Renseigne d’abord l’identifiant client Google (Paramètres → Compte Google).', 'warn', 6000); }
   saveDoc();
@@ -136,7 +139,7 @@ export async function syncNow({ quiet = false } = {}) {
 async function signOut() {
   const u = Auth.user();
   if (!u) return;
-  const r = await ask('Se déconnecter ?', `Tes transcriptions restent dans ton Google Drive. Sur ce navigateur, elles seront masquées jusqu’à ta prochaine connexion. Tu seras aussi déconnecté(e) des espaces partagés.`, 'Se déconnecter',
+  const r = await ask('Se déconnecter ?', `Tes transcriptions restent dans ton Google Drive. Sur ce navigateur, elles seront masquées jusqu’à ta prochaine connexion. Tu seras aussi déconnecté(e) des espaces partagés.${Vault.count() ? ' Tes clés d’IA enregistrées avec ton compte quittent ce navigateur ; elles reviendront à ta prochaine connexion.' : ''}`, 'Se déconnecter',
     { checkbox: 'Les effacer aussi de ce navigateur, avec tes conversations avec l’Assistant (conseillé sur un PC partagé)', checked: false });
   if (!r) return;
   if (r.checked) {
@@ -148,6 +151,7 @@ async function signOut() {
     const { Convs } = await import('../conversations.js');
     for (const c of (await Convs.list().catch(() => [])).filter((x) => x.owner === u.email)) await Convs.remove(c.id).catch(() => {});
   }
+  await Vault.leave();
   await Auth.signOut();
   await (await import('./spaces.js')).signOutSpaces().catch(() => {});
   // La conversation affichée appartient au compte qui s'en va
@@ -276,6 +280,7 @@ export function bindInstall() {
 }
 
 export function bindAccount(authResult) {
+  bindKeys();
   state.folder = 'all';
   Sync.on(() => renderAccount());
   // Problème de synchronisation : une notification (pas à chaque tentative)
@@ -344,6 +349,7 @@ export function bindAccount(authResult) {
     (async () => {
       if (authResult.first) await offerImport();
       await syncNow({ quiet: true });
+      await afterSignIn();
       if (authResult.first) toast(`Connecté : ${Auth.user().email}. ${Auth.accounts().length > 1 ? 'Tu vois maintenant les transcriptions et dossiers de ce compte.' : 'Tes transcriptions sont sauvegardées dans ton Google Drive.'}`, 'ok', 6000);
     })();
   } else if (authResult && !authResult.ok) {

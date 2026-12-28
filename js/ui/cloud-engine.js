@@ -3,10 +3,11 @@
 // et textes de l'interface qui disent où part l'audio.
 
 import { ASR_CLOUD, asrKeyName, asrWho, checkKey, costFor, fmtCost, fmtRate } from '../cloud-asr.js';
-import { $, $$, ask, lsGet, lsSet, state, store, toast } from './core.js';
+import { $, $$, ask, lsGet, state, store, toast } from './core.js';
+import { keepKey } from './keys-ui.js';
 
 export const cloudKey = (p) => lsGet(asrKeyName(p), '');
-export const saveCloudKey = (p, v) => lsSet(asrKeyName(p), v);
+export const saveCloudKey = (p, v) => keepKey(asrKeyName(p), v);
 
 /**
  * Formulaire de clé (choix du moteur ou page Modèles) : vérifie la clé auprès du fournisseur,

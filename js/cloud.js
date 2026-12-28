@@ -4,7 +4,8 @@
 // - Connexion par redirection (OAuth 2.0 « application web côté client ») : pas de fenêtre
 //   séparée, compatible avec l'isolation COOP/COEP qui rend le calcul multithread possible.
 // - Droit demandé : drive.file = l'appli ne voit QUE les fichiers qu'elle a créés,
-//   jamais le reste du Drive.
+//   jamais le reste du Drive. Et drive.appdata = l'espace caché réservé à l'appli, pour les clés d'IA
+//   (js/key-vault.js) ; facultatif : refusé, tout le reste marche.
 // - La transcription reste 100 % locale ; seuls les résultats (et l'audio) sont copiés
 //   dans le Drive de la personne connectée. Personne d'autre n'y a accès.
 
@@ -13,6 +14,7 @@ import { GOOGLE_CLIENT_ID } from './config.js';
 import { History, Audios } from './history.js';
 
 const SCOPES = 'openid email profile https://www.googleapis.com/auth/drive.file';
+const KEYS_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const FOLDER_NAME = 'Transcripteur IA';
 const DRIVE = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
@@ -48,6 +50,11 @@ export const Auth = {
   /** Connecté, mais l'autorisation a expiré : il faut repasser par Google. */
   expired: () => !!Auth.user() && !Auth.token(),
 
+  /** Le compte a autorisé l'espace caché des clés d'IA (à sa dernière connexion ici). */
+  keysGranted: () => !!Auth.user() && ls.get(`keys.grant.${Auth.user().email}`) === '1',
+
+  dropKeysGrant() { if (Auth.user()) ls.set(`keys.grant.${Auth.user().email}`, '0'); },
+
   /** Comptes Google déjà utilisés dans ce navigateur (pour changer de compte en un clic). */
   accounts: () => json(ls.get('accounts'), []).filter((a) => a?.email),
   forgetAccount(email) { ls.set('accounts', JSON.stringify(Auth.accounts().filter((a) => a.email !== email))); },
@@ -65,7 +72,8 @@ export const Auth = {
       client_id: id,
       redirect_uri: redirectUri(),
       response_type: 'token',
-      scope: SCOPES,
+      // Sans écran, un droit pas encore accordé ferait échouer la reconnexion : on ne le redemande que s'il l'est
+      scope: !silent || Auth.keysGranted() ? `${SCOPES} ${KEYS_SCOPE}` : SCOPES,
       include_granted_scopes: 'true',
       state: st,
     });
@@ -103,6 +111,7 @@ export const Auth = {
     if (!r.ok) return { ok: false, error: `Profil Google illisible (${r.status}).` };
     const p = await r.json();
     const user = { email: p.email, name: p.name || p.email, picture: p.picture || '' };
+    ls.set(`keys.grant.${user.email}`, String(h.get('scope') || '').includes('drive.appdata') ? '1' : '0');
     // Changement de compte : le dossier Drive mémorisé appartenait à l'autre compte
     if (before && before.email !== user.email) ls.del('folderId');
     ls.set('user', JSON.stringify(user));
@@ -188,9 +197,15 @@ export const Drive = {
     return out;
   },
 
+  /** Fichiers de ce nom dans l'espace caché de l'appli (le plus ancien d'abord). */
+  async listHidden(name) {
+    const p = new URLSearchParams({ spaces: 'appDataFolder', q: `name='${q(name)}' and trashed=false`, orderBy: 'createdTime', fields: 'files(id,appProperties)' });
+    return (await (await api(`${DRIVE}/files?${p}`)).json()).files || [];
+  },
+
   /** Crée ou remplace un fichier (envoi en une fois, ou par morceaux au-delà de 5 Mo). */
-  async put(fileId, name, blob, appProperties) {
-    const meta = fileId ? { name, appProperties } : { name, appProperties, parents: [await Drive.folder()] };
+  async put(fileId, name, blob, appProperties, parent = null) {
+    const meta = fileId ? { name, appProperties } : { name, appProperties, parents: [parent || await Drive.folder()] };
     const type = blob.type || 'application/octet-stream';
     if (blob.size <= 5 * 1024 * 1024) {
       const form = new FormData();
@@ -354,6 +369,9 @@ export const Sync = {
       else if (p.kind === 'video' && p.aid) rVideos.set(p.aid, f);
       else if (p.kind === 'folders') rFolders = f;
     }
+
+    // Clés d'IA (js/key-vault.js) : isolées, un échec n'arrête pas le reste et sera retenté
+    await Sync.onKeys?.().catch((e) => { if (e.status === 401) throw e; console.warn('Clés d’IA :', e.message); });
 
     // 0. Présentation (thème, fond, couleurs, effets) : la plus récente gagne. En premier (rapide),
     //    et isolée : un envoi d'audio qui échoue plus loin ne l'empêche pas.

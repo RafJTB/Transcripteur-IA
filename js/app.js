@@ -29,8 +29,9 @@ import { bindNews } from './ui/news.js';
 import { bindNotifs, notify } from './ui/notifs.js';
 import { bindSideTools } from './ui/side-tools.js';
 import { applyThemeColors, showModel } from './ui/pages.js';
-import { ASR_CLOUD } from './cloud-asr.js';
+import { ASR_CLOUD, asrKeyName } from './cloud-asr.js';
 import { cloudKey, saveCloudKey, setCloudEngine, submitKeyForm } from './ui/cloud-engine.js';
+import { keyGone } from './ui/keys-ui.js';
 import { bindCompare, closeCompare } from './ui/compare.js';
 import { bindSphere } from './ui/sphere.js';
 import { bindDocVideo, bindLater, chooseCapture, clearAudio, handleFiles, keepForLater, micBusy, monitor, player, recDiscard, recLater, recStop, recToggle, recorder, renderCapture, renderRec, renderRecState, selectTab, setAudioFromBlob, setMonitor, setPlayer, showFocus, showJoin, videoIdOf } from './ui/recording.js';
@@ -213,10 +214,11 @@ function bind() {
     const forget = e.target.closest('[data-forget]')?.dataset.forget;
     if (forget) {
       const label = ASR_CLOUD[forget].label;
-      if (!(await ask(`Retirer la clé ${label} ?`, `Elle sera effacée de ce navigateur${ASR_CLOUD[forget].shared ? ', pour la transcription comme pour l’assistant' : ''}. Tu pourras la remettre quand tu veux.`, 'Retirer', { danger: true }))) return;
+      const gone = keyGone(asrKeyName(forget));
+      if (!(await ask(`Retirer la clé ${label} ?`, `Elle sera effacée ${gone}${ASR_CLOUD[forget].shared ? ', pour la transcription comme pour l’assistant' : ''}. Tu pourras la remettre quand tu veux.`, 'Retirer', { danger: true }))) return;
       saveCloudKey(forget, '');
       renderModels();
-      toast(`Clé ${label} retirée de ce navigateur.`, 'ok', 3000);
+      toast(`Clé ${label} retirée ${gone}.`, 'ok', 3000);
       return;
     }
     const id = e.target.closest('[data-clear]')?.dataset.clear;

@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2026-12-26-5" />
-  <link rel="stylesheet" href="styles.css?v=2026-12-26-5" />
-  <script src="js/boot.js?v=2026-12-26-5"></script>
+  <meta name="app-version" content="2026-12-28-1" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-28-1" />
+  <script src="js/boot.js?v=2026-12-28-1"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -745,6 +745,10 @@
                       <span class="sx-txt"><b>Sauvegarder aussi les vidéos de l’écran</b><small>Dans ton Google Drive · environ 150 Mo par heure de visio</small></span>
                       <span class="switch acc-videos"><input type="checkbox" id="acc-videos" /><span class="track"></span></span>
                     </label>
+                    <label class="sx-row" id="keys-sync-row" hidden>
+                      <span class="sx-txt"><b>Enregistrer mes clés d’IA avec mon compte</b><small id="keys-sync-sub"></small></span>
+                      <span class="switch"><input type="checkbox" id="keys-sync" /><span class="track"></span></span>
+                    </label>
                     <label class="sx-row" id="notif-system">
                       <span class="sx-txt"><b>Me prévenir même quand l’appli est en arrière-plan</b><small>Réunion qui commence, message d’un membre, transcription terminée</small></span>
                       <span class="switch"><input type="checkbox" id="notif-system-input" /><span class="track"></span></span>
@@ -787,7 +791,7 @@
                         <label class="sr-only" for="asst-model" id="asst-model-label">Modèle Claude</label>
                         <select id="asst-model" class="select"></select>
                       </div>
-                      <p class="sx-note" id="asst-key-small">Gardée dans ce navigateur, jamais synchronisée, envoyée seulement à Anthropic</p>
+                      <p class="sx-note" id="asst-key-small"></p>
                       <p class="sx-note" id="asst-key-note">Clé à créer sur console.anthropic.com (compte API, distinct de l’abonnement claude.ai).</p>
                     </div>
                     <p class="sx-note asst-info" id="asst-info"></p>
@@ -1007,6 +1011,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2026-12-26-5"></script>
+  <script type="module" src="js/app.js?v=2026-12-28-1"></script>
 </body>
 </html>

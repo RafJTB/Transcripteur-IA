@@ -35,7 +35,7 @@ npx playwright test tests/e2e/<fichier>.spec.js --reporter=line --trace off
 ## Sécurité (non négociable)
 - Politique de sécurité du site (CSP) stricte : `script-src 'self'`. Seul le `.wasm` du moteur de calcul de Transformers.js vient de jsDelivr, vérifié par son empreinte (`js/transformers-loader.js`). **Aucun script ni gestionnaire `onclick` ou `onerror` écrit dans le HTML**, y compris dans le HTML fabriqué par le JS, aucune importmap en ligne. Tout passe par des fichiers `.js`.
 - Supabase : seule la clé *publishable* (publique) va dans le code. Ne jamais demander, accepter ni committer de clé `service_role` ou `sb_secret_`.
-- Les clés API d'IA de l'utilisateur restent dans son navigateur et ne vont jamais dans le dépôt.
+- Les clés API d'IA de l'utilisateur restent dans son navigateur et, s'il l'autorise, dans l'espace caché de son propre Google Drive (`js/key-vault.js`, choix de Raf du 28/12/2026). Nulle part ailleurs : ni Supabase, ni le dossier visible du Drive, ni le dépôt.
 - Vie privée : traitement local d'abord, rien n'est envoyé sans l'accord de l'utilisateur.
 
 ## Pièges déjà rencontrés

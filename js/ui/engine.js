@@ -7,6 +7,7 @@ import { aiProgress } from './ai-aura.js';
 import { $, $$, aiMark, ask, caps, esc, fmtBytes, fmtDuration, fmtMB, fmtShortDur, modelById, progress, state, store, toast } from './core.js';
 import { ASR_CLOUD, ASR_IDS, fmtRate } from '../cloud-asr.js';
 import { cloudEngine, cloudKey, priceFor, renderEngineTexts } from './cloud-engine.js';
+import { Vault } from '../key-vault.js';
 import { applyLexiconTo, renderSegments } from './doc.js';
 import { renderModelsPage } from './pages.js';
 import { monitor } from './recording.js';
@@ -173,7 +174,7 @@ export function keyForm(p, { id = `eng-key-${p}` } = {}) {
   return `<form class="eng-key" data-p="${p}" novalidate>
     <label for="${id}">Ta clé API ${pr.label}</label>
     <span class="eng-key-row"><input id="${id}" type="password" autocomplete="off" spellcheck="false" placeholder="${pr.hint}" /><button class="btn primary sm" type="submit">Ajouter</button></span>
-    <small>À créer sur <a href="https://${pr.console}" target="_blank" rel="noopener">${pr.console}</a>${pr.steps ? ` : ${pr.steps}` : ''}. Elle reste dans ce navigateur${pr.shared ? ' et sert aussi à l’assistant' : ''}.</small>
+    <small>À créer sur <a href="https://${pr.console}" target="_blank" rel="noopener">${pr.console}</a>${pr.steps ? ` : ${pr.steps}` : ''}. ${Vault.on() ? 'Elle sera enregistrée avec ton compte Google' : 'Elle reste dans ce navigateur'}${pr.shared ? ' et sert aussi à l’assistant' : ''}.</small>
     <small class="eng-key-err" role="alert"></small>
   </form>`;
 }

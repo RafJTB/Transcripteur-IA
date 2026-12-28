@@ -138,6 +138,10 @@ test('écoute : passage de l’action et réunion entière, sans quitter la page
 
 test('« Ensuite » : agenda à relier, réunion du jour avec « la dernière fois », réunion lointaine, réunion en direct', async ({ page }) => {
   await start(page);
+  // Une réunion d'aujourd'hui : le lundi, celles de l'exemple sont toutes de la semaine d'avant
+  await page.evaluate(() => window.__app.History.put({ id: 'jour', title: 'Point du jour', createdAt: Date.now() - 1000, segments: [{ start: 0, end: 2, text: 'Bonjour.' }] }));
+  await page.reload();
+  await page.waitForFunction(() => window.__appBoot && window.__app);
   const next = page.locator('#dash-next');
   await expect(next).toContainText('Relie ton agenda');
   // La semaine en cours : 7 jours, aujourd'hui repéré, les jours de réunion marqués

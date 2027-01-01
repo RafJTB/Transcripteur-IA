@@ -88,6 +88,67 @@ test('mode focus : l’appli floutée, la transcription en grand ; Pause, Rédui
   await expect(page.locator('#rb-focus')).toBeHidden();
 });
 
+/** Ce que montre l'écran juste après l'arrivée du texte : mots qui sortent de la sphère, grains visibles. */
+const flying = (page) => page.evaluate(() => ({ words: [...document.querySelectorAll('#fx-text .fx-w')].map((w) => w.textContent), grains: !document.querySelector('#fx-grains').hidden }));
+
+test('direct : les mots nouveaux sortent de la sphère, qui reste sous le texte ; ceux déjà dits ne bougent plus', async ({ page }) => {
+  await start(page);
+  const sphere = page.locator('#fx-sphere'), big = await sphere.boundingBox();
+  const now = async (texts, tentative) => { await say(page, texts, tentative); return flying(page); };
+  expect(await now([], 'Bonjour à tous, on')).toEqual({ words: ['Bonjour', 'à', 'tous,', 'on'], grains: true });
+  await expect(page.locator('#fx-text p')).toHaveText(['Bonjour à tous, on']);
+  // Des grains sont vraiment dessinés, puis le calque se retire
+  await expect.poll(() => page.locator('#fx-grains').evaluate((c) => c.width > 1 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v) => v > 0))).toBe(true);
+  await expect(page.locator('#fx-grains')).toBeHidden();
+  // La sphère : plus petite, entre le texte et les boutons
+  await page.waitForTimeout(600);
+  const small = await sphere.boundingBox(), text = await page.locator('#fx-text p').last().boundingBox(), bar = await page.locator('.fx-bar').boundingBox();
+  expect(small.width).toBeLessThan(big.width * 0.85);
+  expect(small.y + small.height * 0.1).toBeGreaterThan(text.y + text.height);
+  expect(small.y + small.height * 0.9).toBeLessThan(bar.y);
+  // La phrase se complète : seuls les mots en plus partent
+  expect((await now(['Bonjour à tous, on commence.'], 'Premier point')).words).toEqual(['commence.', 'Premier', 'point']);
+  // Une correction du modèle, sans mot en plus : affichée directement
+  await expect(page.locator('#fx-grains')).toBeHidden();
+  await page.waitForTimeout(400);
+  expect(await now([], 'Premiers points')).toEqual({ words: [], grains: false });
+  await expect(page.locator('#fx-text p').last()).toHaveText('Premiers points');
+  // Écran rouvert : tout est là tout de suite
+  await page.keyboard.press('Escape');
+  await page.locator('#rb-focus').click();
+  expect(await flying(page)).toEqual({ words: [], grains: false });
+  await expect(page.locator('#fx-text p')).toHaveCount(2);
+  await page.locator('#fx-stop').click();
+  await expect.poll(() => recState(page), { timeout: 15_000 }).toBe('idle');
+});
+
+test('direct : la sphère s’arrête quand plus personne ne parle, et repart à la voix', async ({ page }) => {
+  await page.addInitScript(() => { AnalyserNode.prototype.getFloatTimeDomainData = (b) => { b.fill(window.__voice ?? 0.1); }; });
+  await start(page);
+  await say(page, ['Bonjour à tous.']);
+  const shot = () => page.locator('#fx-sphere').evaluate((c) => c.toDataURL());
+  const still = async () => { const x = await shot(); await page.waitForTimeout(400); return x === await shot(); };
+  await page.waitForTimeout(4600);
+  expect(await still()).toBe(false); // (on parle : elle bouge toujours)
+  await page.evaluate(() => { window.__voice = 0.002; });
+  await expect.poll(still, { timeout: 15_000 }).toBe(true);
+  await page.evaluate(() => { window.__voice = 0.1; });
+  await expect.poll(still).toBe(false);
+  await page.locator('#fx-stop').click();
+  await expect.poll(() => recState(page), { timeout: 15_000 }).toBe('idle');
+});
+
+test('direct, animations réduites : les mots s’affichent directement, sans grain', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await start(page);
+  await say(page, ['Bonjour à tous, on commence.'], 'Premier point');
+  expect(await flying(page)).toEqual({ words: [], grains: false });
+  await expect(page.locator('#fx-text p')).toHaveText(['Bonjour à tous, on commence.', 'Premier point']);
+  await expect(page.locator('#fx-sphere')).toBeVisible();
+  await page.locator('#fx-stop').click();
+  await expect.poll(() => recState(page), { timeout: 15_000 }).toBe('idle');
+});
+
 for (const theme of ['dark', 'light']) {
   test(`mode focus : aucune violation d’accessibilité (thème ${theme === 'dark' ? 'sombre' : 'clair'})`, async ({ page }) => {
     await start(page, theme);

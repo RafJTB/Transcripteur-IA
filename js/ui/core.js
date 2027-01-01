@@ -6,6 +6,8 @@ import { ASR_IDS } from '../cloud-asr.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+/** Sur un téléphone : un seul écran (js/ui/phone-home.js). Décidé au démarrage par js/boot.js. */
+export const isPhone = () => document.documentElement.classList.contains('phone');
 export const store = {
   get: (k, d) => { try { return localStorage.getItem('transcripteur.' + k) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem('transcripteur.' + k, v); } catch { /* ignore */ } },
@@ -83,12 +85,13 @@ export function status(text, kind = '') {
 }
 
 /** Confirmation. Renvoie false si annulé, sinon { checked } (case à cocher optionnelle). */
-export function ask(title, text, okLabel = 'Continuer', { danger = false, checkbox = null, checked = true } = {}) {
+export function ask(title, text, okLabel = 'Continuer', { danger = false, checkbox = null, checked = true, cancel = 'Annuler' } = {}) {
   return new Promise((resolve) => {
     const m = $('#modal');
     $('#modal-title').textContent = title;
     $('#modal-text').textContent = text;
     $('#modal-ok').textContent = okLabel;
+    $('#modal-cancel').textContent = cancel;
     $('#modal-ok').classList.toggle('danger-fill', danger);
     $('#modal-check').hidden = !checkbox;
     $('#modal-check-label').textContent = checkbox || '';

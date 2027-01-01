@@ -2,7 +2,7 @@
 
 Alertes : une bulle à l'écran, et une notification du système si l'appli est en arrière-plan (option).
 
-Fichier : `js/ui/notifs.js` (84 lignes)
+Fichier : `js/ui/notifs.js` (85 lignes)
 
 ## Utilise
 - [[calendar-ui]]

@@ -2,7 +2,7 @@
 
 Page « Tableau de bord » (l'Accueil dans les commentaires du code).
 
-Fichier : `js/ui/dashboard.js` (302 lignes)
+Fichier : `js/ui/dashboard.js` (304 lignes)
 
 ## Utilise
 - [[actions]]
@@ -20,6 +20,7 @@ Fichier : `js/ui/dashboard.js` (302 lignes)
 - [[motion]]
 - [[orb]]
 - [[pages]]
+- [[phone-home]]
 - [[recording]]
 - [[sound]]
 - [[spaces (interface)]]

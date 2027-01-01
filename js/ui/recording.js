@@ -6,7 +6,7 @@ import { LiveSession, VoxtralLive } from '../live.js';
 import { SAMPLE_RATE as SR, isStreaming } from '../config.js';
 import { Sync } from '../cloud.js';
 import { fmtClock } from '../exporters.js';
-import { $, $$, ask, fmtBytes, modelById, progress, recName, state, status, store, toast } from './core.js';
+import { $, $$, ask, fmtBytes, isPhone, modelById, progress, recName, state, status, store, toast } from './core.js';
 import { tool } from './diagnostic.js';
 import { applyLexiconTo, clearResult, renderMeta, renderSegments, showDoc, showWaiting, updateButtons } from './doc.js';
 import { renderModels, renderStorage, request, worker } from './engine.js';
@@ -18,6 +18,7 @@ import { carryTranslations, liveTranslate } from './translation.js';
 import { takeRecordingEvent } from './calendar-ui.js';
 import { stopVerify } from './verify-ui.js';
 import { closeFocus, focusLevel, focusOpen, focusTime, openFocus, renderFocus, renderFocusRec } from './focus.js';
+import { phoneKept } from './phone-home.js';
 import { applyAudioChoice, askAudioStorage } from './storage-ui.js';
 import { PhoneTrack } from '../phone-track.js';
 import { keepScreenOn } from '../wake-lock.js';
@@ -184,7 +185,7 @@ export function warnFallback() {
 }
 
 /** « Transcrire plus tard » : proposé sur téléphone et tablette, et activé d'office. L'appareil n'enregistre que le son. */
-export const recLater = () => mobile() && store.get('rec.later', '1') === '1';
+export const recLater = () => isPhone() || (mobile() && store.get('rec.later', '1') === '1');
 export function renderLater() {
   const el = $('#rec-later'), on = recLater();
   if (!el) return;
@@ -207,6 +208,7 @@ export function bindLater() {
 export async function keepForLater({ id, name, durationS = 0, createdAt = Date.now(), language = state.language, event = null, phones = null }) {
   const doc = newDoc({ id, createdAt, title: event?.title || name, source: name, audioId: id, durationS, language, modelId: null, model: '', status: 'waiting', audioWhere: 'local', ...(event ? { event } : {}), ...(phones ? { phones } : {}) });
   await persist(doc);
+  if (isPhone()) return phoneKept(doc);
   showDoc(doc);
   renderResume(doc);
   await applyAudioChoice(doc, await askAudioStorage({ name: doc.title, durationS, later: true }));
@@ -243,7 +245,8 @@ async function recStart() {
   }
   if (state.phase !== 'idle') { drop(); return toast('Attends la fin de la transcription en cours.', 'warn'); }
   const later = recLater();
-  if (state.autoTune && !(await autoSetup({ mic: !phone, model: !later }))) return drop();
+  // (téléphone : on touche, ça enregistre ; les réglages du son par défaut lui conviennent)
+  if (state.autoTune && !isPhone() && !(await autoSetup({ mic: !phone, model: !later }))) return drop();
   // IA en ligne choisie : le direct reste fait sur le PC, l'audio complet est envoyé à la fin
   let cloud = later ? null : cloudEngine();
   if (cloud && !cloudKey(cloud)) {
@@ -416,6 +419,8 @@ async function finishRec() {
     await RecChunks.remove(rec.id);
   } catch {
     audioId = null;
+    // Téléphone plein : les morceaux déjà écrits restent, l'appli les reprend à sa prochaine ouverture
+    if (isPhone()) return void toast('Plus assez de place sur ton téléphone. Libères-en, puis rouvre l’appli : l’enregistrement sera récupéré.', 'err', 15_000);
   }
   if (r.video && audioId) {
     try {
@@ -496,7 +501,7 @@ async function finishRec() {
 /** Supprime l'enregistrement en cours sans rien garder. */
 export async function recDiscard() {
   if (!micBusy()) return;
-  const ok = await ask('Supprimer cet enregistrement ?', 'L’audio enregistré et le texte transcrit en direct seront définitivement effacés de ce navigateur.', 'Supprimer', { danger: true });
+  const ok = await ask('Supprimer cet enregistrement ?', isPhone() ? 'Il sera définitivement effacé de ce téléphone.' : 'L’audio enregistré et le texte transcrit en direct seront définitivement effacés de ce navigateur.', 'Supprimer', { danger: true });
   if (!ok || !micBusy()) return;
   const rec = state.rec;
   state.rec = null;

@@ -15,7 +15,7 @@ import { cancelDictation } from './dictation.js';
 import { orbHead, orbHtml } from './orb.js';
 import { refreshHoverGlow } from './hover-glow.js';
 import { keepKey, keyGone, keyPlace, keySavedText } from './keys-ui.js';
-import { $, $$, CLAUDE_ICON, aiMark, ask, caps, esc, fmtMB, fmtShortDur, fold, lsGet, lsSet, relDay, state, toast, writeClipboard } from './core.js';
+import { $, $$, CLAUDE_ICON, aiMark, ask, caps, esc, fmtMB, fmtShortDur, fold, isPhone, lsGet, lsSet, relDay, state, toast, writeClipboard } from './core.js';
 import { STAT_ICONS, actionSources, docIcon } from './dashboard.js';
 import { openInClaude } from './doc.js';
 import { isMine, myDocs } from './transcription.js';
@@ -130,6 +130,9 @@ export function bindScope() {
   checkScope();
 }
 
+/** Téléphone : pas de page Paramètres, l'IA se choisit sous la conversation. */
+const hereText = (html) => (isPhone() ? html.replaceAll('dans Paramètres → Assistant IA', 'avec « Brancher une IA »') : html);
+
 export function renderChat() {
   const box = $('#chat');
   const clear = $('#chat-new');
@@ -150,7 +153,7 @@ export function renderChat() {
     refreshAiAura(); // le filament de l'en-tête suit le logo de l'IA
     return;
   }
-  box.innerHTML = chatLog.map((m, k) => m.role === 'sys' ? `<p class="msg-sys" data-k="${k}">${m.html}</p>` : `<div class="msg ${m.role}" data-k="${k}">${m.role === 'bot' ? orbHead(botIcon(m.ai || aiOf(asstEngine()))) : ''}<div class="bubble">${m.html}</div></div>`).join('');
+  box.innerHTML = chatLog.map((m, k) => m.role === 'sys' ? `<p class="msg-sys" data-k="${k}">${m.html}</p>` : `<div class="msg ${m.role}" data-k="${k}">${m.role === 'bot' ? orbHead(botIcon(m.ai || aiOf(asstEngine()))) : ''}<div class="bubble">${m.role === 'bot' ? hereText(m.html) : m.html}</div></div>`).join('');
   relinkLive?.(); // réponse en cours : elle retrouve sa bulle, et son logo continue de battre
   box.scrollTop = box.scrollHeight;
   syncClip();
@@ -717,7 +720,7 @@ export async function askAssistant(q) {
     text = body;
     // Un affichage « au fil de l'eau » encore en attente effacerait les sources ajoutées ci-dessous
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    if (!claude && localLlm().light && task !== 'qa' && task !== 'list' && !note) note = `Le modèle léger (0,6B) n’est pas assez puissant pour ${task === 'quiz' ? 'un quiz' : task === 'draft' ? 'rédiger un texte' : 'une synthèse'} : le résultat est souvent confus. Choisis Claude (le plus fiable) ou un modèle local plus gros dans Paramètres → Assistant IA.`;
+    if (!claude && localLlm().light && task !== 'qa' && task !== 'list' && !note) note = hereText(`Le modèle léger (0,6B) n’est pas assez puissant pour ${task === 'quiz' ? 'un quiz' : task === 'draft' ? 'rédiger un texte' : 'une synthèse'} : le résultat est souvent confus. Choisis Claude (le plus fiable) ou un modèle local plus gros dans Paramètres → Assistant IA.`);
     if (!text.trim()) text = 'Je n’ai pas pu formuler de réponse. Reformule ta question, ou demande à Claude.';
     status.textContent = '';
     // Quiz : pas de sources « par défaut » sous une question, elles donneraient la réponse
@@ -746,7 +749,7 @@ export async function askAssistant(q) {
     console.warn(e);
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     if (!bubble.isConnected) relink();
-    bubble.innerHTML = `<p class="chat-err">${esc(e.message || String(e))}</p>${e.detail ? `<details class="chat-detail"><summary>Détail technique</summary><code>${esc(e.detail)}</code></details>` : ''}` + keywordAnswer(q, sources, '');
+    bubble.innerHTML = `<p class="chat-err">${hereText(esc(e.message || String(e)))}</p>${e.detail ? `<details class="chat-detail"><summary>Détail technique</summary><code>${esc(e.detail)}</code></details>` : ''}` + keywordAnswer(q, sources, '');
     entry.html = bubble.innerHTML;
     if (atBottom()) box.scrollTop = box.scrollHeight;
   } finally {
@@ -978,7 +981,8 @@ function bindAiPicker() {
     }
     const id = e.target.closest('[data-ai]')?.dataset.ai;
     if (!id) return;
-    if (id === 'local' || keyOf(id)) return useAi(id);
+    // (téléphone : toucher l'IA déjà choisie rouvre sa clé, pour la corriger ; ailleurs, c'est dans Paramètres)
+    if (id === 'local' || (keyOf(id) && !(isPhone() && currentAi() === id))) return useAi(id);
     renderAiPop(id); // pas encore de clé : on la demande ici
   });
   pop.addEventListener('submit', (e) => {

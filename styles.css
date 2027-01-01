@@ -4868,3 +4868,62 @@ div.td-go .btn { flex: 1 1 auto; }
   .proj-row .pr-when { padding-right: 70px; }
   .um-acc .um-forget { opacity: 1; }
 }
+
+/* =====================================================================
+   Téléphone : un seul écran (js/ui/phone-home.js). La sphère, l'état de l'envoi, l'Assistant ; rien d'autre
+   ===================================================================== */
+:root.phone :is(.sidebar, .topbar, .views, .aura-link, .logo-link, .asst-grip, .asst-grow, .ai-more) { display: none !important; }
+:root.phone body { overflow: hidden; }
+#ph { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; color: var(--text); overflow: hidden auto;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px)); }
+body.sheet-open #ph { visibility: hidden; }
+#ph svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ph-top { position: relative; z-index: 2; flex: none; width: 100%; display: flex; align-items: center; justify-content: space-between; }
+.ph-logo { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(140deg, rgb(var(--sel-a)), rgb(var(--sel-b))); }
+#ph .ph-logo svg { width: 22px; height: 22px; stroke: none; }
+.ph-me { position: relative; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px; padding: 0; border: 0; border-radius: 50%; color: var(--text); background: rgb(var(--ov) / 0.1); cursor: pointer; }
+.ph-me .avatar { width: 38px; height: 38px; font-size: 14px; object-fit: cover; }
+.ph-me > i { position: absolute; right: 1px; bottom: 1px; width: 13px; height: 13px; border-radius: 50%; background: var(--ok); border: 2.5px solid rgb(var(--card-solid-rgb)); }
+.ph-me[data-st='warn'] > i { background: var(--warn); }
+:root.phone .user-menu:not([hidden]) { display: block; left: auto; right: 0; top: calc(100% + 8px); bottom: auto; width: min(290px, 100%); text-align: left; }
+:root.phone .user-menu button { min-height: 44px; font-size: 15px; }
+:root.phone .user-menu .um-forget { opacity: 1; }
+.ph-orb { --orb: min(236px, 58vw, 30dvh); flex: none; display: grid; place-items: center; width: calc(var(--orb) * 1.4); height: calc(var(--orb) * 1.4); margin-top: auto; }
+.ph-say { flex: none; max-width: 340px; margin-bottom: auto; }
+.ph-say h1 { margin: 6px 0 0; font: 700 27px/1.2 'Sora', var(--font-display); letter-spacing: -0.02em; }
+.ph-say p { margin: 8px 0 0; font-size: 15.5px; line-height: 1.45; color: var(--text-2); text-wrap: balance; }
+.ph-foot { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 12px 0 14px; }
+.ph-foot .btn { min-height: 48px; padding: 0 24px; border-radius: 24px; font-size: 15.5px; }
+.ph-foot .link-btn { min-height: 44px; padding: 0 14px; font-size: 14px; color: var(--text-2); }
+.ph-pill { display: inline-flex; align-items: center; gap: 9px; min-height: 42px; padding: 0 17px; border-radius: 21px; font-size: 14px; background: rgb(var(--ov) / 0.07); box-shadow: inset 0 0 0 1px rgb(var(--ov) / 0.12); }
+.ph-pill > i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--ok); }
+.ph-pill.warn > i { background: var(--warn); }
+.ph-pill.busy > i { width: 14px; height: 14px; background: none; border: 2px solid rgb(var(--sel-a)); border-right-color: transparent; animation: spin 0.9s linear infinite; }
+#ph .ph-pill svg { width: 17px; height: 17px; color: var(--ok); }
+.ph-ask { flex: none; width: min(100%, 420px); height: 54px; display: flex; align-items: center; gap: 12px; padding: 0 18px; border: 1px solid var(--glass-line); border-radius: 27px; font: inherit; font-size: 15.5px; color: var(--text-2); background: rgb(var(--card-solid-rgb) / 0.5); cursor: pointer; text-align: left; }
+.ph-ask svg { color: rgb(var(--sel-a)); }
+.ph-ask:active { background: rgb(var(--ov) / 0.14); }
+#ph :is(button):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* Tourné : la sphère à gauche, le reste à droite */
+@media (orientation: landscape) {
+  :root.phone #ph { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto auto 1fr; column-gap: 20px; }
+  .ph-top { grid-column: 1 / -1; }
+  .ph-orb { --orb: min(210px, 50dvh); grid-column: 1; grid-row: 2 / -1; place-self: center; margin: 0; }
+  .ph-say { grid-column: 2; grid-row: 2; align-self: end; justify-self: center; margin: 0; }
+  .ph-foot { grid-column: 2; grid-row: 3; justify-self: center; }
+  .ph-ask { grid-column: 2; grid-row: 4; justify-self: center; }
+}
+/* L'Assistant : plein écran, retour en haut à droite */
+:root.phone .panel { display: none; }
+:root.phone body.sheet-open .panel { display: flex; position: fixed; z-index: 35; inset: 0; margin: 0; max-height: none; border-radius: 0; overflow: hidden; background: var(--bg); animation: rise 0.2s var(--ease);
+  padding: calc(10px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px)); }
+:root.phone .panel-dash { position: relative; flex: 1; flex-direction: column; flex-wrap: nowrap; min-height: 0; height: 100%; }
+:root.phone .panel-dash > .pcard.assistant { flex: 1 1 0; min-height: 0; }
+:root.phone .panel-close { display: grid; position: absolute; z-index: 3; top: 0; right: 0; width: 44px; height: 44px; }
+:root.phone .pcard.assistant { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.phone .pcard.assistant .dash-head { min-height: 44px; padding-right: 48px; }
+:root.phone .pcard.assistant .chat-new { width: 44px; height: 44px; }
+/* (« Supprimer cet enregistrement ? » se pose au-dessus de l'écran d'enregistrement) */
+:root.phone body.focus-on .modal { z-index: 49; }
+:root.phone body.focus-on .toasts { top: calc(88px + env(safe-area-inset-top, 0px)); }
+:root.phone .toasts { bottom: auto; top: calc(66px + env(safe-area-inset-top, 0px)); left: 12px; right: 12px; width: auto; transform: none; }

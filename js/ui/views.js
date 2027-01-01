@@ -1,7 +1,7 @@
 // Navigation entre les pages et les onglets.
 
 import { refreshAiAura } from './ai-aura.js';
-import { $, $$, state } from './core.js';
+import { $, $$, isPhone, state } from './core.js';
 import { stopClipIn } from './clips.js';
 import { renderDashboard } from './dashboard.js';
 import { renderDuel } from './duel.js';
@@ -58,6 +58,7 @@ function markNav(page = state.page) {
 phone.addEventListener('change', () => { if (!document.body.classList.contains('sheet-open')) markNav(); });
 
 export function setView(name) {
+  if (isPhone()) name = 'record'; // un seul écran : rien d'autre à ouvrir
   // « Historique » a rejoint Mes projets (même liste, plus les dossiers) : tous les projets
   if (name === 'history') { name = 'projects'; state.folder = 'all'; }
   if (document.body.classList.contains('sheet-open')) { document.body.classList.remove('sheet-open'); $('#nav [data-nav="panel"]')?.classList.remove('active'); }

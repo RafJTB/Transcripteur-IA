@@ -8,12 +8,13 @@ import { playClip } from './clips.js';
 import { bindDictation, dictating, finishDictation } from './dictation.js';
 import { refreshHoverGlow } from './hover-glow.js';
 import { bindOrb } from './orb.js';
-import { $, $$, autosize, modelById, store, toast } from './core.js';
+import { $, $$, autosize, isPhone, modelById, store, toast } from './core.js';
 import { openDoc } from './history.js';
 import { bindPerso, renderModelsPage, showModel } from './pages.js';
 import { ASR_CLOUD } from '../cloud-asr.js';
 import { cloudKey, setCloudEngine } from './cloud-engine.js';
 import { renderModels } from './engine.js';
+import { onPcOnly } from './phone-home.js';
 import { selectTab } from './recording.js';
 import { renderAutoInfo } from './sound.js';
 import { initSpaces } from './spaces.js';
@@ -257,6 +258,7 @@ export function bindDashboard() {
     if (!o) return;
     const d = (await myDocs()).find((x) => x.id === o.dataset.open);
     if (!d) return;
+    if (isPhone()) return onPcOnly(d.title);
     openDoc(d);
     const i = Number(o.dataset.i);
     requestAnimationFrame(() => {

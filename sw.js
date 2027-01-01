@@ -8,7 +8,7 @@
 //   Les modèles d'IA sont gardés par la bibliothèque elle-même.
 // - Workers (IA locale) : la CSP de index.html, écrite dans une balise meta, ne s'applique pas à eux.
 //   Leur script reçoit ici la sienne (WORKER_CSP).
-// Version : 2027-01-01-1
+// Version : 2027-01-01-2
 const APP_CACHE = 'rjb-app';
 const CDN_CACHE = 'rjb-cdn';
 
@@ -25,7 +25,7 @@ const APP_FILES = [
     'llm-worker', 'monitor', 'news', 'opus-ogg', 'outlook', 'pcm-worklet', 'pdf', 'perso', 'photo', 'player', 'presentation', 'projects', 'report', 'spaces',
     'speaker-worker', 'speakers', 'micro-link', 'micro-phone', 'phone-mixer', 'phone-track', 'wake-lock', 'transformers-loader', 'translate-worker', 'translate', 'verify', 'voices', 'voxtral-engine', 'cohere-engine'].map((n) => `js/${n}.js`),
   ...['account', 'actions-board', 'ai-aura', 'assistant', 'assistant-size', 'calendar-ui', 'cloud-engine', 'compare', 'core', 'dashboard', 'diagnostic', 'duel', 'carousel', 'folder-carousel', 'page-hero', 'phone-mic',
-    'doc-tabs', 'doc', 'empty', 'engine', 'focus', 'fluidity', 'motion', 'history', 'keys-ui', 'glass-gl', 'hover-glow', 'liquid-tabs', 'news', 'notifs', 'side-tools', 'onboarding', 'pages',
+    'doc-tabs', 'doc', 'empty', 'engine', 'focus', 'fluidity', 'motion', 'history', 'keys-ui', 'glass-gl', 'hover-glow', 'liquid-tabs', 'news', 'notifs', 'phone-home', 'side-tools', 'onboarding', 'pages',
     'pdf-tab', 'recording', 'report-ui', 'settings-ui', 'sound', 'round-table', 'orb', 'sphere', 'grains', 'clips', 'today', 'dictation', 'space-audio', 'space-chat', 'spaces', 'speakers', 'storage-ui', 'transcription',
     'translation', 'undo', 'verify-ui', 'views'].map((n) => `js/ui/${n}.js`),
   ...['anthropic-sdk', 'docx', 'fast-png', 'helvetica-widths', 'iobuffer', 'jpeg-js', 'liquidglass', 'ort-wasm-simd-threaded', 'ort-wasm-simd-threaded.asyncify', 'pako',

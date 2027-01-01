@@ -1,7 +1,7 @@
 // Alertes : une bulle à l'écran, et une notification du système si l'appli est en arrière-plan (option).
 
 import { History } from '../history.js';
-import { $, state, store, toast } from './core.js';
+import { $, isPhone, state, store, toast } from './core.js';
 import { openDoc } from './history.js';
 import { isMine } from './transcription.js';
 import { setView } from './views.js';
@@ -21,6 +21,7 @@ export const lookingAt = (docId) => !!docId && state.page === 'doc' && state.doc
  * system : aussi une notification du système si l'appli est en arrière-plan (et si autorisé).
  */
 export function notify({ kind = 'ok', title, text = '', docId = null, action = null, system = false, label = 'Ouvrir', ms = 9000 }) {
+  if (isPhone()) return; // (rien à ouvrir : l'écran du téléphone dit lui-même où en est l'envoi)
   const n = { docId, action };
   if (!lookingAt(docId)) bubble(n, { kind, title, text, label, ms });
   if (system && document.hidden && systemOn()) {

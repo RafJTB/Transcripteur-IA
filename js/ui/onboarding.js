@@ -5,7 +5,7 @@
 import { newId } from '../history.js';
 import { Auth, Sync } from '../cloud.js';
 import { listMicrophones } from '../audio.js';
-import { $, esc, store, toast } from './core.js';
+import { $, esc, isPhone, store, toast } from './core.js';
 import { openDoc } from './history.js';
 import { saveSound, selectTab, sound } from './recording.js';
 import { myDocs, persist } from './transcription.js';
@@ -40,7 +40,7 @@ function firstSync(ms = 20000) {
 
 export async function maybeOnboard() {
   const key = seenKey();
-  if (store.get(key) === '1') return;
+  if (store.get(key) === '1' || isPhone()) return; // (téléphone : un seul bouton, rien à présenter)
   // Navigateur piloté par des tests : seulement si on le demande explicitement
   if (navigator.webdriver && store.get('onboard.force') !== '1') return;
   // Connecté : ses réunions sont peut-être seulement dans son Drive (nouveau navigateur), on attend de le savoir

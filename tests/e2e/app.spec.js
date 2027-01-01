@@ -25,8 +25,9 @@ test('Accueil : dernière réunion et ouverture d’un projet', async ({ page })
   await expect.poll(() => page.evaluate(() => window.__app.state.doc?.id)).toBe('d1');
 });
 
-test('téléphone : aucune page ne déborde en largeur', async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+// (sur un vrai téléphone, il n'y a qu'un écran : phone-home.spec)
+test('tablette en écran partagé (fenêtre étroite) : aucune page ne déborde en largeur', async ({ browser }) => {
+  const ctx = await browser.newContext({ screen: { width: 820, height: 1180 }, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

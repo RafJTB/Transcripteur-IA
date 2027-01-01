@@ -4,7 +4,7 @@ import { onlyInSpace } from '../spaces.js';
 import { NO_FOLDER_COLOR, folderColor } from '../projects.js';
 import { Audios, History } from '../history.js';
 import { Auth, Folders, Sync, redirectUri } from '../cloud.js';
-import { $, ask, askText, esc, initials, state, toast, writeClipboard } from './core.js';
+import { $, ask, askText, esc, initials, isPhone, state, toast, writeClipboard } from './core.js';
 import { clearResult, saveDoc, showDoc, updateButtons } from './doc.js';
 import { renderStorage } from './engine.js';
 import { renderHistory } from './history.js';
@@ -13,6 +13,7 @@ import { notify } from './notifs.js';
 import { clearAudio, loadDocVideo, micBusy } from './recording.js';
 import { Vault } from '../key-vault.js';
 import { afterSignIn, bindKeys, renderKeysRow } from './keys-ui.js';
+import { offerSend, unsent } from './phone-home.js';
 import { isMine, persist } from './transcription.js';
 import { setView } from './views.js';
 import { removeFolder } from './undo.js';
@@ -139,8 +140,13 @@ export async function syncNow({ quiet = false } = {}) {
 async function signOut() {
   const u = Auth.user();
   if (!u) return;
-  const r = await ask('Se déconnecter ?', `Tes transcriptions restent dans ton Google Drive. Sur ce navigateur, elles seront masquées jusqu’à ta prochaine connexion. Tu seras aussi déconnecté(e) des espaces partagés.${Vault.count() ? ' Tes clés d’IA enregistrées avec ton compte quittent ce navigateur ; elles reviendront à ta prochaine connexion.' : ''}`, 'Se déconnecter',
-    { checkbox: 'Les effacer aussi de ce navigateur, avec tes conversations avec l’Assistant (conseillé sur un PC partagé)', checked: false });
+  // Téléphone : un enregistrement pas encore envoyé n'existe qu'ici, on le dit, et on ne propose pas de l'effacer
+  const left = isPhone() ? await unsent() : 0;
+  const what = left ? `${left > 1 ? `${left} enregistrements ne sont pas encore envoyés : ils resteront cachés` : 'Un enregistrement n’est pas encore envoyé : il restera caché'} sur ce téléphone jusqu’à ta prochaine connexion.`
+    : isPhone() ? 'Tes transcriptions restent dans ton Google Drive.'
+      : 'Tes transcriptions restent dans ton Google Drive. Sur ce navigateur, elles seront masquées jusqu’à ta prochaine connexion. Tu seras aussi déconnecté(e) des espaces partagés.';
+  const r = await ask('Se déconnecter ?', `${what}${Vault.count() ? ' Tes clés d’IA enregistrées avec ton compte quittent ce navigateur ; elles reviendront à ta prochaine connexion.' : ''}`, 'Se déconnecter',
+    { checkbox: left ? null : isPhone() ? 'Les effacer aussi de ce téléphone, avec tes conversations avec l’Assistant' : 'Les effacer aussi de ce navigateur, avec tes conversations avec l’Assistant (conseillé sur un PC partagé)', checked: false });
   if (!r) return;
   if (r.checked) {
     for (const d of (await History.list()).filter((x) => x.owner === u.email)) {
@@ -347,6 +353,7 @@ export function bindAccount(authResult) {
   if (authResult?.ok) {
     renderHistory();
     (async () => {
+      if (isPhone()) await offerSend(); // (enregistrements qui attendaient cette connexion)
       if (authResult.first) await offerImport();
       await syncNow({ quiet: true });
       await afterSignIn();

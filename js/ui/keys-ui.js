@@ -5,7 +5,7 @@ import { Auth } from '../cloud.js';
 import { KEY_LABELS, Vault } from '../key-vault.js';
 import { signIn } from './account.js';
 import { renderAssistantSettings } from './assistant.js';
-import { $, ask, state, toast } from './core.js';
+import { $, ask, isPhone, state, toast } from './core.js';
 import { renderModels } from './engine.js';
 
 const TODO = 'transcripteur.cloud.keys.todo'; // clés à ajouter au retour de Google
@@ -52,7 +52,7 @@ export async function afterSignIn() {
   const todo = sessionStorage.getItem(TODO);
   sessionStorage.removeItem(TODO);
   if (!Vault.on()) {
-    if (todo && !Vault.granted()) toast('Google n’a pas donné l’accord : tes clés restent dans ce navigateur. Tu peux réessayer dans Paramètres → Compte.', 'warn', 8000);
+    if (todo && !Vault.granted()) toast(`Google n’a pas donné l’accord : tes clés restent dans ce navigateur.${isPhone() ? '' : ' Tu peux réessayer dans Paramètres → Compte.'}`, 'warn', 8000);
     return;
   }
   try {

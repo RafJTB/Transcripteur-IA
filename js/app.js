@@ -15,7 +15,7 @@ import { buildPrompt } from './claude-export.js';
 import { fmtClock, toMarkdown, toSrt, toTxt } from './exporters.js';
 import { guessLang } from './langid.js';
 import { bindAccount, bindInstall, clearMine, syncNow } from './ui/account.js';
-import { $, $$, ask, caps, fmtMB, modelById, state, status, store, toast } from './ui/core.js';
+import { $, $$, ask, caps, fmtMB, isPhone, modelById, state, status, store, toast } from './ui/core.js';
 import { bindDashboard } from './ui/dashboard.js';
 import { bindDuel } from './ui/duel.js';
 import { bindPageHero } from './ui/page-hero.js';
@@ -27,6 +27,7 @@ import { freeModels, refreshCache, renderEngine, renderLangHint, renderLiveHint,
 import { renderHistory, renderLexicon } from './ui/history.js';
 import { bindNews } from './ui/news.js';
 import { bindNotifs, notify } from './ui/notifs.js';
+import { bindPhoneHome } from './ui/phone-home.js';
 import { bindSideTools } from './ui/side-tools.js';
 import { applyThemeColors, showModel } from './ui/pages.js';
 import { ASR_CLOUD, asrKeyName } from './cloud-asr.js';
@@ -55,13 +56,22 @@ import { bindAiAura } from './ui/ai-aura.js';
 // ======================================================================
 // Récupération après fermeture ou plantage de l'onglet
 // ======================================================================
-async function recover() {
-  let autoDoc = null;
-  // 1. Enregistrement micro interrompu : on reconstitue l'audio à partir des morceaux sauvegardés.
+const lostRecs = () => { try { return JSON.parse(store.get('rec.lost', '[]')); } catch { return []; } };
+/** Tout au début, avant que le micro soit utilisable : met de côté l'enregistrement interrompu.
+    Lu plus tard, « rec.active » pouvait être celui qu'on venait de lancer, pris à tort pour un plantage. */
+function noteLostRec() {
   let act = null;
   try { act = JSON.parse(store.get('rec.active', 'null')); } catch { /* ignore */ }
+  if (act?.id) store.set('rec.lost', JSON.stringify([...lostRecs(), act]));
   store.del('rec.active');
-  if (act?.id) {
+}
+
+async function recover() {
+  // Enregistrement ou transcription déjà lancés pendant le démarrage : on les laisse finir
+  while (micBusy() || state.finishing || state.phase !== 'idle') await new Promise((r) => setTimeout(r, 500));
+  let autoDoc = null;
+  // 1. Enregistrement micro interrompu : on reconstitue l'audio à partir des morceaux sauvegardés.
+  for (const act of lostRecs()) {
     const blob = await RecChunks.blob(act.id, act.mime).catch(() => null);
     if (blob?.size) {
       const name = `Enregistrement récupéré (${new Date(act.startedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })})`;
@@ -73,8 +83,8 @@ async function recover() {
         await RecChunks.remove(`${act.id}.video`).catch(() => {});
       }
       const doc = await History.get(act.id).catch(() => null);
-      if (act.later && !doc) {
-        toast('Un enregistrement interrompu a été récupéré : tu peux le transcrire.', 'ok', 9000);
+      if ((act.later || isPhone()) && !doc) {
+        toast(`Un enregistrement interrompu a été récupéré${isPhone() ? '.' : ' : tu peux le transcrire.'}`, 'ok', 9000);
         await keepForLater({ id: act.id, name, createdAt: act.startedAt, language: act.language, event: act.event });
       } else if (doc) {
         Object.assign(doc, { audioId: act.id, source: name, status: 'interrupted', stopReason: 'crash' });
@@ -86,6 +96,7 @@ async function recover() {
         toast('Un enregistrement interrompu a été récupéré : tu peux le transcrire.', 'ok', 9000);
       }
     }
+    store.set('rec.lost', JSON.stringify(lostRecs().filter((x) => x.id !== act.id)));
   }
   // 2. Transcriptions qui tournaient quand l'onglet s'est fermé.
   const docs = await History.list().catch(() => []);
@@ -96,7 +107,7 @@ async function recover() {
     await persist(d);
     if (!autoDoc && d.status === 'interrupted') autoDoc = d;
   }
-  if (!autoDoc) return false;
+  if (!autoDoc || isPhone()) return false; // (téléphone : rien ne se transcrit ici, la reprise se fait sur le PC)
   showDoc(autoDoc);
   const rec = autoDoc.audioId ? await Audios.get(autoDoc.audioId).catch(() => null) : null;
   if (rec?.blob) await setAudioFromBlob(rec.blob, rec.name, { audioId: rec.id, docId: autoDoc.id });
@@ -340,7 +351,7 @@ function bind() {
   $$('.drawer').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) closeDrawers(); }));
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (focusOpen() && $('#modal').hidden) return showJoin(false) || $('#fx-min').click();
+    if (focusOpen() && $('#modal').hidden) return showJoin(false) || $('#fx-min')?.click();
     closeDrawers();
     if (!$('#modal').hidden) $('#modal-cancel').click();
     else if (!$('#tool').hidden) tool.close();
@@ -401,6 +412,7 @@ async function init() {
   }));
   applyThemeColors();
   renderHistory();
+  noteLostRec();
   bind();
   bindAccount(authResult);
   bindInstall();
@@ -416,6 +428,7 @@ async function init() {
   bindNews();
   bindDuel();
   bindSideTools();
+  bindPhoneHome();
   $('#toggle-auto').onchange = (e) => setAutoTune(e.target.checked, e.target.checked ? 'Réglage automatique activé : le son et le modèle seront réglés avant chaque enregistrement.' : '');
   $('#auto-redo').onclick = async () => {
     if (micBusy() || state.phase !== 'idle') return toast('Attends la fin de l’enregistrement en cours.', 'warn');
@@ -428,7 +441,7 @@ async function init() {
   window.__appBoot = true;
   try { sessionStorage.removeItem('boot-retry'); } catch { /* ignore */ }
   // Hors connexion : l'appli marche (copie gardée par le service worker), seuls les services en ligne attendent le réseau
-  const OFFLINE = 'Tu es hors connexion. La transcription sur ton PC et tes documents restent disponibles. L’IA en ligne et la synchronisation reprendront au retour du réseau.';
+  const OFFLINE = isPhone() ? 'Tu es hors connexion. Tu peux enregistrer : l’envoi se fera au retour du réseau.' : 'Tu es hors connexion. La transcription sur ton PC et tes documents restent disponibles. L’IA en ligne et la synchronisation reprendront au retour du réseau.';
   if (navigator.onLine === false) toast(OFFLINE, 'warn', 8000);
   addEventListener('offline', () => toast(OFFLINE, 'warn', 8000));
   addEventListener('online', () => toast('Connexion revenue.', 'ok', 3000));

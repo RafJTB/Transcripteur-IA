@@ -78,8 +78,8 @@ test('iPad : glisser la pastille au doigt dans la barre d’icônes, puis lâche
   await ctx.close();
 });
 
-test('téléphone : glisser la pastille au doigt dans la barre du bas, puis lâcher ouvre la page', async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+test('écran partagé (fenêtre étroite) : glisser la pastille au doigt dans la barre du bas, puis lâcher ouvre la page', async ({ browser }) => {
+  const ctx = await browser.newContext({ screen: { width: 820, height: 1180 }, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await ctx.addInitScript(() => localStorage.setItem('transcripteur.theme', 'dark'));
   const page = await ctx.newPage();
   await boot(page);
@@ -171,8 +171,8 @@ test('Accueil : forme d’onde immobile si l’utilisateur limite les animations
   await ctx.close();
 });
 
-test('téléphone : « Transcrire » en bouton flottant au-dessus de la barre du bas', async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+test('écran partagé (fenêtre étroite) : « Transcrire » en bouton flottant au-dessus de la barre du bas', async ({ browser }) => {
+  const ctx = await browser.newContext({ screen: { width: 820, height: 1180 }, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
   await boot(page);
   const fab = await page.locator('#nav-rec').boundingBox(), bar = await page.locator('.sidebar').boundingBox();

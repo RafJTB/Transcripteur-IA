@@ -1,12 +1,13 @@
-// « Transcrire plus tard » : le téléphone n'enregistre que le son, l'envoie dans Google Drive, et le PC transcrit.
+// « Transcrire plus tard » : la tablette n'enregistre que le son, l'envoie dans Google Drive, et le PC transcrit.
+// (fenêtre étroite : iPad en écran partagé ; le téléphone a son propre écran, phone-home.spec)
 import { test, expect, boot, nav, noModels } from './helpers.js';
 import { fakeDrive } from './mocks/drive.js';
 
-const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+const IPAD = 'Mozilla/5.0 (iPad; CPU OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
 test.use({
   launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
   permissions: ['microphone'],
-  userAgent: IPHONE,
+  userAgent: IPAD,
   viewport: { width: 393, height: 852 },
 });
 
@@ -38,7 +39,7 @@ async function record(page) {
   await expect(page.locator('.app')).toHaveCSS('visibility', 'visible');
 }
 
-test('iPhone → Google Drive → PC : le son part du téléphone, le PC le transcrit', async ({ page, context, browser }) => {
+test('iPad → Google Drive → PC : le son part de la tablette, le PC le transcrit', async ({ page, context, browser }) => {
   const files = await fakeDrive(context);
   await context.addInitScript(quiet);
   await context.addInitScript(...google());
@@ -85,7 +86,7 @@ test('iPhone → Google Drive → PC : le son part du téléphone, le PC le tran
   await pc.close();
 });
 
-test('connexion Google expirée à la fin : le son reste sur le téléphone, avec « Se reconnecter »', async ({ page, context }) => {
+test('connexion Google expirée à la fin : le son reste sur l’appareil, avec « Se reconnecter »', async ({ page, context }) => {
   const files = await fakeDrive(context);
   await context.addInitScript(quiet);
   await context.addInitScript(...google());
@@ -166,7 +167,7 @@ test('écran d’enregistrement : la sphère suit la voix, s’endort après 20 
   await expect.poll(still).toBe(false);
 });
 
-test('le bouton de la barre : activé d’office sur téléphone, retenu, absent sur ordinateur ; chrono entier', async ({ page, context, browser }) => {
+test('le bouton de la barre : activé d’office sur tablette, retenu, absent sur ordinateur ; chrono entier', async ({ page, context, browser }) => {
   await context.addInitScript(quiet);
   await boot(page);
   await page.locator('#nav-rec').evaluate((b) => b.click());

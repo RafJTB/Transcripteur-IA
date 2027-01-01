@@ -1,5 +1,5 @@
 // Page « Nouvelle transcription » sur ordinateur : la scène (sphère de points, chrono en verre) et le dock des réglages, tous automatiques.
-import { test, expect, boot, nav, toRecord, seedMeetings, noModels } from './helpers.js';
+import { test, expect, boot, nav, toRecord, seedMeetings, noModels, watchSphere } from './helpers.js';
 
 // Faux micro de Chromium (un bip), pour voir la sphère pendant l'enregistrement
 test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } });
@@ -149,13 +149,11 @@ test('studio : la sphère (toujours en mouvement), carré d’arrêt, chrono Sor
   await page.locator('#rec-pause').click();
   await page.waitForTimeout(1500);
   expect(await still(page)).toBe(false);
-  await page.evaluate(() => { window.__draws = 0; const f = CanvasRenderingContext2D.prototype.ellipse; CanvasRenderingContext2D.prototype.ellipse = function (...a) { window.__draws++; return f.apply(this, a); }; });
-  await expect.poll(() => page.evaluate(() => window.__draws)).toBeGreaterThan(0);
+  const sphere = await watchSphere(page);
+  expect((await sphere()).draws).toBeGreaterThan(1);
   await page.evaluate(() => document.querySelector('#nav [data-nav=home]').click());
   await page.waitForTimeout(600);
-  const before = await page.evaluate(() => window.__draws);
-  await page.waitForTimeout(800);
-  expect(await page.evaluate(() => window.__draws)).toBe(before);
+  expect((await sphere(800)).draws).toBe(0);
   await ctx.close();
 });
 

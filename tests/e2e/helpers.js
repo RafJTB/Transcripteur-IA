@@ -161,3 +161,19 @@ export async function holdTable(page) {
   await page.mouse.move(b.x + 12, b.y + 12);
   await expect(page.locator('#spc-table')).not.toHaveClass(/spin/);
 }
+
+/** Sphère : rend une fonction qui l'observe pendant `ms` et dit combien d'images ont été dessinées (`draws`) et si l'appli
+    a demandé la cadence lente (`slow`). Les images par seconde dépendent de la machine, la cadence demandée, non. */
+export async function watchSphere(page) {
+  await page.evaluate(() => {
+    window.__sphere = { draws: 0, pause: 0 };
+    const ellipse = CanvasRenderingContext2D.prototype.ellipse, later = window.setTimeout;
+    CanvasRenderingContext2D.prototype.ellipse = function (...a) { window.__sphere.draws += 0.5; return ellipse.apply(this, a); }; // (deux orbites par image)
+    window.setTimeout = (fn, ms, ...a) => { if (/requestAnimationFrame\(tick\)/.test(fn)) window.__sphere.pause = ms; return later(fn, ms, ...a); };
+  });
+  return async (ms = 1500) => {
+    const from = await page.evaluate(() => window.__sphere.draws);
+    await page.waitForTimeout(ms);
+    return page.evaluate((from) => ({ draws: window.__sphere.draws - from, slow: window.__sphere.pause > 50 }), from);
+  };
+}

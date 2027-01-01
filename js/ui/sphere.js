@@ -1,13 +1,14 @@
 // La sphère de points, à la place du bouton micro : elle tourne et se déforme avec la voix pendant l'enregistrement.
 // Dessinée à deux endroits, jamais en même temps : la page « Nouvelle transcription » et l'écran d'enregistrement (js/ui/focus.js).
-// Au repos, elle ralentit puis s'arrête : plus aucun calcul, l'appareil ne chauffe pas. Avec « Transcrire plus tard », elle
-// s'endort aussi pendant l'enregistrement (AWAKE) : elle bat encore avec la voix (en CSS), et un toucher la relance.
+// Au repos, elle ralentit puis s'arrête : plus aucun calcul, l'appareil ne chauffe pas. Pendant le direct, elle s'arrête aussi
+// dès que plus personne ne parle (HUSH) et repart à la voix. Avec « Transcrire plus tard », elle s'endort même si on
+// parle (AWAKE) : elle bat encore avec la voix (en CSS), et un toucher la relance.
 import { calm, onMotion } from './motion.js';
 
 const N = 560, BOX = 340, R = 118, TAU = Math.PI * 2; // (dessin fait pour un carré de 340 ; mis à l'échelle ensuite)
 const GOLD = Math.PI * (3 - Math.sqrt(5));
 const DEPTHS = 6; // paliers de luminosité : un seul tracé par palier, bien plus léger qu'un tracé par point
-const AWAKE = 20_000;
+const AWAKE = 20_000, HUSH = 4000, VOICE = 0.08; // (VOICE : niveau au-dessus duquel quelqu'un parle)
 const PTS = Array.from({ length: N }, (_, i) => {
   const y = 1 - (2 * (i + 0.5)) / N, q = Math.sqrt(1 - y * y), f = i * GOLD;
   return { x: Math.cos(f) * q, y, z: Math.sin(f) * q, k: (f * 3 + y * 7) % TAU };
@@ -16,12 +17,15 @@ const RINGS = [[152, 0.3, 1], [162, -0.34, -0.76]]; // rayon, inclinaison, sens 
 const X = new Float32Array(N), Y = new Float32Array(N), Z = new Float32Array(N);
 
 const views = []; // { c, ctx, px, focus }
-let t = 1.3, speed = 0, lvl = 0, target = 0, live = false, until = 0, awake = 0, raf = 0, last = 0;
+let t = 1.3, speed = 0, lvl = 0, target = 0, live = false, until = 0, awake = 0, heard = 0, raf = 0, last = 0;
 let col = '124 108 255', light = false;
 const coarse = matchMedia('(pointer: coarse)');
 
 const shown = () => views.find((v) => v.focus === document.body.classList.contains('focus-on') && v.px > 0);
-const dozes = () => document.body.matches('.rec-eco.focus-on') && performance.now() > awake;
+const dozes = () => {
+  const { classList: b } = document.body, now = performance.now();
+  return b.contains('focus-on') && (b.contains('rec-eco') ? now > awake : now > heard + HUSH);
+};
 const moving = () => (live && !dozes()) || performance.now() < until;
 
 function draw(v) {
@@ -121,11 +125,19 @@ export function sphereLive(on) {
   if (!on) target = 0;
   if (on === live) return;
   live = on;
-  awake = performance.now() + AWAKE;
+  heard = performance.now();
+  awake = heard + AWAKE;
   wakeSphere(on ? 0 : 900);
 }
 /** Niveau de la voix, de 0 à 1. */
-export const sphereLevel = (l) => { target = l; };
+export function sphereLevel(l) {
+  target = l;
+  if (l < VOICE) return;
+  heard = performance.now();
+  if (live && !raf && !dozes()) wakeSphere();
+}
+/** Couleur de la sphère (« r g b »), pour les grains qui en sortent (js/ui/grains.js). */
+export const sphereInk = () => col;
 
 function readTheme() {
   const root = document.documentElement, c = getComputedStyle(root).getPropertyValue('--sel-a').trim() || col, d = root.dataset.theme === 'light';
@@ -152,6 +164,6 @@ export function bindSphere() {
   readTheme();
   new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] });
   document.querySelector('#rec-main').addEventListener('pointerenter', () => wakeSphere(1600));
-  document.querySelector('#focus').addEventListener('pointerdown', () => { awake = performance.now() + AWAKE; wakeSphere(); });
+  document.querySelector('#focus').addEventListener('pointerdown', () => { heard = performance.now(); awake = heard + AWAKE; wakeSphere(); });
   onMotion(() => { lvl = target = 0; wakeSphere(); });
 }

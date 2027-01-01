@@ -1,7 +1,7 @@
 // Mode focus : pendant l'enregistrement, l'appli s'efface (floutée, assombrie) et seule la transcription
 // en direct reste, en grand, et chaque mot nouveau sort de la sphère (js/ui/grains.js). « Réduire » (ou Échap) rend l'appli ; le bouton plein écran de la barre
 // d'enregistrement le rouvre. Il se ferme tout seul à l'arrêt.
-import { $, esc, isPhone } from './core.js';
+import { $, esc, isPhone, tintBar } from './core.js';
 import { calm } from './motion.js';
 import { wakeSphere } from './sphere.js';
 import { clearWords, planWords, trackWords, wordDelay } from './grains.js';
@@ -28,6 +28,7 @@ export function openFocus() {
   const t = $('#fx-text');
   t.scrollTop = t.scrollHeight;
   $('#rb-focus').hidden = true;
+  tintBar();
   wakeSphere();
 }
 
@@ -45,6 +46,7 @@ export function closeFocus({ keep = false } = {}) {
   if (to?.isConnected && !to.closest('[hidden]')) to.focus({ preventScroll: true });
   back = null;
   clearWords();
+  tintBar();
   wakeSphere();
 }
 
@@ -100,7 +102,7 @@ export function renderFocusRec(s, { later = false } = {}) {
   const f = $('#focus');
   if (!f) return;
   f.classList.toggle('paused', s === 'paused');
-  document.body.classList.toggle('rec-eco', later);
+  if (later !== document.body.classList.contains('rec-eco')) { document.body.classList.toggle('rec-eco', later); tintBar(); }
   $('#fx-state').textContent = s === 'paused' ? 'En pause' : later ? 'Enregistrement' : 'En direct';
   $('#fx-pause span').textContent = s === 'paused' ? 'Reprendre' : 'Pause';
   $('#fx-pause svg').innerHTML = s === 'paused' ? '<path d="M8 5.5v13l10.5-6.5z"/>' : '<path d="M9 5v14M15 5v14"/>';

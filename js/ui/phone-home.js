@@ -8,6 +8,7 @@ import { avatarHtml, signIn } from './account.js';
 import { applyAudioChoice, audioPolicy, setAudioPolicy } from './storage-ui.js';
 import { recDiscard } from './recording.js';
 import { isMine } from './transcription.js';
+import { wakeSphere } from './sphere.js';
 import { setView, toggleSheet } from './views.js';
 
 const I = {
@@ -148,6 +149,7 @@ async function render() {
 function assistant(open) {
   toggleSheet(open);
   $('#ph').inert = open;
+  wakeSphere();
   (open ? $('.dash-close') : $('#ph-ask')).focus({ preventScroll: true });
 }
 

@@ -4,7 +4,7 @@
 
 import { motionOff, onMotion } from './motion.js';
 
-let inst = null, busy = false, photo = null, photoUrl = '';
+let inst = null, busy = false, again = false, photo = null, photoUrl = '';
 const nav = () => document.getElementById('nav');
 const pillOf = (n) => n?.querySelector(':scope > .lg-pill');
 
@@ -158,7 +158,7 @@ async function start() {
 }
 
 async function sync() {
-  if (busy) return;
+  if (busy) { again = true; return; } // (le verre se prépare encore : on refera le point juste après)
   busy = true;
   try {
     const want = wanted();
@@ -172,6 +172,7 @@ async function sync() {
     document.querySelectorAll('#nav > .lg-scene').forEach((c) => c.remove());
     pillOf(nav())?.classList.remove('lg-gl');
   } finally { busy = false; }
+  if (again) { again = false; await sync(); }
 }
 
 export function initGlassGL() {

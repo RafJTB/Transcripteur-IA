@@ -1,7 +1,7 @@
 // Téléphone : un seul écran (js/ui/phone-home.js). Enregistrer, envoyer sur Google Drive, questionner l'Assistant ; rien d'autre.
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { test, expect, boot, noModels } from './helpers.js';
+import { test, expect, boot, noModels, watchSphere } from './helpers.js';
 import { fakeDrive } from './mocks/drive.js';
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -199,6 +199,32 @@ test('sphère touchée pendant le démarrage : l’enregistrement en cours n’e
   await page.locator('#fx-stop').tap();
   await expect.poll(async () => (await docs(page)).length).toBe(2);
   await expect(sub(page)).toContainText('Tes 2 enregistrements sont gardés sur ce téléphone.');
+});
+
+test('sphère toujours en mouvement, arrêtée sous l’Assistant ; bande de l’heure assortie ; fenêtre centrée', async ({ page, context }) => {
+  await google(context);
+  await boot(page);
+  const sphere = await watchSphere(page), moves = async () => (await sphere()).draws > 1;
+  const bar = () => page.evaluate(() => document.querySelector('meta[name=theme-color]').content);
+  await page.waitForTimeout(4000); // (bien après l'arrivée)
+  expect(await moves()).toBe(true);
+  await page.locator('#ph-ask').tap();
+  await page.waitForTimeout(300);
+  expect((await sphere(700)).draws).toBe(0);
+  await page.locator('.dash-close').tap();
+  await expect.poll(moves).toBe(true);
+  const home = await bar();
+  await page.locator('#rec-main').tap();
+  await expect.poll(bar).toBe('#000000');
+  await expect.poll(() => page.evaluate(() => window.__app.recorderState())).toBe('recording');
+  await page.waitForTimeout(1300);
+  await page.locator('#fx-stop').tap();
+  await expect(page.locator('#modal')).toBeVisible();
+  expect(await bar()).toBe(home);
+  await expect(page.locator('.toast', { hasText: 'Garde l’écran allumé' })).toHaveCount(0);
+  const box = await page.locator('#modal .modal-box').boundingBox();
+  expect(Math.abs(box.x - (page.viewportSize().width - box.x - box.width))).toBeLessThan(1.5);
+  expect(await moves()).toBe(true);
 });
 
 test('l’Assistant : plein écran, répond, cite sans ouvrir de page, et rend la sphère', async ({ page, context }) => {

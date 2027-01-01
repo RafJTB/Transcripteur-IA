@@ -2,7 +2,7 @@
 
 import { ACCENTS, BACKGROUNDS, BG_CATS, DEFAULTS as PERSO_DEFAULTS, accentVars, applyPerso, customImage, loadPerso, saveCustomImage, savePerso, shrinkImage } from '../perso.js';
 import { MODELS, isStreaming, pickVariant } from '../config.js';
-import { $, $$, caps, esc, state, store, toast } from './core.js';
+import { $, $$, caps, esc, state, store, tintBar, toast } from './core.js';
 import { ASR_CLOUD, ASR_IDS } from '../cloud-asr.js';
 import { claudeModel } from '../ai-providers.js';
 import { cloudEngine, cloudKey } from './cloud-engine.js';
@@ -418,5 +418,5 @@ export function renderModelsPage() {
 export function applyThemeColors() {
   monitor?.refreshColors();
   player?.refreshColors();
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+  tintBar();
 }

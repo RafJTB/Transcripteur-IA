@@ -75,7 +75,15 @@ export function toast(text, kind = 'info', ms = 5000) {
   el.className = `toast ${kind}`;
   el.textContent = text;
   $('#toasts').appendChild(el);
-  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, ms);
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
+  setTimeout(close, ms);
+  return close;
+}
+
+/** Bande de l'heure et de la batterie : la couleur de l'écran affiché (noir pendant un enregistrement à transcrire plus tard). */
+export function tintBar() {
+  const { classList: b } = document.body, black = b.contains('focus-on') && b.contains('rec-eco');
+  $('meta[name=theme-color]')?.setAttribute('content', black ? '#000000' : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
 }
 
 export function status(text, kind = '') {

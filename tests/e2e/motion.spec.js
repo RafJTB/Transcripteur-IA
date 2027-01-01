@@ -53,6 +53,19 @@ test('animations coupées : plus rien ne bouge sur aucune page, le choix est gar
   await expect.poll(async () => (await running(page)).length).toBeGreaterThan(10);
 });
 
+test('animations coupées pendant que le verre liquide se prépare : il s’éteint quand même', async ({ page }) => {
+  await noModels(page);
+  await page.context().route('**/vendor/liquidglass.js*', async (r) => { await new Promise((x) => setTimeout(x, 3000)); await r.continue(); }); // (ordinateur lent)
+  await boot(page);
+  await expect(page.locator('#nav > .lg-scene')).toHaveCount(1); // en préparation
+  await openEngine(page);
+  await page.locator('.sx-row:has(#toggle-motion)').click();
+  await expect(page.locator('#toggle-motion')).not.toBeChecked();
+  await page.waitForTimeout(4000);
+  await expect(page.locator('#nav > .lg-scene')).toHaveCount(0);
+  await expect(page.locator('#nav > .lg-pill')).not.toHaveClass(/lg-gl/);
+});
+
 for (const theme of ['dark', 'light']) {
   test(`accessibilité, animations coupées (thème ${theme === 'dark' ? 'sombre' : 'clair'}) : 0 violation`, async ({ page }) => {
     await noModels(page);

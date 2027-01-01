@@ -2,7 +2,7 @@
 
 Mode focus : pendant l'enregistrement, l'appli s'efface (floutée, assombrie) et seule la transcription en direct reste, en grand, et chaque mot nouveau sort de la sphère (js/ui/grains.js). « Réduire » (ou Échap) rend l'appli ; le bouton plein écran de la barre d'enregistrement le rouvre. Il se fe…
 
-Fichier : `js/ui/focus.js` (112 lignes)
+Fichier : `js/ui/focus.js` (114 lignes)
 
 ## Utilise
 - [[core]]

@@ -40,7 +40,7 @@ npx playwright test tests/e2e/<fichier>.spec.js --reporter=line --trace off
 - Vie privée : traitement local d'abord, rien n'est envoyé sans l'accord de l'utilisateur.
 
 ## Pièges déjà rencontrés
-- Le verre liquide WebGL (`js/ui/glass-gl.js`) se met en veille au repos. Toute boucle `requestAnimationFrame` permanente fait échouer le test « animations sans processeur » (`tablet.spec`).
+- Le verre liquide WebGL (`js/ui/glass-gl.js`) se met en veille au repos. Toute boucle `requestAnimationFrame` permanente fait échouer le test « animations sans processeur » (`tablet.spec`). Seule exception : la sphère (`js/ui/sphere.js`), animée en permanence tant qu'on la voit (choix de Raf du 01/01/2027).
 - Effets visuels : respecter `prefers-reduced-motion`. Un effet adopté s'applique partout, pas sur un seul onglet.
 - La CSP de `index.html` ne s'applique pas aux workers : la leur vient de `sw.js` (`WORKER_CSP` : code du site seulement, pas d'`eval`). Un worker qui utilise Transformers.js le charge par `TRANSFORMERS_URL` et attend `engineReady()` avant de charger un modèle (sinon le moteur échoue ; un test le vérifie). Mettre à jour Transformers.js : suivre `js/vendor/LICENCES.md` (versions et empreintes du moteur à reporter).
 - `.nojekyll` (fichier vide) : ne pas le supprimer. Il évite que GitHub Pages passe le site dans Jekyll, inutile ici, et qui a déjà fait échouer une publication (panne 503 de GitHub). Après une fusion, vérifier que la version en ligne a bien changé.

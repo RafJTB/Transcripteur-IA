@@ -1,8 +1,9 @@
-// La sphère de points, à la place du bouton micro : elle tourne et se déforme avec la voix pendant l'enregistrement.
+// La sphère de points, à la place du bouton micro : elle tourne en permanence, et se déforme avec la voix pendant l'enregistrement.
 // Dessinée à deux endroits, jamais en même temps : la page « Nouvelle transcription » et l'écran d'enregistrement (js/ui/focus.js).
-// Au repos, elle ralentit puis s'arrête : plus aucun calcul, l'appareil ne chauffe pas. Pendant le direct, elle s'arrête aussi
-// dès que plus personne ne parle (HUSH) et repart à la voix. Avec « Transcrire plus tard », elle s'endort même si on
-// parle (AWAKE) : elle bat encore avec la voix (en CSS), et un toucher la relance.
+// Elle ne s'arrête que si on ne la voit pas (autre page, Assistant ouvert, appli en arrière-plan) ou si les animations sont coupées.
+// Pour ne pas chauffer l'appareil, elle est dessinée deux fois moins souvent pendant un long enregistrement : dans le direct,
+// quand plus personne ne parle (HUSH) ; avec « Transcrire plus tard », au bout de 20 s (AWAKE). Un toucher lui rend sa cadence.
+import { isPhone } from './core.js';
 import { calm, onMotion } from './motion.js';
 
 const N = 560, BOX = 340, R = 118, TAU = Math.PI * 2; // (dessin fait pour un carré de 340 ; mis à l'échelle ensuite)
@@ -17,16 +18,19 @@ const RINGS = [[152, 0.3, 1], [162, -0.34, -0.76]]; // rayon, inclinaison, sens 
 const X = new Float32Array(N), Y = new Float32Array(N), Z = new Float32Array(N);
 
 const views = []; // { c, ctx, px, focus }
-let t = 1.3, speed = 0, lvl = 0, target = 0, live = false, until = 0, awake = 0, heard = 0, raf = 0, last = 0;
+let t = 1.3, lvl = 0, target = 0, awake = 0, heard = 0, raf = 0, last = 0; // (raf : une image est déjà prévue)
 let col = '124 108 255', light = false;
 const coarse = matchMedia('(pointer: coarse)');
 
-const shown = () => views.find((v) => v.focus === document.body.classList.contains('focus-on') && v.px > 0);
-const dozes = () => {
+const shown = () => {
+  const { classList: b } = document.body, focus = b.contains('focus-on');
+  if (isPhone() && b.contains('sheet-open') && !focus) return null; // (l'Assistant la recouvre)
+  return views.find((v) => v.focus === focus && v.px > 0);
+};
+const slow = () => {
   const { classList: b } = document.body, now = performance.now();
   return b.contains('focus-on') && (b.contains('rec-eco') ? now > awake : now > heard + HUSH);
 };
-const moving = () => (live && !dozes()) || performance.now() < until;
 
 function draw(v) {
   const { ctx: x, px } = v, day = light && !v.focus;
@@ -96,45 +100,43 @@ function draw(v) {
 function tick(now) {
   raf = 0;
   const v = shown();
-  if (!v || calm()) { speed = 0; return; }
+  if (!v || calm()) return;
   // (tactile : 20 images par seconde, pour ménager la batterie ; ordinateur : 30)
-  const gap = coarse.matches ? 48 : 31;
+  const gap = slow() ? 90 : coarse.matches ? 48 : 31;
   if (now - last >= gap) {
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const dt = Math.min(0.15, (now - last) / 1000);
     last = now;
-    speed += ((moving() ? 1 : 0) - speed) * 0.09;
     lvl += (target - lvl) * 0.35;
-    t += dt * speed;
+    t += dt;
     draw(v);
   }
-  if (moving() || speed > 0.02) raf = requestAnimationFrame(tick);
-  else speed = 0;
+  next(gap);
+}
+/** Prochaine image : on dort entre deux, au lieu de se réveiller à chaque rafraîchissement de l'écran. */
+function next(gap) {
+  raf = 1;
+  setTimeout(() => requestAnimationFrame(tick), Math.max(0, gap - 20));
 }
 
-/** Redessine, et relance le mouvement s'il le faut (l'écran affiché a changé, l'enregistrement démarre…). */
-export function wakeSphere(ms = 0) {
-  if (ms) until = Math.max(until, performance.now() + ms);
+/** Redessine, et relance le mouvement si la sphère est affichée (l'écran a changé, les animations reviennent…). */
+export function wakeSphere() {
   const v = shown();
   if (!v || raf) return;
-  if (calm() || !moving()) return draw(v);
+  draw(v);
+  if (calm()) return;
   last = performance.now();
-  raf = requestAnimationFrame(tick);
+  next(0);
 }
-/** En cours d'enregistrement (elle bouge), en pause ou au repos (elle s'arrête en douceur). */
+/** En cours d'enregistrement (elle suit la voix), en pause ou au repos (elle tourne seulement). */
 export function sphereLive(on) {
   if (!on) target = 0;
-  if (on === live) return;
-  live = on;
-  heard = performance.now();
-  awake = heard + AWAKE;
-  wakeSphere(on ? 0 : 900);
+  if (on) { heard = performance.now(); awake = heard + AWAKE; }
+  wakeSphere();
 }
 /** Niveau de la voix, de 0 à 1. */
 export function sphereLevel(l) {
   target = l;
-  if (l < VOICE) return;
-  heard = performance.now();
-  if (live && !raf && !dozes()) wakeSphere();
+  if (l >= VOICE) heard = performance.now();
 }
 /** Couleur de la sphère (« r g b »), pour les grains qui en sortent (js/ui/grains.js). */
 export const sphereInk = () => col;
@@ -153,7 +155,7 @@ export function bindSphere() {
     if (!v.px || v.px === was) return;
     c.width = c.height = v.px;
     draw(v);
-    wakeSphere(was ? 0 : 2600); // (elle s'anime un instant à son arrivée)
+    wakeSphere();
   }));
   for (const [id, focus] of [['#rec-sphere', false], ['#fx-sphere', true]]) {
     const c = document.querySelector(id), ctx = c?.getContext('2d');
@@ -163,7 +165,6 @@ export function bindSphere() {
   }
   readTheme();
   new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] });
-  document.querySelector('#rec-main').addEventListener('pointerenter', () => wakeSphere(1600));
-  document.querySelector('#focus').addEventListener('pointerdown', () => { heard = performance.now(); awake = heard + AWAKE; wakeSphere(); });
+  document.querySelector('#focus').addEventListener('pointerdown', () => { heard = performance.now(); awake = heard + AWAKE; });
   onMotion(() => { lvl = target = 0; wakeSphere(); });
 }

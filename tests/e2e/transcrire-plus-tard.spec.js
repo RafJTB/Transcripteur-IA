@@ -1,6 +1,6 @@
 // « Transcrire plus tard » : la tablette n'enregistre que le son, l'envoie dans Google Drive, et le PC transcrit.
 // (fenêtre étroite : iPad en écran partagé ; le téléphone a son propre écran, phone-home.spec)
-import { test, expect, boot, nav, noModels } from './helpers.js';
+import { test, expect, boot, nav, noModels, watchSphere } from './helpers.js';
 import { fakeDrive } from './mocks/drive.js';
 
 const IPAD = 'Mozilla/5.0 (iPad; CPU OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
@@ -151,20 +151,19 @@ test('page fermée en plein enregistrement : le son est récupéré, à transcri
   expect(await hasAudio(page, 'r1')).toBe(true);
 });
 
-test('écran d’enregistrement : la sphère suit la voix, s’endort après 20 s, se réveille au toucher', async ({ page, context }) => {
+test('écran d’enregistrement : la sphère bouge toujours, moins souvent dessinée après 20 s, et reprend au toucher', async ({ page, context }) => {
   await context.addInitScript(quiet);
   await boot(page);
   await page.locator('#nav-rec').evaluate((b) => b.click());
   await page.locator('#rec-main').click();
   await expect(page.locator('#fx-sphere')).toBeVisible();
-  const shot = () => page.locator('#fx-sphere').evaluate((c) => c.toDataURL());
-  const still = async () => { const x = await shot(); await page.waitForTimeout(400); return x === await shot(); };
-  expect(await still()).toBe(false);
+  const sphere = await watchSphere(page), moves = async (slow) => { const s = await sphere(); return s.draws > 1 && s.slow === slow; };
+  await expect.poll(() => moves(false)).toBe(true);
   await page.evaluate(() => { window.__now = performance.now; performance.now = () => window.__now.call(performance) + 25_000; });
-  await expect.poll(still, { timeout: 15_000 }).toBe(true);
+  await expect.poll(() => moves(true), { timeout: 15_000 }).toBe(true); // (ralentie, jamais arrêtée)
   await page.evaluate(() => { performance.now = window.__now; });
   await page.locator('#fx-sphere').click({ force: true });
-  await expect.poll(still).toBe(false);
+  await expect.poll(() => moves(false)).toBe(true);
 });
 
 test('le bouton de la barre : activé d’office sur tablette, retenu, absent sur ordinateur ; chrono entier', async ({ page, context, browser }) => {

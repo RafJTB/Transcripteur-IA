@@ -1714,7 +1714,7 @@ body { background: var(--bg); }
 
   /* Divers */
   .toasts { bottom: calc(var(--nav-h) + var(--safe-b) + 10px); left: 12px; right: 12px; width: auto; transform: none; }
-  .modal-box { width: calc(100vw - 24px); max-height: calc(100vh - 40px); overflow: auto; }
+  .modal-box { max-height: calc(100vh - 40px); overflow: auto; }
   .user-menu { display: none; }
 }
 
@@ -4876,6 +4876,8 @@ div.td-go .btn { flex: 1 1 auto; }
 :root.phone body { overflow: hidden; }
 #ph { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; color: var(--text); overflow: hidden auto;
   padding: calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px)); }
+/* La bande de l'heure est d'une couleur unie : le haut de l'écran en part, sans cassure */
+#ph::before { content: ''; position: fixed; inset: 0 0 auto; height: calc(150px + env(safe-area-inset-top, 0px)); background: linear-gradient(var(--bg), transparent); pointer-events: none; }
 body.sheet-open #ph { visibility: hidden; }
 #ph svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .ph-top { position: relative; z-index: 2; flex: none; width: 100%; display: flex; align-items: center; justify-content: space-between; }

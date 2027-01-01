@@ -151,20 +151,24 @@ test('page fermée en plein enregistrement : le son est récupéré, à transcri
   expect(await hasAudio(page, 'r1')).toBe(true);
 });
 
-test('écran d’enregistrement : la sphère suit la voix, s’endort après 20 s, se réveille au toucher', async ({ page, context }) => {
+test('écran d’enregistrement : la sphère bouge toujours, moins souvent dessinée après 20 s, et reprend au toucher', async ({ page, context }) => {
   await context.addInitScript(quiet);
   await boot(page);
   await page.locator('#nav-rec').evaluate((b) => b.click());
   await page.locator('#rec-main').click();
   await expect(page.locator('#fx-sphere')).toBeVisible();
-  const shot = () => page.locator('#fx-sphere').evaluate((c) => c.toDataURL());
-  const still = async () => { const x = await shot(); await page.waitForTimeout(400); return x === await shot(); };
-  expect(await still()).toBe(false);
+  await page.evaluate(() => { window.__draws = 0; const f = CanvasRenderingContext2D.prototype.ellipse; CanvasRenderingContext2D.prototype.ellipse = function (...a) { window.__draws += 0.5; return f.apply(this, a); }; }); // (deux orbites par image)
+  const rate = async () => { const n = () => page.evaluate(() => window.__draws); const a = await n(); await page.waitForTimeout(2000); return (await n()) - a; };
+  const full = await rate();
+  expect(full).toBeGreaterThan(15);
   await page.evaluate(() => { window.__now = performance.now; performance.now = () => window.__now.call(performance) + 25_000; });
-  await expect.poll(still, { timeout: 15_000 }).toBe(true);
+  await page.waitForTimeout(300);
+  const less = await rate();
+  expect(less).toBeGreaterThan(8); // (jamais arrêtée)
+  expect(less).toBeLessThan(full * 0.75);
   await page.evaluate(() => { performance.now = window.__now; });
   await page.locator('#fx-sphere').click({ force: true });
-  await expect.poll(still).toBe(false);
+  await expect.poll(rate).toBeGreaterThan(less * 1.3);
 });
 
 test('le bouton de la barre : activé d’office sur tablette, retenu, absent sur ordinateur ; chrono entier', async ({ page, context, browser }) => {

@@ -784,9 +784,11 @@ function heroLevel(l) {
   sphereLevel(heroLvl);
 }
 
+let screenHint = null; // (le conseil « Garde l'écran allumé » s'efface à l'arrêt)
 export function renderRec() {
   const s = micBusy() ? recorder.state : 'idle';
-  if (mobile()) keepScreenOn(s !== 'idle', () => toast('Garde l’écran allumé pendant l’enregistrement : s’il se verrouille, le micro se coupe.', 'warn', 10_000));
+  if (s === 'idle') screenHint?.();
+  if (mobile()) keepScreenOn(s !== 'idle', () => { screenHint = toast('Garde l’écran allumé pendant l’enregistrement : s’il se verrouille, le micro se coupe.', 'warn', 10_000); });
   const hero = $('#rec-hero');
   if (hero) {
     hero.classList.toggle('live', s !== 'idle');

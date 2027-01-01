@@ -122,18 +122,22 @@ test('direct : les mots nouveaux sortent de la sphère, qui reste sous le texte 
   await expect.poll(() => recState(page), { timeout: 15_000 }).toBe('idle');
 });
 
-test('direct : la sphère s’arrête quand plus personne ne parle, et repart à la voix', async ({ page }) => {
+test('direct : la sphère bouge toujours, moins souvent dessinée quand plus personne ne parle', async ({ page }) => {
   await page.addInitScript(() => { AnalyserNode.prototype.getFloatTimeDomainData = (b) => { b.fill(window.__voice ?? 0.1); }; });
   await start(page);
   await say(page, ['Bonjour à tous.']);
-  const shot = () => page.locator('#fx-sphere').evaluate((c) => c.toDataURL());
-  const still = async () => { const x = await shot(); await page.waitForTimeout(400); return x === await shot(); };
+  await page.evaluate(() => { window.__draws = 0; const f = CanvasRenderingContext2D.prototype.ellipse; CanvasRenderingContext2D.prototype.ellipse = function (...a) { window.__draws += 0.5; return f.apply(this, a); }; }); // (deux orbites par image)
+  const rate = async () => { const n = () => page.evaluate(() => window.__draws); const a = await n(); await page.waitForTimeout(2000); return (await n()) - a; };
   await page.waitForTimeout(4600);
-  expect(await still()).toBe(false); // (on parle : elle bouge toujours)
+  const full = await rate();
+  expect(full).toBeGreaterThan(20);
   await page.evaluate(() => { window.__voice = 0.002; });
-  await expect.poll(still, { timeout: 15_000 }).toBe(true);
+  await page.waitForTimeout(4600);
+  const less = await rate();
+  expect(less).toBeGreaterThan(8); // (jamais arrêtée)
+  expect(less).toBeLessThan(full * 0.75);
   await page.evaluate(() => { window.__voice = 0.1; });
-  await expect.poll(still).toBe(false);
+  await expect.poll(rate).toBeGreaterThan(less * 1.3);
   await page.locator('#fx-stop').click();
   await expect.poll(() => recState(page), { timeout: 15_000 }).toBe('idle');
 });

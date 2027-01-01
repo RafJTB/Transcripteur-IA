@@ -201,6 +201,33 @@ test('sphère touchée pendant le démarrage : l’enregistrement en cours n’e
   await expect(sub(page)).toContainText('Tes 2 enregistrements sont gardés sur ce téléphone.');
 });
 
+test('sphère toujours en mouvement, arrêtée sous l’Assistant ; bande de l’heure assortie ; fenêtre centrée', async ({ page, context }) => {
+  await google(context);
+  await boot(page);
+  await page.evaluate(() => { window.__draws = 0; const f = CanvasRenderingContext2D.prototype.ellipse; CanvasRenderingContext2D.prototype.ellipse = function (...a) { window.__draws++; return f.apply(this, a); }; });
+  const rate = async () => { const n = () => page.evaluate(() => window.__draws), a = await n(); await page.waitForTimeout(700); return (await n()) - a; };
+  const bar = () => page.evaluate(() => document.querySelector('meta[name=theme-color]').content);
+  await page.waitForTimeout(4000); // (bien après l'arrivée)
+  expect(await rate()).toBeGreaterThan(6);
+  await page.locator('#ph-ask').tap();
+  await page.waitForTimeout(300);
+  expect(await rate()).toBe(0);
+  await page.locator('.dash-close').tap();
+  await expect.poll(rate).toBeGreaterThan(6);
+  const home = await bar();
+  await page.locator('#rec-main').tap();
+  await expect.poll(bar).toBe('#000000');
+  await expect.poll(() => page.evaluate(() => window.__app.recorderState())).toBe('recording');
+  await page.waitForTimeout(1300);
+  await page.locator('#fx-stop').tap();
+  await expect(page.locator('#modal')).toBeVisible();
+  expect(await bar()).toBe(home);
+  await expect(page.locator('.toast', { hasText: 'Garde l’écran allumé' })).toHaveCount(0);
+  const box = await page.locator('#modal .modal-box').boundingBox();
+  expect(Math.abs(box.x - (page.viewportSize().width - box.x - box.width))).toBeLessThan(1.5);
+  expect(await rate()).toBeGreaterThan(6);
+});
+
 test('l’Assistant : plein écran, répond, cite sans ouvrir de page, et rend la sphère', async ({ page, context }) => {
   await noModels(page);
   await context.addInitScript(() => localStorage.setItem('transcripteur.assistant.engine', 'search'));

@@ -101,7 +101,7 @@ for (const [w, h] of [[1366, 768], [1280, 720]]) {
 const shot = (page, sel = '#rec-sphere') => page.locator(sel).evaluate((c) => c.toDataURL());
 const still = async (page, sel) => { const a = await shot(page, sel); await page.waitForTimeout(400); return a === await shot(page, sel); };
 
-test('studio : la sphère (immobile au repos, vivante avec la voix), carré d’arrêt, chrono Sora dans un bloc de verre', async ({ browser }) => {
+test('studio : la sphère (toujours en mouvement), carré d’arrêt, chrono Sora dans un bloc de verre', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1869, height: 1083 }, permissions: ['microphone'] });
   const page = await ctx.newPage();
   await noModels(page);
@@ -111,9 +111,8 @@ test('studio : la sphère (immobile au repos, vivante avec la voix), carré d’
   const orb = page.locator('#rec-main');
   const op = (sel) => page.locator(sel).evaluate((e) => Number(getComputedStyle(e).opacity));
   expect(await op('#rec-main .orb-stop')).toBe(0);
-  // Elle s'anime un instant à l'arrivée, puis s'arrête : aucun calcul au repos
-  expect(await still(page)).toBe(false);
-  await expect.poll(() => still(page), { timeout: 15_000 }).toBe(true);
+  // Elle tourne sans s'arrêter, même au repos
+  for (let i = 0; i < 3; i++) { expect(await still(page)).toBe(false); await page.waitForTimeout(1500); }
   // Le chrono : police Sora (fichier du site), chiffres de même largeur, dans un bloc de verre
   const time = page.locator('#rec-time');
   expect(await page.evaluate(async () => (await document.fonts.load("300 60px 'Sora'")).length)).toBe(1);
@@ -146,9 +145,17 @@ test('studio : la sphère (immobile au repos, vivante avec la voix), carré d’
       return a.y + a.height - (h.y + h.height);
     }).toBeLessThanOrEqual(0);
   }
-  // En pause : elle s'arrête
+  // En pause aussi ; sur une autre page, plus aucun dessin
   await page.locator('#rec-pause').click();
-  await expect.poll(() => still(page), { timeout: 15_000 }).toBe(true);
+  await page.waitForTimeout(1500);
+  expect(await still(page)).toBe(false);
+  await page.evaluate(() => { window.__draws = 0; const f = CanvasRenderingContext2D.prototype.ellipse; CanvasRenderingContext2D.prototype.ellipse = function (...a) { window.__draws++; return f.apply(this, a); }; });
+  await expect.poll(() => page.evaluate(() => window.__draws)).toBeGreaterThan(0);
+  await page.evaluate(() => document.querySelector('#nav [data-nav=home]').click());
+  await page.waitForTimeout(600);
+  const before = await page.evaluate(() => window.__draws);
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => window.__draws)).toBe(before);
   await ctx.close();
 });
 

@@ -36,8 +36,8 @@ test('un seul écran : la sphère, le compte et l’Assistant ; aucune autre pag
   await expect(title(page)).toHaveText('Touche pour parler');
   await expect(page.locator('#ph-foot')).toHaveText('Relié à ton Google Drive');
   for (const s of ['.sidebar', '.topbar', '.views', '.panel', '.rec-dock', '#file-input', '#hist-search']) await expect(page.locator(s)).toBeHidden();
-  // Trois boutons, pas un de plus
-  expect(await page.locator('button:visible').evaluateAll((l) => l.filter((b) => !b.closest('[inert]')).map((b) => b.id))).toEqual(['ph-me', 'rec-main', 'ph-ask']);
+  // Quatre boutons, pas un de plus
+  expect(await page.locator('button:visible').evaluateAll((l) => l.filter((b) => !b.closest('[inert]')).map((b) => b.id))).toEqual(['ph-me', 'rec-main', 'ph-where', 'ph-ask']);
   await page.evaluate(() => document.querySelector('[data-nav="settings"]').click());
   await expect(title(page)).toBeVisible();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'record');

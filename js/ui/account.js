@@ -3,7 +3,7 @@
 import { onlyInSpace } from '../spaces.js';
 import { NO_FOLDER_COLOR, folderColor } from '../projects.js';
 import { Audios, History } from '../history.js';
-import { Auth, Folders, Sync, redirectUri } from '../cloud.js';
+import { Auth, Folders, Pair, Sync, redirectUri } from '../cloud.js';
 import { $, ask, askText, esc, initials, isPhone, state, toast, writeClipboard } from './core.js';
 import { thisDevice } from './interface.js';
 import { clearResult, saveDoc, showDoc, updateButtons } from './doc.js';
@@ -159,6 +159,7 @@ async function signOut() {
     for (const c of (await Convs.list().catch(() => [])).filter((x) => x.owner === u.email)) await Convs.remove(c.id).catch(() => {});
   }
   await Vault.leave();
+  Pair.leave();
   await Auth.signOut();
   await (await import('./spaces.js')).signOutSpaces().catch(() => {});
   // La conversation affichée appartient au compte qui s'en va

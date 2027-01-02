@@ -7,7 +7,7 @@
 // Un serveur STUN (Cloudflare) dit seulement à chaque appareil son adresse Internet. Il ne reçoit pas de son.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
-const RTC = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] };
+export const RTC = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] };
 const ASK_EVERY_MS = 2500;
 const LOST_MS = 4000;
 const GONE_MS = 45_000;
@@ -45,7 +45,7 @@ export async function unseal(key, sealed) {
 }
 
 /** Canal de mise en relation. Pour les tests, window.__microClient remplace Supabase. */
-async function openChannel(secret, onMessage) {
+export async function openChannel(secret, onMessage) {
   const { room, key } = await derive(secret);
   let client = window.__microClient;
   if (!client) {
@@ -71,13 +71,13 @@ async function openChannel(secret, onMessage) {
 }
 
 /** Attend les adresses réseau de cet appareil (2 s au plus) : tout part ensuite en un seul message. */
-const gathered = (pc) => new Promise((resolve) => {
+export const gathered = (pc) => new Promise((resolve) => {
   if (pc.iceGatheringState === 'complete') return resolve();
   const t = setTimeout(resolve, 2000);
   pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); resolve(); } });
 });
 
-const read = (e) => { try { return JSON.parse(e.data) || {}; } catch { return {}; } };
+export const read = (e) => { try { return JSON.parse(e.data) || {}; } catch { return {}; } };
 
 /**
  * Côté PC : attend les téléphones, `max` au plus.

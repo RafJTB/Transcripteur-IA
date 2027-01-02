@@ -1,8 +1,9 @@
-// Interface simple : un seul écran. La sphère enregistre, le son part sur le Google Drive, le PC écrit le texte.
+// Interface simple : un seul écran. La sphère enregistre, le son part sur le Google Drive (pastille verte) ou reste ici et passe
+// directement au PC (pastille rouge, js/ui/direct.js) ; le PC écrit le texte.
 // Autour : le compte Google en haut, l'Assistant en bas. D'office sur téléphone ; ailleurs, au choix dans Paramètres → Interface.
 // (décidé au démarrage par js/boot.js : classe « phone » sur la page). Sur ordinateur, le texte se fait dans l'interface complète.
 import { Audios, History } from '../history.js';
-import { Auth, Sync } from '../cloud.js';
+import { Auth, Pair, Sync } from '../cloud.js';
 import { $, ask, isPhone, toast } from './core.js';
 import { avatarHtml, signIn } from './account.js';
 import { handheld, setInterface, thisDevice } from './interface.js';
@@ -12,6 +13,7 @@ import { isMine } from './transcription.js';
 import { wakeSphere } from './sphere.js';
 import { setView, toggleSheet } from './views.js';
 import { drawer } from './drawer.js';
+import { callPc, directState, startDirect, stopDirect } from './direct.js';
 import { calm } from './motion.js';
 
 const I = {
@@ -70,9 +72,42 @@ export async function offerSend() {
   render();
 }
 
+/** Pastille rouge : le son reste sur cet appareil. Un téléphone ou une tablette l'envoie lui-même au PC, sans Google Drive. */
+const isLocal = () => audioPolicy() === 'local';
+async function direct() {
+  const mine = async () => (await pending()).filter((d) => stays(d) && (!d.owner || d.owner === Auth.user()?.email));
+  if (!handheld() || !isLocal() || !Sync.enabled()) return stopDirect();
+  Pair.want(); // (le PC apprend ainsi, avant le premier enregistrement, qu'il doit écouter)
+  if (!Pair.get() || navigator.onLine === false || !(await mine()).length) { if (directState().phase !== 'send') stopDirect(); return; }
+  startDirect({
+    next: async () => {
+      const d = (await mine())[0], a = d && await Audios.get(d.audioId);
+      if (!d) return null;
+      const { job, ...doc } = { ...d, owner: Auth.user().email, status: 'waiting' };
+      return { key: d.id, blob: a.blob, meta: { doc, audio: { name: a.name, durationS: a.durationS, createdAt: a.createdAt } } };
+    },
+    sent: async (id) => {
+      const d = await History.get(id);
+      if (!d) return;
+      if (!d.owner) await History.put({ ...d, owner: Auth.user().email });
+      await Audios.removeOnly(d.audioId); // (le PC vient de confirmer qu'il l'a, entier)
+    },
+    changed: render,
+  });
+}
+
+/** La pastille : verte, le son part sur Google Drive ; rouge, il reste ici. */
+async function swap() {
+  if (!isLocal()) setAudioPolicy('local');
+  else if ((await pending()).some(stays) && handheld()) return offerSend(); // (ceux d'ici partiront aussi : on demande)
+  else setAudioPolicy('drive');
+  render();
+}
+
 /** Enregistrement terminé et rangé : on reste sur l'écran, qui dit où en est l'envoi. */
 export async function phoneKept(doc) {
   setLast(doc);
+  callPc();
   if (!Sync.enabled()) return render();
   if (audioPolicy() === 'drive') { await applyAudioChoice(doc, 'drive'); Sync.schedule(0); return render(); }
   await render();
@@ -91,6 +126,7 @@ async function dropLast() {
 }
 
 const ACTS = {
+  where: swap,
   google: () => signIn(),
   send: () => offerSend(),
   retry: () => { Sync.schedule(0); },
@@ -98,7 +134,7 @@ const ACTS = {
   full: async () => setInterface('full', { doc: getLast()?.id || (await pending()).pop()?.id }),
 };
 
-/** Ce que l'écran doit dire : { title, sub, pill: [couleur, texte] | act: [action, libellé], drop } */
+/** Ce que l'écran doit dire : { title, sub, pill: [couleur, texte] | where (la pastille qu'on touche) | act: [action, libellé], drop } */
 async function look() {
   const u = Auth.user(), list = await pending(), n = list.length, l = getLast();
   const done = l && await History.get(l.id).catch(() => null);
@@ -107,21 +143,30 @@ async function look() {
   const drop = list.some(stays) && (one ? 'Supprimer' : 'Supprimer le dernier');
   if (!handheld()) {
     if (n || done?.status === 'waiting') return { title, sub: n ? kept : 'Il est sur ton Google Drive.', act: ['full', 'Écrire le texte'], drop };
-    return { title: idle, sub: 'Le son est gardé, le texte se fait ensuite.', ...(u ? { pill: ['ok', 'Relié à ton Google Drive'] } : { act: ['google', 'Se connecter avec Google'] }) };
+    return { title: idle, sub: 'Le son est gardé, le texte se fait ensuite.', ...(u ? { where: true } : { act: ['google', 'Se connecter avec Google'] }) };
   }
+  const red = isLocal(), { phase, part } = directState();
   if (!n) {
     if (done && done.audioWhere === 'drive') {
       return { title, sub: `${span(l.dur)}, bien arrivée${/^1 (s|min)$/.test(span(l.dur)) ? '' : 's'} sur ton Google Drive. Ouvre l’appli sur ton PC pour lire le texte.`, pill: ['check', 'Touche la sphère pour recommencer'] };
     }
-    const sub = 'Ton PC écrira le texte.';
+    if (done && red && u) return { title, sub: `${span(l.dur)}, bien arrivée${/^1 (s|min)$/.test(span(l.dur)) ? '' : 's'} sur ton PC, sans passer par Google Drive.`, where: true };
+    const sub = red && u ? 'Le son ira directement sur ton PC.' : 'Ton PC écrira le texte.';
     if (!u) return { title: idle, sub, act: ['google', 'Se connecter avec Google'] };
     if (off) return { title: idle, sub, pill: ['warn', 'Hors connexion : l’envoi se fera plus tard'] };
     if (Auth.expired()) return { title: idle, sub, act: ['google', 'Se reconnecter à Google'] };
-    return { title: idle, sub, pill: ['ok', 'Relié à ton Google Drive'] };
+    return { title: idle, sub, where: true };
   }
   const them = one ? 'l’' : 'les ';
   if (!u) return { title, sub: `${kept} Connecte‑toi pour ${them}envoyer à ton PC.`, act: ['google', 'Se connecter avec Google'], drop };
   if (off) return { title, sub: kept, pill: ['warn', 'Pas de réseau : l’envoi se fera plus tard'] };
+  if (red && Pair.get()) {
+    if (phase === 'send') return { title, sub: `${one ? 'Il part' : `Tes ${n} enregistrements partent`} directement sur ton PC. Garde les deux applis ouvertes.`, pill: ['busy', `Envoi vers ton PC… ${Math.round(part * 100)} %`] };
+    const why = phase === 'stuck' ? 'Ton PC répond, mais ce réseau bloque l’envoi direct : mets les deux appareils sur le même Wi‑Fi.'
+      : phase === 'refused' ? 'Ton PC n’a pas pu le garder : vérifie qu’il lui reste de la place.'
+        : `Ouvre l’appli sur ton PC : ${one ? 'il y arrivera tout seul' : 'ils y arriveront tout seuls'}.`;
+    return { title, sub: `${kept} ${why}`, where: true, drop };
+  }
   if (Auth.expired()) return { title, sub: `${kept} Ta connexion Google a expiré : reconnecte‑toi pour ${them}envoyer.`, act: ['google', 'Se reconnecter à Google'], drop };
   if (list.some(stays)) return { title, sub: kept, act: ['send', 'Envoyer sur ton Google Drive'], drop };
   if (Sync.status === 'error') return { title, sub: `${kept} L’envoi n’a pas marché.`, act: ['retry', 'Réessayer'] };
@@ -139,16 +184,26 @@ async function render() {
   $('#ph-link').textContent = !u ? '' : Auth.expired() ? 'Connexion expirée' : 'Relié à ton Google Drive';
   $('#ph-link').dataset.st = b.dataset.st;
   b.setAttribute('aria-label', !u ? 'Ton compte : pas connecté' : Auth.expired() ? 'Compte Google : reconnexion nécessaire' : 'Ton compte Google');
-  const sig = JSON.stringify(v);
+  direct().catch((e) => console.warn('Envoi direct :', e.message));
+  const sig = JSON.stringify([v, isLocal()]);
   if (sig === shown) return; // (rien à redire : un lecteur d'écran ne relit pas la même phrase)
   shown = sig;
   $('#ph-title').textContent = v.title;
   $('#ph-sub').textContent = v.sub;
   const foot = $('#ph-foot');
+  const again = document.activeElement?.id === 'ph-where';
   foot.replaceChildren();
   if (v.pill) {
     foot.innerHTML = `<span class="ph-pill ${v.pill[0]}">${v.pill[0] === 'check' ? I.check : '<i></i>'}<span></span></span>`;
     $('.ph-pill > span', foot).textContent = v.pill[1];
+  }
+  if (v.where) {
+    const x = document.createElement('button'), red = isLocal();
+    Object.assign(x, { type: 'button', id: 'ph-where', className: `ph-pill ${red ? 'red' : 'ok'}`, innerHTML: '<i></i><span></span>' });
+    x.dataset.ph = 'where';
+    x.lastChild.textContent = red ? `Gardé sur ${thisDevice()}` : 'Relié à ton Google Drive';
+    x.title = red ? 'Revenir à Google Drive' : `Garder le son sur ${thisDevice()}, sans Google Drive`;
+    foot.append(x);
   }
   for (const [act, label, cls] of [v.act && [...v.act, 'btn primary'], v.drop && ['drop', v.drop, 'link-btn']].filter(Boolean)) {
     const x = document.createElement('button');
@@ -156,6 +211,7 @@ async function render() {
     x.dataset.ph = act;
     foot.append(x);
   }
+  if (again) $('#ph-where')?.focus({ preventScroll: true }); // (la pastille touchée au clavier garde la main)
 }
 
 /** La carte du compte. Pas connecté ou connexion expirée : elle propose de se connecter (et de changer d'interface). */
@@ -267,7 +323,7 @@ export function bindPhoneHome() {
   Sync.on(() => render());
   addEventListener('online', () => { Sync.schedule(800); render(); });
   addEventListener('offline', () => render());
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { callPc(); render(); } });
   render();
 }
 

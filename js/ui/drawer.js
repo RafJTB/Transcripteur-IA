@@ -1,20 +1,21 @@
 // Une feuille qui monte du bas et se rabat au doigt (interface simple : l'Assistant). On la tient par sa poignée ou son en-tête.
-// `back` recule pendant qu'elle monte, `veil` le couvre. Rien ne tourne une fois la feuille posée.
+// `back` recule pendant qu'elle monte, `veil` l'assombrit (la feuille est en verre : on devine ce qu'il y a derrière). Rien ne tourne une fois la feuille posée.
 import { calm } from './motion.js';
 
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'; // (part vite, se pose en douceur)
+const DIM = 0.45; // voile, feuille ouverte
 const MOVE = 6, FAR = 0.3, FLICK = 0.5; // px avant de suivre le doigt ; part de la hauteur, ou vitesse (px/ms), qui suffit à fermer
 
 /** `grip` : sélecteur de ce qui se tient ; `handle` : celui de la poignée (un bouton) ; `onGrab` : on commence à tirer ; `onPull` : lâchée vers le bas. */
 export function drawer({ panel, back, veil, grip, handle, onGrab, onPull }) {
   let p = 1, runs = [], drag = null, dragged = false; // p : 0 ouverte, 1 rangée en bas
 
-  const look = (q) => [`translateY(${q * 100}%)`, `scale(${0.94 + 0.06 * q})`, 1 - q];
+  const look = (q) => [`translateY(${q * 100}%)`, `scale(${0.94 + 0.06 * q})`, DIM * (1 - q)];
   const set = (q) => {
     p = q;
     const [slide, shrink, dim] = look(q), rest = q === 0 || q === 1;
     panel.style.transform = rest ? '' : slide; // (posée : aucun effet, le texte reste net)
-    back.style.transform = rest ? '' : shrink;
+    back.style.transform = q === 1 ? '' : shrink;
     veil.style.opacity = dim;
   };
   /** Arrête le mouvement en cours là où il en est. */

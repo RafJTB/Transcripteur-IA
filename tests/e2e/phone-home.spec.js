@@ -421,12 +421,13 @@ test('Assistant : la feuille monte du bas ; sa poignée la ramène vers le bas, 
   const cdp = await context.newCDPSession(page);
   /** Un doigt posé à `y0` qui va jusqu'à `y1` en `ms`, puis s'arrête `wait` ms avant de se lever. */
   const pull = async (y0, y1, ms, wait = 0, up = true) => {
-    const at = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }] });
-    await at('touchStart', y0);
+    // (chaque point porte son heure : la vitesse du geste ne dépend pas de celle de la machine)
+    const t0 = Date.now(), at = (type, y, t) => cdp.send('Input.dispatchTouchEvent', { type, timestamp: (t0 + t) / 1000, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }] });
+    await at('touchStart', y0, 0);
     const n = Math.max(3, Math.round(ms / 16));
-    for (let i = 1; i <= n; i++) { await at('touchMove', y0 + ((y1 - y0) * i) / n); await page.waitForTimeout(ms / n); }
+    for (let i = 1; i <= n; i++) { await at('touchMove', y0 + ((y1 - y0) * i) / n, (ms * i) / n); await page.waitForTimeout(ms / n); }
     await page.waitForTimeout(wait);
-    if (up) await at('touchEnd');
+    if (up) await at('touchEnd', 0, ms + wait + 4);
   };
   const open = async () => { await page.locator('#ph-ask').tap(); await expect(body).toHaveClass(/sheet-full/); };
 
@@ -441,6 +442,9 @@ test('Assistant : la feuille monte du bas ; sa poignée la ramène vers le bas, 
   expect(tops.every((v, i) => !i || v <= tops[i - 1] + 1)).toBe(true);
   expect(await top()).toBe(10);
   await expect(title(page)).toBeHidden();
+  // En verre : flou, et la sphère se devine derrière (sans les textes de l'accueil)
+  expect(await panel.evaluate((e) => getComputedStyle(e).backdropFilter)).toContain('blur');
+  await expect(page.locator('#rec-main')).toBeVisible();
   const grip = await page.locator('.dash-close').boundingBox(), y = grip.y + grip.height / 2;
 
   // Elle suit le doigt, l'accueil revient derrière ; lâchée trop haut, elle remonte

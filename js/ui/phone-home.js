@@ -208,7 +208,7 @@ function fly() {
 }
 
 let sheet = null;
-/** La feuille est posée, en haut : l'accueil est caché et la sphère se repose ; dès qu'elle bouge, les deux reviennent. */
+/** La feuille est posée, en haut : la sphère se repose, floue derrière le verre ; dès qu'elle bouge, l'accueil revient. */
 function covered(on) { document.body.classList.toggle('sheet-full', on); wakeSphere(); }
 /** L'Assistant : une feuille qui monte du bas ; la fermer ramène à la sphère. `v` : élan du doigt qui l'a lâchée. */
 function assistant(open, v = 0) {
@@ -255,7 +255,7 @@ export function bindPhoneHome() {
   $('#um-accounts').addEventListener('click', (e) => { if (e.target.closest('[data-in]')) signIn(!Auth.expired()); });
   $('#ph-foot').onclick = (e) => ACTS[e.target.closest('[data-ph]')?.dataset.ph]?.();
   $('#ph-ask').onclick = () => assistant(true);
-  const veil = document.createElement('div'); // (l'accueil s'efface derrière la feuille qui monte)
+  const veil = document.createElement('div'); // (l'accueil s'assombrit derrière la feuille qui monte)
   veil.className = 'ph-veil';
   $('.panel').before(veil);
   sheet = drawer({ panel: $('.panel'), back: el, veil, grip: '.dash-close, .dash-head', handle: '.dash-close',

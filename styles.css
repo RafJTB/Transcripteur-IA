@@ -4871,7 +4871,7 @@ div.td-go .btn { flex: 1 1 auto; }
 }
 
 /* =====================================================================
-   Téléphone : un seul écran (js/ui/phone-home.js). La sphère, l'état de l'envoi, l'Assistant ; rien d'autre
+   Interface simple : un seul écran, d'office sur téléphone (js/ui/phone-home.js). La sphère, l'état de l'envoi, l'Assistant ; rien d'autre
    ===================================================================== */
 :root.phone :is(.sidebar, .topbar, .views, .aura-link, .logo-link, .asst-grip, .asst-grow, .ai-more) { display: none !important; }
 :root.phone body { overflow: hidden; }
@@ -4905,7 +4905,7 @@ body.sheet-open #ph { visibility: hidden; }
 .ph-ask:active { background: rgb(var(--ov) / 0.14); }
 #ph :is(button):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 /* Tourné : la sphère à gauche, le reste à droite */
-@media (orientation: landscape) {
+@media (orientation: landscape) and (max-height: 500px) {
   :root.phone #ph { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto auto 1fr; column-gap: 20px; }
   .ph-top { grid-column: 1 / -1; }
   .ph-orb { --orb: min(210px, 50dvh); grid-column: 1; grid-row: 2 / -1; place-self: center; margin: 0; }
@@ -4975,9 +4975,10 @@ body:has(#modal:not([hidden])) :is(.ph-say, .ph-foot, .ph-ask, .fx-text, .fx-bar
 :root.phone .um-me > .avatar { border-radius: 50%; font-size: 30px; box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.7), 0 0 34px -2px rgb(var(--sel-a) / 0.75); }
 :root.phone .um-me > div { gap: 3px; }
 :root.phone .um-me b { font: 600 23px/1.25 'Sora', var(--font-display); letter-spacing: -0.02em; color: inherit; white-space: normal; }
-:root.phone .um-me small { font-size: 14.5px; color: var(--gl-text-2); }
+:root.phone .um-me small { white-space: normal; overflow-wrap: anywhere; font-size: 14.5px; color: var(--gl-text-2); }
 :root.phone :is(.um-check, .um-sep) { display: none; }
 .ph-link { order: 2; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin: -2px 0 10px; font-size: 14px; color: var(--gl-text-2); }
+.ph-link:empty { display: none; }
 .ph-link::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
 .ph-link[data-st='warn']::before { background: var(--warn); }
 :root.phone .um-label { order: 3; margin: 0; color: var(--gl-text-2); }
@@ -4985,12 +4986,12 @@ body:has(#modal:not([hidden])) :is(.ph-say, .ph-foot, .ph-ask, .fx-text, .fx-bar
 :root.phone .user-menu button { min-height: 54px; gap: 13px; padding: 8px 18px; border-radius: 27px; font-size: 16px; font-weight: 600; color: var(--gl-text); background: rgb(var(--ov) / 0.1); }
 :root.phone .user-menu .um-add { order: 5; }
 :root.phone .user-menu .um-forget { width: 44px; min-height: 44px; padding: 0; opacity: 1; background: none; color: var(--gl-text-2); }
-:root.phone #um-logout { order: 6; color: var(--gl-err, #ffa3ae); }
+:root.phone #um-logout { order: 7; color: var(--gl-err, #ffa3ae); }
 :root.phone[data-theme='light'] #um-logout { --gl-err: #b3203a; }
 :root.phone .user-menu button svg { width: 21px; height: 21px; }
 /* Les petits messages du haut : même verre */
 :root.phone .toast { position: relative; padding: 14px 18px; border: 0; border-radius: 24px; font-size: 14.5px; line-height: 1.4; color: var(--gl-text); background: var(--gl-fill), rgb(var(--gl-base) / 0.8); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22), 0 0 34px -10px rgb(var(--sel-a) / 0.6), 0 18px 40px -18px rgb(0 0 0 / 0.7); }
-@media (orientation: landscape) {
+@media (orientation: landscape) and (max-height: 500px) {
   :root.phone .toasts { left: 50%; right: auto; width: min(460px, calc(100% - 24px)); transform: translateX(-50%); }
   :root.phone #modal { padding-block: 44px 10px; }
   :root.phone #modal .modal-box, :root.phone .user-menu:not([hidden]) { width: min(430px, 100%); padding-top: 44px; }
@@ -5001,3 +5002,58 @@ body:has(#modal:not([hidden])) :is(.ph-say, .ph-foot, .ph-ask, .fx-text, .fx-bar
   :root.phone #modal .btn { min-height: 48px; }
 }
 @media (max-width: 350px) and (orientation: portrait) { :root.phone #modal { padding-inline: 18px; } :root.phone #modal h3 { font-size: 21px; } :root.phone #modal p { max-height: 28dvh; font-size: 14.5px; } }
+.ph-top .avatar svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+:root.phone #um-full { order: 6; }
+/* Interface simple sur tablette et ordinateur : la même, à leur taille */
+@media (min-width: 700px) and (min-height: 501px) {
+  #ph { padding: calc(24px + env(safe-area-inset-top, 0px)) 32px calc(32px + env(safe-area-inset-bottom, 0px)); }
+  .ph-logo { width: 44px; height: 44px; border-radius: 13px; }
+  #ph .ph-logo svg { width: 27px; height: 27px; }
+  .ph-me { width: 52px; height: 52px; }
+  .ph-me .avatar { width: 46px; height: 46px; font-size: 17px; }
+  .ph-orb { --orb: min(360px, 36dvh); }
+  .ph-say { max-width: 520px; }
+  .ph-say h1 { font-size: 38px; }
+  .ph-say p { font-size: 18px; }
+  .ph-ask { width: 520px; height: 60px; border-radius: 30px; font-size: 16.5px; }
+  :root.phone .toasts { left: 50%; right: auto; width: 460px; transform: translateX(-50%); }
+  :root.phone #modal .modal-box { width: 420px; }
+  :root.phone .user-menu:not([hidden]) { width: 400px; }
+  :root.phone body.sheet-open .panel { padding: calc(20px + env(safe-area-inset-top, 0px)) max(32px, calc(50vw - 420px)) calc(24px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (hover: hover) { :root.phone :is(.ph-ask, .ph-me, #modal-cancel, .user-menu button):hover { background: rgb(var(--ov) / 0.17); } }
+
+/* Paramètres → Interface : trois dessins à choisir */
+.uip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.uip label { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 22px; border: 1px solid rgb(var(--ov) / 0.1); background: rgb(var(--ov) / 0.045); cursor: pointer; transition: background 0.15s; }
+.uip label:hover { background: rgb(var(--ov) / 0.08); }
+.uip label:has(:checked) { border-color: rgb(var(--c)); box-shadow: 0 0 0 1px rgb(var(--c)), 0 14px 34px -18px rgb(var(--c)); background: rgb(var(--c) / 0.1); }
+.uip label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.uip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.uip b { margin-top: 8px; font: 600 17px/1.3 var(--font-display); color: var(--text); }
+.uip small { font-size: 13.5px; line-height: 1.4; color: var(--text-2); }
+.uip-v { display: flex; align-items: center; justify-content: center; gap: 10px; height: 150px; border-radius: 14px; background: linear-gradient(150deg, rgb(var(--sel-a) / 0.3), rgb(var(--sel-b) / 0.12)); }
+.uip-v i { position: relative; display: block; border-radius: 10px; background: rgb(var(--card-solid-rgb) / 0.85); box-shadow: inset 0 0 0 1px rgb(var(--ov) / 0.16), 0 12px 24px -14px rgb(0 0 0 / 0.6); }
+.uip-v u { position: absolute; border-radius: 5px; background: rgb(var(--ov) / 0.16); }
+.uip-full { width: 136px; height: 94px; }
+.uip-full u:nth-child(1) { inset: 8px auto 8px 8px; width: 24px; }
+.uip-full u:nth-child(2) { inset: 8px 8px auto 40px; height: 32px; background: linear-gradient(100deg, rgb(var(--sel-a)), rgb(var(--sel-b))); }
+.uip-full u:nth-child(3) { inset: 48px 8px 8px 40px; }
+.uip-one { width: 62px; height: 108px; }
+.uip-one::after { content: ''; position: absolute; inset: auto 9px 9px; height: 12px; border-radius: 6px; background: rgb(var(--ov) / 0.16); }
+.uip-one u { left: 50%; top: 24px; width: 36px; height: 36px; margin-left: -18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, rgb(var(--sel-a)) 45%, rgb(var(--sel-b))); box-shadow: 0 0 16px rgb(var(--sel-a) / 0.7); }
+.auto .uip-full { width: 104px; height: 74px; }
+.auto .uip-full u:nth-child(1) { width: 18px; }
+.auto .uip-full u:nth-child(2) { left: 32px; height: 24px; }
+.auto .uip-full u:nth-child(3) { left: 32px; top: 38px; }
+.auto .uip-one { width: 46px; height: 82px; }
+.auto .uip-one u { top: 18px; width: 26px; height: 26px; margin-left: -13px; }
+.auto .uip-one::after { inset: auto 7px 7px; height: 9px; }
+@container scene (max-width: 620px) {
+  .uip { grid-template-columns: 1fr; }
+  .uip label { display: grid; grid-template-columns: 132px 1fr; column-gap: 14px; align-content: center; }
+  .uip-v { grid-row: 1 / 3; height: 96px; gap: 7px; }
+  .uip-v i { zoom: 0.8; }
+  .uip-v.auto i { zoom: 0.72; }
+  .uip b { align-self: end; margin: 0; }
+}

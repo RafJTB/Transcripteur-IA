@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Transcripteur IA" />
-  <meta name="app-version" content="2027-01-02-1" />
-  <link rel="stylesheet" href="styles.css?v=2027-01-02-1" />
-  <script src="js/boot.js?v=2027-01-02-1"></script>
+  <meta name="app-version" content="2027-01-02-2" />
+  <link rel="stylesheet" href="styles.css?v=2027-01-02-2" />
+  <script src="js/boot.js?v=2027-01-02-2"></script>
 </head>
 <body data-page="home">
   <div class="bg-photo" aria-hidden="true"></div>
@@ -692,6 +692,7 @@
               <details class="glass help-item"><summary>Mes données sont-elles envoyées quelque part ?</summary><p>Par défaut, non : l’audio et la transcription restent sur ton appareil. Exceptions, seulement si tu le choisis : la transcription par une IA en ligne (Gemini, ChatGPT, Microsoft, Groq, ElevenLabs ou Gladia, avec ta clé : l’audio part directement chez ce service), la sauvegarde dans <b>ton</b> Google Drive (compte Google) et l’envoi du texte à l’IA que tu choisis (« Résumer avec une IA », assistant). <a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p></details>
               <details class="glass help-item"><summary>Comment marche l’assistant ?</summary><p>Il cherche d’abord les passages utiles dans tes réunions (décisions, actions, extraits), puis un modèle de langage rédige la réponse en citant ses sources (les petits numéros, cliquables). Par défaut, ce modèle tourne <b>sur ton appareil</b> (Qwen3, téléchargé une fois) : rien n’est envoyé. Sans carte graphique, une réponse prend de 20 s à 1 min. Pour des réponses plus fines, choisis Claude avec ta clé API dans Paramètres → Assistant IA.</p></details>
               <details class="glass help-item"><summary>Changer le fond d’écran ?</summary><p>Page <b>Personnalisation</b> : fais défiler les fonds, celui du centre s’applique tout seul (« Ton image » pour importer la tienne). En bas, règle la couleur, le flou, l’assombrissement et l’opacité des panneaux.</p></details>
+              <details class="glass help-item"><summary>Choisir entre l’interface simple et la complète ?</summary><p>Paramètres → <b>Interface</b>. La <b>simple</b> n’a qu’un écran : enregistrer, et l’Assistant. La <b>complète</b> a tous les onglets. Chaque appareil garde son choix. Pour quitter la simple : touche ton compte, en haut à droite, puis « Interface complète ».</p></details>
               <details class="glass help-item"><summary>Installer l’appli sur l’ordinateur ou le téléphone ?</summary><p>Ordinateur (Chrome, Edge) : bouton « Installer l’appli » en haut. Android : menu ⋮ → « Installer l’application ». iPhone (Safari) : Partager → « Sur l’écran d’accueil ».</p></details>
               <details class="glass help-item"><summary>Ça marche sans internet ?</summary><p>Oui, après une première visite en ligne : l’appli s’ouvre, tes projets restent là et la transcription sur ton PC fonctionne, à condition d’avoir déjà téléchargé le modèle une fois (page <b>Modèles</b>). L’IA en ligne, la sauvegarde Drive, les espaces partagés et le calendrier attendent le retour du réseau.</p></details>
               <details class="glass help-item"><summary>Le menu saccade ou la pastille saute ?</summary><p>Lance une mesure, change plusieurs fois de page avec le menu (vers le haut et vers le bas), puis fais une capture d’écran du cadre qui s’affiche et envoie-la au support. Rien n’est envoyé automatiquement.</p><p><button class="btn sm" type="button" id="help-fluid">Mesurer la fluidité</button></p></details>
@@ -715,6 +716,7 @@
               <nav class="set-nav glass" id="set-nav" aria-label="Catégories de paramètres" role="tablist" aria-orientation="vertical">
                 <button type="button" role="tab" data-set="compte" style="--c:59 130 246" title="Compte et synchronisation"><span class="sq"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/></svg></span><span class="nm">Compte et synchronisation</span><i class="set-dot" data-dot="compte"></i></button>
                 <button type="button" role="tab" data-set="ia" style="--c:139 92 246" title="Assistant IA"><span class="sq"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><span class="nm">Assistant IA</span><i class="set-dot" data-dot="ia"></i></button>
+                <button type="button" role="tab" data-set="interface" style="--c:244 63 94" title="Interface"><span class="sq"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="13" height="16" rx="2.5"/><rect x="17.5" y="8" width="4.5" height="12" rx="1.6"/><path d="M7 4v16"/></svg></span><span class="nm">Interface</span></button>
                 <span class="set-sep" aria-hidden="true"></span>
                 <button type="button" role="tab" data-set="voix" style="--c:16 185 129" title="Voix connues"><span class="sq"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="nm">Voix connues</span><i class="set-dot" data-dot="voix"></i></button>
                 <button type="button" role="tab" data-set="moteur" style="--c:245 158 11" title="Moteur de calcul"><span class="sq"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span><span class="nm">Moteur de calcul</span><i class="set-dot" data-dot="moteur"></i></button>
@@ -818,6 +820,19 @@
                     </label>
                     <div class="sx-actions end"><button class="link-btn danger" id="voice-clear" type="button" hidden>Oublier toutes les voix</button></div>
                   </div>
+                </section>
+
+                <!-- Interface : simple, complète ou automatique (js/ui/interface.js) -->
+                <section class="set-sec glass" data-sec="interface" role="tabpanel" aria-labelledby="sx-h-interface" style="--c:244 63 94" hidden>
+                  <header class="sx-head"><span class="sq"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="13" height="16" rx="2.5"/><rect x="17.5" y="8" width="4.5" height="12" rx="1.6"/><path d="M7 4v16"/></svg></span><div><h3 id="sx-h-interface">Interface</h3><p>Celle que tu veux, sur chacun de tes appareils.</p></div></header>
+                  <div class="sx-body">
+                    <div class="uip" id="ui-pick" role="radiogroup" aria-labelledby="sx-h-interface">
+                      <label><input type="radio" name="ui-pick" value="auto" /><span class="uip-v auto" aria-hidden="true"><i class="uip-full"><u></u><u></u><u></u></i><i class="uip-one"><u></u></i></span><b>Automatique</b><small>Simple sur téléphone, complète ailleurs</small></label>
+                      <label><input type="radio" name="ui-pick" value="simple" /><span class="uip-v" aria-hidden="true"><i class="uip-one"><u></u></i></span><b>Simple</b><small>Un seul écran : enregistrer, et l’Assistant</small></label>
+                      <label><input type="radio" name="ui-pick" value="full" /><span class="uip-v" aria-hidden="true"><i class="uip-full"><u></u><u></u><u></u></i></span><b>Complète</b><small>Tous les onglets</small></label>
+                    </div>
+                  </div>
+                  <p class="sx-foot">Ce choix ne change que cet appareil. Pour revenir depuis l’interface simple : touche ton compte, en haut à droite, puis « Interface complète ».</p>
                 </section>
 
                 <!-- Moteur de calcul : jauge de vitesse -->
@@ -1013,6 +1028,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=2027-01-02-1"></script>
+  <script type="module" src="js/app.js?v=2027-01-02-2"></script>
 </body>
 </html>

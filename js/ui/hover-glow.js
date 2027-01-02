@@ -115,13 +115,24 @@ function visible(e, r) {
   return { t, l, b, r: rt };
 }
 
-function hide() { glow?.classList.remove('on'); }
+// Le bloc éclairé disparaît ou change de taille sous une souris immobile (« Arrêter ») : la lueur ne reste pas seule à l'écran
+let watched = null;
+const sizes = new ResizeObserver(() => schedule());
+function watch(e) {
+  if (e === watched) return;
+  sizes.disconnect();
+  watched = e;
+  if (e) sizes.observe(e);
+}
+
+function hide() { glow?.classList.remove('on'); watch(null); }
 
 function update() {
   raf = 0;
   if (px < 0) return hide();
   const e = pick(document.elementFromPoint(px, py));
   if (!e) return hide();
+  watch(e);
   const r = e.getBoundingClientRect();
   const v = visible(e, r);
   if (v.b - v.t < 4 || v.r - v.l < 4) return hide();

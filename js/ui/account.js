@@ -5,6 +5,7 @@ import { NO_FOLDER_COLOR, folderColor } from '../projects.js';
 import { Audios, History } from '../history.js';
 import { Auth, Folders, Sync, redirectUri } from '../cloud.js';
 import { $, ask, askText, esc, initials, isPhone, state, toast, writeClipboard } from './core.js';
+import { thisDevice } from './interface.js';
 import { clearResult, saveDoc, showDoc, updateButtons } from './doc.js';
 import { renderStorage } from './engine.js';
 import { renderHistory } from './history.js';
@@ -142,11 +143,11 @@ async function signOut() {
   if (!u) return;
   // Téléphone : un enregistrement pas encore envoyé n'existe qu'ici, on le dit, et on ne propose pas de l'effacer
   const left = isPhone() ? await unsent() : 0;
-  const what = left ? `${left > 1 ? `${left} enregistrements ne sont pas encore envoyés : ils resteront cachés` : 'Un enregistrement n’est pas encore envoyé : il restera caché'} sur ce téléphone jusqu’à ta prochaine connexion.`
+  const what = left ? `${left > 1 ? `${left} enregistrements ne sont pas encore envoyés : ils resteront cachés` : 'Un enregistrement n’est pas encore envoyé : il restera caché'} sur ${thisDevice()} jusqu’à ta prochaine connexion.`
     : isPhone() ? 'Tes transcriptions restent dans ton Google Drive.'
       : 'Tes transcriptions restent dans ton Google Drive. Sur ce navigateur, elles seront masquées jusqu’à ta prochaine connexion. Tu seras aussi déconnecté(e) des espaces partagés.';
   const r = await ask('Se déconnecter ?', `${what}${Vault.count() ? isPhone() ? ' Tes clés d’IA reviendront à ta prochaine connexion.' : ' Tes clés d’IA enregistrées avec ton compte quittent ce navigateur ; elles reviendront à ta prochaine connexion.' : ''}`, 'Se déconnecter',
-    { checkbox: left ? null : isPhone() ? 'Effacer aussi mes réunions et conversations de ce téléphone' : 'Les effacer aussi de ce navigateur, avec tes conversations avec l’Assistant (conseillé sur un PC partagé)', checked: false, icon: 'out' });
+    { checkbox: left ? null : isPhone() ? `Effacer aussi mes réunions et conversations de ${thisDevice()}` : 'Les effacer aussi de ce navigateur, avec tes conversations avec l’Assistant (conseillé sur un PC partagé)', checked: false, icon: 'out' });
   if (!r) return;
   if (r.checked) {
     for (const d of (await History.list()).filter((x) => x.owner === u.email)) {

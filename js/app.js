@@ -28,6 +28,7 @@ import { renderHistory, renderLexicon } from './ui/history.js';
 import { bindNews } from './ui/news.js';
 import { bindNotifs, notify } from './ui/notifs.js';
 import { bindPhoneHome } from './ui/phone-home.js';
+import { bindInterface } from './ui/interface.js';
 import { bindSideTools } from './ui/side-tools.js';
 import { applyThemeColors, showModel } from './ui/pages.js';
 import { ASR_CLOUD, asrKeyName } from './cloud-asr.js';
@@ -176,7 +177,7 @@ function bind() {
   $('#file-input').onchange = (e) => { handleFiles(e.target.files); e.target.value = ''; };
   ['dragenter', 'dragover'].forEach((t) => window.addEventListener(t, (e) => { e.preventDefault(); dz.classList.add('over'); }));
   ['dragleave', 'drop'].forEach((t) => window.addEventListener(t, (e) => { e.preventDefault(); if (t === 'drop' || !e.relatedTarget) dz.classList.remove('over'); }));
-  window.addEventListener('drop', (e) => handleFiles(e.dataTransfer?.files));
+  window.addEventListener('drop', (e) => { if (!isPhone()) handleFiles(e.dataTransfer?.files); else if (e.dataTransfer?.files?.length) toast('Pour transcrire un fichier, passe à l’interface complète.', 'info', 5000); });
   $('#audio-clear').onclick = () => { clearAudio(); hideResume(); };
   $('#audio-delete').onclick = deleteRecording;
 
@@ -429,6 +430,7 @@ async function init() {
   bindDuel();
   bindSideTools();
   bindPhoneHome();
+  bindInterface();
   $('#toggle-auto').onchange = (e) => setAutoTune(e.target.checked, e.target.checked ? 'Réglage automatique activé : le son et le modèle seront réglés avant chaque enregistrement.' : '');
   $('#auto-redo').onclick = async () => {
     if (micBusy() || state.phase !== 'idle') return toast('Attends la fin de l’enregistrement en cours.', 'warn');

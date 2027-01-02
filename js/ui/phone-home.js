@@ -1,10 +1,11 @@
-// Téléphone : un seul écran. La sphère enregistre, le son part sur le Google Drive, le PC écrit le texte.
-// Autour : le compte Google en haut, l'Assistant en bas. Le reste de l'appli reste sur ordinateur et tablette.
-// (« téléphone » est décidé au démarrage par js/boot.js : classe « phone » sur la page)
+// Interface simple : un seul écran. La sphère enregistre, le son part sur le Google Drive, le PC écrit le texte.
+// Autour : le compte Google en haut, l'Assistant en bas. D'office sur téléphone ; ailleurs, au choix dans Paramètres → Interface.
+// (décidé au démarrage par js/boot.js : classe « phone » sur la page). Sur ordinateur, le texte se fait dans l'interface complète.
 import { Audios, History } from '../history.js';
 import { Auth, Sync } from '../cloud.js';
 import { $, ask, isPhone, tintBar, toast } from './core.js';
 import { avatarHtml, signIn } from './account.js';
+import { handheld, setInterface, thisDevice } from './interface.js';
 import { applyAudioChoice, audioPolicy, setAudioPolicy } from './storage-ui.js';
 import { recDiscard } from './recording.js';
 import { isMine } from './transcription.js';
@@ -16,6 +17,7 @@ const I = {
   user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
   spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>',
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  full: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M13 9h4M13 13h4"/></svg>',
   trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
 };
 const FRESH = 15 * 60_000; // « C'est enregistré » reste affiché un quart d'heure au plus
@@ -51,6 +53,7 @@ export const unsent = async () => (await pending()).length;
 
 /** Demande, puis envoie ce qui attend sur ce téléphone. Sans accord, rien ne part. */
 export async function offerSend() {
+  if (!handheld()) return; // (ordinateur : le texte se fait ici même, rien à envoyer pour ça)
   const list = Sync.enabled() ? (await pending()).filter(stays) : [];
   if (!list.length) return;
   const one = list.length === 1;
@@ -77,7 +80,7 @@ export async function phoneKept(doc) {
 
 async function dropLast() {
   const d = (await pending()).filter(stays).pop(); // (jamais un enregistrement en cours d'envoi)
-  if (!d || !(await ask('Supprimer cet enregistrement ?', 'Il n’a pas été envoyé et sera définitivement effacé.', 'Supprimer', { danger: true }))) return;
+  if (!d || !(await ask('Supprimer cet enregistrement ?', handheld() ? 'Il n’a pas été envoyé et sera définitivement effacé.' : `Il sera définitivement effacé de ${thisDevice()}.`, 'Supprimer', { danger: true }))) return;
   await History.remove(d.id);
   await Audios.remove(d.audioId).catch(() => {});
   Sync.forget(d.id, d.audioId);
@@ -90,26 +93,31 @@ const ACTS = {
   send: () => offerSend(),
   retry: () => { Sync.schedule(0); },
   drop: dropLast,
+  full: async () => setInterface('full', { doc: getLast()?.id || (await pending()).pop()?.id }),
 };
 
 /** Ce que l'écran doit dire : { title, sub, pill: [couleur, texte] | act: [action, libellé], drop } */
 async function look() {
   const u = Auth.user(), list = await pending(), n = list.length, l = getLast();
   const done = l && await History.get(l.id).catch(() => null);
-  const title = done ? 'C’est enregistré' : 'Touche pour parler', off = navigator.onLine === false;
+  const idle = `${handheld() ? 'Touche' : 'Clique'} pour parler`, title = done ? 'C’est enregistré' : idle, off = navigator.onLine === false;
+  const one = n === 1, kept = one ? `Ton enregistrement (${span(list[0]?.durationS || 0)}) est gardé sur ${thisDevice()}.` : `Tes ${n} enregistrements sont gardés sur ${thisDevice()}.`;
+  const drop = list.some(stays) && (one ? 'Supprimer' : 'Supprimer le dernier');
+  if (!handheld()) {
+    if (n || done?.status === 'waiting') return { title, sub: n ? kept : 'Il est sur ton Google Drive.', act: ['full', 'Écrire le texte'], drop };
+    return { title: idle, sub: 'Le son est gardé, le texte se fait ensuite.', ...(u ? { pill: ['ok', 'Relié à ton Google Drive'] } : { act: ['google', 'Se connecter avec Google'] }) };
+  }
   if (!n) {
     if (done && done.audioWhere === 'drive') {
       return { title, sub: `${span(l.dur)}, bien arrivée${/^1 (s|min)$/.test(span(l.dur)) ? '' : 's'} sur ton Google Drive. Ouvre l’appli sur ton PC pour lire le texte.`, pill: ['check', 'Touche la sphère pour recommencer'] };
     }
     const sub = 'Ton PC écrira le texte.';
-    if (!u) return { title: 'Touche pour parler', sub, act: ['google', 'Se connecter avec Google'] };
-    if (off) return { title: 'Touche pour parler', sub, pill: ['warn', 'Hors connexion : l’envoi se fera plus tard'] };
-    if (Auth.expired()) return { title: 'Touche pour parler', sub, act: ['google', 'Se reconnecter à Google'] };
-    return { title: 'Touche pour parler', sub, pill: ['ok', 'Relié à ton Google Drive'] };
+    if (!u) return { title: idle, sub, act: ['google', 'Se connecter avec Google'] };
+    if (off) return { title: idle, sub, pill: ['warn', 'Hors connexion : l’envoi se fera plus tard'] };
+    if (Auth.expired()) return { title: idle, sub, act: ['google', 'Se reconnecter à Google'] };
+    return { title: idle, sub, pill: ['ok', 'Relié à ton Google Drive'] };
   }
-  const one = n === 1, them = one ? 'l’' : 'les ';
-  const kept = one ? `Ton enregistrement (${span(list[0].durationS || 0)}) est gardé sur ce téléphone.` : `Tes ${n} enregistrements sont gardés sur ce téléphone.`;
-  const drop = list.some(stays) && (one ? 'Supprimer' : 'Supprimer le dernier');
+  const them = one ? 'l’' : 'les ';
   if (!u) return { title, sub: `${kept} Connecte‑toi pour ${them}envoyer à ton PC.`, act: ['google', 'Se connecter avec Google'], drop };
   if (off) return { title, sub: kept, pill: ['warn', 'Pas de réseau : l’envoi se fera plus tard'] };
   if (Auth.expired()) return { title, sub: `${kept} Ta connexion Google a expiré : reconnecte‑toi pour ${them}envoyer.`, act: ['google', 'Se reconnecter à Google'], drop };
@@ -128,7 +136,7 @@ async function render() {
   b.dataset.st = !u ? '' : Auth.expired() ? 'warn' : 'ok';
   $('#ph-link').textContent = !u ? '' : Auth.expired() ? 'Connexion expirée' : 'Relié à ton Google Drive';
   $('#ph-link').dataset.st = b.dataset.st;
-  b.setAttribute('aria-label', !u ? 'Se connecter avec Google' : Auth.expired() ? 'Compte Google : reconnexion nécessaire' : 'Ton compte Google');
+  b.setAttribute('aria-label', !u ? 'Ton compte : pas connecté' : Auth.expired() ? 'Compte Google : reconnexion nécessaire' : 'Ton compte Google');
   const sig = JSON.stringify(v);
   if (sig === shown) return; // (rien à redire : un lecteur d'écran ne relit pas la même phrase)
   shown = sig;
@@ -146,6 +154,17 @@ async function render() {
     x.dataset.ph = act;
     foot.append(x);
   }
+}
+
+/** La carte du compte. Pas connecté ou connexion expirée : elle propose de se connecter (et de changer d'interface). */
+function card() {
+  const u = Auth.user(), menu = $('#user-menu'), on = !!u && !Auth.expired();
+  $('#um-logout').hidden = !u;
+  if (on) return $('#user-card').click();
+  $('#um-accounts').innerHTML = `<div class="um-me">${u ? avatarHtml(u) : `<span class="avatar">${I.user}</span>`}<div><b></b><small></small></div></div><button type="button" class="um-add" data-in>${I.user}${u ? 'Se reconnecter' : 'Se connecter avec Google'}</button>`;
+  $('#um-accounts b').textContent = u ? u.name : 'Pas connecté';
+  $('#um-accounts small').textContent = u ? u.email : 'Tes enregistrements restent sur ' + thisDevice() + '.';
+  menu.hidden = !menu.hidden;
 }
 
 /** L'Assistant, en plein écran ; le retour ramène à la sphère. */
@@ -171,6 +190,9 @@ export function bindPhoneHome() {
   const link = document.createElement('p');
   Object.assign(link, { id: 'ph-link', className: 'ph-link' });
   $('#um-accounts').after(link);
+  const full = document.createElement('button');
+  Object.assign(full, { type: 'button', id: 'um-full', innerHTML: `${I.full}Interface complète`, onclick: () => { $('#user-menu').hidden = true; setInterface('full'); } });
+  $('#um-logout').before(full);
   $('#um-sync').hidden = $('#um-settings').hidden = true;
   $('#modal-title').setAttribute('aria-level', '2'); // (juste sous le seul grand titre de cet écran)
   const veil = new MutationObserver(tintBar);
@@ -183,7 +205,8 @@ export function bindPhoneHome() {
   $('#fx-min').replaceWith(del);
   setView('record');
 
-  $('#ph-me').onclick = (e) => { e.stopPropagation(); $('#user-card').click(); };
+  $('#ph-me').onclick = (e) => { e.stopPropagation(); card(); };
+  $('#um-accounts').addEventListener('click', (e) => { if (e.target.closest('[data-in]')) signIn(!Auth.expired()); });
   $('#ph-foot').onclick = (e) => ACTS[e.target.closest('[data-ph]')?.dataset.ph]?.();
   $('#ph-ask').onclick = () => assistant(true);
   $('.dash-close').onclick = () => assistant(false);
@@ -197,4 +220,4 @@ export function bindPhoneHome() {
 }
 
 /** Ce que l'Assistant cite se lit en entier sur l'ordinateur. */
-export const onPcOnly = (title) => toast(`« ${title} » se lit en entier sur ton PC.`, 'info', 4000);
+export const onPcOnly = (title) => toast(`« ${title} » se lit en entier ${handheld() ? 'sur ton PC' : 'dans l’interface complète'}.`, 'info', 4000);

@@ -1,4 +1,4 @@
-// Page Paramètres : un rail de 7 catégories à gauche, et à droite la « scène » de la catégorie choisie,
+// Page Paramètres : un rail de 8 catégories à gauche, et à droite la « scène » de la catégorie choisie,
 // où l'on manipule directement : schéma de synchro, IA choisie par son logo, jauge du moteur,
 // lexique essayé en direct, anneau de la place utilisée.
 
@@ -6,7 +6,7 @@ import { Auth, Sync } from '../cloud.js';
 import { compileLexicon, saveLexicon } from '../lexicon.js';
 import { $, $$, esc, fmtBytes, lsGet, lsSet, state, toast } from './core.js';
 
-const TABS = ['compte', 'ia', 'voix', 'moteur', 'lexique', 'stockage', 'apropos'];
+const TABS = ['compte', 'ia', 'interface', 'voix', 'moteur', 'lexique', 'stockage', 'apropos'];
 let current = TABS.includes(lsGet('set.tab', '')) ? lsGet('set.tab', '') : 'compte';
 
 /** Affiche une catégorie (et la retient pour la prochaine visite). */

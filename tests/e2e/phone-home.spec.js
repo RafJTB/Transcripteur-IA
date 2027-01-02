@@ -211,7 +211,7 @@ test('sphère toujours en mouvement, arrêtée sous l’Assistant ; bande de l�
   await page.waitForTimeout(4000); // (bien après l'arrivée)
   expect(await moves()).toBe(true);
   await page.locator('#ph-ask').tap();
-  await page.waitForTimeout(300);
+  await expect(page.locator('body')).toHaveClass(/sheet-full/); // (la feuille de l'Assistant est montée)
   expect((await sphere(700)).draws).toBe(0);
   await page.locator('.dash-close').tap();
   await expect.poll(moves).toBe(true);
@@ -411,4 +411,73 @@ test('barre de l’Assistant en verre, à l’accueil et là où on écrit : mê
   const f = await page.locator('#chat-form').boundingBox(), b = await page.locator('.chat-send').boundingBox();
   expect(f.height).toBeGreaterThan(80);
   expect(b.y + b.height).toBeLessThanOrEqual(f.y + f.height);
+});
+
+test('Assistant : la feuille monte du bas ; sa poignée la ramène vers le bas, d’un geste ou d’un toucher', async ({ page, context }) => {
+  await google(context);
+  await boot(page);
+  const panel = page.locator('.panel'), body = page.locator('body');
+  const top = () => panel.evaluate((e) => Math.round(e.getBoundingClientRect().top));
+  const cdp = await context.newCDPSession(page);
+  /** Un doigt posé à `y0` qui va jusqu'à `y1` en `ms`, puis s'arrête `wait` ms avant de se lever. */
+  const pull = async (y0, y1, ms, wait = 0, up = true) => {
+    const at = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }] });
+    await at('touchStart', y0);
+    const n = Math.max(3, Math.round(ms / 16));
+    for (let i = 1; i <= n; i++) { await at('touchMove', y0 + ((y1 - y0) * i) / n); await page.waitForTimeout(ms / n); }
+    await page.waitForTimeout(wait);
+    if (up) await at('touchEnd');
+  };
+  const open = async () => { await page.locator('#ph-ask').tap(); await expect(body).toHaveClass(/sheet-full/); };
+
+  // Elle part du bas de l'écran et monte
+  await page.evaluate(() => {
+    const seen = (window.__tops = []);
+    document.querySelector('#ph-ask').addEventListener('click', () => { const t0 = performance.now(), f = () => { seen.push(document.querySelector('.panel').getBoundingClientRect().top); if (performance.now() - t0 < 700) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  });
+  await open();
+  const tops = await page.evaluate(() => window.__tops);
+  expect(Math.max(...tops)).toBeGreaterThan(400);
+  expect(tops.every((v, i) => !i || v <= tops[i - 1] + 1)).toBe(true);
+  expect(await top()).toBe(10);
+  await expect(title(page)).toBeHidden();
+  const grip = await page.locator('.dash-close').boundingBox(), y = grip.y + grip.height / 2;
+
+  // Elle suit le doigt, l'accueil revient derrière ; lâchée trop haut, elle remonte
+  await pull(y, y + 130, 200, 250, false);
+  expect(Math.abs((await top()) - 134)).toBeLessThan(8); // (les 6 premiers px servent à reconnaître le geste)
+  await expect(title(page)).toBeVisible();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(body).toHaveClass(/sheet-full/);
+  expect(await top()).toBe(10);
+
+  // Tirée assez bas, même doucement, elle se range (par l'en-tête aussi)
+  await pull(y + 36, y + 420, 400, 200);
+  await expect(panel).toBeHidden();
+  await expect(title(page)).toBeVisible();
+  await expect(page.locator('#ph-ask')).toBeFocused();
+  // Un petit geste vif suffit
+  await open();
+  await pull(y, y + 110, 70);
+  await expect(panel).toBeHidden();
+  // Un simple toucher, ou Échap
+  await open();
+  await page.locator('.dash-close').tap();
+  await expect(panel).toBeHidden();
+  await open();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  // Une seule façon de fermer à l'écran : la poignée, sans croix
+  await open();
+  await expect(page.locator('.dash-close svg')).toBeHidden();
+});
+
+test('Assistant : sans animation (réglage du système), la feuille s’ouvre et se range d’un coup', async ({ page, context }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await google(context);
+  await boot(page);
+  await page.locator('#ph-ask').tap();
+  expect(await page.evaluate(() => [document.body.classList.contains('sheet-full'), document.querySelector('.panel').getAnimations().length])).toEqual([true, 0]);
+  await page.locator('.dash-close').tap();
+  await expect(page.locator('.panel')).toBeHidden();
 });

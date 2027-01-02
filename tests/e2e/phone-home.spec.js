@@ -393,3 +393,22 @@ for (const theme of ['dark', 'light']) {
     await check('Assistant');
   });
 }
+
+test('barre de l’Assistant en verre, à l’accueil et là où on écrit : même matière, à la couleur du thème', async ({ page, context }) => {
+  await google(context);
+  await boot(page);
+  const look = (sel) => page.locator(sel).evaluate((e) => { const c = getComputedStyle(e), b = getComputedStyle(e, '::before'); return { blur: c.backdropFilter, back: c.backgroundImage, glow: c.boxShadow, rim: b.backgroundImage, round: parseFloat(c.borderRadius) >= e.offsetHeight / 2 }; });
+  const bar = await look('#ph-ask');
+  expect(bar.blur).toContain('blur');
+  expect(bar.round).toBe(true);
+  await page.locator('#ph-ask').tap();
+  await expect(page.locator('#chat-input')).toBeVisible();
+  expect(await look('#chat-form')).toEqual(bar);
+  await page.evaluate(() => document.documentElement.style.setProperty('--sel-a', '220 38 38'));
+  for (const sel of ['#ph-ask', '#chat-form']) for (const k of ['back', 'glow', 'rim']) expect((await look(sel))[k]).toContain('220, 38, 38');
+  // Plusieurs lignes : la barre grandit, le texte et le bouton restent dedans
+  await page.locator('#chat-input').fill('Une\nquestion\nsur\nquatre lignes');
+  const f = await page.locator('#chat-form').boundingBox(), b = await page.locator('.chat-send').boundingBox();
+  expect(f.height).toBeGreaterThan(80);
+  expect(b.y + b.height).toBeLessThanOrEqual(f.y + f.height);
+});

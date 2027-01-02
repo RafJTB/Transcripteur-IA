@@ -28,6 +28,7 @@ import { renderHistory, renderLexicon } from './ui/history.js';
 import { bindNews } from './ui/news.js';
 import { bindNotifs, notify } from './ui/notifs.js';
 import { bindPhoneHome } from './ui/phone-home.js';
+import { bindDirect } from './ui/direct.js';
 import { bindInterface } from './ui/interface.js';
 import { bindSideTools } from './ui/side-tools.js';
 import { applyThemeColors, showModel } from './ui/pages.js';
@@ -430,6 +431,7 @@ async function init() {
   bindDuel();
   bindSideTools();
   bindPhoneHome();
+  bindDirect();
   bindInterface();
   $('#toggle-auto').onchange = (e) => setAutoTune(e.target.checked, e.target.checked ? 'Réglage automatique activé : le son et le modèle seront réglés avant chaque enregistrement.' : '');
   $('#auto-redo').onclick = async () => {

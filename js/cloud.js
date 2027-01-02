@@ -12,6 +12,7 @@
 import { Look, hash, isCustomPerso } from './presentation.js';
 import { GOOGLE_CLIENT_ID } from './config.js';
 import { History, Audios } from './history.js';
+import { isSecret, newSecret } from './micro-link.js';
 
 const SCOPES = 'openid email profile https://www.googleapis.com/auth/drive.file';
 const KEYS_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
@@ -268,6 +269,31 @@ function fromRemote(d, email) {
 }
 
 // ======================================================================
+// Envoi direct téléphone → PC (js/relay.js) : le secret que les appareils d'un même compte partagent.
+// Il est rangé dans le Drive de l'utilisateur ; aucun son n'y passe. Créé au premier « Gardé sur ce téléphone ».
+// ======================================================================
+const pairKey = () => `pair.${Auth.user()?.email}`;
+export const Pair = {
+  get: () => (Auth.user() && ls.get(pairKey())) || '',
+  want() {
+    if (!Sync.enabled() || Pair.get()) return;
+    ls.set(`${pairKey()}.want`, '1');
+    if (Auth.token() && !Sync._running) Sync.schedule(0);
+  },
+  /** Déconnexion : ce navigateur n'est plus un appareil de ce compte. */
+  leave() { ls.del(pairKey()); ls.del(`${pairKey()}.want`); },
+  async sync(files) {
+    // Deux appareils ont pu en créer un en même temps : tous gardent le même, le premier par ordre de numéro
+    const f = files.filter((x) => x.appProperties?.kind === 'pair' && isSecret(x.appProperties.s || '')).sort((a, b) => (a.id < b.id ? -1 : 1))[0];
+    if (f) return ls.set(pairKey(), f.appProperties.s);
+    if (ls.get(`${pairKey()}.want`) !== '1' && !Pair.get()) return;
+    const s = Pair.get() || newSecret();
+    await Drive.put(null, 'liaison.json', new Blob(['{}'], { type: 'application/json' }), { kind: 'pair', s });
+    ls.set(pairKey(), s);
+  },
+};
+
+// ======================================================================
 // Synchronisation (la dernière modification gagne)
 // ======================================================================
 const tombKey = () => `deleted.${Auth.user()?.email}`;
@@ -372,6 +398,8 @@ export const Sync = {
 
     // Clés d'IA (js/key-vault.js) : isolées, un échec n'arrête pas le reste et sera retenté
     await Sync.onKeys?.().catch((e) => { if (e.status === 401) throw e; console.warn('Clés d’IA :', e.message); });
+
+    await Pair.sync(files).catch((e) => { if (e.status === 401) throw e; console.warn('Liaison directe :', e.message); });
 
     // 0. Présentation (thème, fond, couleurs, effets) : la plus récente gagne. En premier (rapide),
     //    et isolée : un envoi d'audio qui échoue plus loin ne l'empêche pas.

@@ -4904,6 +4904,12 @@ body.sheet-open .ph-veil { display: block; }
 .ph-pill { position: relative; display: inline-flex; align-items: center; gap: 9px; min-height: 42px; padding: 0 17px; border-radius: 21px; font-size: 14px; background: linear-gradient(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.03) 50%, rgb(var(--sel-a) / 0.14)), rgb(var(--gl-base) / 0.26); box-shadow: inset 0 8px 12px -10px rgb(255 255 255 / 0.55), inset 0 -8px 14px -10px rgb(var(--sel-a) / 0.6); }
 .ph-pill > i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--ok); }
 .ph-pill.warn > i { background: var(--warn); }
+button.ph-pill { min-height: 44px; border: 0; font: inherit; font-size: 14px; color: var(--gl-text); cursor: pointer; transition: transform 0.3s var(--ease); -webkit-tap-highlight-color: transparent; }
+button.ph-pill:active { transform: scale(0.96); }
+/* Rouge : le son reste sur l'appareil, rien ne part sur Google Drive */
+.ph-pill.red { background: linear-gradient(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.03) 50%, rgb(239 68 68 / 0.3)), rgb(239 68 68 / 0.3); box-shadow: 0 0 30px -8px rgb(239 68 68 / 0.75), inset 0 8px 12px -10px rgb(255 255 255 / 0.6), inset 0 -8px 14px -8px rgb(239 68 68 / 0.85); }
+.ph-pill.red::before { --sel-a: 239 68 68; --sel-b: 248 113 113; }
+.ph-pill.red > i { background: #ef4444; box-shadow: 0 0 8px rgb(239 68 68 / 0.9); }
 .ph-pill.busy > i { width: 14px; height: 14px; background: none; border: 2px solid rgb(var(--sel-a)); border-right-color: transparent; animation: spin 0.9s linear infinite; }
 #ph .ph-pill svg { width: 17px; height: 17px; color: var(--ok); }
 .ph-ask { flex: none; width: min(100%, 420px); height: 54px; display: flex; align-items: center; gap: 12px; padding: 0 20px; border: 0; border-radius: 27px; font: inherit; font-size: 15.5px; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }

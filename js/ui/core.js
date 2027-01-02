@@ -84,10 +84,7 @@ export function toast(text, kind = 'info', ms = 5000) {
 export function tintBar() {
   const { classList: b } = document.body, black = b.contains('focus-on') && b.contains('rec-eco');
   const css = getComputedStyle(document.documentElement), flat = black ? '#000000' : css.getPropertyValue('--bg').trim();
-  // Téléphone, carte ouverte : la bande s'assombrit avec le voile (70 %, comme dans styles.css)
-  const veil = isPhone() && (!$('#modal').hidden || !$('#user-menu').hidden) && css.getPropertyValue('--gl-veil').trim().split(/\s+/);
-  const mix = veil && flat.match(/[0-9a-f]{2}/gi).map((h, i) => Math.round(parseInt(h, 16) * 0.3 + veil[i] * 0.7).toString(16).padStart(2, '0'));
-  $('meta[name=theme-color]')?.setAttribute('content', mix ? `#${mix.join('')}` : flat);
+  $('meta[name=theme-color]')?.setAttribute('content', flat);
 }
 
 export function status(text, kind = '') {

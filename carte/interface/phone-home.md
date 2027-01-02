@@ -2,7 +2,7 @@
 
 Interface simple : un seul écran. La sphère enregistre, le son part sur le Google Drive, le PC écrit le texte. Autour : le compte Google en haut, l'Assistant en bas. D'office sur téléphone ; ailleurs, au choix dans Paramètres → Interface. (décidé au démarrage par js/boot.js : classe « phone » sur…
 
-Fichier : `js/ui/phone-home.js` (224 lignes)
+Fichier : `js/ui/phone-home.js` (264 lignes)
 
 ## Utilise
 - [[account]]
@@ -10,6 +10,7 @@ Fichier : `js/ui/phone-home.js` (224 lignes)
 - [[core]]
 - [[history]]
 - [[interface]]
+- [[motion]]
 - [[recording]]
 - [[sphere]]
 - [[storage-ui]]

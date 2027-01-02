@@ -222,7 +222,7 @@ test('sphère toujours en mouvement, arrêtée sous l’Assistant ; bande de l�
   await page.waitForTimeout(1300);
   await page.locator('#fx-stop').tap();
   await expect(page.locator('#modal')).toBeVisible();
-  expect(await bar()).not.toBe(home); // (assombrie, comme l'écran derrière la carte)
+  expect(await bar()).toBe(home); // (le voile ne commence qu'en dessous : le haut de l'écran garde la couleur de la bande)
   await expect(page.locator('.toast', { hasText: 'Garde l’écran allumé' })).toHaveCount(0);
   const box = await page.locator('#modal .modal-box').boundingBox();
   expect(Math.abs(box.x - (page.viewportSize().width - box.x - box.width))).toBeLessThan(1.5);
@@ -231,14 +231,16 @@ test('sphère toujours en mouvement, arrêtée sous l’Assistant ; bande de l�
   await expect.poll(bar).toBe(home);
 });
 
-test('messages et compte : la même carte, entière à l’écran dans les deux sens ; toucher à côté ferme le compte', async ({ page, context }) => {
+test('messages et compte : cartes entières à l’écran dans les deux sens ; toucher à côté ferme le compte', async ({ page, context }) => {
   await fakeDrive(context);
   await google(context);
   await boot(page);
   const inside = async (sel) => {
-    await page.waitForTimeout(600); // (arrivée de la carte)
+    await page.waitForTimeout(800); // (arrivée de la carte)
     const b = await page.locator(sel).boundingBox(), v = page.viewportSize();
-    expect(Math.abs(b.x - (v.width - b.x - b.width))).toBeLessThan(1.5);
+    if (sel !== '#user-menu') expect(Math.abs(b.x - (v.width - b.x - b.width))).toBeLessThan(1.5);
+    expect(b.x).toBeGreaterThanOrEqual(8);
+    expect(b.x + b.width).toBeLessThanOrEqual(v.width - 8);
     expect(b.y).toBeGreaterThanOrEqual(34); // (le dessin dépasse en haut)
     expect(b.y + b.height).toBeLessThanOrEqual(v.height);
   };
@@ -254,6 +256,75 @@ test('messages et compte : la même carte, entière à l’écran dans les deux 
     await expect(page.locator('#modal-check')).toBeVisible();
     await inside('#modal .modal-box');
     await page.locator('#modal-cancel').tap();
+  }
+});
+
+test('compte : une bulle sur l’accueil, ta photo y vole depuis son coin et y retourne', async ({ page, context }) => {
+  await fakeDrive(context);
+  await google(context);
+  await boot(page);
+  await page.waitForTimeout(500);
+  // Ouvre ou ferme, et suit la photo qui bouge (position et taille), image par image
+  const trip = (sel) => page.evaluate((sel) => new Promise((done) => {
+    const seen = [];
+    document.querySelector(sel).click();
+    const look = () => {
+      const f = document.querySelector('.ph-fly');
+      const shown = [...document.querySelectorAll('.ph-me > .avatar, .um-me > .avatar, .ph-fly')].filter((e) => e.checkVisibility({ visibilityProperty: true }));
+      if (f) { const r = f.getBoundingClientRect(); seen.push({ x: r.x + r.width / 2, w: r.width, shown: shown.length }); }
+      if (!f && seen.length) return done(seen);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  }), sel);
+  const corner = await page.locator('.ph-me > .avatar').boundingBox();
+  const there = await trip('#ph-me');
+  expect(there.length).toBeGreaterThan(3);
+  expect(Math.max(...there.map((s) => s.shown))).toBe(1); // (jamais deux photos à la fois)
+  const face = await page.locator('.um-me > .avatar').boundingBox();
+  expect(face.width).toBeGreaterThan(corner.width * 1.7);
+  expect(there[0].w).toBeLessThan(there.at(-1).w);
+  expect(there[0].x).toBeGreaterThan(there.at(-1).x);
+  expect(Math.abs(there.at(-1).x - face.x - face.width / 2)).toBeLessThan(6);
+  // L'accueil reste là, derrière ; toucher la sphère ferme la bulle sans lancer l'enregistrement
+  await expect(title(page)).toBeVisible();
+  await expect(page.locator('.ph-say')).toHaveCSS('opacity', '1');
+  await page.touchscreen.tap(195, 480);
+  await expect(page.locator('#user-menu')).toBeHidden();
+  await expect(page.locator('body')).not.toHaveClass(/focus-on/);
+  await expect(page.locator('.ph-fly')).toHaveCount(0);
+  await expect(page.locator('.ph-me > .avatar')).toBeVisible();
+  // Retour : la même chose à l'envers ; refermée en plein vol, rien ne reste en l'air
+  await page.locator('#ph-me').tap();
+  await page.waitForTimeout(120);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#user-menu')).toBeHidden();
+  await expect(page.locator('.ph-fly')).toHaveCount(0);
+  await expect(page.locator('.ph-me > .avatar')).toBeVisible();
+  // Animations coupées : tout est en place tout de suite
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#ph-me').tap();
+  await expect(page.locator('.um-me > .avatar')).toBeVisible();
+  await expect(page.locator('.ph-fly')).toHaveCount(0);
+});
+
+test('compte : avec plusieurs comptes sur un petit écran, la carte défile et tout reste accessible', async ({ page, context }) => {
+  await fakeDrive(context);
+  await google(context);
+  await context.addInitScript(() => localStorage.setItem('transcripteur.cloud.accounts', JSON.stringify(['Léa', 'Marc', 'Anna', 'Hugo'].map((name) => ({ name, email: `${name}@exemple.fr`, picture: '' })))));
+  await boot(page);
+  for (const size of [{ width: 320, height: 568 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(size);
+    await page.locator('#ph-me').tap();
+    await expect(page.locator('.um-acc')).toHaveCount(4);
+    await expect(page.locator('.ph-fly')).toHaveCount(0);
+    const b = await page.locator('#user-menu').boundingBox();
+    expect(b.y + b.height).toBeLessThanOrEqual(size.height);
+    await page.locator('#um-logout').scrollIntoViewIfNeeded();
+    const l = await page.locator('#um-logout').boundingBox();
+    expect(l.y + l.height).toBeLessThanOrEqual(size.height);
+    await page.touchscreen.tap(4, size.height - 4);
+    await expect(page.locator('#user-menu')).toBeHidden();
   }
 });
 

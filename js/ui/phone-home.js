@@ -3,7 +3,7 @@
 // (« téléphone » est décidé au démarrage par js/boot.js : classe « phone » sur la page)
 import { Audios, History } from '../history.js';
 import { Auth, Sync } from '../cloud.js';
-import { $, ask, isPhone, toast } from './core.js';
+import { $, ask, isPhone, tintBar, toast } from './core.js';
 import { avatarHtml, signIn } from './account.js';
 import { applyAudioChoice, audioPolicy, setAudioPolicy } from './storage-ui.js';
 import { recDiscard } from './recording.js';
@@ -54,8 +54,9 @@ export async function offerSend() {
   const list = Sync.enabled() ? (await pending()).filter(stays) : [];
   if (!list.length) return;
   const one = list.length === 1;
-  const ok = await ask(one ? 'Envoyer sur ton Google Drive ?' : `Envoyer tes ${list.length} enregistrements sur ton Google Drive ?`,
-    `Ton PC ${one ? 'le' : 'les'} récupère là-bas pour écrire le texte (compte ${Auth.user().email}). Les prochains partiront tout seuls.`, 'Envoyer', { cancel: 'Garder ici' });
+  // (une seule phrase, mais indispensable : dire oui vaut aussi pour les suivants)
+  const ok = await ask(one ? 'Envoyer sur Google Drive ?' : `Envoyer tes ${list.length} enregistrements sur Google Drive ?`,
+    'Les prochains partiront tout seuls.', 'Envoyer', { icon: 'drive' });
   if (ok) {
     setAudioPolicy('drive');
     for (const d of list) { d.owner ||= Auth.user().email; await applyAudioChoice(d, 'drive'); }
@@ -76,7 +77,7 @@ export async function phoneKept(doc) {
 
 async function dropLast() {
   const d = (await pending()).filter(stays).pop(); // (jamais un enregistrement en cours d'envoi)
-  if (!d || !(await ask('Supprimer cet enregistrement ?', `« ${d.title} » (${span(d.durationS || 0)}) n’a pas été envoyé : il sera définitivement effacé.`, 'Supprimer', { danger: true }))) return;
+  if (!d || !(await ask('Supprimer cet enregistrement ?', 'Il n’a pas été envoyé et sera définitivement effacé.', 'Supprimer', { danger: true }))) return;
   await History.remove(d.id);
   await Audios.remove(d.audioId).catch(() => {});
   Sync.forget(d.id, d.audioId);
@@ -125,6 +126,8 @@ async function render() {
   const u = Auth.user(), b = $('#ph-me');
   b.innerHTML = u ? `${avatarHtml(u)}<i></i>` : I.user;
   b.dataset.st = !u ? '' : Auth.expired() ? 'warn' : 'ok';
+  $('#ph-link').textContent = !u ? '' : Auth.expired() ? 'Connexion expirée' : 'Relié à ton Google Drive';
+  $('#ph-link').dataset.st = b.dataset.st;
   b.setAttribute('aria-label', !u ? 'Se connecter avec Google' : Auth.expired() ? 'Compte Google : reconnexion nécessaire' : 'Ton compte Google');
   const sig = JSON.stringify(v);
   if (sig === shown) return; // (rien à redire : un lecteur d'écran ne relit pas la même phrase)
@@ -165,7 +168,13 @@ export function bindPhoneHome() {
   $('.app').prepend(el);
   $('.ph-orb').append($('#rec-main')); // la vraie sphère, avec tout ce qu'elle sait faire
   $('.ph-top').append($('#user-menu'));
+  const link = document.createElement('p');
+  Object.assign(link, { id: 'ph-link', className: 'ph-link' });
+  $('#um-accounts').after(link);
   $('#um-sync').hidden = $('#um-settings').hidden = true;
+  $('#modal-title').setAttribute('aria-level', '2'); // (juste sous le seul grand titre de cet écran)
+  const veil = new MutationObserver(tintBar);
+  for (const id of ['#modal', '#user-menu']) veil.observe($(id), { attributeFilter: ['hidden'] });
   // Écran d'enregistrement : rien derrière, donc pas de « Réduire » ; à la place, de quoi jeter un essai
   const del = document.createElement('button');
   Object.assign(del, { type: 'button', className: 'fx-min', id: 'fx-del', innerHTML: I.trash, title: 'Supprimer cet enregistrement' });

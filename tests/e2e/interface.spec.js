@@ -92,6 +92,8 @@ test('ordinateur : « Automatique » et « Complète » ne rechargent rien ; sim
   await expect(page.locator('#ph-sub')).not.toContainText('PC');
   await record(page);
   await expect(page.locator('#ph-sub')).toContainText('est gardé sur cet ordinateur.');
+  // (la lueur du bouton « Arrêter » ne reste pas à l'écran sans lui)
+  await expect.poll(() => page.evaluate(() => { const g = document.querySelector('.hover-glow.on')?.getBoundingClientRect(); return !g || Math.abs(g.width - document.querySelector('#ph-ask').getBoundingClientRect().width) < 2; })).toBe(true);
   await expect(page.locator('#modal')).toBeHidden(); // (le texte se fait ici : rien à envoyer)
   await page.locator('[data-ph="full"]').click();
   await expect(page.locator('body')).toHaveAttribute('data-page', 'doc');

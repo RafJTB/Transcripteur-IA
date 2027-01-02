@@ -2,7 +2,7 @@
 
 Lueur au survol des blocs : le bord du bloc s'allume là où est la souris. Une seule couche (position fixe, sans clic) est posée sur le bloc survolé : aucun bloc n'est modifié. Couleur : --hover-rgb (couleur d'accent par défaut). Blocs concernés : <html data-hover="all|click|off">.
 
-Fichier : `js/ui/hover-glow.js` (173 lignes)
+Fichier : `js/ui/hover-glow.js` (182 lignes)
 
 ## Utilise
 - [[motion]]

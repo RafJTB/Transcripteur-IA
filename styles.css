@@ -5054,5 +5054,6 @@ body:has(#modal:not([hidden])) :is(.ph-say, .ph-foot, .ph-ask, .fx-text, .fx-bar
   .uip label { display: grid; grid-template-columns: 132px 1fr; column-gap: 14px; align-content: center; }
   .uip-v { grid-row: 1 / 3; height: 96px; gap: 7px; }
   .uip-v i { zoom: 0.8; }
+  .uip-v.auto i { zoom: 0.72; }
   .uip b { align-self: end; margin: 0; }
 }

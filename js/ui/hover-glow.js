@@ -115,13 +115,24 @@ function visible(e, r) {
   return { t, l, b, r: rt };
 }
 
-function hide() { glow?.classList.remove('on'); }
+// Le bloc éclairé disparaît ou change de taille sous une souris immobile (« Arrêter ») : la lueur ne reste pas seule à l'écran
+let watched = null;
+const sizes = new ResizeObserver(() => schedule());
+function watch(e) {
+  if (e === watched) return;
+  sizes.disconnect();
+  watched = e;
+  if (e) sizes.observe(e);
+}
+
+function hide() { glow?.classList.remove('on'); watch(null); }
 
 function update() {
   raf = 0;
   if (px < 0) return hide();
   const e = pick(document.elementFromPoint(px, py));
   if (!e) return hide();
+  watch(e);
   const r = e.getBoundingClientRect();
   const v = visible(e, r);
   if (v.b - v.t < 4 || v.r - v.l < 4) return hide();
@@ -163,8 +174,6 @@ export function initHoverGlow() {
   window.addEventListener('resize', schedule, { passive: true });
   // Un bloc qui finit d'arriver (montée de la page) a bougé sous la souris immobile : on recale la lueur
   document.addEventListener('animationend', schedule, { passive: true, capture: true });
-  // Un clic peut faire disparaître le bloc sous la souris (« Arrêter ») : la lueur ne reste pas seule à l'écran
-  document.addEventListener('click', () => setTimeout(schedule, 250), { passive: true, capture: true });
   window.addEventListener('blur', () => { px = -1; schedule(); });
 }
 

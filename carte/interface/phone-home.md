@@ -2,7 +2,7 @@
 
 Téléphone : un seul écran. La sphère enregistre, le son part sur le Google Drive, le PC écrit le texte. Autour : le compte Google en haut, l'Assistant en bas. Le reste de l'appli reste sur ordinateur et tablette. (« téléphone » est décidé au démarrage par js/boot.js : classe « phone » sur la page)
 
-Fichier : `js/ui/phone-home.js` (192 lignes)
+Fichier : `js/ui/phone-home.js` (201 lignes)
 
 ## Utilise
 - [[account]]

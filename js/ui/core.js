@@ -83,7 +83,11 @@ export function toast(text, kind = 'info', ms = 5000) {
 /** Bande de l'heure et de la batterie : la couleur de l'écran affiché (noir pendant un enregistrement à transcrire plus tard). */
 export function tintBar() {
   const { classList: b } = document.body, black = b.contains('focus-on') && b.contains('rec-eco');
-  $('meta[name=theme-color]')?.setAttribute('content', black ? '#000000' : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+  const css = getComputedStyle(document.documentElement), flat = black ? '#000000' : css.getPropertyValue('--bg').trim();
+  // Téléphone, carte ouverte : la bande s'assombrit avec le voile (70 %, comme dans styles.css)
+  const veil = isPhone() && (!$('#modal').hidden || !$('#user-menu').hidden) && css.getPropertyValue('--gl-veil').trim().split(/\s+/);
+  const mix = veil && flat.match(/[0-9a-f]{2}/gi).map((h, i) => Math.round(parseInt(h, 16) * 0.3 + veil[i] * 0.7).toString(16).padStart(2, '0'));
+  $('meta[name=theme-color]')?.setAttribute('content', mix ? `#${mix.join('')}` : flat);
 }
 
 export function status(text, kind = '') {
@@ -92,10 +96,21 @@ export function status(text, kind = '') {
   el.className = `status-line ${kind}`;
 }
 
+// Dessin posé en haut de la fenêtre, sur téléphone : ce dont elle parle se voit avant de lire
+const MODAL_ICONS = {
+  drive: '<svg viewBox="0 0 87.3 78"><path fill="#0066da" d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z"/><path fill="#00ac47" d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0-1.2 4.5h27.5z"/><path fill="#ea4335" d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.5l5.85 11.5z"/><path fill="#00832d" d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z"/><path fill="#2684fc" d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z"/><path fill="#ffba00" d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z"/></svg>',
+  trash: '<svg class="ln" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
+  out: '<svg class="ln" viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 17l5-5-5-5M21 12H9"/></svg>',
+  key: '<svg class="ln" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16 7l3 3M13.5 9.5l2 2"/></svg>',
+  app: '<svg viewBox="0 0 40 40"><path fill="currentColor" d="M5.5 6h30.5l-1.6 7.6H23.3l-4.6 21.3c-.5 2.3-2.7 3.8-5 3.3-2.3-.5-3.8-2.7-3.3-5l4.2-19.6H3.9z"/></svg>',
+};
+
 /** Confirmation. Renvoie false si annulé, sinon { checked } (case à cocher optionnelle). */
-export function ask(title, text, okLabel = 'Continuer', { danger = false, checkbox = null, checked = true, cancel = 'Annuler' } = {}) {
+export function ask(title, text, okLabel = 'Continuer', { danger = false, checkbox = null, checked = true, cancel = 'Annuler', icon = danger ? 'trash' : 'app' } = {}) {
   return new Promise((resolve) => {
     const m = $('#modal');
+    m.classList.toggle('danger', danger);
+    if (isPhone()) $('#modal-ico').innerHTML = MODAL_ICONS[icon];
     $('#modal-title').textContent = title;
     $('#modal-text').textContent = text;
     $('#modal-ok').textContent = okLabel;

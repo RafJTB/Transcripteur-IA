@@ -37,7 +37,7 @@ async function offer(name) {
   const others = Vault.loose().filter((n) => n !== name);
   const r = await ask('Enregistrer ta clé avec ton compte Google ?',
     `Tu la retrouveras sur tous tes appareils. Elle va dans un espace caché de ton Google Drive, que seule cette appli peut ouvrir.${others.length ? ` Tes autres clés d’ici suivront aussi (${list(others)}).` : ''} Google va te demander ton accord.`,
-    'Enregistrer');
+    'Enregistrer', { icon: 'key' });
   if (!r) { localStorage.setItem(saidNo(), '1'); return; }
   goGoogle([name]);
 }

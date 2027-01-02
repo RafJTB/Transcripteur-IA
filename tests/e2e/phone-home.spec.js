@@ -75,7 +75,9 @@ test('enregistrer → une seule question → Google Drive ; les suivants partent
   await record(page);
   await expect(title(page)).toHaveText('C’est enregistré');
   // Tant qu'on n'a pas répondu, le son ne sort pas du téléphone
-  await expect(page.locator('#modal-title')).toHaveText('Envoyer sur ton Google Drive ?');
+  await expect(page.locator('#modal-title')).toHaveText('Envoyer sur Google Drive ?');
+  await expect(page.locator('#modal-text')).toHaveText('Les prochains partiront tout seuls.');
+  await expect(page.locator('#modal-ico svg')).toBeVisible();
   await page.evaluate(() => window.__app.syncNow({ quiet: true }));
   expect(audiosIn(files)).toBe(0);
   await page.locator('#modal-ok').tap();
@@ -92,12 +94,12 @@ test('enregistrer → une seule question → Google Drive ; les suivants partent
   expect(models).toEqual([]);
 });
 
-test('« Garder ici » : rien ne part, puis « Envoyer » quand on veut', async ({ page, context }) => {
+test('« Annuler » : rien ne part, puis « Envoyer » quand on veut', async ({ page, context }) => {
   const files = await fakeDrive(context);
   await google(context);
   await boot(page);
   await record(page);
-  await expect(page.locator('#modal-cancel')).toHaveText('Garder ici');
+  await expect(page.locator('#modal-cancel')).toHaveText('Annuler');
   await page.locator('#modal-cancel').tap();
   await expect(sub(page)).toContainText('est gardé sur ce téléphone.');
   await page.evaluate(() => window.__app.syncNow({ quiet: true }));
@@ -126,7 +128,7 @@ test('sans compte : gardé et signalé ; relié ensuite, il part après accord',
   await boot(page);
   await expect(title(page)).toHaveText('C’est enregistré'); // (retour de chez Google : il n'est pas oublié)
   await page.locator('[data-ph="send"]').tap();
-  await expect(page.locator('#modal-text')).toContainText('raf@exemple.fr');
+  await expect(page.locator('#modal-title')).toHaveText('Envoyer sur Google Drive ?');
   expect(audiosIn(files)).toBe(0);
   await page.locator('#modal-ok').tap();
   await expect.poll(() => audiosIn(files)).toBe(1);
@@ -220,11 +222,39 @@ test('sphère toujours en mouvement, arrêtée sous l’Assistant ; bande de l�
   await page.waitForTimeout(1300);
   await page.locator('#fx-stop').tap();
   await expect(page.locator('#modal')).toBeVisible();
-  expect(await bar()).toBe(home);
+  expect(await bar()).not.toBe(home); // (assombrie, comme l'écran derrière la carte)
   await expect(page.locator('.toast', { hasText: 'Garde l’écran allumé' })).toHaveCount(0);
   const box = await page.locator('#modal .modal-box').boundingBox();
   expect(Math.abs(box.x - (page.viewportSize().width - box.x - box.width))).toBeLessThan(1.5);
   expect(await moves()).toBe(true);
+  await page.locator('#modal-cancel').tap();
+  await expect.poll(bar).toBe(home);
+});
+
+test('messages et compte : la même carte, entière à l’écran dans les deux sens ; toucher à côté ferme le compte', async ({ page, context }) => {
+  await fakeDrive(context);
+  await google(context);
+  await boot(page);
+  const inside = async (sel) => {
+    await page.waitForTimeout(600); // (arrivée de la carte)
+    const b = await page.locator(sel).boundingBox(), v = page.viewportSize();
+    expect(Math.abs(b.x - (v.width - b.x - b.width))).toBeLessThan(1.5);
+    expect(b.y).toBeGreaterThanOrEqual(34); // (le dessin dépasse en haut)
+    expect(b.y + b.height).toBeLessThanOrEqual(v.height);
+  };
+  for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(size);
+    await page.locator('#ph-me').tap();
+    await expect(page.locator('#ph-link')).toHaveText('Relié à ton Google Drive');
+    await inside('#user-menu');
+    await page.touchscreen.tap(size.width / 2, size.height - 4);
+    await expect(page.locator('#user-menu')).toBeHidden();
+    await page.locator('#ph-me').tap();
+    await page.locator('#um-logout').tap();
+    await expect(page.locator('#modal-check')).toBeVisible();
+    await inside('#modal .modal-box');
+    await page.locator('#modal-cancel').tap();
+  }
 });
 
 test('l’Assistant : plein écran, répond, cite sans ouvrir de page, et rend la sphère', async ({ page, context }) => {
@@ -272,6 +302,21 @@ for (const theme of ['dark', 'light']) {
     await record(page);
     await expect(page.locator('[data-ph="drop"]')).toBeVisible();
     await check('enregistré, pas envoyé');
+    await page.locator('[data-ph="drop"]').tap();
+    await page.waitForTimeout(600);
+    await check('message');
+    await page.locator('#modal-cancel').tap();
+    await fakeDrive(context);
+    await google(context);
+    await boot(page);
+    await page.addScriptTag({ content: AXE });
+    await page.locator('#ph-me').tap();
+    await page.waitForTimeout(600);
+    await check('compte');
+    await page.locator('#um-logout').tap();
+    await page.waitForTimeout(600);
+    await check('se déconnecter');
+    await page.locator('#modal-cancel').tap();
     await page.locator('#ph-ask').tap();
     await page.waitForTimeout(600);
     await check('Assistant');

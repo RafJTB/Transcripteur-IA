@@ -145,8 +145,8 @@ async function signOut() {
   const what = left ? `${left > 1 ? `${left} enregistrements ne sont pas encore envoyés : ils resteront cachés` : 'Un enregistrement n’est pas encore envoyé : il restera caché'} sur ce téléphone jusqu’à ta prochaine connexion.`
     : isPhone() ? 'Tes transcriptions restent dans ton Google Drive.'
       : 'Tes transcriptions restent dans ton Google Drive. Sur ce navigateur, elles seront masquées jusqu’à ta prochaine connexion. Tu seras aussi déconnecté(e) des espaces partagés.';
-  const r = await ask('Se déconnecter ?', `${what}${Vault.count() ? ' Tes clés d’IA enregistrées avec ton compte quittent ce navigateur ; elles reviendront à ta prochaine connexion.' : ''}`, 'Se déconnecter',
-    { checkbox: left ? null : isPhone() ? 'Les effacer aussi de ce téléphone, avec tes conversations avec l’Assistant' : 'Les effacer aussi de ce navigateur, avec tes conversations avec l’Assistant (conseillé sur un PC partagé)', checked: false });
+  const r = await ask('Se déconnecter ?', `${what}${Vault.count() ? isPhone() ? ' Tes clés d’IA reviendront à ta prochaine connexion.' : ' Tes clés d’IA enregistrées avec ton compte quittent ce navigateur ; elles reviendront à ta prochaine connexion.' : ''}`, 'Se déconnecter',
+    { checkbox: left ? null : isPhone() ? 'Effacer aussi mes réunions et conversations de ce téléphone' : 'Les effacer aussi de ce navigateur, avec tes conversations avec l’Assistant (conseillé sur un PC partagé)', checked: false, icon: 'out' });
   if (!r) return;
   if (r.checked) {
     for (const d of (await History.list()).filter((x) => x.owner === u.email)) {

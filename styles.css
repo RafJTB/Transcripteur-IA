@@ -389,6 +389,7 @@ audio { width: 100%; height: 36px; color-scheme: dark; }
 .modal-box h3 { margin: 0 0 8px; font: 600 17px var(--font-display); }
 .modal-box p { margin: 0 0 18px; color: var(--text-2); font-size: 14px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.modal-ico { display: none; } /* (téléphone : tout en bas du fichier) */
 
 .toasts { position: fixed; z-index: 50; bottom: 20px; left: 50%; transform: translateX(-50%); display: grid; gap: 8px; width: min(520px, calc(100vw - 32px)); }
 .toast {
@@ -4887,9 +4888,6 @@ body.sheet-open #ph { visibility: hidden; }
 .ph-me .avatar { width: 38px; height: 38px; font-size: 14px; object-fit: cover; }
 .ph-me > i { position: absolute; right: 1px; bottom: 1px; width: 13px; height: 13px; border-radius: 50%; background: var(--ok); border: 2.5px solid rgb(var(--card-solid-rgb)); }
 .ph-me[data-st='warn'] > i { background: var(--warn); }
-:root.phone .user-menu:not([hidden]) { display: block; left: auto; right: 0; top: calc(100% + 8px); bottom: auto; width: min(290px, 100%); text-align: left; }
-:root.phone .user-menu button { min-height: 44px; font-size: 15px; }
-:root.phone .user-menu .um-forget { opacity: 1; }
 .ph-orb { --orb: min(236px, 58vw, 30dvh); flex: none; display: grid; place-items: center; width: calc(var(--orb) * 1.4); height: calc(var(--orb) * 1.4); margin-top: auto; }
 .ph-say { flex: none; max-width: 340px; margin-bottom: auto; }
 .ph-say h1 { margin: 6px 0 0; font: 700 27px/1.2 'Sora', var(--font-display); letter-spacing: -0.02em; }
@@ -4929,3 +4927,77 @@ body.sheet-open #ph { visibility: hidden; }
 :root.phone body.focus-on .modal { z-index: 49; }
 :root.phone body.focus-on .toasts { top: calc(88px + env(safe-area-inset-top, 0px)); }
 :root.phone .toasts { bottom: auto; top: calc(66px + env(safe-area-inset-top, 0px)); left: 12px; right: 12px; width: auto; transform: none; }
+
+/* ---------- Téléphone : messages et compte en verre (maquette B, d'après l'image choisie par Raf le 02/01/2027) ----------
+   Une carte transparente au bord lumineux, un dessin à cheval sur son bord haut, deux gros boutons. Les lumières suivent la couleur du thème. */
+:root.phone { --gl-fill: linear-gradient(150deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.05) 34%, rgb(255 255 255 / 0.02) 62%, rgb(var(--sel-a) / 0.16)); --gl-base: 13 17 46; --gl-veil: 4 6 20; --gl-text: #f5f6ff; --gl-text-2: #cfd3ee;
+  --gl-rim: conic-gradient(from 300deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.35) 18%, rgb(var(--sel-a)) 36%, rgb(var(--sel-b) / 0.75) 52%, rgb(255 255 255 / 0.4) 66%, rgb(255 255 255 / 0.85) 80%, rgb(var(--sel-a) / 0.5) 90%, rgb(255 255 255 / 0.95)); }
+:root.phone[data-theme='light'] { --gl-fill: linear-gradient(150deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.3) 40%, rgb(var(--sel-a) / 0.14)); --gl-base: 248 248 255; --gl-veil: 226 226 250; --gl-text: #16143a; --gl-text-2: #3f3c66; }
+/* Le voile, puis trois vagues de lumière (un dessin en pochoir, coloré par le thème) */
+:root.phone #modal { padding: 64px 28px 28px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; animation: none; }
+:root.phone #modal::before, .ph-top:has(.user-menu:not([hidden]))::before { content: ''; position: fixed; inset: 0; z-index: -2; background: rgb(var(--gl-veil) / 0.7); animation: fade 0.3s; }
+:root.phone #modal::after, .ph-top:has(.user-menu:not([hidden]))::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.62; animation: fade 0.5s;
+  --waves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cfilter id='f' x='-50%25' y='-50%25' width='200%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='7'/%3E%3C/filter%3E%3CclipPath id='a'%3E%3Cpath d='M0 72C22 46 48 56 72 38S96 14 96 0L0 0Z'/%3E%3C/clipPath%3E%3CclipPath id='b'%3E%3Cpath d='M0 143C44 143 58 176 100 188L100 90L0 90Z'/%3E%3C/clipPath%3E%3CclipPath id='c'%3E%3Cpath d='M100 57C76 64 84 86 52 92L40 60L60 40L100 40Z'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg fill='none' stroke='%23fff'%3E%3Cg clip-path='url(%23a)'%3E%3Cpath d='M0 72C22 46 48 56 72 38S96 14 96 0' stroke-width='24' stroke-opacity='.75' filter='url(%23f)'/%3E%3Cpath d='M0 72C22 46 48 56 72 38S96 14 96 0' stroke-width='.7' stroke-opacity='.8'/%3E%3C/g%3E%3Cg clip-path='url(%23b)'%3E%3Cpath d='M0 143C44 143 58 176 100 188' stroke-width='22' stroke-opacity='.75' filter='url(%23f)'/%3E%3Cpath d='M0 143C44 143 58 176 100 188' stroke-width='.7' stroke-opacity='.8'/%3E%3C/g%3E%3Cg clip-path='url(%23c)'%3E%3Cpath d='M100 57C76 64 84 86 52 92' stroke-width='16' stroke-opacity='.75' filter='url(%23f)'/%3E%3Cpath d='M100 57C76 64 84 86 52 92' stroke-width='.7' stroke-opacity='.8'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); background: linear-gradient(200deg, rgb(var(--sel-b)), rgb(var(--sel-a)) 45%, rgb(var(--sel-b)) 75%, #8b5cf6);
+  -webkit-mask: var(--waves) center / 100% 100% no-repeat; mask: var(--waves) center / 100% 100% no-repeat; }
+body:has(#modal:not([hidden])) :is(.ph-say, .ph-foot, .ph-ask, .fx-text, .fx-bar), #ph:has(.user-menu:not([hidden])) :is(.ph-say, .ph-foot, .ph-ask) { opacity: 0; }
+:is(.ph-say, .ph-foot, .ph-ask) { transition: opacity 0.25s; }
+/* La carte */
+:root.phone #modal .modal-box, :root.phone .user-menu:not([hidden]) { position: relative; width: min(360px, 100%); max-height: none; overflow: visible; padding: 62px 20px 20px; border: 0; border-radius: 34px; color: var(--gl-text); text-align: center;
+  background: var(--gl-fill), rgb(var(--gl-base) / 0.52); -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7);
+  box-shadow: 0 0 46px -8px rgb(var(--sel-a) / 0.45), 0 40px 80px -30px rgb(0 0 0 / 0.7), inset 0 0 26px rgb(255 255 255 / 0.06); animation: gl-in 0.42s cubic-bezier(0.2, 1.1, 0.3, 1); }
+@keyframes gl-in { from { opacity: 0; transform: translateY(18px) scale(0.94); } }
+/* Le bord lumineux : un dégradé dont on ne garde que le contour */
+:root.phone #modal .modal-box::before, :root.phone .user-menu::before, .modal-ico::before, :root.phone #modal .btn::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: var(--gl-rim); pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+/* Le dessin, à cheval sur le bord */
+:root.phone .modal-ico, :root.phone .um-me > .avatar { position: absolute; left: 50%; top: -42px; width: 84px; height: 84px; margin-left: -42px; }
+:root.phone .modal-ico { display: grid; place-items: center; border-radius: 28px; color: #fff; background: linear-gradient(150deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.08) 50%, rgb(var(--sel-a) / 0.3)), rgb(46 56 110); box-shadow: 0 0 34px -4px rgb(var(--sel-a) / 0.7), inset 0 0 18px rgb(255 255 255 / 0.16); }
+.modal-ico svg { width: 46px; height: 46px; stroke: none; }
+.modal-ico svg.ln { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+:root.phone #modal.danger .modal-ico { background: linear-gradient(150deg, rgb(255 255 255 / 0.3), transparent 55%), #b4233f; box-shadow: 0 0 34px -4px rgb(var(--err-rgb) / 0.7), inset 0 0 18px rgb(255 255 255 / 0.16); }
+/* Textes et boutons */
+:root.phone #modal h3 { margin: 0; font: 600 25px/1.25 'Sora', var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+:root.phone #modal p { margin: 10px 0 0; max-height: 34dvh; overflow: auto; font-size: 15.5px; line-height: 1.45; color: var(--gl-text-2); text-wrap: balance; }
+:root.phone .modal-check { margin: 16px 0 0; padding: 12px 14px; border-radius: 18px; text-align: left; line-height: 1.35; color: var(--gl-text); background: rgb(var(--ov) / 0.08); }
+:root.phone .modal-check input { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; flex: none; margin: 0; border: 1.5px solid var(--gl-text-2); border-radius: 8px; background: none; }
+:root.phone .modal-check input:checked { border-color: transparent; background: #b4233f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4L18 8'/%3E%3C/svg%3E") center / 20px no-repeat; }
+:root.phone #modal .modal-actions { flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+:root.phone #modal .btn { position: relative; flex: 1 1 128px; min-height: 56px; padding: 0 14px; border: 0; border-radius: 28px; font-size: 16.5px; font-weight: 600; }
+:root.phone #modal-cancel { color: var(--gl-text); background: rgb(var(--ov) / 0.1); }
+:root.phone #modal-cancel::before { opacity: 0.4; }
+:root.phone #modal-ok { color: #fff; background: radial-gradient(90% 120% at 12% 0%, rgb(255 255 255 / 0.28), transparent 60%), linear-gradient(120deg, color-mix(in srgb, rgb(var(--sel-a)) 78%, #0b1040), color-mix(in srgb, rgb(var(--sel-b)) 70%, #2a1fb0)); box-shadow: 0 0 30px -6px rgb(var(--sel-a) / 0.9); }
+:root.phone #modal-ok.danger-fill { background: radial-gradient(90% 120% at 12% 0%, rgb(255 255 255 / 0.22), transparent 60%), #b4233f; box-shadow: 0 0 30px -6px rgb(var(--err-rgb) / 0.8); }
+:root.phone #modal .btn:active, :root.phone .user-menu button:active { transform: scale(0.97); }
+/* Le compte : la même carte, ta photo à la place du dessin */
+:root.phone .user-menu:not([hidden]) { position: fixed; inset: 50% auto auto 50%; display: flex; flex-direction: column; gap: 10px; width: min(360px, calc(100% - 56px)); margin-top: 21px; translate: -50% -50%; }
+:root.phone #um-accounts { display: contents; }
+:root.phone .um-me { order: 1; display: block; padding: 0; }
+:root.phone .um-me > .avatar { border-radius: 50%; font-size: 30px; box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.7), 0 0 34px -2px rgb(var(--sel-a) / 0.75); }
+:root.phone .um-me > div { gap: 3px; }
+:root.phone .um-me b { font: 600 23px/1.25 'Sora', var(--font-display); letter-spacing: -0.02em; color: inherit; white-space: normal; }
+:root.phone .um-me small { font-size: 14.5px; color: var(--gl-text-2); }
+:root.phone :is(.um-check, .um-sep) { display: none; }
+.ph-link { order: 2; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin: -2px 0 10px; font-size: 14px; color: var(--gl-text-2); }
+.ph-link::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.ph-link[data-st='warn']::before { background: var(--warn); }
+:root.phone .um-label { order: 3; margin: 0; color: var(--gl-text-2); }
+:root.phone .um-acc { order: 4; gap: 6px; text-align: left; }
+:root.phone .user-menu button { min-height: 54px; gap: 13px; padding: 8px 18px; border-radius: 27px; font-size: 16px; font-weight: 600; color: var(--gl-text); background: rgb(var(--ov) / 0.1); }
+:root.phone .user-menu .um-add { order: 5; }
+:root.phone .user-menu .um-forget { width: 44px; min-height: 44px; padding: 0; opacity: 1; background: none; color: var(--gl-text-2); }
+:root.phone #um-logout { order: 6; color: var(--gl-err, #ffa3ae); }
+:root.phone[data-theme='light'] #um-logout { --gl-err: #b3203a; }
+:root.phone .user-menu button svg { width: 21px; height: 21px; }
+/* Les petits messages du haut : même verre */
+:root.phone .toast { position: relative; padding: 14px 18px; border: 0; border-radius: 24px; font-size: 14.5px; line-height: 1.4; color: var(--gl-text); background: var(--gl-fill), rgb(var(--gl-base) / 0.8); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22), 0 0 34px -10px rgb(var(--sel-a) / 0.6), 0 18px 40px -18px rgb(0 0 0 / 0.7); }
+@media (orientation: landscape) {
+  :root.phone .toasts { left: 50%; right: auto; width: min(460px, calc(100% - 24px)); transform: translateX(-50%); }
+  :root.phone #modal { padding-block: 44px 10px; }
+  :root.phone #modal .modal-box, :root.phone .user-menu:not([hidden]) { width: min(430px, 100%); padding-top: 44px; }
+  :root.phone .modal-ico, :root.phone .um-me > .avatar { top: -34px; width: 68px; height: 68px; margin-left: -34px; }
+  :root.phone .user-menu:not([hidden]) { gap: 7px; }
+  :root.phone .user-menu button { min-height: 46px; }
+  :root.phone #modal .modal-actions { margin-top: 16px; }
+  :root.phone #modal .btn { min-height: 48px; }
+}
+@media (max-width: 350px) and (orientation: portrait) { :root.phone #modal { padding-inline: 18px; } :root.phone #modal h3 { font-size: 21px; } :root.phone #modal p { max-height: 28dvh; font-size: 14.5px; } }

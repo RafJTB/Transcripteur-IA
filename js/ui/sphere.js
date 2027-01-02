@@ -1,10 +1,13 @@
-// La sphère de points, à la place du bouton micro : elle tourne en permanence, et se déforme avec la voix pendant l'enregistrement.
+// La sphère, à la place du bouton micro : du métal liquide (js/ui/metal.js) qui ondule en permanence, réagit à la voix pendant
+// l'enregistrement et se laisse toucher (js/ui/metal-touch.js). Sans puce graphique capable de le dessiner : une sphère de points.
 // Dessinée à deux endroits, jamais en même temps : la page « Nouvelle transcription » et l'écran d'enregistrement (js/ui/focus.js).
 // Elle ne s'arrête que si on ne la voit pas (autre page, Assistant ouvert, appli en arrière-plan) ou si les animations sont coupées.
 // Pour ne pas chauffer l'appareil, elle est dessinée deux fois moins souvent pendant un long enregistrement : dans le direct,
 // quand plus personne ne parle (HUSH) ; avec « Transcrire plus tard », au bout de 20 s (AWAKE). Un toucher lui rend sa cadence.
 import { isPhone } from './core.js';
 import { calm, onMotion } from './motion.js';
+import { metalGL } from './metal.js';
+import { bindTouch, touchReset, touchState, touchStep, touching } from './metal-touch.js';
 
 const N = 560, BOX = 340, R = 118, TAU = Math.PI * 2; // (dessin fait pour un carré de 340 ; mis à l'échelle ensuite)
 const GOLD = Math.PI * (3 - Math.sqrt(5));
@@ -17,7 +20,7 @@ const PTS = Array.from({ length: N }, (_, i) => {
 const RINGS = [[152, 0.3, 1], [162, -0.34, -0.76]]; // rayon, inclinaison, sens et vitesse
 const X = new Float32Array(N), Y = new Float32Array(N), Z = new Float32Array(N);
 
-const views = []; // { c, ctx, px, focus }
+const views = []; // { c, css, px, focus } puis { gl } (métal) ou { ctx } (points)
 let t = 1.3, lvl = 0, target = 0, awake = 0, heard = 0, raf = 0, last = 0; // (raf : une image est déjà prévue)
 let col = '124 108 255', light = false;
 const coarse = matchMedia('(pointer: coarse)');
@@ -33,6 +36,7 @@ const slow = () => {
 };
 
 function draw(v) {
+  if (v.gl) { v.gl({ px: v.px, t, lvl, col: col.split(/\s+/).map(Number), day: light && !v.focus, touch: touchState() }); return; }
   const { ctx: x, px } = v, day = light && !v.focus;
   const ink = day ? col.split(/\s+/).map((c) => Math.round(c * 0.72)).join(' ') : col;
   const A = (a) => `rgb(${ink} / ${a})`;
@@ -101,16 +105,25 @@ function tick(now) {
   raf = 0;
   const v = shown();
   if (!v || calm()) return;
-  // (tactile : 20 images par seconde, pour ménager la batterie ; ordinateur : 30)
-  const gap = slow() ? 90 : coarse.matches ? 48 : 31;
+  // Métal : à la vitesse de l'écran dès qu'on le touche ou que quelqu'un parle, 30 images par seconde le reste du temps.
+  // Points : 20 images par seconde en tactile, pour ménager la batterie ; 30 sur ordinateur.
+  const quick = v.gl && (touching() || lvl > 0.03), gap = quick ? 12 : slow() ? 90 : !v.gl && coarse.matches ? 48 : 31;
   if (now - last >= gap) {
     const dt = Math.min(0.15, (now - last) / 1000);
     last = now;
-    lvl += (target - lvl) * 0.35;
+    lvl += (target - lvl) * (1 - Math.exp(-dt * 9));
+    if (v.gl) { touchStep(dt); if (quick) pace(v, dt); }
     t += dt;
     draw(v);
   }
   next(gap);
+}
+/** Puce graphique trop lente pour suivre (moins de 30 images par seconde) : le métal est dessiné un peu moins fin. */
+function pace(v, dt) {
+  v.late = dt > 0.034 ? (v.late || 0) + 1 : Math.max(0, (v.late || 0) - 1);
+  if (v.late < 20 || v.fine < 0.6) return;
+  v.late = 0; v.fine *= 0.75;
+  fit(v);
 }
 /** Prochaine image : on dort entre deux, au lieu de se réveiller à chaque rafraîchissement de l'écran. */
 function next(gap) {
@@ -148,23 +161,48 @@ function readTheme() {
   wakeSphere();
 }
 
+/** Choisit le dessin la première fois qu'on voit la sphère : métal si la puce graphique suit, points sinon. */
+function prepare(v) {
+  try { v.gl = metalGL(v.c); } catch (e) { console.warn(e); }
+  if (v.gl) return true;
+  v.ctx = v.c.getContext('2d');
+  if (v.ctx) return true;
+  // (le métal a échoué en cours de route : ce canvas ne peut plus servir à autre chose, un neuf prend sa place)
+  const c = v.c.cloneNode();
+  ro.unobserve(v.c); v.c.replaceWith(c); v.c = c; v.ctx = c.getContext('2d'); ro.observe(c);
+  return false;
+}
+/** Taille du dessin, en pixels de l'écran. */
+function fit(v) {
+  const dpr = devicePixelRatio || 1, was = v.px;
+  v.px = v.gl ? Math.min(960, Math.round(v.css * Math.min(dpr, v.focus ? 2 : 3) * v.fine)) : Math.round(v.css * Math.min(dpr, v.focus ? 1.5 : 2));
+  if (!v.px || v.px === was) return;
+  v.c.width = v.c.height = v.px;
+  draw(v);
+  wakeSphere();
+}
+const ro = new ResizeObserver((list) => list.forEach(({ target: c, contentRect }) => {
+  const v = views.find((o) => o.c === c);
+  if (!v) return;
+  v.css = contentRect.width;
+  if (v.css && !v.gl && !v.ctx && !prepare(v)) return;
+  fit(v);
+}));
+
 export function bindSphere() {
-  const ro = new ResizeObserver((list) => list.forEach(({ target: c, contentRect }) => {
-    const v = views.find((o) => o.c === c), was = v.px;
-    v.px = Math.round(contentRect.width * Math.min(devicePixelRatio || 1, v.focus ? 1.5 : 2));
-    if (!v.px || v.px === was) return;
-    c.width = c.height = v.px;
-    draw(v);
-    wakeSphere();
-  }));
   for (const [id, focus] of [['#rec-sphere', false], ['#fx-sphere', true]]) {
-    const c = document.querySelector(id), ctx = c?.getContext('2d');
-    if (!ctx) continue;
-    views.push({ c, ctx, px: 0, focus });
+    const c = document.querySelector(id);
+    if (!c) continue;
+    const v = { c, css: 0, px: 0, fine: 1, focus };
+    views.push(v);
     ro.observe(c);
+    bindTouch(focus ? c : c.parentElement, c, () => !!v.gl && !calm(), wakeSphere);
+    // L'appareil a repris la mémoire de la puce graphique (appli longtemps en arrière-plan) : on refait le dessin à son retour
+    c.addEventListener('webglcontextlost', (e) => e.preventDefault());
+    c.addEventListener('webglcontextrestored', () => { v.gl = metalGL(c); if (v.gl) { draw(v); wakeSphere(); } });
   }
   readTheme();
   new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] });
   document.querySelector('#focus').addEventListener('pointerdown', () => { heard = performance.now(); awake = heard + AWAKE; });
-  onMotion(() => { lvl = target = 0; wakeSphere(); });
+  onMotion(() => { lvl = target = 0; touchReset(); wakeSphere(); });
 }

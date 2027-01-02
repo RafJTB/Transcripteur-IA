@@ -93,9 +93,20 @@ void main() {
   float m = max(c.r, max(c.g, c.b)), al = max(s.a, mix(m * 0.6, m, uDay) * step(0.012, m)); o = vec4(clamp(c, 0.0, 1.0) * step(0.0001, al), al);
 }`;
 
-/** Prépare le dessin. Une puce graphique absente ou simulée par le processeur (trop lente) : null. */
+/** Vraie puce graphique ? Certains navigateurs la simulent avec le processeur, bien trop lent : on lit donc son nom.
+    Essayé une fois, sur un canvas à part (un canvas qui a servi au métal ne peut plus servir à la sphère de points). */
+let real = null;
+function hasGPU() {
+  if (real !== null) return real;
+  const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }), info = gl?.getExtension('WEBGL_debug_renderer_info');
+  real = !!gl && !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return real;
+}
+
+/** Prépare le dessin ; null sans vraie puce graphique. */
 export function metalGL(canvas) {
-  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, failIfMajorPerformanceCaveat: true });
+  const gl = hasGPU() && canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
   if (!gl) return null;
   const half = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')), FMT = half ? gl.RGBA16F : gl.RGBA8;
   const program = (vs, fs) => {

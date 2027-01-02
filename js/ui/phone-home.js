@@ -3,7 +3,7 @@
 // (décidé au démarrage par js/boot.js : classe « phone » sur la page). Sur ordinateur, le texte se fait dans l'interface complète.
 import { Audios, History } from '../history.js';
 import { Auth, Sync } from '../cloud.js';
-import { $, ask, isPhone, tintBar, toast } from './core.js';
+import { $, ask, isPhone, toast } from './core.js';
 import { avatarHtml, signIn } from './account.js';
 import { handheld, setInterface, thisDevice } from './interface.js';
 import { applyAudioChoice, audioPolicy, setAudioPolicy } from './storage-ui.js';
@@ -11,6 +11,7 @@ import { recDiscard } from './recording.js';
 import { isMine } from './transcription.js';
 import { wakeSphere } from './sphere.js';
 import { setView, toggleSheet } from './views.js';
+import { calm } from './motion.js';
 
 const I = {
   logo: '<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#fff" d="M5.5 6h30.5l-1.6 7.6H23.3l-4.6 21.3c-.5 2.3-2.7 3.8-5 3.3-2.3-.5-3.8-2.7-3.3-5l4.2-19.6H3.9z"/></svg>',
@@ -167,6 +168,44 @@ function card() {
   menu.hidden = !menu.hidden;
 }
 
+/** Beaucoup de comptes sur un petit écran : la carte s'arrête en bas de l'écran et défile. */
+function fit() {
+  const menu = $('#user-menu');
+  menu.classList.remove('tall');
+  menu.style.maxHeight = '';
+  const room = innerHeight - 10 - $('.ph-top').getBoundingClientRect().top - menu.offsetTop;
+  if (menu.offsetHeight <= room) return;
+  menu.classList.add('tall');
+  menu.style.maxHeight = `${room}px`;
+  menu.scrollTop = 0;
+}
+
+/** Ta photo quitte son coin, glisse et grossit jusqu'en haut de la carte ; à la fermeture, elle y retourne.
+ *  C'est un double qui vole, par-dessus le verre : les deux vraies photos sont cachées pendant le trajet. */
+let flyer = null;
+function fly() {
+  const top = $('.ph-top'), me = $('#ph-me'), menu = $('#user-menu'), face = $('.um-me > .avatar'), open = !menu.hidden;
+  const now = flyer && getComputedStyle(flyer).transform; // (touchée en plein vol : elle repart d'où elle est)
+  const spot = face?.offsetWidth ? { x: menu.offsetLeft + face.offsetLeft, y: menu.offsetTop + face.offsetTop, size: face.offsetWidth } : flyer?.spot;
+  flyer?.remove();
+  flyer = null;
+  top.classList.remove('flying');
+  if (!spot || calm()) return;
+  const mine = $('.avatar', me), half = spot.size / 2;
+  const corner = `translate(${me.offsetLeft + me.offsetWidth / 2 - spot.x - half}px, ${me.offsetTop + me.offsetHeight / 2 - spot.y - half}px) scale(${(mine?.offsetWidth || me.offsetWidth) / spot.size})`;
+  const el = flyer = face.cloneNode(true);
+  el.spot = spot;
+  el.classList.add('ph-fly');
+  el.setAttribute('aria-hidden', 'true');
+  Object.assign(el.style, { left: `${spot.x}px`, top: `${spot.y}px`, width: `${spot.size}px`, height: `${spot.size}px` });
+  top.append(el);
+  top.classList.add('flying');
+  const small = { transform: corner, opacity: mine ? 1 : 0 }, big = { transform: 'none', opacity: 1 }; // (pas connecté : l'icône du coin se fond)
+  const [from, to] = open ? [small, big] : [big, small];
+  const a = el.animate([now ? { ...from, transform: now } : from, to], open ? { duration: 640, easing: 'cubic-bezier(0.36, 0.6, 0.2, 1.2)' } : { duration: 300, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' });
+  a.onfinish = () => { if (flyer !== el) return; el.remove(); flyer = null; top.classList.remove('flying'); };
+}
+
 /** L'Assistant, en plein écran ; le retour ramène à la sphère. */
 function assistant(open) {
   toggleSheet(open);
@@ -195,8 +234,9 @@ export function bindPhoneHome() {
   $('#um-logout').before(full);
   $('#um-sync').hidden = $('#um-settings').hidden = true;
   $('#modal-title').setAttribute('aria-level', '2'); // (juste sous le seul grand titre de cet écran)
-  const veil = new MutationObserver(tintBar);
-  for (const id of ['#modal', '#user-menu']) veil.observe($(id), { attributeFilter: ['hidden'] });
+  let opened = false;
+  new MutationObserver(() => { if (opened === $('#user-menu').hidden) { opened = !opened; if (opened) fit(); fly(); } }).observe($('#user-menu'), { attributeFilter: ['hidden'] });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#user-menu').hidden = true; });
   // Écran d'enregistrement : rien derrière, donc pas de « Réduire » ; à la place, de quoi jeter un essai
   const del = document.createElement('button');
   Object.assign(del, { type: 'button', className: 'fx-min', id: 'fx-del', innerHTML: I.trash, title: 'Supprimer cet enregistrement' });

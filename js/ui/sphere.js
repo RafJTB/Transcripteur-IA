@@ -5,6 +5,10 @@
 // quand plus personne ne parle (HUSH) ; avec « Transcrire plus tard », au bout de 20 s (AWAKE). Un toucher lui rend sa cadence.
 import { isPhone } from './core.js';
 import { calm, onMotion } from './motion.js';
+import { sphereGL } from './sphere-gl.js';
+const STYLE = { A: 0, B: 1, C: 2 }[localStorage.getItem('transcripteur.sph')];
+let col2 = [0.4, 0.5, 1];
+const rgb = (c) => c.split(/\s+/).map((v) => v / 255);
 
 const N = 560, BOX = 340, R = 118, TAU = Math.PI * 2; // (dessin fait pour un carré de 340 ; mis à l'échelle ensuite)
 const GOLD = Math.PI * (3 - Math.sqrt(5));
@@ -33,6 +37,7 @@ const slow = () => {
 };
 
 function draw(v) {
+  if (v.gl) return v.gl({ px: v.px, t, lvl, col: rgb(col), col2, day: light && !v.focus });
   const { ctx: x, px } = v, day = light && !v.focus;
   const ink = day ? col.split(/\s+/).map((c) => Math.round(c * 0.72)).join(' ') : col;
   const A = (a) => `rgb(${ink} / ${a})`;
@@ -97,12 +102,14 @@ function draw(v) {
   }
 }
 
+window.__sph = (T, L) => { window.__hold = true; t = T; lvl = L; draw(shown()); };
 function tick(now) {
   raf = 0;
+  if (window.__hold) return;
   const v = shown();
   if (!v || calm()) return;
   // (tactile : 20 images par seconde, pour ménager la batterie ; ordinateur : 30)
-  const gap = slow() ? 90 : coarse.matches ? 48 : 31;
+  const gap = slow() ? 90 : STYLE !== undefined ? 16 : coarse.matches ? 48 : 31;
   if (now - last >= gap) {
     const dt = Math.min(0.15, (now - last) / 1000);
     last = now;
@@ -144,23 +151,23 @@ export const sphereInk = () => col;
 function readTheme() {
   const root = document.documentElement, c = getComputedStyle(root).getPropertyValue('--sel-a').trim() || col, d = root.dataset.theme === 'light';
   if (c === col && d === light) return;
-  col = c; light = d;
+  col = c; light = d; col2 = rgb(getComputedStyle(root).getPropertyValue('--sel-b').trim() || c);
   wakeSphere();
 }
 
 export function bindSphere() {
   const ro = new ResizeObserver((list) => list.forEach(({ target: c, contentRect }) => {
     const v = views.find((o) => o.c === c), was = v.px;
-    v.px = Math.round(contentRect.width * Math.min(devicePixelRatio || 1, v.focus ? 1.5 : 2));
+    v.px = Math.round(contentRect.width * Math.min(devicePixelRatio || 1, v.gl ? 3 : v.focus ? 1.5 : 2));
     if (!v.px || v.px === was) return;
     c.width = c.height = v.px;
     draw(v);
     wakeSphere();
   }));
   for (const [id, focus] of [['#rec-sphere', false], ['#fx-sphere', true]]) {
-    const c = document.querySelector(id), ctx = c?.getContext('2d');
-    if (!ctx) continue;
-    views.push({ c, ctx, px: 0, focus });
+    const c = document.querySelector(id), gl = STYLE === undefined ? null : sphereGL(c, STYLE), ctx = gl ? null : c?.getContext('2d');
+    if (!ctx && !gl) continue;
+    views.push({ c, ctx, gl, px: 0, focus });
     ro.observe(c);
   }
   readTheme();

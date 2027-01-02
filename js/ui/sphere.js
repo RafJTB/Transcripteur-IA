@@ -6,7 +6,8 @@
 import { isPhone } from './core.js';
 import { calm, onMotion } from './motion.js';
 import { sphereGL } from './sphere-gl.js';
-const STYLE = { A: 0, B: 1, C: 2 }[localStorage.getItem('transcripteur.sph')];
+import { sphere3D } from './sphere-3d.js';
+const STYLE = { A: 0, B: 1, C: 2, D: 10, E: 11, F: 12 }[localStorage.getItem('transcripteur.sph')];
 let col2 = [0.4, 0.5, 1];
 const rgb = (c) => c.split(/\s+/).map((v) => v / 255);
 
@@ -165,7 +166,7 @@ export function bindSphere() {
     wakeSphere();
   }));
   for (const [id, focus] of [['#rec-sphere', false], ['#fx-sphere', true]]) {
-    const c = document.querySelector(id), gl = STYLE === undefined ? null : sphereGL(c, STYLE), ctx = gl ? null : c?.getContext('2d');
+    const c = document.querySelector(id), gl = STYLE === undefined ? null : (STYLE > 9 ? sphere3D(c, STYLE - 10) : sphereGL(c, STYLE)), ctx = gl ? null : c?.getContext('2d');
     if (!ctx && !gl) continue;
     views.push({ c, ctx, gl, px: 0, focus });
     ro.observe(c);

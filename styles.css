@@ -4880,8 +4880,10 @@ div.td-go .btn { flex: 1 1 auto; }
 #ph { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; color: var(--text); overflow: hidden auto;
   padding: calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px)); }
 /* La bande de l'heure est d'une couleur unie : le haut de l'écran en part, sans cassure */
-#ph::before { content: ''; position: fixed; inset: 0 0 auto; height: calc(150px + env(safe-area-inset-top, 0px)); background: linear-gradient(var(--bg), transparent); pointer-events: none; }
-body.sheet-open #ph { visibility: hidden; }
+:root.phone .app::before { content: ''; position: fixed; z-index: 4; inset: 0 0 auto; height: calc(150px + env(safe-area-inset-top, 0px)); background: linear-gradient(var(--bg), transparent); pointer-events: none; }
+body.sheet-open.sheet-full #ph { visibility: hidden; }
+.ph-veil { display: none; position: fixed; inset: 0; z-index: 34; background: var(--bg); pointer-events: none; }
+body.sheet-open .ph-veil { display: block; }
 #ph svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .ph-top { position: relative; z-index: 2; flex: none; width: 100%; display: flex; align-items: center; justify-content: space-between; }
 .ph-logo { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(140deg, rgb(var(--sel-a)), rgb(var(--sel-b))); }
@@ -4921,15 +4923,20 @@ body.sheet-open #ph { visibility: hidden; }
   .ph-foot { grid-column: 2; grid-row: 3; justify-self: center; }
   .ph-ask { grid-column: 2; grid-row: 4; justify-self: center; }
 }
-/* L'Assistant : plein écran, retour en haut à droite */
+/* L'Assistant : une feuille qui monte du bas (js/ui/drawer.js). Sa poignée la ramène vers le bas : on la tire, ou on la touche */
 :root.phone .panel { display: none; }
-:root.phone body.sheet-open .panel { display: flex; position: fixed; z-index: 35; inset: 0; margin: 0; max-height: none; border-radius: 0; overflow: hidden; background: var(--bg); animation: rise 0.2s var(--ease);
-  padding: calc(10px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px)); }
-:root.phone .panel-dash { position: relative; flex: 1; flex-direction: column; flex-wrap: nowrap; min-height: 0; height: 100%; }
+:root.phone body.sheet-open .panel { display: flex; position: fixed; z-index: 35; inset: calc(10px + env(safe-area-inset-top, 0px)) 0 0; margin: 0; max-height: none; border-radius: 30px 30px 0 0; overflow: hidden; animation: none;
+  background: linear-gradient(rgb(var(--sel-a) / 0.16), transparent 200px), rgb(var(--card-solid-rgb)); box-shadow: 0 -18px 50px -18px rgb(0 0 0 / 0.5), inset 0 1.5px 0 rgb(255 255 255 / 0.28);
+  padding: 0 calc(12px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px)); }
+:root.phone .panel-dash { position: relative; flex: 1; flex-direction: column; gap: 0; flex-wrap: nowrap; min-height: 0; height: 100%; }
 :root.phone .panel-dash > .pcard.assistant { flex: 1 1 0; min-height: 0; }
-:root.phone .panel-close { display: grid; position: absolute; z-index: 3; top: 0; right: 0; width: 44px; height: 44px; }
+:root.phone .panel-close { display: grid; place-items: center; flex: none; align-self: center; width: 132px; height: 30px; border-radius: 15px; background: none; }
+:root.phone .panel-close svg { display: none; }
+:root.phone .panel-close::before { content: ''; width: 42px; height: 5px; border-radius: 3px; background: rgb(var(--ov) / 0.34); transition: background 0.2s, width 0.2s; }
+:root.phone .panel-close:active::before { width: 54px; background: rgb(var(--ov) / 0.6); }
+:root.phone :is(.panel-close, .dash-head) { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 :root.phone .pcard.assistant { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-:root.phone .pcard.assistant .dash-head { min-height: 44px; padding-right: 48px; }
+:root.phone .pcard.assistant .dash-head { min-height: 44px; }
 :root.phone .pcard.assistant .chat-new { width: 44px; height: 44px; }
 /* (« Supprimer cet enregistrement ? » se pose au-dessus de l'écran d'enregistrement) */
 :root.phone body.focus-on .modal { z-index: 49; }
@@ -5047,7 +5054,7 @@ body:has(#modal:not([hidden])) :is(.ph-say, .ph-foot, .ph-ask, .fx-text, .fx-bar
   :root.phone .toasts { left: 50%; right: auto; width: 460px; transform: translateX(-50%); }
   :root.phone #modal .modal-box { width: 420px; }
   :root.phone .user-menu { inset: 40px 0 auto auto; width: 400px; }
-  :root.phone body.sheet-open .panel { padding: calc(20px + env(safe-area-inset-top, 0px)) max(32px, calc(50vw - 420px)) calc(24px + env(safe-area-inset-bottom, 0px)); }
+  :root.phone body.sheet-open .panel { padding: 4px max(32px, calc(50vw - 420px)) calc(24px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (hover: hover) { :root.phone :is(.ph-me, #modal-cancel, .user-menu button):hover { background: rgb(var(--ov) / 0.17); } }
 

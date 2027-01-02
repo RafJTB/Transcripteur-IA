@@ -11,6 +11,7 @@ import { recDiscard } from './recording.js';
 import { isMine } from './transcription.js';
 import { wakeSphere } from './sphere.js';
 import { setView, toggleSheet } from './views.js';
+import { drawer } from './drawer.js';
 import { calm } from './motion.js';
 
 const I = {
@@ -206,11 +207,16 @@ function fly() {
   a.onfinish = () => { if (flyer !== el) return; el.remove(); flyer = null; top.classList.remove('flying'); };
 }
 
-/** L'Assistant, en plein écran ; le retour ramène à la sphère. */
-function assistant(open) {
-  toggleSheet(open);
+let sheet = null;
+/** La feuille est posée, en haut : l'accueil est caché et la sphère se repose ; dès qu'elle bouge, les deux reviennent. */
+function covered(on) { document.body.classList.toggle('sheet-full', on); wakeSphere(); }
+/** L'Assistant : une feuille qui monte du bas ; la fermer ramène à la sphère. `v` : élan du doigt qui l'a lâchée. */
+function assistant(open, v = 0) {
+  const { classList: b } = document.body, fresh = !b.contains('sheet-open');
+  if (fresh && !open) return;
   $('#ph').inert = open;
-  wakeSphere();
+  $('.panel').inert = !open;
+  if (open) { if (fresh) toggleSheet(true); sheet.open(fresh, () => covered(true)); } else { covered(false); sheet.shut(() => toggleSheet(false), v); }
   (open ? $('.dash-close') : $('#ph-ask')).focus({ preventScroll: true });
 }
 
@@ -249,6 +255,12 @@ export function bindPhoneHome() {
   $('#um-accounts').addEventListener('click', (e) => { if (e.target.closest('[data-in]')) signIn(!Auth.expired()); });
   $('#ph-foot').onclick = (e) => ACTS[e.target.closest('[data-ph]')?.dataset.ph]?.();
   $('#ph-ask').onclick = () => assistant(true);
+  const veil = document.createElement('div'); // (l'accueil s'efface derrière la feuille qui monte)
+  veil.className = 'ph-veil';
+  $('.panel').before(veil);
+  sheet = drawer({ panel: $('.panel'), back: el, veil, grip: '.dash-close, .dash-head', handle: '.dash-close',
+    onGrab: () => { covered(false); if (document.activeElement?.id === 'chat-input') document.activeElement.blur(); },
+    onPull: (shut, v) => assistant(!shut, v) });
   $('.dash-close').onclick = () => assistant(false);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('sheet-open') && $('#modal').hidden && $('#ai-pop').hidden && $('#scope-pop').hidden) assistant(false); });
   $('#rec-main').addEventListener('click', () => { setLast(null); render(); });

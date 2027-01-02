@@ -27,7 +27,7 @@ const coarse = matchMedia('(pointer: coarse)');
 
 const shown = () => {
   const { classList: b } = document.body, focus = b.contains('focus-on');
-  if (isPhone() && b.contains('sheet-open') && !focus) return null; // (l'Assistant la recouvre)
+  if (isPhone() && b.contains('sheet-open') && b.contains('sheet-full') && !focus) return null; // (l'Assistant la recouvre)
   return views.find((v) => v.focus === focus && v.px > 0);
 };
 const slow = () => {

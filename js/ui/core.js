@@ -6,7 +6,7 @@ import { ASR_IDS } from '../cloud-asr.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-/** Sur un téléphone : un seul écran (js/ui/phone-home.js). Décidé au démarrage par js/boot.js. */
+/** Interface simple : un seul écran (js/ui/phone-home.js), d'office sur téléphone ou choisie (js/ui/interface.js). Décidé au démarrage par js/boot.js. */
 export const isPhone = () => document.documentElement.classList.contains('phone');
 export const store = {
   get: (k, d) => { try { return localStorage.getItem('transcripteur.' + k) ?? d; } catch { return d; } },

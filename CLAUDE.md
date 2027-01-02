@@ -6,7 +6,7 @@ Fichier lu automatiquement au début de chaque conversation. Il est court exprè
 - Appli web de transcription **100 % dans le navigateur**, publiée sur GitHub Pages : https://rafjtb.github.io/Transcripteur-IA/
 - HTML, CSS et JS en modules ES, **sans étape de build**. `package.json` ne sert qu'aux tests.
 - Point d'entrée : `index.html` → `js/boot.js` puis `js/app.js`. Interface découpée par thème dans `js/ui/`.
-- **Téléphone : un seul écran** (`js/ui/phone-home.js`, choix de Raf du 01/01/2027) : enregistrer et l'Assistant, rien d'autre. `js/boot.js` le détecte (classe `phone`), `isPhone()` le dit. Une nouveauté ne va donc pas sur téléphone, sauf demande. Ordinateur, iPad et `micro.html` : non concernés.
+- **Deux interfaces**, au choix sur chaque appareil dans Paramètres → Interface (`js/ui/interface.js`, demande de Raf du 02/01/2027). **Simple** (`js/ui/phone-home.js`) : un seul écran, enregistrer et l'Assistant, rien d'autre ; d'office sur téléphone. **Complète** : tous les onglets ; d'office ailleurs. `js/boot.js` décide (classe `phone`) ; `isPhone()` veut dire « interface simple », `handheld()` « téléphone ou tablette ». Une nouveauté ne va pas dans l'interface simple, sauf demande. `micro.html` : non concerné.
 - Bibliothèques copiées en local dans `js/vendor/` (un seul fichier par bibliothèque, fait avec esbuild ou copié tel quel du paquet npm), jamais chargées depuis un CDN. Chaque ajout est noté dans `js/vendor/LICENCES.md`, avec la commande qui l'a produit.
 
 ## Façon de travailler avec Raf

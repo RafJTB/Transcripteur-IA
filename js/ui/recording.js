@@ -7,6 +7,7 @@ import { SAMPLE_RATE as SR, isStreaming } from '../config.js';
 import { Sync } from '../cloud.js';
 import { fmtClock } from '../exporters.js';
 import { $, $$, ask, fmtBytes, isPhone, modelById, progress, recName, state, status, store, toast } from './core.js';
+import { thisDevice } from './interface.js';
 import { tool } from './diagnostic.js';
 import { applyLexiconTo, clearResult, renderMeta, renderSegments, showDoc, showWaiting, updateButtons } from './doc.js';
 import { renderModels, renderStorage, request, worker } from './engine.js';
@@ -420,7 +421,7 @@ async function finishRec() {
   } catch {
     audioId = null;
     // Téléphone plein : les morceaux déjà écrits restent, l'appli les reprend à sa prochaine ouverture
-    if (isPhone()) return void toast('Plus assez de place sur ton téléphone. Libères-en, puis rouvre l’appli : l’enregistrement sera récupéré.', 'err', 15_000);
+    if (isPhone()) return void toast(`Plus assez de place sur ${thisDevice()}. Libères-en, puis rouvre l’appli : l’enregistrement sera récupéré.`, 'err', 15_000);
   }
   if (r.video && audioId) {
     try {
@@ -501,7 +502,7 @@ async function finishRec() {
 /** Supprime l'enregistrement en cours sans rien garder. */
 export async function recDiscard() {
   if (!micBusy()) return;
-  const ok = await ask('Supprimer cet enregistrement ?', isPhone() ? 'Il sera définitivement effacé de ce téléphone.' : 'L’audio enregistré et le texte transcrit en direct seront définitivement effacés de ce navigateur.', 'Supprimer', { danger: true });
+  const ok = await ask('Supprimer cet enregistrement ?', isPhone() ? `Il sera définitivement effacé de ${thisDevice()}.` : 'L’audio enregistré et le texte transcrit en direct seront définitivement effacés de ce navigateur.', 'Supprimer', { danger: true });
   if (!ok || !micBusy()) return;
   const rec = state.rec;
   state.rec = null;

@@ -1,4 +1,4 @@
-// Page Paramètres : rail de 7 catégories à gauche, une scène interactive à droite.
+// Page Paramètres : rail de 8 catégories à gauche, une scène interactive à droite.
 import { test, expect, boot, nav } from './helpers.js';
 
 test('Paramètres : rail, scènes, lexique en aperçu, choix retenu, réglages qui marchent', async ({ page }) => {

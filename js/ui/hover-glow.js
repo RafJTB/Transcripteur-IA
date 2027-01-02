@@ -163,6 +163,8 @@ export function initHoverGlow() {
   window.addEventListener('resize', schedule, { passive: true });
   // Un bloc qui finit d'arriver (montée de la page) a bougé sous la souris immobile : on recale la lueur
   document.addEventListener('animationend', schedule, { passive: true, capture: true });
+  // Un clic peut faire disparaître le bloc sous la souris (« Arrêter ») : la lueur ne reste pas seule à l'écran
+  document.addEventListener('click', () => setTimeout(schedule, 250), { passive: true, capture: true });
   window.addEventListener('blur', () => { px = -1; schedule(); });
 }
 

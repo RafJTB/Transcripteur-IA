@@ -2,6 +2,7 @@
 // en direct reste, en grand, et chaque mot nouveau sort de la sphère (js/ui/grains.js). « Réduire » (ou Échap) rend l'appli ; le bouton plein écran de la barre
 // d'enregistrement le rouvre. Il se ferme tout seul à l'arrêt.
 import { $, esc, isPhone, tintBar } from './core.js';
+import { handheld } from './interface.js';
 import { calm } from './motion.js';
 import { wakeSphere } from './sphere.js';
 import { clearWords, planWords, trackWords, wordDelay } from './grains.js';
@@ -57,7 +58,7 @@ export function renderFocus(segs, { live = true, later = false, ready = true, fa
   const nearBottom = t.scrollHeight - t.scrollTop - t.clientHeight < 140;
   const all = segs.filter((s) => s.text?.trim()).map((s) => ({ words: s.text.trim().split(/[ \n\t]+/), tentative: s.tentative }));
   const shown = all.slice(-MAX), first = all.length - shown.length, full = shown.length > 0;
-  const hint = later ? (isPhone() ? 'Le son est enregistré. Ton PC écrira le texte.' : 'Le son est enregistré. Tu le transcriras plus tard.')
+  const hint = later ? (isPhone() && handheld() ? 'Le son est enregistré. Ton PC écrira le texte.' : 'Le son est enregistré. Tu le transcriras plus tard.')
     : !live ? 'Enregistrement en cours : le texte arrivera à l’arrêt.'
     : failed ? 'Direct interrompu : le texte sera complété à l’arrêt.'
       : !ready ? 'Préparation du modèle… ta voix est gardée en attendant.'
